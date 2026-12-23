@@ -46,9 +46,9 @@ static func all() -> Dictionary:
 # --- Bausteine -------------------------------------------------------------
 
 static func eye(k: MeshKit, p: Vector3, r: float, look := Vector3(0, 0, 1)) -> void:
-	k.paint(WHITE, 0.8).push(p).ball(r).pop()
-	k.paint(DARK, 0.9).push(p + look.normalized() * r * 0.5).ball(r * 0.66).pop()
-	k.paint(WHITE, 0.9, 0.2).push(p + look.normalized() * r * 0.98 + Vector3(r * 0.22, r * 0.3, 0)).ball(r * 0.2, 8).pop()
+	k.paint(WHITE, 0.8, -0.01).push(p).ball(r).pop()
+	k.paint(DARK, 0.9, -0.01).push(p + look.normalized() * r * 0.5).ball(r * 0.66).pop()
+	k.paint(WHITE, 0.9, -0.01).push(p + look.normalized() * r * 0.98 + Vector3(r * 0.22, r * 0.3, 0)).ball(r * 0.2, 8).pop()
 
 
 static func smile(k: MeshKit, p: Vector3, w: float, r: float, dep := 0.12) -> void:

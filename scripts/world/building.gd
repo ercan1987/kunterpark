@@ -17,7 +17,8 @@ var park: Park
 var mat: ShaderMaterial
 var _mark: Sprite3D
 var _mark_name := ""
-var _stars: Array[Sprite3D] = []
+var _dress: Array[Node3D] = []   ## Lichter, Türme und Schild der Stufe
+var _deco_top: Node3D
 
 
 static func rotated_size(d: Dictionary, r: int) -> Vector2i:
@@ -110,24 +111,82 @@ func is_open() -> bool:
 	return not closed
 
 
+const UPGRADE := [0.0, 2.5, 6.0]      ## Preis der nächsten Stufe als Vielfaches des Kaufpreises
+
+
 func upgrade_cost() -> int:
-	return int(snappedf(float(def.cost) * 0.6 * level, 10))
+	return int(snappedf(float(def.cost) * UPGRADE[mini(level, 2)], 50))
+
+
+func title() -> String:
+	return def.name if level < 2 else "%s-%s" % [["Super", "Mega"][level - 2], def.name]
 
 
 func set_level(l: int) -> void:
 	level = clampi(l, 1, Catalog.MAX_LEVEL)
-	for s in _stars:
-		s.queue_free()
-	_stars.clear()
-	for i in level - 1:
-		var s := Sprite3D.new()
-		s.texture = Catalog.icon("level")
-		s.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-		s.pixel_size = 0.006
-		s.shaded = false
-		s.position = Vector3((i - (level - 2) * 0.5) * 0.75, 3.0 if def.cat == "ride" else float(def.h) + 0.25, def.d - 0.15 if def.cat == "ride" else 0.3)
-		add_child(s)
-		_stars.push_back(s)
+	mat.set_shader_parameter("tier", level - 1.0)
+	for n in _dress:
+		n.queue_free()
+	_dress.clear()
+	if level > 1 and def.cat != "deco":
+		_decorate()
+	_refit()
+
+
+## Unterklassen bauen hier um, was sich mit der Stufe an der Mechanik ändert.
+func _refit() -> void:
+	pass
+
+
+func _deco(m: Mesh, parent: Node3D = null) -> MeshInstance3D:
+	var n := MeshInstance3D.new()
+	n.mesh = m
+	n.material_override = mat
+	(parent if parent else self).add_child(n)
+	_dress.push_back(n)
+	return n
+
+
+func _decorate() -> void:
+	var small: bool = def.cat != "ride"
+	_deco(UpgradeKit.frame(def.w, def.d, level, small)).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	if small:
+		_deco_top = _deco(UpgradeKit.star())
+		_deco_top.position = Vector3(0, float(def.h) * (1.0 + 0.13 * (level - 1)) + 0.55, 0)
+		_deco_top.scale = Vector3.ONE * (1.0 if level == 2 else 1.6)
+	else:
+		var sg := _deco(UpgradeKit.sign_board(level))
+		sg.position = Vector3(0, 2.95 if level == 2 else 3.3, def.d - 0.14)
+		var l := Label3D.new()
+		l.text = UpgradeKit.TITLES[level]
+		l.font = UiKit.bold
+		l.font_size = 120
+		l.outline_size = 26
+		l.outline_modulate = Color("2b1a4d")
+		l.modulate = Color("ffffff") if level == 2 else Color("ffd84a")
+		l.pixel_size = 0.0052 if level == 2 else 0.0074
+		l.position = Vector3(0, 0, 0.12)
+		sg.add_child(l)
+	if level == 3 and Game.quality > 1 and not small:
+		for s: float in [-1.0, 1.0]:
+			var b := _deco(UpgradeKit.beam())
+			b.material_override = _beam_mat(s > 0.0)
+			b.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			b.position = Vector3(s * (def.w - 0.4), 6.7, -def.d + 0.4)
+			b.set_script(preload("res://scripts/gfx/beam.gd"))
+			b.set("phase", s)
+
+
+static var _beams: Array[ShaderMaterial] = []
+
+static func _beam_mat(second: bool) -> ShaderMaterial:
+	if _beams.is_empty():
+		for c: Color in [Color("ffd35c"), Color("ff7ad0")]:
+			var m := ShaderMaterial.new()
+			m.shader = preload("res://shaders/beam.gdshader")
+			m.set_shader_parameter("tint", c)
+			_beams.push_back(m)
+	return _beams[int(second)]
 
 
 func to_dict() -> Dictionary:

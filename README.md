@@ -13,10 +13,11 @@ Ein 3D-Freizeitpark-Aufbauspiel für Kinder, gebaut mit Godot 4.8 (Compatibility
   - *Schienen:* Rasende Raupe (Achterbahn mit freiem Streckenbau, Loopings und Zauberstab), Käsemaus, Bummelbahn, Himmelsräder, Spukvilla
   - *Wasser:* Biberbahn, Strudel-Rafting, Piratenspritzer (selbst spritzen)
   - *Quatsch:* Riesenrutsche, Krabbenscooter (selbst lenken), Rollpizza, Waschtrommel, Verrückter Bus, Lachhaus
-- **22 Buden** (Essen, Trinken, Andenken, Service) und **4 Spielbuden**, dazu 20 Deko-Teile. Bahnen und Buden lassen sich bis Stufe 3 verbessern.
+- **22 Buden** (Essen, Trinken, Andenken, Service) und **4 Spielbuden**, dazu 20 Deko-Teile. Alles lässt sich zu **Super** (Chrom, Lauflichter) und **Mega** (Gold, Lichttürme, Raketen) umbauen.
+- **Super- und Mega-Fahrten:** Jede der 30 Bahnen fährt je Stufe ganz anders (Loopings, Abheben, Saltos, Sprünge), auch beim Selbermitfahren, mit Turbo-Knopf. Der Umbau kostet das 2,5-Fache und dann das 6-Fache des Kaufpreises.
 - **Besuchermodus:** selbst durch den Park laufen, anstellen, mitfahren, einkaufen, essen, aufs Klo, auf Bänke setzen, tanzen, winken, mit Gästen reden, Müll aufheben, reparieren, Fotos machen, an Spielbuden spielen und Stempel sammeln.
 - **Parktage:** Tagesziel, Trend des Tages, Regen und Hitze, Schulklassen, Prüfung durch Frau Penibel, Tagesbericht. Ab Tag 3 steigt die Schwierigkeit jeden Tag (Unterhalt, Ansprüche, Pannen, Geduld, Preise).
-- Abenteuer mit 36 Aufgaben in drei Schwierigkeitsstufen, Freies Bauen oder fertiger Musterpark.
+- Abenteuer mit 38 Aufgaben in drei Schwierigkeitsstufen, Freies Bauen oder fertiger Musterpark.
 - Eigene Musik, Vorlesen lassen, automatisches Speichern im Browser.
 
 ## Steuerung
@@ -39,6 +40,7 @@ Ein 3D-Freizeitpark-Aufbauspiel für Kinder, gebaut mit Godot 4.8 (Compatibility
 | `scripts/core/game.gd` | Spielstand, Aufgaben, Speichern, Vorlesen |
 | `scripts/core/director.gd` | Parktage, Wetter, Ereignisse, Tagesziele und **Schwierigkeitskurve** (`STEP`, `EASY_DAYS`) |
 | `scripts/people/player_guest.gd` | Eigene Figur im Besuchermodus |
+| `scripts/gfx/upgrade_kit.gd` | Türme, Lichter, Schilder und Raketen der Umbauten |
 | `scripts/ui/minigame.gd` | Die vier Spielbuden-Spiele |
 | `scripts/world/park.gd` | Bauraster, Wegfindung, Müll, Schönheit |
 | `scripts/world/world.gd` | Insel, Himmel, Tageszeit, Fähre |

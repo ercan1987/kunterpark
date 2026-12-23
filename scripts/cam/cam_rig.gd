@@ -209,13 +209,28 @@ func _keys() -> Vector2:
 func _seat_view(r: Ride, i: int) -> Transform3D:
 	var s := r.seat_transform(i).orthonormalized()
 	var b := s.basis * Basis(Vector3.UP, PI + look.x) * Basis(Vector3.RIGHT, look.y - (0.22 if r is BumperCrabs else 0.0))
-	return Transform3D(b, s.origin + s.basis * r.cam_off)
+	var o := s.origin + s.basis * r.cam_off
+	if r.level > 1 and r.state == Ride.RUN:
+		# Fahrtwind rüttelt an der Kamera
+		var q := (clampf(r.speed / 12.0, 0.0, 1.0) * 0.022 * (r.level - 1) + r.turbo * 0.025)
+		var t := Game.gtime * 31.0
+		o += s.basis * Vector3(sin(t) * q, sin(t * 1.37 + 1.0) * q, 0)
+	return Transform3D(b, o)
 
 
 func _seat_fov(r: Ride) -> float:
 	if r is Coaster and r.state == Ride.RUN:
 		return 70.0 + (r as Coaster).track.speed_at((r as Coaster).s) * 0.9
+	if r.level > 1 and r.state == Ride.RUN:
+		return 72.0 + clampf(r.speed * 0.9, 0.0, 13.0) * (0.6 + 0.4 * (r.level - 1)) + r.turbo * 12.0
 	return 72.0
+
+
+## Welche Bahn fährt der Spieler gerade?
+func riding() -> Ride:
+	if mode == RIDE and ride and is_instance_valid(ride):
+		return ride
+	return player.ride if player and player.state == Guest.RIDE else null
 
 
 func drag_look(rel: Vector2) -> void:

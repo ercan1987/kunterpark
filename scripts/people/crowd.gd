@@ -91,7 +91,7 @@ func wanted() -> int:
 	var kinds := {}
 	for b in park.buildings:
 		if b is Ride and b.is_open() and park.connected(b):
-			var d: float = b.def.draw * (1.0 + 0.2 * (b.level - 1))
+			var d: float = b.def.draw * (1.0 + 0.6 * (b.level - 1))
 			if b is Coaster:
 				d = 12.0 + (b as Ride).joy() * 0.24
 			w += d * (0.45 if kinds.has(b.id) else 1.0)

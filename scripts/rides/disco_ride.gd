@@ -6,6 +6,7 @@ var _plate: Node3D
 var _cross: Array[Node3D] = []
 var _cars: Array[Node3D] = []
 var _angle := 0.0
+var _col: Node3D
 
 
 func _build() -> void:
@@ -33,11 +34,21 @@ func _build() -> void:
 			seat(n, Vector3(0, 0.27, -0.06))
 
 
+func _upgrade_parts() -> void:
+	if level > 1:
+		_col = _column(Vector3(0, 0.15, -1.0), 2.2)
+
+
+## Super: Tanzfläche hebt und neigt sich. Mega: hoch in die Luft, steil gekippt, Kreuze fliegen auseinander.
 func _turn(dt: float) -> void:
-	_angle += dt * pw * (1.0 + 0.5 * sin(Game.gtime * 0.5))
-	_plate.rotation.y = _angle
+	_angle += dt * pw * (1.0 + 0.5 * sin(Game.gtime * 0.5)) * _by(1.0, 1.35, 1.6)
+	var h := smoothstep(0.1, 1.0, pw) * _by(0.0, 1.1, 2.9)
+	_plate.position.y = 0.2 + h
+	_stretch(_col, h)
+	_plate.basis = Basis(Vector3(cos(Game.gtime * 0.7), 0, sin(Game.gtime * 0.7)), pw * _by(0.0, 0.2, 0.42)) * Basis(Vector3.UP, _angle)
 	for i in 4:
-		_cross[i].rotation.y -= dt * pw * (2.6 + 1.2 * sin(Game.gtime * 0.8 + i))
+		_cross[i].rotation.y -= dt * pw * (2.6 + 1.2 * sin(Game.gtime * 0.8 + i)) * _by(1.0, 1.25, 1.5)
+		_cross[i].position.y = 0.13 + pw * _by(0.0, 0.0, 0.7) * (1.0 + sin(Game.gtime * 2.6 + i * PI * 0.5))
 
 
 func _run(dt: float) -> void:

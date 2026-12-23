@@ -31,11 +31,17 @@ func _place(alpha: float, beta: float) -> void:
 	_gondola.rotation.x = beta
 
 
+## Super: drei Purzelbäume. Mega: Doppelschwung mit sechs Purzelbäumen, auch mitten im Flug.
 func _run(_dt: float) -> void:
-	var t := run_t
-	var alpha := 1.05 * smoothstep(0.0, 2.6, t) * smoothstep(6.0, 4.4, t) * sin(t * TAU / 3.0)
-	alpha += PI * smoothstep(5.4, 9.0, t) + PI * smoothstep(12.0, 15.8, t)
-	var beta := TAU * smoothstep(8.8, 12.2, t) + 0.35 * sin(t * 1.9) * smoothstep(0.0, 2.0, t) * smoothstep(16.4, 13.5, t)
+	var t := run_t * 17.0 / duration
+	var alpha := _by(1.05, 1.5, 1.7) * smoothstep(0.0, 2.6, t) * smoothstep(6.0, 4.4, t) * sin(t * TAU / 3.0)
+	if level == 3:
+		alpha += TAU * smoothstep(5.0, 10.2, t) + TAU * smoothstep(10.2, 15.8, t)
+	else:
+		alpha += PI * smoothstep(5.4, 9.0, t) + PI * smoothstep(12.0, 15.8, t)
+	var beta := TAU * _by(1.0, 3.0, 0.0) * smoothstep(_by(8.8, 8.0, 0.0), _by(12.2, 13.0, 1.0), t) + 0.35 * sin(t * 1.9) * smoothstep(0.0, 2.0, t) * smoothstep(16.4, 13.5, t)
+	if level == 3:
+		beta += TAU * 3.0 * smoothstep(6.4, 9.0, t) - TAU * 3.0 * smoothstep(11.7, 14.4, t)
 	arms_up = t > 6.5 and t < 15.0
 	_place(alpha, beta)
 

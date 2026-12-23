@@ -127,6 +127,8 @@ func _after_ride() -> void:
 	if r:
 		Game.count_stat("rides")
 		Game.stamp(r.id)
+		if r.level == 3:
+			Game.count_stat("mega")
 		if r is BumperCrabs:
 			Game.count_stat("bumps", (r as BumperCrabs).bumps)
 			(r as BumperCrabs).bumps = 0
@@ -157,6 +159,9 @@ func actions() -> Array:
 			state = FREE})
 		return o
 	if state == RIDE:
+		if ride and ride.level > 1 and ride.state == Ride.RUN:
+			# bleibt immer an erster Stelle, damit man beim schnellen Drücken nicht aus Versehen abspringt
+			o.push_back({"text": "TURBO!" if ride.turbo_ready() else "Wuuusch!" if ride.turbo > 0.1 else "Turbo lädt …", "icon": "rocket", "do": ride.press_turbo})
 		o.push_back({"text": "Abspringen", "icon": "exit", "do": _jump_off})
 		return o
 	if not state in [FREE, SIT, EMOTE]:

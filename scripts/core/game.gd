@@ -48,7 +48,7 @@ const MISSIONS := [
 	{"k": "stat", "id": "wins", "need": 1, "reward": 700, "text": "Gewinne selbst an einer Spielbude", "tip": "Lauf als Besucher zu einer Spielbude und spiel eine Runde."},
 	{"k": "loops", "need": 1, "reward": 1500, "text": "Baue eine Achterbahn mit Looping", "tip": "Beim Bauen gibt es einen Looping-Knopf. Drück ihn und tippe auf die Wiese."},
 	{"k": "shopkinds", "need": 6, "reward": 1200, "text": "Hab 6 verschiedene Buden", "tip": "Die Besucher mögen Abwechslung. Nicht alle wollen immer Eis."},
-	{"k": "stat", "id": "upgrades", "need": 1, "reward": 900, "text": "Verbessere eine Bahn oder Bude", "tip": "Tippe ein Gebäude an und drücke „Verbessern“."},
+	{"k": "stat", "id": "upgrades", "need": 1, "reward": 900, "text": "Verbessere eine Bahn oder Bude", "tip": "Tippe ein Gebäude an und drücke „Super-Umbau“. Buden sind billiger als Bahnen."},
 	{"k": "ridekinds", "need": 5, "reward": 2000, "text": "Hab 5 verschiedene Fahrgeschäfte", "tip": "Jede neue Bahn lockt andere Besucher an."},
 	{"k": "stat", "id": "photos", "need": 3, "reward": 700, "text": "Mach 3 Fotos im Park", "tip": "Im Besuchermodus gibt es einen Foto-Knopf."},
 	{"k": "stat", "id": "goals", "need": 3, "reward": 1500, "text": "Schaffe 3 Tagesziele", "tip": "Das Tagesziel siehst du oben, wenn du auf den Kalender tippst."},
@@ -62,7 +62,7 @@ const MISSIONS := [
 	{"k": "stamps", "need": 15, "reward": 2500, "text": "Sammle 15 Stempel", "tip": "Jede Bude und jede Bahn, die du selbst besuchst, gibt einen Stempel."},
 	{"k": "ridekinds", "need": 8, "reward": 4000, "text": "Hab 8 verschiedene Fahrgeschäfte", "tip": "Fast alles, was es gibt!"},
 	{"k": "guests", "need": 150, "reward": 4000, "text": "Hab 150 Besucher auf einmal im Park", "tip": "Jetzt wird es richtig voll!"},
-	{"k": "levels", "need": 3, "reward": 4000, "text": "Bring 3 Gebäude auf Stufe 3", "tip": "Stufe 3 ist das Beste, was es gibt."},
+	{"k": "levels", "need": 3, "reward": 9000, "text": "Bring 3 Gebäude auf Mega", "tip": "Mega ist sehr teuer. Fang mit einer Bude an und spare dann auf eine Mega-Bahn!"},
 	{"k": "stat", "id": "days", "need": 12, "reward": 5000, "text": "Halte bis Tag 12 durch", "tip": "Jeden Tag wird es ein bisschen schwerer. Du schaffst das!"},
 	{"k": "ridekinds", "need": 10, "reward": 6000, "text": "Hab 10 verschiedene Fahrgeschäfte", "tip": "Es gibt 30 verschiedene. Schau in alle Gruppen im Baumenü!"},
 	{"k": "stamps", "need": 30, "reward": 6000, "text": "Sammle 30 Stempel", "tip": "Besuche selbst möglichst viele Bahnen und Buden."},
@@ -72,6 +72,8 @@ const MISSIONS := [
 	{"k": "group", "id": "high", "need": 5, "reward": 8000, "text": "Baue 5 Bahnen, die hoch hinausgehen", "tip": "Schau im Baumenü unter „Hoch hinaus“."},
 	{"k": "ridekinds", "need": 20, "reward": 12000, "text": "Hab 20 verschiedene Fahrgeschäfte", "tip": "So viele hat kaum ein Park auf der Welt!"},
 	{"k": "stamps", "need": 56, "reward": 20000, "text": "Mach die Stempelkarte voll", "tip": "Besuche selbst jede Bahn und jede Bude. Zum Platzsparen darfst du auch mal umbauen."},
+	{"k": "stat", "id": "mega", "need": 3, "reward": 15000, "text": "Fahre selbst mit 3 Mega-Fahrten", "tip": "Bau Bahnen auf Mega um und stell dich an. Festhalten!"},
+	{"k": "stat", "id": "turbo", "need": 10, "reward": 10000, "text": "Drück 10-mal den Turbo", "tip": "Auf Super- und Mega-Bahnen gibt es beim Mitfahren einen Turbo-Knopf."},
 ]
 
 

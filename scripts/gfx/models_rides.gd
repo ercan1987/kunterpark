@@ -690,13 +690,18 @@ static func _giraffe(o: Dictionary) -> void:
 		for z: float in [-1.0, 1.0]:
 			k.paint(c, 0.35).push(Vector3(s * 1.55, 0.1, z * 1.55)).cyl(0.3, 0.9, 0.08, 12).pop()
 			k.paint(sp, 0.35).push(Vector3(s * 1.55, 0.1, z * 1.55)).cyl(0.33, 0.24, 0.06, 12).pop()
+	k.pop()
+	o["giraffe_base"] = k
+	k = MeshKit.new()
 	for i in 20:
 		k.paint(c, 0.35).lit(0.7).push(Vector3(0, i * GIR_H / 20.0, 0)).cyl(0.55, GIR_H / 20.0 + 0.004, 0.001, 18).pop()
 	for i in 26:
 		var a := i * 2.4
 		k.paint(sp, 0.3).push(Vector3(sin(a) * 0.53, 1.2 + i * 0.355, cos(a) * 0.53), Vector3(0, rad_to_deg(a), i * 25)).sph(Vector3(0.2, 0.24, 0.06), 7, 5).pop()
+	o["giraffe_neck"] = k
+	k = MeshKit.new()
 	# Kopf
-	k.push(Vector3(0, GIR_H + 0.35, 0.1))
+	k.push(Vector3(0, 0.35, 0.1))
 	k.paint(c, 0.4).sph(Vector3(0.75, 0.7, 0.7), 20, 13)
 	k.push(Vector3(0, -0.15, 0.75)).sph(Vector3(0.52, 0.42, 0.6), 18, 11).pop()
 	for s: float in [-1.0, 1.0]:
@@ -707,8 +712,7 @@ static func _giraffe(o: Dictionary) -> void:
 		k.paint(M.DARK, 0.4).push(Vector3(s * 0.18, -0.05, 1.3)).ball(0.05, 6).pop()
 	M.smile(k, Vector3(0, -0.32, 1.28), 0.25, 0.03, 0.12)
 	k.pop()
-	k.pop()
-	o["giraffe_base"] = k
+	o["giraffe_head"] = k
 	k = MeshKit.new()
 	k.paint(M.CORAL, 0.5).lathe([Vector2(0.72, 0), Vector2(1.75, 0), Vector2(1.85, 0.08), Vector2(1.75, 0.16), Vector2(0.72, 0.16)], 30)
 	k.paint(M.CREAM, 0.4).push(Vector3(0, 0.16, 0)).lathe([Vector2(1.02, 0), Vector2(1.02, 0.9), Vector2(0.85, 0.9)], 26).pop()
@@ -781,6 +785,22 @@ static func _pizza(o: Dictionary) -> void:
 		k.paint(M.RED, 0.7).push(Vector3(s * 5.6, 4.0, -1.0)).ball(0.42, 14).pop()
 		k.paint(M.LEAF, 0.4).push(Vector3(s * 5.6, 4.42, -1.0)).prism(MeshKit.star(5, 0.32, 0.12), 0.1).pop()
 	o["pizza_base"] = k
+	# Mega-Umbau: Die Schiene wird zum ganzen Looping
+	k = MeshKit.new()
+	for z: float in [-0.62, 0.62]:
+		var ring := []
+		for i in 61:
+			var a := lerpf(0.98, TAU - 0.98, i / 60.0)
+			ring.push_back(Vector3(sin(a) * PIZZA_R, 0.55 + (1.0 - cos(a)) * PIZZA_R, -1.0 + z))
+		k.paint(M.RED, 0.8).tube(ring, 0.15, 8)
+	for i in 30:
+		var a := lerpf(1.0, TAU - 1.0, i / 29.0)
+		var p := Vector3(sin(a) * (PIZZA_R + 0.02), 0.55 + PIZZA_R - cos(a) * (PIZZA_R + 0.02), -1.0)
+		k.paint(Color.WHITE, 0.6, 2.0 + i / 30.0).rod(p + Vector3(0, 0, -0.62), p + Vector3(0, 0, 0.62), 0.09)
+	for s: float in [-1.0, 1.0]:
+		for z: float in [-1.7, 1.7]:
+			k.paint(M.WHITE, 0.8).rod(Vector3(s * 6.75, 0.05, -1.0 + z), Vector3(s * 6.7, 0.55 + PIZZA_R, -1.0 + signf(z) * 0.75), 0.13, 9)
+	o["pizza_loop"] = k
 	k = MeshKit.new()
 	k.paint(M.STONE, 0.5).push(Vector3(0, -0.35, 0)).cyl(0.55, 0.35, 0.08, 18).pop()
 	k.paint(Color("dd9f50"), 0.35).lathe([Vector2(0, 0), Vector2(1.7, 0), Vector2(1.95, 0.12), Vector2(1.95, 0.26), Vector2(1.75, 0.34), Vector2(1.55, 0.24)], 32)

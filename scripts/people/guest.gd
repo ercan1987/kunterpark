@@ -433,7 +433,8 @@ func _choose() -> void:
 
 
 static func fair_price(r: Ride) -> float:
-	return 2.0 + r.joy() * 0.17
+	# Für Super- und Mega-Fahrten zahlen alle gern deutlich mehr
+	return 2.0 + r.joy() * 0.17 * [1.0, 1.25, 1.55][r.level - 1]
 
 
 ## Sucht die beste Bude für einen Wunsch: nah, beliebt, nicht schon dreimal dasselbe.
@@ -448,7 +449,7 @@ func _find_shop(need: String) -> Building:
 			continue
 		if need == "rain" and umbrella:
 			continue
-		if b.price > float(b.def.price) * (1.7 + 0.15 * (b.level - 1)) / (1.0 + 0.25 * (l - 1.0)) + 1.0:
+		if b.price > float(b.def.price) * (1.7 + 0.8 * (b.level - 1)) / (1.0 + 0.25 * (l - 1.0)) + 1.0:
 			crowd.wish("price")
 			continue
 		var d := park.dist(b.gate())[cell.y * Park.N + cell.x]
@@ -539,7 +540,7 @@ func _buy() -> void:
 ## Wirkung einer Bude, gilt für Gäste und die eigene Figur.
 func apply_shop(s: Shop) -> void:
 	var d := s.def
-	var boost := 1.0 + 0.2 * (s.level - 1)
+	var boost := 1.0 + 0.45 * (s.level - 1)
 	match d.need:
 		"hunger":
 			hunger = maxf(0.0, hunger - d.gain * boost)
@@ -575,7 +576,7 @@ func apply_shop(s: Shop) -> void:
 			knows_map = true
 			stay += 50.0
 		"game":
-			if randf() < float(d.win) + 0.08 * (s.level - 1):
+			if randf() < float(d.win) + 0.12 * (s.level - 1):
 				feel(10.0, "party")
 				plush = plush or randf() < 0.4
 	if d.held != "" and d.need in ["hunger", "thirst"]:

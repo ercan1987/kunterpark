@@ -27,14 +27,21 @@ func _build() -> void:
 func _place(a: float) -> void:
 	for n in _arms:
 		n.rotation.z = -a
+	_bus.rotation.x = 0.0
 	_bus.position = Vector3(sin(a) * ModelsRides.BUS_R, ModelsRides.BUS_Y + cos(a) * ModelsRides.BUS_R, -1.05)
 
 
 func _run(_dt: float) -> void:
 	# fünf Runden vorwärts, drei zurück
 	var half := duration * 0.6
-	var a := TAU * 5.0 * smoothstep(0.0, half, run_t) - TAU * 3.0 * smoothstep(half + 0.4, duration - 0.2, run_t)
+	var a := TAU * _by(5.0, 8.0, 10.0) * smoothstep(0.0, half, run_t) - TAU * _by(3.0, 5.0, 6.0) * smoothstep(half + 0.4, duration - 0.2, run_t)
 	_place(PI + a)
+	if level > 1:
+		# oben macht der Bus eine Rolle: Super jede dritte Runde, Mega jede
+		var lap := floori(a / TAU + 0.001)
+		var off := angle_difference(0.0, a + PI)
+		if level == 3 or posmod(lap, 3) == 0:
+			_bus.rotation.x = TAU * smoothstep(-1.15, 1.15, off)
 	arms_up = _bus.position.y > ModelsRides.BUS_Y + 0.4
 
 

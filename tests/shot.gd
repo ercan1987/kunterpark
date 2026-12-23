@@ -115,6 +115,7 @@ func spot(id: String) -> bool:
 var full := {}
 func buy(id: String) -> bool:
 	if full.get(id, -9) > main.park.director.day_no - 3: return false
+	if main.park.director.day_no >= 6 and main.park.count_kinds("ride") >= 9: return false   # ab hier sparen
 	if not Game.is_unlocked(id) or Game.money < int(Catalog.item(id).cost) + 500: return false
 	if spot(id): return true
 	full[id] = main.park.director.day_no
@@ -140,9 +141,14 @@ func bot() -> void:
 				for d in Park.DIRS: near = near or pk.is_path(c + d)
 				if near and pk.can_place("flowers", c, 0) == "": pk.place("flowers", c, 0); break
 		return
+	# spart auf den billigsten Bahn-Umbau
+	var best: Building = null
 	for b in pk.buildings:
-		if b.level < 3 and b.def.cat != "deco" and Game.money > b.upgrade_cost() + 2500 and randf() < 0.1:
-			Game.pay(b.upgrade_cost()); b.set_level(b.level + 1); Game.count_stat("upgrades"); return
+		if b is Ride and b.level < 3 and (best == null or b.upgrade_cost() < best.upgrade_cost()): best = b
+	if best and Game.money > best.upgrade_cost() + 1500:
+		var of: float = Guest.fair_price(best); Game.pay(best.upgrade_cost()); best.set_level(best.level + 1)
+		best.price = clampi(int(round(best.price * Guest.fair_price(best) / of)), 0, 40); Game.count_stat("upgrades")
+		print("   Umbau ", best.title(), " neuer Preis ", best.price)
 func story() -> void:
 	H = 0.1
 	seed(5)
@@ -408,12 +414,14 @@ func mitfahr() -> void:
 	main.hud._enter_walk(); main.rig._blend = 1.0
 	await get_tree().process_frame
 	var p: PlayerGuest = main.rig.player
-	for id in NEW:
+	var a2 := OS.get_cmdline_user_args(); var lvl := int(a2[2]) if a2.size() > 2 else 1
+	for id in (NEW if lvl == 1 else Catalog.ids("ride").filter(func(k): return k != "coaster")):
 		var pk: Park = main.park
 		for b in pk.buildings.duplicate(): pk.remove(b, false)
 		road(4, 22, 35, 23)
 		var d := Catalog.item(id)
 		var r: Ride = pk.place(id, Vector2i(20 - d.w / 2, 22 - d.d), 0, true)
+		r.set_level(lvl); r.price = int(round(Guest.fair_price(r)))
 		p.money = 90; p.pos = Park.pos_of(r.gate()); p.cell = r.gate(); p.state = Guest.FREE
 		var did := false
 		for a in p.actions():
@@ -423,10 +431,13 @@ func mitfahr() -> void:
 			main.rig.stick = Vector2(0.0, 1.0)
 			if p.state == Guest.RIDE: r.drive = Vector2(1.0, 1.0); seat0 = p.seat
 			sim(H)
+			if lvl > 1 and p.state == Guest.RIDE and i % 40 == 0:
+				var ac: Dictionary = p.actions()[0]
+				if "TURBO" in ac.text: ac["do"].call()
 			if p.state == Guest.RIDE:
 				ran = maxf(ran, r.run_t); hi = maxf(hi, p.ride.seat_transform(p.seat).origin.y)
 			if ran > 0.0 and p.state == Guest.FREE: break
-		print("%-10s angestellt %s gefahren %5.1f s  hoch %4.1f  frei %s  Stempel %s  Hinweis: %s  Treffer %s" % [id, did, ran, hi, p.state == Guest.FREE, Game.stamps.has(id), r.steer, Game.stats.get("targets", 0)])
+		print("%-10s angestellt %s gefahren %5.1f s  hoch %4.1f  frei %s  Stempel %s  Turbo %s  Hinweis: %s  Treffer %s" % [id, did, ran, hi, p.state == Guest.FREE, Game.stamps.has(id), Game.stats.get("turbo", 0), r.steer, Game.stats.get("targets", 0)])
 
 func randzauber() -> void:
 	# Zauberstab dort, wo der Bot baut: erster freier Platz am Weg, leerer Park
@@ -442,3 +453,162 @@ func randzauber() -> void:
 				if not co.valid(): bad["%s r%d" % [o, r]] = co.track.bad_count
 				main.park.remove(co)
 	print("Plaetze ", n, " misslungen ", bad.size(), " ", bad)
+
+func stufen() -> void:
+	# jede Bahn auf Stufe 1, 2, 3: Tempo, Sprünge zwischen zwei Schritten, tiefster und höchster Kopf
+	H = 1.0 / 60.0
+	var only := OS.get_cmdline_user_args().slice(2)
+	for id in (Catalog.ids("ride") if only.is_empty() else only):
+		if id == "coaster": continue
+		for lv in [1, 2, 3]:
+			var pk: Park = main.park
+			for b in pk.buildings.duplicate(): pk.remove(b, false)
+			pk.crowd.list.clear()
+			road(4, 22, 35, 23)
+			var d := Catalog.item(id)
+			var r: Ride = pk.place(id, Vector2i(20 - d.w / 2, 22 - d.d), 0, true)
+			r.set_level(lv)
+			Game.day = 0.3
+			for i in r.riders.size():
+				var g: Guest = pk.crowd.spawn(); r.riders[i] = g; g.board(r, i)
+			var last := []; var vmax := 0.0; var vs := 0.0; var cnt := 0; var low := 99.0; var hi := -9.0; var jump := 0.0; var jt := 0.0; var ran := false; var dur := 0.0; var flip := 0; var was := []
+			for n in 9000:
+				r.tick(H); pk.crowd.tick(H); Game.gtime += H
+				if r.state == Ride.RUN: ran = true; dur = r.run_t
+				if ran:
+					for i in r.seats.size():
+						var x := r.seat_transform(i); var p := x.origin; var head := x * Vector3(0, 0.95, 0)
+						low = minf(low, minf(p.y, head.y)); hi = maxf(hi, p.y)
+						if last.size() > i:
+							var v: float = p.distance_to(last[i]) / H
+							if v > vmax: vmax = v
+							if v * H > jump: jump = v * H; jt = r.run_t
+							if r.state == Ride.RUN: vs += v; cnt += 1
+							last[i] = p
+							var u := x.basis.y.y < -0.3
+							if u and not was[i]: flip += 1
+							was[i] = u
+						else: last.push_back(p); was.push_back(false)
+				if ran and r.state == Ride.LOAD: break
+				if ran and r.state == Ride.BROKEN: break
+			print("%-10s L%d  %5.1f s  Tempo Schnitt %4.1f max %5.1f  Kopf tief %5.2f  hoch %5.1f  Überkopf/Sitz %4.1f %s" % [id, lv, dur, vs / maxf(1, cnt), vmax, low, hi, float(flip) / r.seats.size(), "" if jump < 0.42 else "SPRUNG %.2f m bei %.1f s" % [jump, jt]])
+
+const PEAK := {"whale": 13.0, "panda": 12.0, "rollpizza": 11.4, "space": 12.0, "volcano": 3.2, "flume": 8.2, "raft": 8.0, "train": 14.0, "cycle": 9.0, "mouse": 9.0, "slide": 8.9, "fun": 16.8, "giraffe": 8.0, "ghost": 11.0, "octo": 8.0, "bus": 6.2, "bumper": 10.0, "frog": 7.5}
+func stufenbild() -> void:
+	main.hud.root.visible = false
+	var pick := OS.get_cmdline_user_args().slice(2)
+	for id in pick:
+		for lv in [1, 2, 3]:
+			var pk: Park = main.park
+			for b in pk.buildings.duplicate(): pk.remove(b, false)
+			pk.crowd.list.clear()
+			road(4, 22, 35, 23)
+			var d := Catalog.item(id)
+			var r: Building = pk.place(id, Vector2i(20 - d.w / 2, 22 - d.d), 0, true)
+			r.set_level(lv)
+			Game.day = 0.3
+			var c := r.position + Vector3(0, minf(5.0, float(d.h) * 0.5), -0.5)
+			main.rig.jump(c, 0.4, 0.3, maxf(d.w * 2.9, d.h * 2.1) + 6.0)
+			if r is Ride:
+				for i in r.riders.size():
+					var g: Guest = pk.crowd.spawn(); r.riders[i] = g; g.board(r, i)
+				var peak: float = PEAK.get(id, 7.6)
+				for n in 1500:
+					sim(0.05)
+					if r.state == Ride.RUN and r.run_t >= peak: break
+			else: sim(0.1)
+			for f in 6:
+				await get_tree().process_frame
+				sim(0.02)
+			await shot("v_%s_%d" % [id, lv], 2)
+
+func umbau() -> void:
+	# Umbau-Dialog, Umbau-Show, Buden, Mitfahren mit Turbo als Besucher und als Chef
+	sim(20); main.hud._say_t = 0.01
+	var pk: Park = main.park
+	var by := func(id: String) -> Building:
+		for b in pk.buildings: if b.id == id: return b
+		return null
+	var j: Building = by.call("jelly"); var old: int = j.price
+	main.hud.show_building(j); main.hud._ask_upgrade(j); await shot("x_dialog", 14)
+	main.hud._confirm.queue_free(); main.hud._confirm = null
+	for n in 2:
+		main.hud._upgrade(j)
+		for i in 90:
+			await get_tree().process_frame
+			if j.level == n + 2: break
+		if n == 1: await shot("x_show", 3)
+		for i in 40: await get_tree().process_frame
+	print("Quallenflieger Stufe ", j.level, " Preis ", old, " -> ", j.price, " Groesse ", j.scale)
+	main.rig.jump(Vector3(4, 0, 12), 0.5, 0.35, 26); await shot("x_buden", 6)
+	main.rig.jump(Vector3(0, 0, 4), 0.35, 0.55, 60); await shot("x_park", 6)
+	main.hud._enter_walk(); main.rig._blend = 1.0
+	await get_tree().process_frame
+	var p: PlayerGuest = main.rig.player
+	for id in ["whale", "volcano", "jelly", "bees"]:
+		var r: Ride = by.call(id)
+		r.set_level(3)
+		p.money = 90; p.pos = Park.pos_of(r.gate()); p.cell = r.gate(); p.state = Guest.FREE; p.ride = null
+		for a in p.actions(): if "Anstellen" in a.text: a["do"].call(); break
+		sim(0.3)
+		if p.ride and p.ride.queue.find(p) > 0: p._chef_pass()
+		var pressed := false
+		for i in 3000:
+			sim(0.05)
+			if p.state == Guest.RIDE and r.state == Ride.RUN and r.run_t > {"whale": 9.0, "volcano": 3.4, "jelly": 7.0, "bees": 6.0}[id]:
+				if not pressed:
+					for a in p.actions(): if "TURBO" in a.text: a["do"].call(); pressed = true
+				break
+		sim(0.8); main.rig._blend = 1.0
+		for i in 14: await get_tree().process_frame
+		print(id, " Turbo gedrückt ", pressed, " Schub ", r.turbo, " Tempo ", r.speed, " Hinweis ", r.steer)
+		await shot("x_mit_" + id, 2)
+		for i in 2000:
+			sim(0.05)
+			if p.state == Guest.FREE: break
+	print("Statistik ", Game.stats)
+	main.hud.leave_special()
+	var co: Coaster = by.call("coaster"); co.set_level(3); co.evacuate()
+	for i in co.riders.size():
+		var g: Guest = pk.crowd.spawn(); co.riders[i] = g; g.board(co, i)
+	var vm := 0.0; var ran := false; var js := 0.0; var lp := Vector3.INF
+	for i in 12000:
+		co.tick(1.0 / 60.0); pk.crowd.tick(1.0 / 60.0)
+		if co.state == Ride.RUN:
+			ran = true
+			var q := co.seat_transform(0).origin
+			if lp != Vector3.INF: vm = maxf(vm, q.distance_to(lp) * 60.0)
+			lp = q
+			if i % 20 == 0 and co.run_t > 13.0 and js == 0.0:
+				js = 1.0; main.rig._blend = 1.0; var x := co._train[0].global_position; main.rig.jump(x, 0.5, 0.3, 17); await shot("x_raupe", 2)
+		elif ran: break
+	print("Raupe Mega: Fahrt ", co.run_t, " s, max ", vm, " m/s, Strecke ", co.track.length)
+
+func raupe() -> void:
+	var co: Coaster
+	for b in main.park.buildings: if b is Coaster: co = b
+	for lv in [1, 2, 3]:
+		co.set_level(lv); co.state = Ride.LOAD; co.evacuate()
+		for i in co.riders.size():
+			var g: Guest = main.park.crowd.spawn(); co.riders[i] = g; g.board(co, i)
+		var lp := Vector3.INF; var worst := 0.0; var at_t := 0.0; var at_s := 0.0; var n := 0; var ran := false
+		for i in 20000:
+			co.tick(1.0 / 60.0); main.park.crowd.tick(1.0 / 60.0)
+			if co.state == Ride.RUN:
+				ran = true
+				var q := co.seat_transform(0).origin
+				if lp != Vector3.INF and q.distance_to(lp) > worst: worst = q.distance_to(lp); at_t = co.run_t; at_s = co.s
+				lp = q
+			elif ran: break
+		print("Raupe Stufe ", lv, " Dauer ", co.run_t, " schnellster Schritt ", worst * 60.0, " m/s bei ", at_t, " s=", at_s, " Laenge ", co.track.length)
+
+func zeit() -> void:
+	sim(30)
+	var o := {}
+	for k in 200:
+		for b in main.park.buildings:
+			var t := Time.get_ticks_usec(); b.tick(0.05); o[b.id] = o.get(b.id, 0) + Time.get_ticks_usec() - t
+		var t2 := Time.get_ticks_usec(); main.park.crowd.tick(0.05); o["LEUTE"] = o.get("LEUTE", 0) + Time.get_ticks_usec() - t2
+		Game.gtime += 0.05
+	var l := o.keys(); l.sort_custom(func(a, b): return o[a] > o[b])
+	for id in l.slice(0, 12): print("%-10s %.3f ms" % [id, o[id] / 200000.0])

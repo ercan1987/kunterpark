@@ -50,6 +50,8 @@ var _day_icon: TextureRect
 var _day_panel: Control
 var _groups := {"shop": "food", "ride": "spin"}   ## gewählte Untergruppe im Baumenü
 var _chips: HBoxContainer
+var _turbo_btn: Button
+var _lines: ColorRect              ## Tempostreifen beim Mitfahren
 var _arrow_l: Button
 var _arrow_r: Button
 var _guest: Control                ## Anzeige im Besuchermodus
@@ -755,7 +757,7 @@ func show_building(b: Building) -> void:
 	hv.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	hv.alignment = BoxContainer.ALIGNMENT_CENTER
 	head.add_child(hv)
-	hv.add_child(UiKit.label(b.def.name, 24 if String(b.def.name).length() < 15 else 19, UiKit.INK, UiKit.bold))
+	hv.add_child(UiKit.label(b.title(), 24 if b.title().length() < 15 else 18, UiKit.INK, UiKit.bold))
 	if b.level > 1:
 		var lr := UiKit.row(2)
 		for i in b.level:
@@ -786,7 +788,7 @@ func show_building(b: Building) -> void:
 	elif b is Shop:
 		_info_live.push_back(func() -> void: stl.text = "Offen" if park.connected(b) else "Kein Weg zum Eingang!")
 	if b.level < Catalog.MAX_LEVEL:
-		var up := UiKit.button("Verbessern  %s" % UiKit.num(b.upgrade_cost()), "level", UiKit.YELLOW, func() -> void: _upgrade(b), Vector2(286, 50), 20, "Mehr Spaß, weniger Pannen")
+		var up := UiKit.button("%s-Umbau  %s" % [["Super", "Mega"][b.level - 1], UiKit.num(b.upgrade_cost())], "level", UiKit.YELLOW if b.level == 1 else UiKit.PINK, func() -> void: _ask_upgrade(b), Vector2(286, 56), 21)
 		v.add_child(up)
 	if b.def.get("price", 0) > 0:
 		v.add_child(_price_row(b))
@@ -795,7 +797,7 @@ func show_building(b: Building) -> void:
 		var fb := _stat_row(v, "Spaß", UiKit.PINK)
 		var wb := _stat_row(v, "Zustand", UiKit.GREEN)
 		_info_live.push_back(func() -> void:
-			fb.value = r.joy() / 120.0
+			fb.value = r.joy() / 180.0
 			wb.value = 0.02 if r.state == Ride.BROKEN else 1.0 - r.wear * 0.9)
 	var sr := UiKit.row(6)
 	v.add_child(sr)
@@ -826,21 +828,62 @@ func show_building(b: Building) -> void:
 	_update_info()
 
 
-func _upgrade(b: Building) -> void:
+func _ask_upgrade(b: Building) -> void:
 	var c := b.upgrade_cost()
 	if not Game.can_pay(c):
-		toast("Dafür reicht das Geld noch nicht!", "money")
+		toast("Dafür brauchst du %s Münzen. Fleißig sparen!" % UiKit.num(c), "money")
 		Sfx.ui("error")
 		return
-	Game.pay(c)
-	b.set_level(b.level + 1)
+	var what := "Größer, schöner und beliebter. Alle zahlen gern mehr."
 	if b is Ride:
-		(b as Ride).wear *= 0.4
+		what = Catalog.UPGRADES[b.id][b.level - 1]
+	_dialog("%s-%s\n%s\n\nKostet %s Münzen" % [["Super", "Mega"][b.level - 1], b.def.name, what, UiKit.num(c)], "level", "Umbauen!", func() -> void:
+		if is_instance_valid(b):
+			_upgrade(b), true)
+
+
+## Der große Umbau: Staub, Kran-Gehämmer, dann springt die neue Bahn heraus und es kracht.
+func _upgrade(b: Building) -> void:
+	var c := b.upgrade_cost()
+	if not Game.can_pay(c) or b.level >= Catalog.MAX_LEVEL:
+		return
+	Game.pay(c)
 	Game.count_stat("upgrades")
+	show_building(null)
+	var mega := b.level == 2
+	var size := maxf(b.size.x, b.size.y)
+	rig.focus = b.position
+	rig.dist = clampf(maxf(size * 5.0, float(b.def.h) * 2.6), 12.0, 48.0)
+	var tw := b.create_tween()
+	for i in (4 if mega else 3):
+		tw.tween_callback(func() -> void:
+			Fx.burst(park, b.position + Vector3(randf_range(-1, 1) * size * 0.5, 0.5 + i, randf_range(-1, 1) * size * 0.5), "dust", size * 1.2)
+			Sfx.at("place" if i % 2 == 0 else "clack", b.position, 1.6))
+		tw.tween_property(b, "scale", Vector3(1.05, 0.9 - i * 0.06, 1.05), 0.14)
+		tw.tween_property(b, "scale", Vector3(0.97, 1.03, 0.97), 0.16)
+	tw.tween_callback(func() -> void: _upgraded(b, mega))
+	tw.tween_property(b, "scale", Vector3(0.9, 1.25, 0.9), 0.16).set_ease(Tween.EASE_OUT)
+	tw.tween_property(b, "scale", Vector3.ONE, 0.75).set_trans(Tween.TRANS_ELASTIC).set_ease(Tween.EASE_OUT)
+
+
+func _upgraded(b: Building, mega: bool) -> void:
+	# Preis zieht mit, sonst verschenkt man die Verbesserung
+	var old := Guest.fair_price(b as Ride) if b is Ride else 1.4 + 0.7 * (b.level - 1)
+	b.set_level(b.level + 1)
+	var now := Guest.fair_price(b as Ride) if b is Ride else 1.4 + 0.7 * (b.level - 1)
+	if b.price > 0:
+		b.price = clampi(int(round(b.price * now / old)), 1, 40)
+	if b is Ride:
+		(b as Ride).wear *= 0.3
 	Sfx.ui("fanfare")
-	Fx.burst(park, b.position + Vector3.UP * 3.0, "stars")
-	toast("%s ist jetzt auf Stufe %d!" % [b.def.name, b.level], "level")
-	show_building(b)
+	var up := b.position + Vector3.UP * minf(6.0, float(b.def.h) * 0.6)
+	Fx.burst(park, up, "stars", 1.0)
+	Fx.burst(park, up, "confetti", 1.0)
+	Fx.fireworks(park, 9 if mega else 3, b.position)
+	park.crowd.cheer_all()
+	toast("%s ist fertig!" % b.title(), "level", 5.0)
+	Game.speak("%s ist fertig!" % b.title())
+	Game.save_game()
 
 
 func _stat_row(v: VBoxContainer, text: String, c: Color) -> ProgressBar:
@@ -871,7 +914,7 @@ func _price_row(b: Building) -> Control:
 	p.add_child(ic)
 	_info_live.push_back(func() -> void:
 		l.text = "gratis" if b.price == 0 else str(b.price)
-		var fair := (Guest.fair_price(b as Ride) / (1.0 + 0.3 * (park.director.level() - 1.0))) if b is Ride else float(b.def.price) * (1.4 + 0.15 * (b.level - 1)) / (1.0 + 0.25 * (park.director.level() - 1.0))
+		var fair := (Guest.fair_price(b as Ride) / (1.0 + 0.3 * (park.director.level() - 1.0))) if b is Ride else float(b.def.price) * (1.4 + 0.7 * (b.level - 1)) / (1.0 + 0.25 * (park.director.level() - 1.0))
 		ic.texture = Catalog.icon("smile" if b.price <= fair * 1.1 else "meh" if b.price <= fair * 1.6 else "sad"))
 	return p
 
@@ -947,7 +990,7 @@ func _ask_remove(b: Building) -> void:
 			park.remove(b))
 
 
-func _dialog(text: String, icon: String, yes: String, cb: Callable) -> void:
+func _dialog(text: String, icon: String, yes: String, cb: Callable, nice := false) -> void:
 	if _confirm:
 		_confirm.queue_free()
 	_confirm = _dim()
@@ -961,8 +1004,11 @@ func _dialog(text: String, icon: String, yes: String, cb: Callable) -> void:
 	var i := UiKit.icon(icon, 84)
 	i.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	v.add_child(i)
-	var l := UiKit.label(text, 28, UiKit.INK, UiKit.bold)
+	var l := UiKit.label(text, 28 if text.length() < 40 else 23, UiKit.INK, UiKit.bold)
 	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	if text.length() >= 40:
+		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		l.custom_minimum_size.x = minf(540.0, root.size.x - 110.0)
 	v.add_child(l)
 	var r := UiKit.row(14)
 	r.alignment = BoxContainer.ALIGNMENT_CENTER
@@ -970,8 +1016,8 @@ func _dialog(text: String, icon: String, yes: String, cb: Callable) -> void:
 	var close := func() -> void:
 		_confirm.queue_free()
 		_confirm = null
-	r.add_child(UiKit.button("Lieber nicht", "", UiKit.GREEN, close, Vector2(190, 70)))
-	r.add_child(UiKit.button(yes, "", UiKit.PINK, func() -> void:
+	r.add_child(UiKit.button("Lieber nicht", "", (UiKit.GREY if nice else UiKit.GREEN), close, Vector2(190, 70)))
+	r.add_child(UiKit.button(yes, "", (UiKit.GREEN if nice else UiKit.PINK), func() -> void:
 		close.call()
 		cb.call(), Vector2(190, 70)))
 
@@ -1435,6 +1481,11 @@ func _special_ui(text: String) -> void:
 	bar.offset_top = -18
 	_special.add_child(bar)
 	bar.add_child(UiKit.button("Aussteigen", "exit", UiKit.PINK, leave_special, Vector2(190, 76)))
+	if rig.ride and rig.ride.level > 1:
+		_turbo_btn = UiKit.button("TURBO!", "rocket", UiKit.ORANGE, func() -> void:
+			if rig.ride:
+				rig.ride.press_turbo(), Vector2(210, 76), 26, "Leertaste")
+		bar.add_child(_turbo_btn)
 	var h := UiKit.panel(Color(1, 1, 1, 0.85), 20, 10)
 	h.set_anchors_preset(Control.PRESET_CENTER_TOP)
 	h.grow_horizontal = Control.GROW_DIRECTION_BOTH
@@ -1639,7 +1690,34 @@ func _toggle(v: VBoxContainer, text: String, icon: String, get_: Callable, set_:
 	v.add_child(r)
 
 
+func _speed_lines(dt: float) -> void:
+	var r := rig.riding()
+	var want := 0.0
+	if r and r.state == Ride.RUN and r.level > 1:
+		want = clampf((r.speed - 4.0) / 8.0, 0.0, 1.0) * (0.45 if r.level == 2 else 0.9) + r.turbo * 0.6
+	if _turbo_btn and is_instance_valid(_turbo_btn):
+		_turbo_btn.disabled = r == null or not r.turbo_ready()
+		_turbo_btn.modulate.a = 0.5 if _turbo_btn.disabled else 1.0
+	if _lines == null:
+		if want <= 0.0:
+			return
+		_lines = ColorRect.new()
+		_lines.material = ShaderMaterial.new()
+		(_lines.material as ShaderMaterial).shader = preload("res://shaders/speed.gdshader")
+		_lines.set_anchors_preset(Control.PRESET_FULL_RECT)
+		_lines.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		root.add_child(_lines)
+		root.move_child(_lines, 0)
+		_lines.set_meta("p", 0.0)
+	var p: float = move_toward(_lines.get_meta("p"), want, dt * 1.5)
+	_lines.set_meta("p", p)
+	_lines.visible = p > 0.01
+	(_lines.material as ShaderMaterial).set_shader_parameter("power", p)
+	(_lines.material as ShaderMaterial).set_shader_parameter("aspect", root.size.x / maxf(1.0, root.size.y))
+
+
 func _process(dt: float) -> void:
+	_speed_lines(dt)
 	if _say_t > 0.0:
 		_say_t -= dt
 		if _say_t <= 0.0:
@@ -1664,10 +1742,16 @@ func _unhandled_key_input(e: InputEvent) -> void:
 			KEY_2: _do_act(1)
 			KEY_3: _do_act(2)
 			KEY_4: _do_act(3)
-			KEY_SPACE: rig.player.hop()
+			KEY_SPACE:
+				if rig.player.state == Guest.RIDE and rig.player.ride:
+					rig.player.ride.press_turbo()
+				else:
+					rig.player.hop()
 			KEY_G: rig.player.do_emote(9)
 			KEY_T: rig.player.do_emote(8, 4.0)
 			KEY_F: _photo()
 			KEY_V: _swap_view()
+	if rig.mode == CamRig.RIDE and e is InputEventKey and e.pressed and e.keycode == KEY_SPACE and rig.ride:
+		rig.ride.press_turbo()
 	if e.is_action_pressed("ui_cancel") and rig.mode != CamRig.ORBIT:
 		leave_special()

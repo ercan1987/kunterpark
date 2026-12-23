@@ -19,6 +19,24 @@ func _build() -> void:
 
 func _height(t: float) -> float:
 	var top := Models.FROG_TOP - 0.7
+	if level > 1:
+		# Super: 3 Raketenstarts, Mega: 5, jeweils mit freiem Fall und hohem Abprall
+		var c := duration / _by(1.0, 3.0, 5.0)
+		var u := fmod(t, c)
+		var rise := _by(1.0, 1.5, 0.95)
+		if t > duration - 0.05:
+			return LOW
+		if u < rise:
+			return lerpf(LOW, top, 1.0 - pow(1.0 - u / rise, 3.0))
+		u -= rise
+		if u < 0.55:
+			return top + sin(u * 11.0) * 0.07
+		u -= 0.55
+		if u < 0.8:
+			return lerpf(top, LOW + 0.2, pow(u / 0.8, 2.0))
+		u -= 0.8
+		var left := c - rise - 1.35
+		return LOW + 0.2 * exp(-u) + absf(sin(u * PI * 2.0 / left)) * _by(0.0, 3.0, 3.6) * exp(-u * 0.7)
 	# 6 Hüpfer nach oben, kurz warten, plumpsen, nachhopsen – zweimal
 	var h := fmod(t, duration * 0.5)
 	if h < 5.4:
@@ -51,9 +69,11 @@ func _run(_dt: float) -> void:
 	_car.position.y = y
 	_car.scale = Vector3(1.0 - clampf(v, -0.2, 0.2) * 0.35, 1.0 + clampf(v, -0.2, 0.2) * 0.5, 1.0 - clampf(v, -0.2, 0.2) * 0.35)
 	_car.rotation.y = sin(run_t * 0.6) * 0.35
+	if level > 1:
+		_car.rotation.y = TAU * _by(0.0, 2.0, 7.0) * smoothstep(0.0, duration, run_t)
 
 
 func _idle(dt: float) -> void:
 	_car.position.y = lerpf(_car.position.y, LOW + sin(Game.gtime * 2.0) * 0.03, minf(1.0, dt * 3.0))
-	_car.rotation.y = lerpf(_car.rotation.y, 0.0, minf(1.0, dt * 2.0))
+	_car.rotation.y = lerp_angle(_car.rotation.y, 0.0, minf(1.0, dt * 2.0))
 	_car.scale = Vector3.ONE

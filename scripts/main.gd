@@ -165,6 +165,12 @@ func demo_park() -> void:
 				if park.is_path(c + d):
 					r = k
 			put.call(id, c.x, c.y, r)
+	for b in park.buildings:
+		var l: int = {"carousel": 3, "octo": 3, "ferris": 2, "volcano": 3, "bees": 2, "ice": 3, "drink": 2, "whale": 3, "coaster": 2, "cups": 3, "giraffe": 3, "hat": 2}.get(b.id, 1)
+		if l > 1:
+			b.set_level(l)
+			if b is Ride:
+				b.price = int(round(Guest.fair_price(b as Ride)))
 	for t: String in ["cleaner", "cleaner", "cleaner", "mechanic", "mechanic", "mascot"]:
 		park.staff.hire(t, true)
 	randomize()

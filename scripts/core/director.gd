@@ -180,7 +180,7 @@ func costs() -> int:
 	var s := 0.0
 	var rides: Array[float] = []
 	for b in park.buildings:
-		var u := Catalog.upkeep(b.id) * (1.0 + 0.25 * (b.level - 1))
+		var u := Catalog.upkeep(b.id) * (1.0 + 0.4 * (b.level - 1))
 		if b is Ride:
 			rides.push_back(u)
 		else:

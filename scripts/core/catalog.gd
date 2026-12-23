@@ -159,6 +159,40 @@ const CATS := {
 	"trash": {"name": "Abreißen", "icon": "trash", "color": Color("8f8aa8")},
 }
 
+## Was die Umbauten bringen: [Super, Mega]
+const UPGRADES := {
+	"carousel": ["Das Karussell hebt ab, und die Tiere galoppieren.", "Hoch in die Luft! Das ganze Karussell kippt und kreiselt."],
+	"whale": ["Der Wal schwingt bis über die Waagerechte.", "Ganze Überschläge, erst vorwärts, dann zurück!"],
+	"ferris": ["Doppelt so schnell mit schaukelnden Gondeln.", "Rasendes Rad, und jede Gondel kreiselt."],
+	"frog": ["Raketenstart und freier Fall, dreimal hintereinander.", "Fünf Raketenstarts mit Dauerdrehung."],
+	"coaster": ["Ein Viertel schneller, mit Flügeln am Zug.", "Raketenzug! Rasend schnell und gleich zwei Runden."],
+	"slide": ["Turbo-Rutsche mit Sprung und Salto am Ende.", "Pirouetten, dann ein riesiger Sprung mit drei Saltos."],
+	"cups": ["Der Teller kippelt, die Tassen hüpfen.", "Die Tassen schießen auf Kolben hoch und wirbeln."],
+	"bumper": ["Schnellere Krabben, die beim Rempeln hüpfen.", "Rempler schleudern dich durch die Luft, mit Salto!"],
+	"jelly": ["Höher, schneller und weiter hinaus.", "Die Qualle steigt über den ganzen Park und schlingert."],
+	"ghost": ["Die Wagen drehen Pirouetten und hüpfen.", "Der Spuk trägt dich durchs Dach hinaus um die Villa."],
+	"balloons": ["Höher hinaus, und die Körbe drehen sich.", "Die Ballons sausen hoch, tauchen ab und wirbeln."],
+	"train": ["Vier Runden Buckelpiste im Doppeltempo.", "Die Lok hebt ab und fliegt übers Dorf, sogar mit Schraube!"],
+	"bus": ["Schneller, und manchmal macht der Bus eine Rolle.", "In jeder Runde eine ganze Rolle!"],
+	"sled": ["Echte Sprünge über die Hügel.", "Die Schlitten fliegen und drehen Schrauben."],
+	"giraffe": ["Oben kreiseln und dann fallen lassen!", "Der Hals wächst noch höher, dann dreimal freier Fall."],
+	"bees": ["Höher und viel wilder.", "Der Bienenstock startet. Links oder rechts macht eine Rolle!"],
+	"splash": ["Wellengang! Die Boote springen.", "Riesensprünge mit Schrauben und Mega-Platsch."],
+	"fun": ["Trampolinplatten und ein Sprung am Schluss.", "Kopfüber durch die Tonne und drei Saltos zum Schluss."],
+	"octo": ["Weitere Arme, und der Krake wippt.", "Der Krake springt, und die Schalen schlagen Saltos."],
+	"mouse": ["Schneller, mit Pirouetten in den Kurven.", "Die Mäuse springen von der Schiene und kreiseln."],
+	"rollpizza": ["Fast bis zum Rand und doppelt so wirbelig.", "Die Rampe wird zum Riesenlooping. Viermal herum!"],
+	"cycle": ["Turbo-Pedale und Hüpfer.", "Die Räder bekommen Raketen und fliegen über den Regenbogen."],
+	"flume": ["Der Baumstamm springt von der Rampe.", "Riesensprung mit Schraube und Mega-Platsch."],
+	"washer": ["Die Trommel hebt sich und eiert.", "Schleudergang! Die Trommel fliegt hoch und kippt auf die Seite."],
+	"disco": ["Die Tanzfläche hebt und neigt sich.", "Hoch in die Luft, steil gekippt, und die Kreuze fliegen."],
+	"raft": ["Wilde Wellen und mehr Tempo.", "Geysire schleudern die Boote in die Höhe."],
+	"space": ["Das Rad stellt sich ganz auf und rast.", "Wie ein Kreisel in alle Richtungen gleichzeitig."],
+	"panda": ["Drei Purzelbäume statt einem.", "Sechs Purzelbäume, mitten im Doppelschwung."],
+	"prop": ["Schneller, mit drei Überschlägen der Gondel.", "Vollgas, und die Gondel überschlägt sich neunmal."],
+	"volcano": ["Zwei Ausbrüche mit Saltos.", "Drei Ausbrüche, bis hoch über die Türme!"],
+}
+
 const PATH_COST := 5
 const RIDE_GROUPS := {"spin": "Rundherum", "high": "Hoch hinaus", "track": "Schienen", "water": "Wasser", "fun": "Quatsch"}
 const GROUPS := {"food": "Essen", "drink": "Trinken", "fun": "Andenken", "service": "Service"}

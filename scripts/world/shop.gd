@@ -4,17 +4,25 @@ extends Building
 
 var _bounce := 0.0
 var _model: MeshInstance3D
+var _grow := 1.0
 
 
 func _build() -> void:
 	_model = part(id if def.cat == "game" else "shop_" + id)
 
 
+func _refit() -> void:
+	_grow = 1.0 + 0.13 * (level - 1)
+	_model.scale = Vector3.ONE * _grow
+
+
 func tick(dt: float) -> void:
+	if level > 1 and _deco_top:
+		_deco_top.rotation.y += dt * 2.2
 	if _bounce > 0.0:
 		_bounce = maxf(0.0, _bounce - dt * 2.5)
 		var s := sin(_bounce * PI * 3.0) * _bounce * 0.07
-		_model.scale = Vector3(1.0 - s, 1.0 + s, 1.0 - s)
+		_model.scale = Vector3(1.0 - s, 1.0 + s, 1.0 - s) * _grow
 
 
 func served() -> void:
