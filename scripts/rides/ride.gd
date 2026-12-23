@@ -1,0 +1,236 @@
+class_name Ride
+extends Building
+## Grundlage aller Fahrgeschäfte: Warteschlange, Einsteigen, Fahrt, Aussteigen, Pannen.
+
+enum { LOAD, RUN, UNLOAD, BROKEN }
+
+var seats: Array[Node3D] = []
+var riders: Array[Guest] = []      ## je Sitz ein Gast oder null
+var queue: Array[Guest] = []
+var state := LOAD
+var timer := 0.0
+var run_t := 0.0
+var pw := 0.0                      ## 0..1 Schwung, blendet Bewegungen weich ein
+var wear := 0.0
+var arms_up := false
+var cam_off := Vector3(0, 1.12, 0.12)  ## Augenhöhe beim Mitfahren, vom Sitz aus
+var player_seat := -1              ## Sitz, auf dem der Spieler mitfährt
+var fun := 50.0
+var thrill := 0.5
+var duration := 15.0
+var _cool := 0.0
+var _first := 0.0
+var _slots: Array[Vector3] = []
+var _smoke: CPUParticles3D
+
+
+func setup(p: Park, item: String, o: Vector2i, r: int) -> void:
+	super(p, item, o, r)
+	fun = def.fun
+	thrill = def.thrill
+	duration = def.run
+	riders.resize(seats.size())
+	var hw: float = def.w - 0.45
+	var n := int(hw * 2.0 / 0.6) + 1
+	for row in 2:
+		for i in n:
+			var x := -hw + i * (hw * 2.0 / (n - 1))
+			_slots.push_back(Vector3(x if row == 0 else -x, 0.1, def.d - (1.5 if row == 0 else 0.75)))
+
+
+func seat(parent: Node3D, pos: Vector3, yaw := 0.0) -> Node3D:
+	var s := Node3D.new()
+	s.position = pos
+	s.rotation.y = yaw
+	parent.add_child(s)
+	seats.push_back(s)
+	return s
+
+
+func slot_pos(i: int) -> Vector3:
+	return global_transform * _slots[mini(i, _slots.size() - 1)]
+
+
+func queue_full() -> bool:
+	return queue.size() >= _slots.size()
+
+
+func is_open() -> bool:
+	return not closed and state != BROKEN
+
+
+func rider_count() -> int:
+	var n := 0
+	for g in riders:
+		if g != null:
+			n += 1
+	return n
+
+
+## Kann an diesem Sitz gerade ein- und ausgestiegen werden?
+func seat_ready(_i: int) -> bool:
+	return true
+
+
+## Bewegung während der Fahrt / im Leerlauf (Unterklassen).
+func _run(_dt: float) -> void:
+	pass
+
+
+func _idle(_dt: float) -> void:
+	pass
+
+
+func _start() -> void:
+	pass
+
+
+## Fahrt zu Ende? Standard: nach Zeit.
+func _finished() -> bool:
+	return run_t >= duration
+
+
+func _next_free() -> int:
+	for i in riders.size():
+		if riders[i] == null and i != player_seat:
+			return i
+	return -1
+
+
+func tick(dt: float) -> void:
+	timer += dt
+	_cool -= dt
+	match state:
+		LOAD:
+			_idle(dt)
+			_loading()
+		RUN:
+			run_t += dt
+			_run(dt)
+			if _finished():
+				state = UNLOAD
+				timer = 0.0
+				arms_up = false
+		UNLOAD:
+			_idle(dt)
+			_unloading()
+		BROKEN:
+			_idle(dt)
+			if timer > 14.0 and not queue.is_empty() and _cool <= 0.0:
+				_cool = 0.4
+				var g: Guest = queue.pop_back()
+				g.leave_queue()
+				g.feel(-6.0, "sad")
+
+
+func _loading() -> void:
+	var cnt := rider_count()
+	var someone := cnt > 0 or player_seat >= 0
+	if not closed and not queue.is_empty() and _cool <= 0.0:
+		var i := _next_free()
+		if i >= 0 and seat_ready(i) and queue[0].at_slot():
+			var g: Guest = queue.pop_front()
+			riders[i] = g
+			if cnt == 0:
+				_first = timer
+			g.board(self, i)
+			if price > 0:
+				Game.earn(price)
+				income += price
+			visits += 1
+			_cool = 0.28
+			return
+	if not someone:
+		_first = timer
+		return
+	var wait := timer - _first
+	var full := _next_free() < 0
+	var settled := true
+	for g in riders:
+		if g != null and g.state != Guest.RIDE:
+			settled = false
+	if settled and (full or (wait > 5.0 and queue.is_empty()) or wait > 14.0):
+		state = RUN
+		run_t = 0.0
+		timer = 0.0
+		pw = 0.0
+		_start()
+		Sfx.at("bell", global_position)
+
+
+func _unloading() -> void:
+	if _cool > 0.0:
+		return
+	for i in riders.size():
+		if riders[i] != null:
+			if seat_ready(i):
+				var g := riders[i]
+				riders[i] = null
+				g.unboard(self)
+				_cool = 0.1
+			return
+	# leer: neue Runde oder Panne
+	timer = 0.0
+	_first = 0.0
+	wear = minf(1.0, wear + 0.035 + thrill * 0.03)
+	if randf() < (wear - 0.25) * 0.22 and player_seat < 0:
+		break_down()
+	else:
+		state = LOAD
+
+
+func break_down() -> void:
+	state = BROKEN
+	timer = 0.0
+	Sfx.at("break", global_position)
+	Game.toast.emit("%s ist kaputt!" % def.name, "repair")
+	if _smoke == null:
+		_smoke = Fx.smoke()
+		_smoke.position = Vector3(0, minf(def.h * 0.4, 3.0), -1)
+		add_child(_smoke)
+	_smoke.emitting = true
+
+
+func repair() -> void:
+	wear = 0.0
+	if state == BROKEN:
+		state = LOAD
+		timer = 0.0
+		_first = 0.0
+		Sfx.at("fixed", global_position)
+		Fx.burst(park, global_position + Vector3.UP * 3.0, "stars")
+	if _smoke:
+		_smoke.emitting = false
+
+
+## Weicher Verlauf für Anfahren und Ausrollen.
+func _ease(ramp := 3.0) -> float:
+	return smoothstep(0.0, ramp, run_t) * smoothstep(0.0, ramp, duration - run_t)
+
+
+## Alle Gäste rauswerfen (Abriss).
+func evacuate() -> void:
+	for g in queue.duplicate():
+		g.leave_queue()
+	queue.clear()
+	for i in riders.size():
+		if riders[i] != null:
+			riders[i].unboard(self)
+			riders[i] = null
+
+
+func seat_transform(i: int) -> Transform3D:
+	return seats[i].global_transform
+
+
+func to_dict() -> Dictionary:
+	var d := super()
+	d["w"] = wear
+	d["c"] = closed
+	return d
+
+
+func from_dict(d: Dictionary) -> void:
+	super(d)
+	wear = float(d.get("w", 0.0))
+	closed = bool(d.get("c", false))

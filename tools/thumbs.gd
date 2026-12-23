@@ -1,0 +1,79 @@
+extends Node3D
+## Macht die Bilder fürs Baumenü. Aufruf: xvfb-run godot --rendering-driver opengl3 --path . res://tools/thumbs.tscn
+
+func _ready() -> void:
+	var vp := SubViewport.new()
+	vp.size = Vector2i(384, 384)
+	vp.transparent_bg = true
+	vp.own_world_3d = true
+	vp.msaa_3d = Viewport.MSAA_8X
+	vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	add_child(vp)
+	var env := WorldEnvironment.new()
+	env.environment = Environment.new()
+	env.environment.background_mode = Environment.BG_COLOR
+	env.environment.background_color = Color(0, 0, 0, 0)
+	env.environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	env.environment.ambient_light_color = Color("d5e2fa")
+	env.environment.ambient_light_energy = 0.7
+	vp.add_child(env)
+	var sun := DirectionalLight3D.new()
+	sun.rotation_degrees = Vector3(-45, 40, 0)
+	sun.light_energy = 0.9
+	sun.shadow_enabled = true
+	vp.add_child(sun)
+	var cam := Camera3D.new()
+	cam.fov = 28
+	vp.add_child(cam)
+	var pk := Park.new()
+	var mat := ShaderMaterial.new()
+	mat.shader = load("res://shaders/toy.gdshader")
+	var ids := Catalog.ITEMS.keys() + ["bommel"]
+	for id: String in ids:
+		var n := Node3D.new()
+		vp.add_child(n)
+		var box := AABB()
+		var d: Dictionary = Catalog.ITEMS.get(id, {"cat": "bommel"})
+		match d.cat:
+			"ride":
+				var r: Ride = {"carousel": Carousel, "ferris": FerrisWheel, "whale": WhaleSwing, "frog": FrogTower, "coaster": Coaster}[id].new()
+				r.setup(pk, id, Vector2i(18, 18), 0)
+				n.add_child(r)
+				r.position = Vector3.ZERO
+				if id == "frog":
+					(r as FrogTower)._car.position.y = 5.0
+				if id == "whale":
+					(r as WhaleSwing)._swing.rotation.z = 0.35
+				if id == "coaster":
+					(r as Coaster).points = [{"p": Vector3(8, 7, -6), "loop": false}, {"p": Vector3(1, 1.4, -9), "loop": true}, {"p": Vector3(-8, 5, -8), "loop": false}]
+					(r as Coaster).rebuild()
+					(r as Coaster).s = 13.0
+					(r as Coaster)._place_train()
+				box = AABB(Vector3(-d.w, 0, -d.d), Vector3(d.w * 2, d.h * 0.92, d.d * 2))
+				if id == "coaster":
+					box = AABB(Vector3(-8, 0, -10), Vector3(16, 8, 13))
+			_:
+				var m := MeshInstance3D.new()
+				m.mesh = Catalog.mesh({"shop": "shop_", "deco": "deco_", "staff": "staff_", "bommel": ""}[d.cat] + id)
+				m.material_override = mat
+				if d.cat == "staff":
+					var sm := ShaderMaterial.new()
+					sm.shader = load("res://shaders/crowd.gdshader")
+					sm.set_shader_parameter("shirt", Staff.SHIRT[id])
+					m.material_override = sm
+				n.add_child(m)
+				box = m.mesh.get_aabb()
+		var dir := Vector3(0.55, 0.5, 1.0).normalized() if d.cat not in ["staff", "bommel"] else Vector3(0.25, 0.12, 1.0).normalized()
+		var c := box.get_center()
+		var rad := box.size.length() * 0.5 * (0.86 if d.cat != "bommel" else 0.8)
+		cam.look_at_from_position(c + dir * rad / sin(deg_to_rad(14.0)), c)
+		for i in 3:
+			await get_tree().process_frame
+		await RenderingServer.frame_post_draw
+		var img := vp.get_texture().get_image()
+		img.resize(192, 192, Image.INTERPOLATE_LANCZOS)
+		img.save_png("res://assets/thumbs/%s.png" % id)
+		n.queue_free()
+		await get_tree().process_frame
+	pk.free()
+	get_tree().quit()

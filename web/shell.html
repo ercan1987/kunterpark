@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Kunterpark</title>
+<meta name="claude:search" content="Kunterpark ist ein 3D-Freizeitpark-Aufbauspiel für Kinder im Browser. Man baut Karussell, Riesenrad, Schaukelwal, Hüpffrosch und eine eigene Achterbahn mit Loopings, legt Wege, stellt Buden und Deko auf und fährt selbst mit. Bunte Spielzeug-Optik mit Tag und Nacht. Tycoon, Park-Simulator, Theme Park.">
+<style>
+html,body{margin:0;height:100%;overflow:hidden;background:#5cc6f2;touch-action:none;font-family:"Arial Rounded MT Bold","Trebuchet MS",sans-serif}
+canvas{display:block;outline:none}
+#s{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:22px;background:linear-gradient(#5cc6f2 0 58%,#8ed46a 58%);color:#fff;text-align:center;transition:opacity .5s}
+#s h1{margin:0;font-size:clamp(40px,10vw,92px);letter-spacing:.02em;text-shadow:0 5px 0 #41305e55}
+#s h1 span:nth-child(4n+1){color:#ff6b8b}#s h1 span:nth-child(4n+2){color:#ffc93c}#s h1 span:nth-child(4n+3){color:#fff}#s h1 span:nth-child(4n+4){color:#a77bff}
+#w{width:120px;height:120px;animation:d 6s linear infinite}
+@keyframes d{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){#w{animation:none}}
+#b{width:min(340px,70vw);height:24px;border-radius:12px;background:#ffffff66;overflow:hidden}
+#b i{display:block;height:100%;width:0;border-radius:12px;background:#ffc93c;transition:width .2s}
+#t{font-size:18px;color:#41305e;max-width:34em;padding:0 20px}
+</style>
+</head>
+<body>
+<canvas id="canvas" tabindex="0">Dein Browser unterstützt leider kein Canvas.</canvas>
+<div id="s">
+<h1 aria-label="Kunterpark"><span>K</span><span>u</span><span>n</span><span>t</span><span>e</span><span>r</span><span>p</span><span>a</span><span>r</span><span>k</span></h1>
+<svg id="w" viewBox="-60 -60 120 120" aria-hidden="true"><g stroke="#fff" stroke-width="4" fill="none"><circle r="44"/><path d="M-44 0H44M0-44V44M-31-31L31 31M31-31L-31 31"/></g><g fill="#ff6b8b"><circle cx="44" r="9"/><circle cx="-44" r="9"/></g><g fill="#ffc93c"><circle cy="44" r="9"/><circle cy="-44" r="9"/></g><g fill="#a77bff"><circle cx="31" cy="31" r="9"/><circle cx="-31" cy="-31" r="9"/></g><g fill="#4ecb71"><circle cx="31" cy="-31" r="9"/><circle cx="-31" cy="31" r="9"/></g><circle r="8" fill="#fff"/></svg>
+<div id="b"><i></i></div>
+<div id="t" role="status">Der Park wird aufgebaut …</div>
+</div>
+<script src="$GODOT_URL"></script>
+<script>
+{
+const cfg = $GODOT_CONFIG;
+const $ = q => document.querySelector(q);
+const fail = m => { $('#t').textContent = m; $('#b').style.display = 'none'; };
+const engine = new Engine(cfg);
+const missing = Engine.getMissingFeatures({ threads: $GODOT_THREADS_ENABLED });
+if (missing.length) fail('Dieser Browser kann das Spiel leider nicht zeigen: ' + missing.join(', '));
+else engine.startGame({ onProgress: (a, b) => {
+	if (b > 0) $('#b i').style.width = Math.min(100, a / b * 100) + '%';
+	if (b > 0 && a >= b) $('#t').textContent = 'Gleich geht es los …';
+} }).then(() => { $('#s').style.opacity = 0; setTimeout(() => $('#s').remove(), 550); $('#canvas').focus(); },
+	e => fail('Das Spiel konnte nicht starten: ' + (e.message || e)));
+addEventListener('contextmenu', e => e.preventDefault());
+}
+</script>
+</body>
+</html>

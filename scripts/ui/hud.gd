@@ -1,0 +1,1087 @@
+class_name Hud
+extends CanvasLayer
+## Alles, was über der Welt liegt.
+
+signal wants_new(mode: String, demo: bool)
+signal wants_load
+signal wants_menu
+
+var park: Park
+var tools: BuildTools
+var rig: CamRig
+var root := Control.new()
+
+var _money: Label
+var _guests: Label
+var _mood: Label
+var _mood_icon: TextureRect
+var _stars: Label
+var _speed: Array[Button] = []
+var _top: Control
+var _bottom: Control
+var _tray: PanelContainer
+var _tray_box: HBoxContainer
+var _tray_scroll: ScrollContainer
+var _cat := ""
+var _cat_buttons := {}
+var _bommel: Control
+var _bubble: PanelContainer
+var _bubble_text: Label
+var _mission_bar: ProgressBar
+var _mission_num: Label
+var _mission_row: Control
+var _say_t := 0.0
+var _info: PanelContainer
+var _info_b: Building
+var _info_g: Guest
+var _info_live: Array[Callable] = []
+var _action: Control
+var _special: Control
+var _toasts: VBoxContainer
+var _menu: Control
+var _settings: Control
+var _confirm: Control
+var _live_t := 0.0
+var _walk_hold: Button
+
+
+func _ready() -> void:
+	layer = 5
+	root.set_anchors_preset(Control.PRESET_FULL_RECT)
+	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(root)
+	_build_top()
+	_build_bottom()
+	_build_bommel()
+	_toasts = UiKit.col(8)
+	_toasts.set_anchors_preset(Control.PRESET_CENTER_TOP)
+	_toasts.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	_toasts.offset_top = 96
+	root.add_child(_toasts)
+	Game.money_changed.connect(_on_money)
+	Game.toast.connect(toast)
+	Game.say.connect(say)
+	Game.stats_changed.connect(_on_stats)
+	Game.mission_changed.connect(_refresh_mission)
+	Game.mission_done.connect(_on_mission_done)
+	Game.unlocked.connect(_on_unlocked)
+	tools.tool_changed.connect(_on_tool)
+	tools.coaster_changed.connect(_refresh_track_bar)
+	tools.selected.connect(show_building)
+	tools.guest_selected.connect(show_guest)
+	get_viewport().size_changed.connect(_fit)
+	_fit()
+	_show_game(false)
+
+
+func _fit() -> void:
+	var s := Vector2(get_window().size)
+	var w := get_window()
+	var base := Vector2i(1280, 720)
+	if s.x < s.y:
+		base = Vector2i(760, 1200)
+	elif Game.touch or s.y < 560:
+		base = Vector2i(1120, 630)
+	if w.content_scale_size != base:
+		w.content_scale_size = base
+	_tray_size.call_deferred()
+
+
+func _safe(c: Control, preset: int, l: float, t: float, r: float, b: float) -> void:
+	c.set_anchors_preset(preset)
+	c.offset_left = l
+	c.offset_top = t
+	c.offset_right = r
+	c.offset_bottom = b
+
+
+# --- Oben ----------------------------------------------------------------------
+
+func _build_top() -> void:
+	_top = Control.new()
+	_top.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_top.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	root.add_child(_top)
+	var left := UiKit.panel(UiKit.PAPER, 30, 8)
+	_safe(left, Control.PRESET_TOP_LEFT, 14, 12, 14, 12)
+	_top.add_child(left)
+	var r := UiKit.row(8)
+	left.add_child(r)
+	r.add_child(UiKit.icon("coin", 40))
+	_money = UiKit.label("8.000", 28, UiKit.INK, UiKit.bold)
+	_money.custom_minimum_size.x = 92
+	r.add_child(_money)
+	r.add_child(UiKit.icon("people", 38))
+	_guests = UiKit.label("0", 26, UiKit.INK, UiKit.bold)
+	_guests.custom_minimum_size.x = 44
+	r.add_child(_guests)
+	_mood_icon = UiKit.icon("smile", 38)
+	r.add_child(_mood_icon)
+	_mood = UiKit.label("80 %", 26, UiKit.INK, UiKit.bold)
+	_mood.custom_minimum_size.x = 70
+	r.add_child(_mood)
+	r.add_child(UiKit.icon("star", 38))
+	_stars = UiKit.label("0", 26, UiKit.INK, UiKit.bold)
+	_stars.custom_minimum_size.x = 34
+	r.add_child(_stars)
+
+	var right := UiKit.row(8)
+	right.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+	right.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	right.offset_right = -14
+	right.offset_left = -14
+	right.offset_top = 12
+	_top.add_child(right)
+	var sp := [["pause", 0.0, "Pause"], ["play", 1.0, "Normal"], ["fast", 3.0, "Schnell"]]
+	for i in 3:
+		var v: float = sp[i][1]
+		var b := UiKit.button("", sp[i][0], UiKit.PAPER, func() -> void: set_speed(v), Vector2(56, 58), 20, sp[i][2])
+		b.set_meta("v", v)
+		_speed.push_back(b)
+		right.add_child(b)
+	right.add_child(UiKit.button("", "firework", UiKit.PAPER, _firework, Vector2(58, 58), 20, "Feuerwerk (200)"))
+	right.add_child(UiKit.button("", "scooter", UiKit.PAPER, func() -> void: _enter_walk(), Vector2(58, 58), 20, "Durch den Park spazieren"))
+	right.add_child(UiKit.button("", "menu", UiKit.PAPER, func() -> void: open_settings(), Vector2(58, 58), 20, "Einstellungen"))
+	set_speed(1.0)
+
+
+func set_speed(v: float) -> void:
+	Game.speed = v
+	for b in _speed:
+		UiKit.style_button(b, UiKit.YELLOW if b.get_meta("v") == v else UiKit.PAPER)
+
+
+func _on_money(_a: int, delta: int) -> void:
+	_money.text = "viel!" if Game.free_mode() else UiKit.num(Game.money)
+	if delta <= -100:
+		UiKit.bounce(_money)
+	if Game.money < 0 and not Game.free_mode():
+		Game.money = 1500
+		_money.text = UiKit.num(Game.money)
+		say("Upsi, das Geld war alle! Tante Trudel schenkt dir 1.500 Münzen. Mach nicht alles auf einmal!")
+		Sfx.ui("star")
+	_refresh_cards()
+
+
+func _on_stats() -> void:
+	_guests.text = str(Game.guests)
+	_mood.text = "%d %%" % int(round(Game.happiness))
+	_mood_icon.texture = Catalog.icon("smile" if Game.happiness > 62 else "meh" if Game.happiness > 38 else "sad")
+	_stars.text = "alle" if Game.free_mode() else str(Game.stars)
+	_refresh_mission()
+
+
+func _firework() -> void:
+	if not Game.can_pay(200):
+		toast("Dafür reicht das Geld noch nicht!", "money")
+		return
+	Game.pay(200)
+	Fx.fireworks(park, 9, rig.focus)
+	park.crowd.cheer_all()
+
+
+# --- Unten ---------------------------------------------------------------------
+
+func _build_bottom() -> void:
+	_bottom = Control.new()
+	_bottom.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_bottom.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	root.add_child(_bottom)
+	var bar := UiKit.row(10)
+	bar.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
+	bar.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	bar.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	bar.offset_bottom = -14
+	bar.offset_top = -14
+	_bottom.add_child(bar)
+	for c: String in Catalog.CATS:
+		var d: Dictionary = Catalog.CATS[c]
+		var b := Button.new()
+		b.custom_minimum_size = Vector2(124, 98)
+		UiKit.style_button(b, d.color)
+		b.pressed.connect(func() -> void:
+			Sfx.ui("click")
+			_on_cat(c))
+		var v := UiKit.col(0)
+		v.set_anchors_preset(Control.PRESET_FULL_RECT)
+		v.offset_bottom = -7
+		v.offset_top = 4
+		v.alignment = BoxContainer.ALIGNMENT_CENTER
+		var ic := UiKit.icon(d.icon, 54)
+		ic.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+		v.add_child(ic)
+		var l := UiKit.label(d.name, 17, Color.WHITE, UiKit.bold)
+		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		v.add_child(l)
+		b.add_child(v)
+		bar.add_child(b)
+		_cat_buttons[c] = b
+	_tray = UiKit.panel(UiKit.PAPER, 28, 12)
+	_tray.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
+	_tray.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	_tray.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	_tray.offset_bottom = -124
+	_tray.offset_top = -124
+	_tray_scroll = ScrollContainer.new()
+	_tray_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	_tray_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_NEVER
+	_tray.add_child(_tray_scroll)
+	_tray_box = UiKit.row(10)
+	_tray_scroll.add_child(_tray_box)
+	_tray.visible = false
+	_bottom.add_child(_tray)
+	_action = Control.new()
+	_action.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_action.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	root.add_child(_action)
+	_special = Control.new()
+	_special.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_special.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	root.add_child(_special)
+
+
+func _on_cat(c: String) -> void:
+	show_building(null)
+	if c == "path":
+		close_tray()
+		tools.erase = false
+		tools.set_tool(BuildTools.NONE if tools.tool == BuildTools.PATH else BuildTools.PATH)
+		return
+	if c == "trash":
+		close_tray()
+		tools.set_tool(BuildTools.NONE if tools.tool == BuildTools.TRASH else BuildTools.TRASH)
+		return
+	if _tray.visible and _cat == c:
+		close_tray()
+		return
+	if tools.tool != BuildTools.NONE:
+		tools.set_tool(BuildTools.NONE)
+	open_tray(c)
+
+
+func close_tray() -> void:
+	_tray.visible = false
+	_cat = ""
+
+
+func open_tray(c: String) -> void:
+	_cat = c
+	for k in _tray_box.get_children():
+		k.queue_free()
+		_tray_box.remove_child(k)
+	for id: String in Catalog.ids(c):
+		_tray_box.add_child(_card(id))
+	_tray.visible = true
+	_tray_scroll.scroll_horizontal = 0
+	_tray_size()
+	UiKit.bounce.call_deferred(_tray)
+
+
+func _tray_size() -> void:
+	if _tray == null or not _tray.visible:
+		return
+	var want := _tray_box.get_combined_minimum_size()
+	_tray_scroll.custom_minimum_size = Vector2(minf(want.x, root.size.x - 60), want.y)
+	_tray.reset_size()
+
+
+func _refresh_cards() -> void:
+	if not _tray.visible:
+		return
+	for b in _tray_box.get_children():
+		if b.has_meta("price"):
+			(b.get_meta("price") as Label).add_theme_color_override("font_color", UiKit.INK if Game.can_pay(b.get_meta("cost")) else Color("e2455a"))
+
+
+func _card(id: String) -> Control:
+	var d := Catalog.item(id)
+	var free := Game.is_unlocked(id)
+	var b := Button.new()
+	b.custom_minimum_size = Vector2(142, 172)
+	b.mouse_filter = Control.MOUSE_FILTER_PASS
+	UiKit.style_button(b, Color("eaf6ff") if free else Color("e4e0ec"), 22, 6)
+	b.tooltip_text = d.get("text", "")
+	var v := UiKit.col(0)
+	v.set_anchors_preset(Control.PRESET_FULL_RECT)
+	v.offset_top = 4
+	v.offset_bottom = -9
+	v.alignment = BoxContainer.ALIGNMENT_CENTER
+	var p := UiKit.pic(load("res://assets/thumbs/%s.png" % id), 104)
+	p.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	v.add_child(p)
+	var n := UiKit.label(d.name, 17, UiKit.INK, UiKit.bold)
+	n.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	v.add_child(n)
+	var r := UiKit.row(4)
+	r.alignment = BoxContainer.ALIGNMENT_CENTER
+	if free:
+		r.add_child(UiKit.icon("coin", 22))
+		var pr := UiKit.label(UiKit.num(d.cost), 18, UiKit.INK if Game.can_pay(d.cost) else Color("e2455a"), UiKit.bold)
+		r.add_child(pr)
+		b.set_meta("price", pr)
+		b.set_meta("cost", d.cost)
+		if d.cat == "staff" and park.staff.count(id) > 0:
+			r.add_child(UiKit.label("  (%d da)" % park.staff.count(id), 16, UiKit.SOFT))
+	else:
+		p.modulate = Color(0.25, 0.2, 0.4, 0.45)
+		r.add_child(UiKit.icon("lock", 22))
+		r.add_child(UiKit.label("ab %d" % d.stars, 18, UiKit.SOFT, UiKit.bold))
+		r.add_child(UiKit.icon("star", 22))
+	v.add_child(r)
+	b.add_child(v)
+	b.pressed.connect(func() -> void:
+		if _tray_scroll.get_meta("dragging", false):
+			return
+		Sfx.ui("click")
+		_pick_card(id))
+	return b
+
+
+func _pick_card(id: String) -> void:
+	var d := Catalog.item(id)
+	if not Game.is_unlocked(id):
+		toast("%s gibt es ab %d Sternen. Löse Bommels Aufgaben!" % [d.name, d.stars], "lock")
+		Sfx.ui("error")
+		return
+	if not Game.can_pay(d.cost):
+		toast("Dafür reicht das Geld noch nicht!", "money")
+		Sfx.ui("error")
+		return
+	if d.cat == "staff":
+		park.staff.hire(id)
+		Sfx.ui("star")
+		toast("%s ist jetzt im Team!" % d.name, "party")
+		open_tray("staff")
+		return
+	close_tray()
+	tools.set_tool(BuildTools.PLACE, id)
+
+
+# --- Werkzeugleisten --------------------------------------------------------------
+
+func _on_tool() -> void:
+	for c in _action.get_children():
+		c.queue_free()
+	for c: String in _cat_buttons:
+		(_cat_buttons[c] as Button).modulate = Color.WHITE
+	var on := tools.tool != BuildTools.NONE
+	_bottom.visible = not on
+	if not on:
+		return
+	show_building(null)
+	close_tray()
+	var bar := UiKit.row(12)
+	bar.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
+	bar.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	bar.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	bar.offset_bottom = -16
+	bar.offset_top = -16
+	_action.add_child(bar)
+	var done := func() -> void: tools.set_tool(BuildTools.NONE)
+	match tools.tool:
+		BuildTools.PLACE:
+			var d := Catalog.item(tools.item)
+			bar.add_child(_hint(d.name, "Tippe auf die Wiese, dann auf Bauen!" if Game.touch else "Klick zum Bauen, rechte Maustaste dreht.", load("res://assets/thumbs/%s.png" % tools.item)))
+			bar.add_child(UiKit.button("Drehen", "rotate", UiKit.BLUE, tools.rotate_item, Vector2(150, 76)))
+			if Game.touch:
+				bar.add_child(UiKit.button("Bauen", "ok", UiKit.GREEN, tools.confirm, Vector2(150, 76)))
+			bar.add_child(UiKit.button("Fertig", "", UiKit.PINK, done, Vector2(110, 76)))
+		BuildTools.PATH:
+			bar.add_child(_hint("Wege", "Ziehe mit dem Finger über die Wiese." if Game.touch else "Halte die Maus gedrückt und ziehe einen Weg.", Catalog.icon("path")))
+			var lay := UiKit.button("Malen", "path", UiKit.YELLOW if not tools.erase else UiKit.PAPER, func() -> void:
+				tools.erase = false
+				_on_tool(), Vector2(140, 76))
+			var era := UiKit.button("Löschen", "broom", UiKit.YELLOW if tools.erase else UiKit.PAPER, func() -> void:
+				tools.erase = true
+				_on_tool(), Vector2(150, 76))
+			bar.add_child(lay)
+			bar.add_child(era)
+			bar.add_child(UiKit.button("Fertig", "ok", UiKit.GREEN, done, Vector2(140, 76)))
+		BuildTools.TRASH:
+			bar.add_child(_hint("Abreißen", "Tippe auf Deko, Buden oder Wege.", Catalog.icon("trash")))
+			bar.add_child(UiKit.button("Fertig", "ok", UiKit.GREEN, done, Vector2(140, 76)))
+		BuildTools.TRACK:
+			_build_track_bar(bar)
+
+
+func _hint(title: String, text: String, t: Texture2D) -> Control:
+	var p := UiKit.panel(UiKit.PAPER, 24, 10)
+	var r := UiKit.row(10)
+	p.add_child(r)
+	r.add_child(UiKit.pic(t, 58))
+	var v := UiKit.col(0)
+	v.alignment = BoxContainer.ALIGNMENT_CENTER
+	v.add_child(UiKit.label(title, 22, UiKit.INK, UiKit.bold))
+	v.add_child(UiKit.label(text, 16, UiKit.SOFT))
+	r.add_child(v)
+	return p
+
+
+var _track_ui := {}
+
+func _build_track_bar(bar: HBoxContainer) -> void:
+	_track_ui.clear()
+	bar.add_child(UiKit.button("Zauber-\nstrecke", "magic", Color("b388ff"), tools.track_magic, Vector2(172, 84), 20, "Baut dir eine fertige Strecke"))
+	var lb := UiKit.button("Looping", "loop", UiKit.PAPER, tools.track_loop, Vector2(150, 84), 21, "Der nächste Punkt wird ein Looping")
+	bar.add_child(lb)
+	_track_ui["loop"] = lb
+	var hp := UiKit.panel(UiKit.PAPER, 24, 8)
+	var hr := UiKit.row(8)
+	hp.add_child(hr)
+	hr.add_child(UiKit.button("", "down", UiKit.BLUE, func() -> void: tools.track_height(-1.0), Vector2(64, 66)))
+	var hv := UiKit.col(-4)
+	hv.alignment = BoxContainer.ALIGNMENT_CENTER
+	var hl := UiKit.label("5 m", 28, UiKit.INK, UiKit.bold)
+	hl.custom_minimum_size.x = 70
+	hl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	hv.add_child(hl)
+	var hs := UiKit.label("Höhe", 15, UiKit.SOFT)
+	hs.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	hv.add_child(hs)
+	hr.add_child(hv)
+	hr.add_child(UiKit.button("", "up", UiKit.BLUE, func() -> void: tools.track_height(1.0), Vector2(64, 66)))
+	bar.add_child(hp)
+	_track_ui["h"] = hl
+	bar.add_child(UiKit.button("", "undo", UiKit.ORANGE, tools.track_undo, Vector2(76, 84), 20, "Punkt wegnehmen"))
+	bar.add_child(UiKit.button("Fertig", "finish", UiKit.GREEN, tools.finish_track, Vector2(150, 84)))
+	bar.add_child(UiKit.button("", "cancel", UiKit.PAPER, func() -> void: tools.set_tool(BuildTools.NONE), Vector2(66, 84), 20, "Später weiterbauen"))
+	var st := UiKit.panel(UiKit.PAPER, 24, 10)
+	st.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
+	st.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	st.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	st.offset_bottom = -116
+	st.offset_top = -116
+	var sr := UiKit.row(8)
+	st.add_child(sr)
+	_action.add_child(st)
+	_track_ui["stats"] = sr
+	_refresh_track_bar()
+
+
+func _refresh_track_bar() -> void:
+	if tools.tool != BuildTools.TRACK or tools.coaster == null or not _track_ui.has("h"):
+		return
+	var c := tools.coaster
+	(_track_ui["h"] as Label).text = "%d m" % int(round(tools.cur_h))
+	UiKit.style_button(_track_ui["loop"], UiKit.YELLOW if tools.loop_armed else UiKit.PAPER)
+	var r: HBoxContainer = _track_ui["stats"]
+	for k in r.get_children():
+		k.queue_free()
+	if c.points.size() < 3:
+		r.add_child(UiKit.icon("info", 34))
+		var txt := "Tippe auf die Wiese: Jeder Punkt macht die Strecke länger. Noch %d!" % (3 - c.points.size())
+		if tools.loop_armed:
+			txt = "Tippe dorthin, wo der Looping stehen soll."
+		r.add_child(UiKit.label(txt, 20))
+		return
+	if c.track.bad_count > 0:
+		r.add_child(UiKit.icon("warn", 34))
+		r.add_child(UiKit.label("Rot = hier ist etwas im Weg. Baue dort höher!", 20, Color("d8354f"), UiKit.bold))
+		return
+	for e: Array in [["ruler", "%d m" % int(c.track.length)], ["height", "%d m hoch" % int(c.track.max_h)], ["speed", "%d km/h" % int(c.track.max_v * 3.6)], ["loop", str(c.track.loops)], ["coin", UiKit.num(maxi(0, int(c.track.length * 6.0) - c.paid))]]:
+		r.add_child(UiKit.icon(e[0], 32))
+		r.add_child(UiKit.label(e[1] + "  ", 20, UiKit.INK, UiKit.bold))
+	r.add_child(UiKit.label("Spaß", 20))
+	r.add_child(UiKit.bar(c.track.fun / 100.0, UiKit.PINK, 120))
+
+
+# --- Bommel und Aufgaben ------------------------------------------------------------
+
+func _build_bommel() -> void:
+	_bommel = UiKit.row(6)
+	_safe(_bommel, Control.PRESET_TOP_LEFT, 10, 80, 10, 80)
+	root.add_child(_bommel)
+	var face := UiKit.pic(load("res://assets/thumbs/bommel.png"), 104)
+	face.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	face.mouse_filter = Control.MOUSE_FILTER_STOP
+	face.gui_input.connect(func(e: InputEvent) -> void:
+		if e is InputEventMouseButton and e.pressed:
+			Sfx.ui("boing", 0.5)
+			UiKit.bounce(face)
+			if Game.mission < Game.MISSIONS.size() and not Game.free_mode():
+				say(Game.MISSIONS[Game.mission].tip)
+			else:
+				say(["Hihi, das kitzelt!", "Bau doch mal ein Feuerwerk!", "Ich hab heute schon drei Eis gegessen.", "Tippe einen Besucher an, dann hörst du, was er denkt."].pick_random()))
+	_bommel.add_child(face)
+	_bubble = UiKit.panel(UiKit.PAPER, 24, 14)
+	_bubble.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	_bommel.add_child(_bubble)
+	var v := UiKit.col(6)
+	_bubble.add_child(v)
+	_bubble_text = UiKit.label("", 19)
+	_bubble_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_bubble_text.custom_minimum_size.x = 262
+	v.add_child(_bubble_text)
+	_mission_row = UiKit.row(8)
+	v.add_child(_mission_row)
+	_mission_bar = UiKit.bar(0, UiKit.GREEN, 180)
+	_mission_row.add_child(_mission_bar)
+	_mission_num = UiKit.label("0/1", 18, UiKit.SOFT, UiKit.bold)
+	_mission_row.add_child(_mission_num)
+
+
+func say(text: String) -> void:
+	_say_t = 4.0 + text.length() * 0.075
+	_bubble_text.text = text
+	_mission_row.visible = false
+	_bubble.visible = true
+	_bubble.reset_size()
+	UiKit.bounce.call_deferred(_bubble)
+	Game.speak(text)
+
+
+func _refresh_mission() -> void:
+	if _say_t > 0.0:
+		return
+	if Game.free_mode() or Game.mission >= Game.MISSIONS.size():
+		_bubble.visible = false
+		return
+	var m: Dictionary = Game.MISSIONS[Game.mission]
+	var p := Game.progress()
+	_bubble.visible = true
+	if _bubble_text.text != m.text:
+		_bubble_text.text = m.text
+		_bubble.reset_size()
+	_mission_row.visible = true
+	_mission_bar.value = float(p) / m.need
+	_mission_num.text = "%d/%d" % [mini(p, m.need), m.need]
+
+
+func _on_mission_done(text: String, reward: int) -> void:
+	Sfx.ui("fanfare")
+	var p := UiKit.panel(UiKit.YELLOW, 34, 22)
+	p.set_anchors_preset(Control.PRESET_CENTER)
+	p.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	p.grow_vertical = Control.GROW_DIRECTION_BOTH
+	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var v := UiKit.col(4)
+	p.add_child(v)
+	var s := UiKit.icon("star", 120)
+	s.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	v.add_child(s)
+	for e: Array in [["Geschafft!", 46], [text, 22]]:
+		var l := UiKit.label(e[0], e[1], UiKit.INK, UiKit.bold)
+		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		v.add_child(l)
+	var r := UiKit.row(8)
+	r.alignment = BoxContainer.ALIGNMENT_CENTER
+	r.add_child(UiKit.icon("coin", 36))
+	r.add_child(UiKit.label("+" + UiKit.num(reward), 30, UiKit.INK, UiKit.bold))
+	v.add_child(r)
+	root.add_child(p)
+	UiKit.bounce.call_deferred(p)
+	Fx.burst(park, rig.focus + Vector3.UP * 5.0, "confetti")
+	var tw := p.create_tween()
+	tw.tween_interval(3.0)
+	tw.tween_property(p, "modulate:a", 0.0, 0.4)
+	tw.tween_callback(p.queue_free)
+
+
+func _on_unlocked(ids: Array) -> void:
+	await get_tree().create_timer(3.4).timeout
+	var names := []
+	for id: String in ids:
+		names.push_back(Catalog.item(id).name)
+	toast("Neu freigeschaltet: " + ", ".join(names), "gift", 6.0)
+	Sfx.ui("star")
+
+
+func toast(text: String, icon: String, secs := 3.0) -> void:
+	while _toasts.get_child_count() > 2:
+		var o := _toasts.get_child(0)
+		_toasts.remove_child(o)
+		o.queue_free()
+	var p := UiKit.panel(UiKit.PAPER, 24, 10)
+	p.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var r := UiKit.row(8)
+	p.add_child(r)
+	r.add_child(UiKit.icon(icon, 34))
+	var l := UiKit.label(text, 20)
+	if root.size.x < 900:
+		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		l.custom_minimum_size.x = 520
+	r.add_child(l)
+	_toasts.add_child(p)
+	UiKit.bounce.call_deferred(p)
+	var tw := p.create_tween()
+	tw.tween_interval(secs)
+	tw.tween_property(p, "modulate:a", 0.0, 0.35)
+	tw.tween_callback(p.queue_free)
+
+
+# --- Infotafel -------------------------------------------------------------------
+
+func _new_info() -> VBoxContainer:
+	if _info:
+		_info.queue_free()
+	_info_live.clear()
+	_info = UiKit.panel(UiKit.PAPER, 28, 16)
+	_info.anchor_left = 1.0
+	_info.anchor_right = 1.0
+	_info.offset_left = -14
+	_info.offset_right = -14
+	_info.offset_top = 84
+	_info.offset_bottom = 84
+	_info.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	root.add_child(_info)
+	var v := UiKit.col(7)
+	v.custom_minimum_size.x = 286
+	_info.add_child(v)
+	UiKit.bounce.call_deferred(_info)
+	return v
+
+
+func show_building(b: Building) -> void:
+	if _info:
+		_info.queue_free()
+		_info = null
+	if _info_b and is_instance_valid(_info_b):
+		_info_b.mat.set_shader_parameter("flash", 0.0)
+	_info_b = b
+	_info_g = null
+	rig.follow = null
+	if b == null:
+		return
+	close_tray()
+	b.mat.set_shader_parameter("flash", 0.35)
+	var tw := b.create_tween()
+	tw.tween_method(func(x: float) -> void: b.mat.set_shader_parameter("flash", x), 0.6, 0.0, 0.7)
+	var v := _new_info()
+	var head := UiKit.row(10)
+	v.add_child(head)
+	head.add_child(UiKit.pic(load("res://assets/thumbs/%s.png" % b.id), 72))
+	var hv := UiKit.col(0)
+	hv.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	hv.alignment = BoxContainer.ALIGNMENT_CENTER
+	head.add_child(hv)
+	hv.add_child(UiKit.label(b.def.name, 24, UiKit.INK, UiKit.bold))
+	var stl := UiKit.label("", 17, UiKit.SOFT)
+	hv.add_child(stl)
+	var x := UiKit.button("", "cancel", UiKit.PAPER, func() -> void: show_building(null), Vector2(46, 46))
+	x.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	head.add_child(x)
+	if b is Ride:
+		var r := b as Ride
+		var fix := UiKit.button("Selbst reparieren!", "repair", UiKit.ORANGE, func() -> void: _tap_repair(r), Vector2(286, 66))
+		v.add_child(fix)
+		var go := UiKit.button("Mitfahren!", "camera", UiKit.PINK, func() -> void: _enter_ride(r), Vector2(286, 62), 27)
+		v.add_child(go)
+		if r is Coaster:
+			v.add_child(UiKit.button("Strecke umbauen", "ride", UiKit.BLUE, func() -> void: tools.edit_track(r as Coaster), Vector2(286, 50), 20))
+		_info_live.push_back(func() -> void:
+			fix.visible = r.state == Ride.BROKEN
+			go.visible = r.state != Ride.BROKEN and (not r is Coaster or (r as Coaster).finished_track)
+			if not park.connected(r):
+				stl.text = "Kein Weg zum Eingang!"
+			elif r is Coaster and not (r as Coaster).finished_track:
+				stl.text = "Strecke fehlt noch"
+			else:
+				stl.text = ["%d warten, steigt ein" % r.queue.size(), "Fährt! %d warten" % r.queue.size(), "Alle steigen aus", "Kaputt!"][r.state])
+	elif b is Shop:
+		_info_live.push_back(func() -> void: stl.text = "Offen" if park.connected(b) else "Kein Weg zum Eingang!")
+	if b.def.get("price", 0) > 0:
+		v.add_child(_price_row(b))
+	if b is Ride:
+		var r := b as Ride
+		var fb := _stat_row(v, "Spaß", UiKit.PINK)
+		var wb := _stat_row(v, "Zustand", UiKit.GREEN)
+		_info_live.push_back(func() -> void:
+			fb.value = r.fun / 100.0
+			wb.value = 0.02 if r.state == Ride.BROKEN else 1.0 - r.wear * 0.9)
+	var sr := UiKit.row(6)
+	v.add_child(sr)
+	sr.add_child(UiKit.icon("people", 28))
+	var nl := UiKit.label("0", 19)
+	nl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	sr.add_child(nl)
+	sr.add_child(UiKit.icon("coin", 28))
+	var il := UiKit.label("0", 19)
+	sr.add_child(il)
+	_info_live.push_back(func() -> void:
+		nl.text = "%s %s" % [UiKit.num(b.visits), "Gast" if b.visits == 1 else "Gäste"]
+		il.text = UiKit.num(b.income))
+	# Farben
+	var cr := UiKit.row(6)
+	v.add_child(cr)
+	for i in 6:
+		var h := i / 6.0
+		var cb := Button.new()
+		cb.custom_minimum_size = Vector2(42, 42)
+		UiKit.style_button(cb, Color.from_hsv(fposmod(0.99 + h, 1.0), 0.6, 1.0), 21, 0)
+		cb.tooltip_text = "Farbe"
+		cb.pressed.connect(func() -> void:
+			b.set_hue(h)
+			Sfx.ui("pop"))
+		cr.add_child(cb)
+	v.add_child(UiKit.button("Abreißen  +%s" % UiKit.num(int(b.def.cost) / 2), "trash", UiKit.GREY, func() -> void: _ask_remove(b), Vector2(286, 44), 18))
+	_update_info()
+
+
+func _stat_row(v: VBoxContainer, text: String, c: Color) -> ProgressBar:
+	var r := UiKit.row(8)
+	var l := UiKit.label(text, 18)
+	l.custom_minimum_size.x = 84
+	r.add_child(l)
+	var b := UiKit.bar(0.5, c, 186)
+	r.add_child(b)
+	v.add_child(r)
+	return b
+
+
+func _price_row(b: Building) -> Control:
+	var p := UiKit.row(8)
+	p.alignment = BoxContainer.ALIGNMENT_CENTER
+	var ic := UiKit.icon("smile", 36)
+	var l := UiKit.label("", 28, UiKit.INK, UiKit.bold)
+	l.custom_minimum_size.x = 58
+	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	var ch := func(d: int) -> void:
+		b.price = clampi(b.price + d, 0, 40)
+		_update_info()
+	p.add_child(UiKit.button("", "minus", UiKit.PAPER, func() -> void: ch.call(-1), Vector2(54, 50)))
+	p.add_child(UiKit.icon("coin", 34))
+	p.add_child(l)
+	p.add_child(UiKit.button("", "plus", UiKit.PAPER, func() -> void: ch.call(1), Vector2(54, 50)))
+	p.add_child(ic)
+	_info_live.push_back(func() -> void:
+		l.text = "gratis" if b.price == 0 else str(b.price)
+		var fair := Guest.fair_price(b as Ride) if b is Ride else float(b.def.price) * 1.5
+		ic.texture = Catalog.icon("smile" if b.price <= fair * 1.1 else "meh" if b.price <= fair * 1.6 else "sad"))
+	return p
+
+
+func _update_info() -> void:
+	for c in _info_live:
+		c.call()
+
+
+var _taps := 0
+
+func _tap_repair(r: Ride) -> void:
+	_taps += 1
+	Sfx.at("clack", rig.focus, 2.0)
+	Fx.burst(park, r.global_position + Vector3(randf_range(-2, 2), 2.0, randf_range(-2, 2)), "stars")
+	if _taps >= 5:
+		_taps = 0
+		r.repair()
+		toast("Repariert! Du bist ein super Mechaniker!", "trophy")
+	else:
+		toast("Noch %d-mal hämmern!" % (5 - _taps), "repair", 1.0)
+	_update_info()
+
+
+func show_guest(g: Guest) -> void:
+	show_building(null)
+	_info_g = g
+	rig.follow = g
+	rig.dist = minf(rig.dist, 16.0)
+	Sfx.ui("pop")
+	var v := _new_info()
+	var head := UiKit.row(10)
+	v.add_child(head)
+	var ic := UiKit.icon("smile", 64)
+	head.add_child(ic)
+	var n := UiKit.label(g.name, 28, UiKit.INK, UiKit.bold)
+	n.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	head.add_child(n)
+	head.add_child(UiKit.button("", "cancel", UiKit.PAPER, func() -> void: show_building(null), Vector2(46, 46)))
+	var th := UiKit.label("", 20)
+	th.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	th.custom_minimum_size = Vector2(286, 58)
+	v.add_child(th)
+	var a := _stat_row(v, "Laune", UiKit.PINK)
+	var b := _stat_row(v, "Satt", UiKit.ORANGE)
+	var c := _stat_row(v, "Kein Durst", UiKit.BLUE)
+	var d := _stat_row(v, "Klo", Color("b388ff"))
+	var mr := UiKit.row(6)
+	mr.add_child(UiKit.icon("coin", 28))
+	var ml := UiKit.label("", 19)
+	mr.add_child(ml)
+	v.add_child(mr)
+	_info_live.push_back(func() -> void:
+		if g.state == Guest.GONE:
+			show_building(null)
+			return
+		ic.texture = Catalog.icon("smile" if g.happy > 62 else "meh" if g.happy > 38 else "sad")
+		th.text = "„%s“" % g.thought()
+		a.value = g.happy / 100.0
+		b.value = 1.0 - g.hunger / 100.0
+		c.value = 1.0 - g.thirst / 100.0
+		d.value = 1.0 - g.toilet / 100.0
+		ml.text = "%d Münzen Taschengeld" % maxi(0, g.money))
+	_update_info()
+
+
+func _ask_remove(b: Building) -> void:
+	_dialog("%s abreißen?" % b.def.name, "trash", "Ja, weg damit", func() -> void:
+		if is_instance_valid(b):
+			show_building(null)
+			Fx.burst(park, b.position, "dust", maxf(b.size.x, b.size.y))
+			Sfx.ui("place")
+			park.remove(b))
+
+
+func _dialog(text: String, icon: String, yes: String, cb: Callable) -> void:
+	if _confirm:
+		_confirm.queue_free()
+	_confirm = _dim()
+	var p := UiKit.panel(UiKit.PAPER, 32, 24)
+	p.set_anchors_preset(Control.PRESET_CENTER)
+	p.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	p.grow_vertical = Control.GROW_DIRECTION_BOTH
+	_confirm.add_child(p)
+	var v := UiKit.col(16)
+	p.add_child(v)
+	var i := UiKit.icon(icon, 84)
+	i.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	v.add_child(i)
+	var l := UiKit.label(text, 28, UiKit.INK, UiKit.bold)
+	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	v.add_child(l)
+	var r := UiKit.row(14)
+	r.alignment = BoxContainer.ALIGNMENT_CENTER
+	v.add_child(r)
+	var close := func() -> void:
+		_confirm.queue_free()
+		_confirm = null
+	r.add_child(UiKit.button("Lieber nicht", "", UiKit.GREEN, close, Vector2(190, 70)))
+	r.add_child(UiKit.button(yes, "", UiKit.PINK, func() -> void:
+		close.call()
+		cb.call(), Vector2(190, 70)))
+
+
+func _dim() -> Control:
+	var c := ColorRect.new()
+	c.color = Color(0.17, 0.1, 0.32, 0.45)
+	c.set_anchors_preset(Control.PRESET_FULL_RECT)
+	root.add_child(c)
+	return c
+
+
+# --- Mitfahren und Spazieren --------------------------------------------------------
+
+func _enter_ride(r: Ride) -> void:
+	show_building(null)
+	tools.set_tool(BuildTools.NONE)
+	rig.start_ride(r)
+	_special_ui("Ziehen zum Umschauen", false)
+
+
+func _enter_walk() -> void:
+	show_building(null)
+	tools.set_tool(BuildTools.NONE)
+	rig.start_walk()
+	_special_ui("Ziehen zum Umschauen" if Game.touch else "Laufen mit W A S D oder den Pfeilen, ziehen zum Umschauen", true)
+
+
+func _special_ui(text: String, walk: bool) -> void:
+	_top.visible = false
+	_bottom.visible = false
+	_bommel.visible = false
+	for c in _special.get_children():
+		c.queue_free()
+	var bar := UiKit.row(14)
+	bar.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
+	bar.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	bar.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	bar.offset_bottom = -18
+	bar.offset_top = -18
+	_special.add_child(bar)
+	if walk:
+		_walk_hold = UiKit.button("Laufen", "scooter", UiKit.GREEN, func() -> void: pass, Vector2(170, 76))
+		_walk_hold.button_down.connect(func() -> void: rig.walk_btn = true)
+		_walk_hold.button_up.connect(func() -> void: rig.walk_btn = false)
+		bar.add_child(_walk_hold)
+	bar.add_child(UiKit.button("Zurück" if walk else "Aussteigen", "exit", UiKit.PINK, leave_special, Vector2(190, 76)))
+	var h := UiKit.panel(Color(1, 1, 1, 0.85), 20, 10)
+	h.set_anchors_preset(Control.PRESET_CENTER_TOP)
+	h.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	h.offset_top = 16
+	h.add_child(UiKit.label(text, 19))
+	h.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_special.add_child(h)
+	var tw := h.create_tween()
+	tw.tween_interval(4.0)
+	tw.tween_property(h, "modulate:a", 0.0, 0.6)
+
+
+func leave_special() -> void:
+	rig.walk_btn = false
+	rig.stop_special()
+	for c in _special.get_children():
+		c.queue_free()
+	_top.visible = true
+	_bottom.visible = true
+	_bommel.visible = true
+
+
+# --- Menüs -----------------------------------------------------------------------
+
+func _show_game(on: bool) -> void:
+	_top.visible = on
+	_bottom.visible = on
+	_bommel.visible = on
+	tools.enabled = on
+
+
+func start_game() -> void:
+	if _menu:
+		_menu.queue_free()
+		_menu = null
+	_show_game(true)
+	_on_money(0, 0)
+	_on_stats()
+
+
+func open_menu() -> void:
+	_show_game(false)
+	_menu = Control.new()
+	_menu.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_menu.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	root.add_child(_menu)
+	var v := UiKit.col(14)
+	v.set_anchors_preset(Control.PRESET_CENTER)
+	v.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	v.grow_vertical = Control.GROW_DIRECTION_BOTH
+	v.alignment = BoxContainer.ALIGNMENT_CENTER
+	_menu.add_child(v)
+	var title := UiKit.row(0)
+	title.alignment = BoxContainer.ALIGNMENT_CENTER
+	var cols := [UiKit.PINK, UiKit.ORANGE, UiKit.YELLOW, UiKit.GREEN, UiKit.BLUE, Color("a77bff")]
+	var word := "KUNTERPARK"
+	for i in word.length():
+		var h := Control.new()
+		var l := UiKit.label(word[i], 118 if root.size.x > 900 else 92, cols[i % 6], UiKit.bold)
+		l.add_theme_constant_override("outline_size", 30)
+		l.add_theme_color_override("font_outline_color", Color.WHITE)
+		l.add_theme_color_override("font_shadow_color", Color(0.25, 0.12, 0.4, 0.35))
+		l.add_theme_constant_override("shadow_offset_y", 9)
+		l.add_theme_constant_override("shadow_offset_x", 0)
+		l.add_theme_constant_override("shadow_outline_size", 30)
+		h.add_child(l)
+		var fs := 118 if root.size.x > 900 else 92
+		var ls := UiKit.bold.get_string_size(word[i], HORIZONTAL_ALIGNMENT_LEFT, -1, fs)
+		h.custom_minimum_size = ls + Vector2(3, 0)
+		l.pivot_offset = ls * 0.5
+		l.rotation = [-0.09, 0.05, -0.04, 0.07, -0.05][i % 5]
+		l.position.y = [-6, 5, -3, 6, 0][i % 5]
+		title.add_child(h)
+		var tw := l.create_tween().set_loops()
+		tw.tween_interval(0.12 * i + 0.01)
+		tw.tween_property(l, "position:y", l.position.y - 11, 0.32).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+		tw.tween_property(l, "position:y", l.position.y, 0.4).set_trans(Tween.TRANS_BOUNCE).set_ease(Tween.EASE_OUT)
+		tw.tween_interval(3.4 - 0.12 * i)
+	v.add_child(title)
+	var sub := UiKit.panel(Color(1, 1, 1, 0.9), 22, 10)
+	sub.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	sub.add_child(UiKit.label("Bau dir deinen eigenen Freizeitpark!", 24))
+	v.add_child(sub)
+	var bs := UiKit.col(12)
+	bs.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	v.add_child(bs)
+	if not Game.read_save().is_empty():
+		bs.add_child(UiKit.button("Weiterspielen", "play", UiKit.GREEN, func() -> void: wants_load.emit(), Vector2(400, 78), 32))
+	bs.add_child(UiKit.button("Abenteuer", "trophy", UiKit.PINK, func() -> void: _ask_new("story", false), Vector2(400, 78), 32, "Mit Bommels Aufgaben Sterne sammeln"))
+	bs.add_child(UiKit.button("Freies Bauen", "palette", UiKit.BLUE, func() -> void: _ask_new("free", false), Vector2(400, 78), 32, "Alles frei, Geld ohne Ende"))
+	bs.add_child(UiKit.button("Fertiger Park", "gift", UiKit.ORANGE, func() -> void: _ask_new("free", true), Vector2(400, 78), 32, "Gleich losspielen in einem Park, der schon steht"))
+
+
+func _ask_new(mode: String, demo: bool) -> void:
+	if Game.read_save().is_empty():
+		wants_new.emit(mode, demo)
+	else:
+		_dialog("Neu anfangen? Dein alter Park wird dann ersetzt.", "home", "Neu anfangen", func() -> void: wants_new.emit(mode, demo))
+
+
+func open_settings() -> void:
+	if _settings:
+		return
+	_settings = _dim()
+	var p := UiKit.panel(UiKit.PAPER, 32, 24)
+	p.set_anchors_preset(Control.PRESET_CENTER)
+	p.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	p.grow_vertical = Control.GROW_DIRECTION_BOTH
+	_settings.add_child(p)
+	var v := UiKit.col(12)
+	p.add_child(v)
+	var t := UiKit.label("Einstellungen", 34, UiKit.INK, UiKit.bold)
+	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	v.add_child(t)
+	_toggle(v, "Musik", "music", func() -> bool: return Sfx.music_on, func(on: bool) -> void: Sfx.set_music(on))
+	_toggle(v, "Geräusche", "sound", func() -> bool: return Sfx.sound_on, func(on: bool) -> void: Sfx.set_sound(on))
+	_toggle(v, "Bommel liest vor", "talk", func() -> bool: return Game.voice, func(on: bool) -> void:
+		Game.voice = on
+		if on:
+			Game.speak("Hallo! Ich bin Bommel!"))
+	_toggle(v, "Schöne Grafik", "rainbow", func() -> bool: return Game.quality > 1, func(on: bool) -> void:
+		Game.quality = 2 if on else 1
+		apply_quality())
+	var r := UiKit.row(10)
+	r.alignment = BoxContainer.ALIGNMENT_CENTER
+	v.add_child(r)
+	r.add_child(UiKit.button("Tag", "sun", UiKit.YELLOW, func() -> void:
+		Game.day = 0.22
+		Game.day_auto = false, Vector2(130, 62), 21))
+	r.add_child(UiKit.button("Nacht", "moon", Color("6f6ad6"), func() -> void:
+		Game.day = 0.74
+		Game.day_auto = false, Vector2(130, 62), 21))
+	r.add_child(UiKit.button("Wechsel", "clock", UiKit.PAPER, func() -> void: Game.day_auto = true, Vector2(150, 62), 21))
+	var r2 := UiKit.row(10)
+	r2.alignment = BoxContainer.ALIGNMENT_CENTER
+	v.add_child(r2)
+	r2.add_child(UiKit.button("Speichern", "save", UiKit.BLUE, func() -> void:
+		toast("Gespeichert!" if Game.save_game() else "Speichern geht hier leider nicht.", "save"), Vector2(200, 66), 22))
+	r2.add_child(UiKit.button("Hauptmenü", "home", UiKit.GREY, func() -> void:
+		Game.save_game()
+		wants_menu.emit(), Vector2(200, 66), 22))
+	v.add_child(UiKit.button("Weiterspielen", "play", UiKit.GREEN, func() -> void:
+		_settings.queue_free()
+		_settings = null, Vector2(410, 74), 28))
+
+
+func apply_quality() -> void:
+	var hi := Game.quality > 1
+	park.world.sun.directional_shadow_max_distance = 130.0 if hi else 70.0
+	park.world.env.glow_enabled = hi
+	get_viewport().msaa_3d = Viewport.MSAA_2X if hi else Viewport.MSAA_DISABLED
+	get_viewport().scaling_3d_scale = 1.0 if hi else 0.75
+	RenderingServer.directional_shadow_atlas_set_size(4096 if hi else 2048, true)
+
+
+func _toggle(v: VBoxContainer, text: String, icon: String, get_: Callable, set_: Callable) -> void:
+	var r := UiKit.row(12)
+	r.add_child(UiKit.icon(icon, 40))
+	var l := UiKit.label(text, 23)
+	l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	r.add_child(l)
+	var b: Button
+	b = UiKit.button("An", "", UiKit.GREEN, func() -> void:
+		set_.call(not get_.call())
+		b.text = "An" if get_.call() else "Aus"
+		UiKit.style_button(b, UiKit.GREEN if get_.call() else UiKit.GREY), Vector2(96, 52), 21)
+	b.text = "An" if get_.call() else "Aus"
+	UiKit.style_button(b, UiKit.GREEN if get_.call() else UiKit.GREY)
+	r.add_child(b)
+	v.add_child(r)
+
+
+func _process(dt: float) -> void:
+	if _say_t > 0.0:
+		_say_t -= dt
+		if _say_t <= 0.0:
+			_refresh_mission()
+	_live_t -= dt
+	if _live_t <= 0.0:
+		_live_t = 0.25
+		if _info_b and not is_instance_valid(_info_b):
+			show_building(null)
+		if _info:
+			_update_info()
+	if rig.mode == CamRig.ORBIT and _special.get_child_count() > 0 and not _top.visible:
+		leave_special()
+
+
+func _unhandled_key_input(e: InputEvent) -> void:
+	if e.is_action_pressed("ui_cancel") and rig.mode != CamRig.ORBIT:
+		leave_special()

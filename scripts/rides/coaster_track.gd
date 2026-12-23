@@ -1,0 +1,418 @@
+class_name CoasterTrack
+extends RefCounted
+## Rechnet aus ein paar Punkten eine geschlossene, glatte Strecke mit Schräglage,
+## Loopings und passendem Tempo. Ein zu langsamer Zug bekommt automatisch Lift
+## oder Turbo, damit jede gebaute Bahn auch wirklich fährt.
+
+const DS := 0.5
+const TRACK_Y := 0.9
+const LOOP_R := 2.7
+const CLEAR := 2.7            ## ab dieser Höhe passt ein Weg darunter
+
+var pos := PackedVector3Array()
+var up := PackedVector3Array()
+var tan_ := PackedVector3Array()
+var vel := PackedFloat32Array()
+var in_loop := PackedByteArray()
+var lift := PackedByteArray()
+var bad := PackedByteArray()
+var length := 0.0
+var bad_count := 0
+var max_h := 0.0
+var max_v := 0.0
+var loops := 0
+var drops := 0
+var fun := 50.0
+var duration := 20.0
+
+
+static func entry(xf: Transform3D) -> Vector3:
+	return xf * Vector3(-5.0, TRACK_Y, -1.6)
+
+
+static func exit(xf: Transform3D) -> Vector3:
+	return xf * Vector3(5.0, TRACK_Y, -1.6)
+
+
+func build(xf: Transform3D, pts: Array) -> CoasterTrack:
+	var fwd := (xf.basis * Vector3.RIGHT).normalized()
+	var k: Array[Vector3] = [entry(xf), exit(xf)]
+	var d: Array[Vector3] = [fwd, fwd]
+	var is_loop: Array[bool] = [false, false]
+	for q: Dictionary in pts:
+		k.push_back(q.p)
+		d.push_back(Vector3.ZERO)
+		is_loop.push_back(q.loop)
+	var n := k.size()
+	for i in range(2, n):
+		var a := (k[i] - k[i - 1]).normalized()
+		var b := (k[(i + 1) % n] - k[i]).normalized()
+		var t := a + b
+		if t.length() < 0.15:
+			t = a.cross(Vector3.UP)
+		if is_loop[i]:
+			t.y = 0.0
+			if t.length() < 0.1:
+				t = fwd
+		d[i] = t.normalized()
+	# grobe Abtastung
+	var raw := PackedVector3Array()
+	var rup := PackedVector3Array()
+	loops = 0
+	for i in n:
+		var p0 := k[i]
+		var d0 := d[i]
+		if is_loop[i]:
+			loops += 1
+			var side := d0.cross(Vector3.UP).normalized()
+			var nx := k[(i + 1) % n]
+			if side.dot(nx - p0) < 0.0:
+				side = -side
+			for j in 40:
+				var a := TAU * j / 40.0
+				raw.push_back(p0 + d0 * sin(a) * LOOP_R + Vector3.UP * (1.0 - cos(a)) * LOOP_R + side * 1.5 * j / 40.0)
+				rup.push_back((-d0 * sin(a) + Vector3.UP * cos(a)).normalized())
+			p0 += side * 1.5
+		var p1 := k[(i + 1) % n]
+		var d1 := d[(i + 1) % n]
+		var l := p0.distance_to(p1)
+		var steps := maxi(6, int(l * 2.5))
+		for j in steps:
+			var t := float(j) / steps
+			var t2 := t * t
+			var t3 := t2 * t
+			var p := p0 * (2 * t3 - 3 * t2 + 1) + d0 * l * (t3 - 2 * t2 + t) + p1 * (-2 * t3 + 3 * t2) + d1 * l * (t3 - t2)
+			p.y = maxf(p.y, 0.6)
+			raw.push_back(p)
+			rup.push_back(Vector3.ZERO)
+	# gleichmäßig neu abtasten
+	var cum := PackedFloat32Array([0.0])
+	var rn := raw.size()
+	for i in rn:
+		cum.push_back(cum[i] + raw[i].distance_to(raw[(i + 1) % rn]))
+	length = cum[rn]
+	var cnt := maxi(8, int(length / DS))
+	pos.resize(cnt)
+	up.resize(cnt)
+	tan_.resize(cnt)
+	vel.resize(cnt)
+	in_loop.resize(cnt)
+	lift.resize(cnt)
+	bad.resize(cnt)
+	var ri := 0
+	for i in cnt:
+		var s := length * i / cnt
+		while ri < rn - 1 and cum[ri + 1] < s:
+			ri += 1
+		var f := (s - cum[ri]) / maxf(0.0001, cum[ri + 1] - cum[ri])
+		pos[i] = raw[ri].lerp(raw[(ri + 1) % rn], f)
+		var u := rup[ri]
+		in_loop[i] = 1 if u != Vector3.ZERO else 0
+		up[i] = u.lerp(rup[(ri + 1) % rn], f) if u != Vector3.ZERO and rup[(ri + 1) % rn] != Vector3.ZERO else u
+		lift[i] = 0
+		bad[i] = 0
+	for i in cnt:
+		tan_[i] = (pos[(i + 1) % cnt] - pos[(i - 1 + cnt) % cnt]).normalized()
+	_speeds(cnt)
+	_bank(cnt)
+	return self
+
+
+func _speeds(cnt: int) -> void:
+	var ds := length / cnt
+	var v := 3.0
+	max_v = 0.0
+	max_h = 0.0
+	drops = 0
+	var top := TRACK_Y
+	var time := 0.0
+	var station := int(10.0 / ds)
+	for i in cnt:
+		var dy := pos[(i + 1) % cnt].y - pos[i].y
+		if i <= station:
+			v = 3.0
+		else:
+			if in_loop[i] and not in_loop[i - 1] and v < 11.6:
+				v = 11.6
+				lift[i] = 2
+			var v2 := v * v - 18.0 * dy - 0.011 * v * v * ds
+			v = sqrt(maxf(v2, 0.0))
+			if v < 3.4:
+				v = 3.4
+				if dy > 0.01:
+					lift[i] = 1
+			v = minf(v, 23.0)
+			var left := (cnt - i) * ds
+			v = minf(v, 3.0 + left * 0.55)
+		vel[i] = v
+		time += ds / v
+		max_v = maxf(max_v, v)
+		max_h = maxf(max_h, pos[i].y)
+		if pos[i].y > top:
+			top = pos[i].y
+		elif pos[i].y < top - 2.5:
+			drops += 1
+			top = pos[i].y
+		if dy > 0.0 and pos[i].y < top:
+			top = maxf(pos[i].y, top - 0.6)
+	duration = time
+	fun = clampf(34.0 + length * 0.09 + max_h * 1.7 + drops * 3.0 + loops * 9.0 + max_v * 0.5, 40.0, 100.0)
+
+
+func _bank(cnt: int) -> void:
+	for i in cnt:
+		if in_loop[i]:
+			continue
+		var t := tan_[i]
+		var right := t.cross(Vector3.UP)
+		if right.length() < 0.05:
+			right = up[(i - 1 + cnt) % cnt].cross(t)
+		right = right.normalized()
+		var dt := (tan_[(i + 3) % cnt] - tan_[(i - 3 + cnt) % cnt]) / (6.0 * DS)
+		var bank := clampf(dt.dot(right) * vel[i] * vel[i] / 9.8 * 0.75, -1.1, 1.1)
+		up[i] = (Vector3.UP + right * bank).normalized()
+	var station := int(10.0 / DS)
+	for pass_ in 6:
+		var o := up.duplicate()
+		for i in cnt:
+			if in_loop[i] or i <= station:
+				continue
+			up[i] = (o[i] * 2.0 + o[(i + 1) % cnt] + o[(i - 1 + cnt) % cnt]).normalized()
+	for i in cnt:
+		if i <= station:
+			up[i] = Vector3.UP
+		up[i] = (up[i] - tan_[i] * up[i].dot(tan_[i])).normalized()
+
+
+## Prüft, ob etwas im Weg steht. Liefert die Zahl der Problemstellen.
+func check(park: Park, own: Building) -> int:
+	bad_count = 0
+	var own_cells := {}
+	for c in own.cells():
+		own_cells[c] = true
+	var cnt := pos.size()
+	var station := int(10.0 / DS) + 1
+	for i in cnt:
+		bad[i] = 0
+		if i <= station:
+			continue
+		var p := pos[i]
+		var c := Park.cell_of(p)
+		var b := false
+		if not Park.inside(c):
+			b = true
+		elif not own_cells.has(c):
+			var o := park.building_at(c)
+			if o != null:
+				b = p.y < float(o.def.h) + 0.7
+			elif p.y < CLEAR and park.is_path(c):
+				b = true
+			elif park.low.has(c) and park.low[c] != own and p.y < CLEAR:
+				b = true
+		elif p.y < 5.6 and i < cnt - 3:
+			b = c != Park.cell_of(pos[0]) and c != Park.cell_of(pos[station])
+		if b:
+			bad[i] = 1
+			bad_count += 1
+	return bad_count
+
+
+func low_cells() -> Dictionary:
+	var o := {}
+	for p in pos:
+		if p.y < CLEAR:
+			o[Park.cell_of(p)] = true
+	return o
+
+
+func at(s: float) -> Transform3D:
+	var cnt := pos.size()
+	var f := fposmod(s, length) / length * cnt
+	var i := int(f) % cnt
+	var j := (i + 1) % cnt
+	f -= floorf(f)
+	var t := tan_[i].lerp(tan_[j], f).normalized()
+	var u := up[i].lerp(up[j], f)
+	u = (u - t * u.dot(t)).normalized()
+	return Transform3D(Basis(u.cross(t), u, t), pos[i].lerp(pos[j], f))
+
+
+func speed_at(s: float) -> float:
+	var cnt := pos.size()
+	var f := fposmod(s, length) / length * cnt
+	var i := int(f) % cnt
+	return lerpf(vel[i], vel[(i + 1) % cnt], f - floorf(f))
+
+
+# --- Modell --------------------------------------------------------------------
+
+func mesh() -> ArrayMesh:
+	var v := PackedVector3Array()
+	var n := PackedVector3Array()
+	var c := PackedColorArray()
+	var uv := PackedVector2Array()
+	var ix := PackedInt32Array()
+	var cnt := pos.size()
+	var sides := 6
+	var cs: Array[Vector2] = []
+	for y in sides + 1:
+		cs.push_back(Vector2(cos(TAU * y / sides), sin(TAU * y / sides)))
+	var red := Color("ff3344")
+	# zwei Schienen und ein Rückenrohr
+	for r in 3:
+		var ox: float = [-0.38, 0.38, 0.0][r]
+		var oy: float = [0.0, 0.0, -0.34][r]
+		var rad: float = [0.075, 0.075, 0.15][r]
+		var base: Color = [Color("ffc832"), Color("ffc832"), Color("ff6b5e")][r]
+		var first := v.size()
+		for i in cnt + 1:
+			var a := i % cnt
+			var u := up[a]
+			var s := tan_[a].cross(u)
+			var o := pos[a] + s * ox + u * oy
+			var col := red if bad[a] else (Color("ff9fd0") if lift[a] == 1 and r < 2 else base)
+			for q in cs:
+				var nn := s * q.x + u * q.y
+				v.push_back(o + nn * rad)
+				n.push_back(nn)
+				c.push_back(col)
+				uv.push_back(Vector2(0.6, 1.0 if bad[a] else 0.0))
+		var w := sides + 1
+		for i in cnt:
+			for y in sides:
+				var a := first + i * w + y
+				ix.append_array([a, a + w, a + 1, a + 1, a + w, a + w + 1])
+	# Schwellen
+	for i in range(0, cnt, 2):
+		var u := up[i]
+		var t := tan_[i]
+		var s := t.cross(u)
+		var turbo := lift[i] == 2 or lift[maxi(0, i - 1)] == 2
+		var col := red if bad[i] else (Color("5ad1ff") if turbo else Color("fff3d9"))
+		var glow := 0.55 if i % 6 == 0 else 0.0
+		_bar(v, n, c, uv, ix, pos[i] - u * 0.06 - s * 0.42, pos[i] - u * 0.06 + s * 0.42, t, u, 0.09, col, glow)
+		for g: float in [-0.36, 0.36]:
+			_bar(v, n, c, uv, ix, pos[i] + s * g - u * 0.05, pos[i] - u * 0.34, t, u, 0.06, col, 0.0)
+	var arr := []
+	arr.resize(Mesh.ARRAY_MAX)
+	arr[Mesh.ARRAY_VERTEX] = v
+	arr[Mesh.ARRAY_NORMAL] = n
+	arr[Mesh.ARRAY_COLOR] = c
+	arr[Mesh.ARRAY_TEX_UV] = uv
+	arr[Mesh.ARRAY_INDEX] = ix
+	var m := ArrayMesh.new()
+	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
+	return m
+
+
+func _bar(v: PackedVector3Array, n: PackedVector3Array, c: PackedColorArray, uv: PackedVector2Array, ix: PackedInt32Array, a: Vector3, b: Vector3, t: Vector3, _u: Vector3, w: float, col: Color, glow: float) -> void:
+	var d := (b - a).normalized()
+	var e := d.cross(t).normalized()
+	var f := e.cross(d).normalized()
+	for k in 4:
+		var nn: Vector3 = [e, f, -e, -f][k]
+		var o: Vector3 = [f, -e, -f, e][k]
+		var first := v.size()
+		for q: Vector3 in [a + (nn + o) * w, a + (nn - o) * w, b + (nn + o) * w, b + (nn - o) * w]:
+			v.push_back(q)
+			n.push_back(nn)
+			c.push_back(col)
+			uv.push_back(Vector2(0.4, glow))
+		# Vorderseite ist im Uhrzeigersinn
+		if (v[first + 2] - v[first]).cross(v[first + 1] - v[first]).dot(nn) > 0.0:
+			ix.append_array([first, first + 1, first + 2, first + 1, first + 3, first + 2])
+		else:
+			ix.append_array([first, first + 2, first + 1, first + 1, first + 2, first + 3])
+
+
+## Stützen als gestapelte 1-m-Stücke.
+func pillars(park: Park, own: Building) -> Array:
+	var segs := []
+	var feet := []
+	var cnt := pos.size()
+	var station := int(10.0 / DS) + 2
+	var step := 9
+	var i := station + 4
+	while i < cnt - 3:
+		var p := pos[i]
+		var ok := in_loop[i] == 0 and up[i].y > 0.45 and p.y > 0.9
+		if ok:
+			var c := Park.cell_of(p)
+			if not Park.inside(c) or park.is_path(c) or park.building_at(c) != null:
+				ok = false
+			else:
+				for j in cnt:
+					var q := pos[j]
+					if q.y < p.y - 0.8 and Vector2(q.x - p.x, q.z - p.z).length_squared() < 1.7:
+						ok = false
+						break
+		if not ok:
+			i += 1
+			continue
+		var h := p.y - 0.4
+		var y := h
+		while y > 0.0:
+			var l := minf(1.0, y)
+			segs.push_back(Transform3D(Basis.IDENTITY.scaled(Vector3(1, l, 1)), Vector3(p.x, y - l, p.z)))
+			y -= 1.0
+		feet.push_back(Transform3D(Basis.IDENTITY, Vector3(p.x, 0, p.z)))
+		i += step
+	return [segs, feet]
+
+
+## Zauberstab: denkt sich eine passende Strecke aus. Erst freie Entwürfe in vielen
+## Größen, dann wird der beste so lange zurechtgerückt, bis nichts mehr im Weg ist.
+static func magic(coaster: Coaster) -> Array:
+	var xf := coaster.global_transform
+	var best := []
+	var best_score := -INF
+	var good := 0
+	for tries in 40:
+		var tight := clampf((tries - 10) / 25.0, 0.0, 1.0)
+		var sl := randf_range(0.75, 1.5) * lerpf(1.0, 0.35, tight * randf())
+		var sr := randf_range(0.75, 1.5) * lerpf(1.0, 0.35, tight * randf())
+		var sz := randf_range(0.7, 1.7) * lerpf(1.0, 0.8, tight)
+		var hs := [randf_range(6, 11), randf_range(3.5, 6), randf_range(6, 9), 1.4, randf_range(4, 7), randf_range(3, 5)]
+		var ps := [Vector3(5 + 5.5 * sr, 0, -5 * sz), Vector3(3 + 5 * sr, 0, -11.5 * sz), Vector3(1.5, 0, -14.5 * sz), Vector3(-1 - 4 * sl, 0, -11 * sz), Vector3(-5 - 5.5 * sl, 0, -11 * sz), Vector3(-6 - 5.5 * sl, 0, -4.5 * sz)]
+		if tries % 3 == 1:
+			ps.insert(3, Vector3(-1.5 * sl, 0, -7.5 * sz))
+			hs.insert(3, randf_range(3.2, 5.5))
+		var pts := []
+		for i in ps.size():
+			var p: Vector3 = xf * ps[i]
+			p.y = hs[i]
+			pts.push_back({"p": _clamp(p), "loop": hs[i] < 2.0})
+		var score := _score(coaster, xf, pts)
+		if score > best_score:
+			best_score = score
+			best = pts
+		if score > 0.0:
+			good += 1
+			if good >= 4:
+				break
+	for tries in 90:
+		if best_score > 0.0:
+			break
+		var pts := best.duplicate(true)
+		for k in randi_range(1, 2):
+			var q: Dictionary = pts.pick_random()
+			q.p = _clamp(q.p + Vector3(randf_range(-4, 4), randf_range(-1.5, 3.5), randf_range(-4, 4)))
+		var score := _score(coaster, xf, pts)
+		if score >= best_score:
+			best_score = score
+			best = pts
+	return best
+
+
+static func _clamp(p: Vector3) -> Vector3:
+	return Vector3(clampf(p.x, -37, 37), clampf(p.y, 1.4, 14.0), clampf(p.z, -37, 37))
+
+
+## Über 0 heißt: nichts im Weg. Zu enge Knicke zählen als schlecht.
+static func _score(coaster: Coaster, xf: Transform3D, pts: Array) -> float:
+	for i in range(1, pts.size()):
+		if (pts[i].p as Vector3).distance_to(pts[i - 1].p) < 4.0:
+			return -900.0
+	var t := CoasterTrack.new().build(xf, pts)
+	var nbad := t.check(coaster.park, coaster)
+	return t.fun if nbad == 0 else -float(nbad)

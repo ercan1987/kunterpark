@@ -1,0 +1,36 @@
+shader_type spatial;
+render_mode specular_schlick_ggx, diffuse_lambert_wrap;
+global uniform float gtime;
+global uniform float night;
+varying vec3 wp;
+float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+float noise(vec2 p) {
+	vec2 i = floor(p); vec2 f = fract(p); f = f * f * (3.0 - 2.0 * f);
+	return mix(mix(hash(i), hash(i + vec2(1, 0)), f.x), mix(hash(i + vec2(0, 1)), hash(i + vec2(1, 1)), f.x), f.y);
+}
+float edge(vec2 p) {
+	vec2 v = p - vec2(0.0, -14.0);
+	float a = atan(v.y, v.x);
+	return 82.0 + 5.0 * sin(3.0 * a + 0.5) + 3.0 * sin(5.0 * a + 2.0) - length(v);
+}
+void vertex() { wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; }
+void fragment() {
+	vec2 p = wp.xz;
+	float t = gtime * 0.5;
+	float e = -edge(p) + (noise(p * 0.3 + t * 0.3) - 0.5) * 2.0;
+	vec3 shallow = vec3(0.42, 0.90, 0.90);
+	vec3 deep = vec3(0.16, 0.62, 0.90);
+	vec3 col = mix(shallow, deep, smoothstep(-2.0, 24.0, e));
+	col = mix(col, vec3(0.12, 0.50, 0.84), smoothstep(40.0, 160.0, e));
+	float w = noise(p * 0.35 + vec2(t, t * 0.6)) + noise(p * 0.8 - vec2(t * 0.8, t * 0.3)) * 0.5;
+	col += smoothstep(0.98, 1.12, w) * 0.14 * smoothstep(260.0, 60.0, length(p));
+	// Schaumlinien, die an den Strand rollen
+	float band = fract(e * 0.16 + t * 0.35);
+	float foam = smoothstep(0.82, 0.95, band) * smoothstep(9.0, 0.0, e) * step(-8.0, e) * smoothstep(0.35, 0.6, noise(p * 0.7));
+	col = mix(col, vec3(1.0), foam * 0.75);
+	ALBEDO = pow(col, vec3(2.2));
+	EMISSION = pow(col, vec3(2.2)) * 0.12 * (1.0 - night);
+	ROUGHNESS = 0.25;
+	SPECULAR = 0.5;
+	NORMAL = normalize((VIEW_MATRIX * vec4(normalize(vec3((noise(p * 1.1 + t) - 0.5) * 0.16, 1.0, (noise(p * 1.1 - t + 5.0) - 0.5) * 0.16)), 0.0)).xyz);
+}
