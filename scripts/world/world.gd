@@ -9,6 +9,10 @@ var env := Environment.new()
 var sky_mat := ShaderMaterial.new()
 var ground_mat := ShaderMaterial.new()
 var toy := ShaderMaterial.new()
+var land := 0
+var _ground := MeshInstance3D.new()
+var _water_mat := ShaderMaterial.new()
+var _nature: Array[Node3D] = []
 var ferry := Node3D.new()
 var ferry_t := 12.0       ## Uhr für den Fahrplan der Fähre
 var on_ferry: Callable    ## wird beim Anlegen gerufen
@@ -19,13 +23,17 @@ var _night := -1.0
 var _wet := 0.0
 var _hot := 0.0
 var weather := "sun"
+var crowd: Crowd
+var _lines := {}                  ## Bus und Bahn: {node, t, period, stop, from, down}
+var _ferry_mesh: MeshInstance3D
+var _side := Vector2.ZERO
 
 
 func _ready() -> void:
 	toy.shader = preload("res://shaders/toy.gdshader")
 	_light()
 	_terrain()
-	_scatter()
+	set_land(0)
 	_props()
 	_update_day()
 
@@ -69,18 +77,15 @@ func _light() -> void:
 
 func _terrain() -> void:
 	ground_mat.shader = preload("res://shaders/ground.gdshader")
-	var g := MeshInstance3D.new()
-	g.mesh = load("res://assets/meshes/island.res")
-	g.material_override = ground_mat
-	g.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	add_child(g)
+	_ground.material_override = ground_mat
+	_ground.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(_ground)
 	var w := MeshInstance3D.new()
 	var pm := PlaneMesh.new()
-	pm.size = Vector2(1100, 1100)
+	pm.size = Vector2(1300, 1300)
 	w.mesh = pm
-	var wm := ShaderMaterial.new()
-	wm.shader = preload("res://shaders/water.gdshader")
-	w.material_override = wm
+	_water_mat.shader = preload("res://shaders/water.gdshader")
+	w.material_override = _water_mat
 	w.position.y = SEA
 	w.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(w)
@@ -102,51 +107,102 @@ func multi(mesh: Mesh, list: Array, shadow := true) -> MultiMeshInstance3D:
 	return mi
 
 
+## Insel der gewünschten Größe hinstellen, mit Bäumen und Zaun.
+func set_land(l: int) -> void:
+	land = l
+	_ground.mesh = load("res://assets/meshes/island%d.res" % l)
+	_shape(Island.shape(l), 1.0)
+	_scatter()
+
+
+func _shape(s: Vector3, k: float) -> void:
+	env.fog_depth_begin = 90.0 + land * 45.0
+	env.fog_depth_end = 420.0 + land * 110.0
+	var full := Island.shape(land)
+	_ground.scale = Vector3((s.x + Island.R) / (full.x + Island.R), 1.0, (s.y + Island.R) / (full.y + Island.R))
+	_ground.position.z = s.z
+	ground_mat.set_shader_parameter("isle", s)
+	_water_mat.set_shader_parameter("isle", s)
+	if k >= 1.0:
+		var a := Park.area
+		ground_mat.set_shader_parameter("area", Vector4(a.position.x, a.position.y, a.end.x, a.end.y))
+
+
+## Die Insel wächst: Sand schiebt sich ins Meer, dann sprießen die Bäume.
+func grow_land(l: int) -> void:
+	var from := Island.shape(land)
+	for n in _nature:
+		var t0 := n.create_tween()
+		t0.tween_property(n, "position:y", -9.0, 0.9).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_CUBIC)
+	land = l
+	_ground.mesh = load("res://assets/meshes/island%d.res" % l)
+	_shape(from, 0.0)
+	var to := Island.shape(l)
+	var tw := create_tween()
+	tw.tween_method(func(k: float) -> void: _shape(from.lerp(to, k), 0.0), 0.0, 1.0, 4.0).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	tw.tween_callback(func() -> void:
+		_shape(to, 1.0)
+		_scatter()
+		for n in _nature:
+			n.position.y = -9.0
+			var t1 := n.create_tween()
+			t1.tween_property(n, "position:y", 0.0, 1.1).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_BACK))
+
+
 func _scatter() -> void:
+	for n in _nature:
+		n.queue_free()
+	_nature.clear()
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 11
+	var sh := Island.shape(land)
+	var g := Island.GROW[land] * 2.0
 	var trees := []
 	var pines := []
 	var rocks := []
 	var tries := 0
-	while trees.size() + pines.size() < 210 and tries < 6000:
+	var most: int = 210 + land * 60
+	while trees.size() + pines.size() < most and tries < 9000:
 		tries += 1
-		var x := rng.randf_range(-92, 92)
-		var z := rng.randf_range(-104, 46)
-		var q := maxf(absf(x) - 40.0, -z - 40.0)
-		if q < 4.5 or Island.edge(x, z) < 11.0:
+		var x := rng.randf_range(-82.0 - g, 82.0 + g)
+		var z := rng.randf_range(-84.0 - g * 2.0, 46)
+		var q := maxf(absf(x) - 40.0 - g, -z - 40.0 - g * 2.0)
+		if q < 4.5 or z > 42.0 and absf(x) < 60.0 or Island.edge(x, z, sh) < 11.0:
 			continue
 		# in Gruppen wachsen lassen
 		if sin(x * 0.13 + 2.0) * cos(z * 0.12) + rng.randf() * 0.9 < 0.25:
 			continue
 		var s := rng.randf_range(1.0, 1.9)
-		var t := Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3(s, s * rng.randf_range(0.9, 1.25), s)), Vector3(x, Island.height(x, z) - 0.1, z))
+		var t := Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3(s, s * rng.randf_range(0.9, 1.25), s)), Vector3(x, Island.height(x, z, land, sh) - 0.1, z))
 		if sin(x * 0.07 - z * 0.05) > 0.1:
 			pines.push_back(t)
 		else:
 			trees.push_back(t)
-	for i in 26:
-		var a := rng.randf() * TAU
-		var r := rng.randf_range(76, 84)
-		var x := cos(a) * r
-		var z := sin(a) * r - 14.0
-		if absf(x) < 14.0 and z > 0:
+	for i in 26 + land * 8:
+		var dir := Vector2.from_angle(rng.randf() * TAU)
+		var r := 30.0
+		while Island.edge(dir.x * r, dir.y * r + sh.z, sh) > 2.0 + (i % 5):
+			r += 1.0
+		var x := dir.x * r
+		var z := dir.y * r + sh.z
+		if absf(x) < 46.0 and z > 0:
 			continue
 		var s := rng.randf_range(0.7, 2.2)
-		rocks.push_back(Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3(s, s, s)), Vector3(x, Island.height(x, z) - 0.1, z)))
-	multi(Catalog.mesh("world_tree"), trees)
-	multi(Catalog.mesh("world_pine"), pines)
-	multi(Catalog.mesh("world_rock"), rocks)
+		rocks.push_back(Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3(s, s, s)), Vector3(x, Island.height(x, z, land, sh) - 0.1, z)))
 	# Zaun rund um den Park, Lücke am Tor
 	var f := []
-	for i in 40:
-		var p := -39.0 + i * 2.0
-		f.push_back(Transform3D(Basis(Vector3.UP, PI), Vector3(p, 0, -40.25)))
-		f.push_back(Transform3D(Basis(Vector3.UP, PI * 0.5), Vector3(40.25, 0, p)))
-		f.push_back(Transform3D(Basis(Vector3.UP, -PI * 0.5), Vector3(-40.25, 0, p)))
-		if absf(p) > 4.0:
-			f.push_back(Transform3D(Basis.IDENTITY, Vector3(p, 0, 40.25)))
-	multi(Catalog.mesh("world_fence"), f)
+	var a := Park.area
+	for i in a.size.x:
+		var p := Park.pos_of(a.position + Vector2i(i, 0))
+		f.push_back(Transform3D(Basis(Vector3.UP, PI), Vector3(p.x, 0, p.z - 1.25)))
+		if absf(p.x) > 4.0:
+			f.push_back(Transform3D(Basis.IDENTITY, Vector3(p.x, 0, 40.25)))
+	for i in a.size.y:
+		var p := Park.pos_of(a.position + Vector2i(0, i))
+		f.push_back(Transform3D(Basis(Vector3.UP, -PI * 0.5), Vector3(p.x - 1.25, 0, p.z)))
+		f.push_back(Transform3D(Basis(Vector3.UP, PI * 0.5), Vector3(-p.x + 1.25, 0, p.z)))
+	for e: Array in [["world_tree", trees], ["world_pine", pines], ["world_rock", rocks], ["world_fence", f]]:
+		_nature.push_back(multi(Catalog.mesh(e[0]), e[1]))
 
 
 func prop(mesh_name: String, pos: Vector3, rot_y := 0.0, scl := 1.0) -> MeshInstance3D:
@@ -178,6 +234,7 @@ func _props() -> void:
 	prop("world_pier", Vector3(0, -0.1, 64.6))
 	add_child(ferry)
 	var fm := MeshInstance3D.new()
+	_ferry_mesh = fm
 	fm.mesh = Catalog.mesh("world_ferry")
 	fm.material_override = toy
 	ferry.add_child(fm)
@@ -204,6 +261,7 @@ func _process(dt: float) -> void:
 		_air[i].position.y += sin(Game.gtime * 0.4 + i * 2.0) * dt * 0.5
 		_air[i].rotation.y += dt * 0.05
 	_ferry(dt)
+	_ride_lines(dt)
 	_wet = move_toward(_wet, 1.0 if weather == "rain" else 0.0, dt * 0.5)
 	_hot = move_toward(_hot, 1.0 if weather == "heat" else 0.0, dt * 0.4)
 	_update_day()
@@ -234,6 +292,107 @@ func _ferry(dt: float) -> void:
 
 func docked() -> bool:
 	return _docked and ferry_t < 13.0
+
+
+# --- Bus, Schwebebahn und Traumschiff ----------------------------------------------------
+
+func build_travel(id: String, show := true) -> void:
+	var made: Array[Node3D] = []
+	match id:
+		"travel_ship":
+			_ferry_mesh.mesh = Catalog.mesh("world_ship")
+			made.push_back(ferry)
+		"travel_bus":
+			var road := []
+			var piles := []
+			for i in 42:
+				road.push_back(Transform3D(Basis.IDENTITY, Vector3(12.0 + i * 4.0, 0.02, 50.0)))
+				if i > 7 and i % 2 == 0:
+					piles.push_back(Transform3D(Basis.IDENTITY, Vector3(12.0 + i * 4.0, 0.0, 50.0)))
+			made.push_back(multi(Catalog.mesh("travel_road"), road))
+			made.push_back(multi(Catalog.mesh("travel_pile"), piles))
+			_side.y = 1.0
+			made.push_back(prop("travel_stop", Vector3(15.5, 0, 47.1)))
+			_lines[id] = {"node": prop("travel_bus_car", Vector3(200, 0.13, 50)), "t": 14.0, "period": 27.0, "stop": 13.4, "from": 175.0, "down": false}
+		"travel_train":
+			var rail := []
+			var py := []
+			for i in 42:
+				rail.push_back(Transform3D(Basis.IDENTITY, Vector3(-13.0 - i * 4.0, 1.18, 50.0)))
+				if i % 2 == 0:
+					py.push_back(Transform3D(Basis.IDENTITY, Vector3(-13.0 - i * 4.0, 1.18, 50.0)))
+			made.push_back(multi(Catalog.mesh("travel_rail"), rail))
+			made.push_back(multi(Catalog.mesh("travel_pylon"), py))
+			_side.x = 1.0
+			made.push_back(prop("travel_station", Vector3(-17.0, 0, 47.95)))
+			_lines[id] = {"node": prop("travel_train_car", Vector3(-200, 1.07, 50)), "t": 16.0, "period": 31.0, "stop": -17.0, "from": -185.0, "down": false}
+	ground_mat.set_shader_parameter("side", _side)
+	if not show:
+		return
+	for n in made:
+		if n == ferry:
+			ferry_t = 0.0
+			continue
+		var y := n.position.y
+		n.position.y = y - 8.0
+		var tw := n.create_tween()
+		tw.tween_property(n, "position:y", y, 1.6).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+
+
+## 0-7 s Ankunft, 7-13 s Halt, 13-20 s Abfahrt. Der Bus dreht am Ende um.
+func _ride_lines(dt: float) -> void:
+	for id: String in _lines:
+		var l: Dictionary = _lines[id]
+		l.t += dt
+		if l.t >= l.period:
+			l.t -= l.period
+			l.down = false
+		var t: float = l.t
+		var k := 1.0
+		if t < 7.0:
+			k = pow(1.0 - t / 7.0, 1.9)
+		elif t < 13.0:
+			k = 0.0
+		elif t < 20.0:
+			k = pow((t - 13.0) / 7.0, 1.9)
+		var n: Node3D = l.node
+		n.visible = k < 0.98
+		n.position.x = lerpf(l.stop, l.from, k)
+		if id == "travel_bus":
+			n.rotation.y = PI * smoothstep(11.6, 13.0, t) if t < 20.0 else 0.0
+			n.position.y = 0.13 + absf(sin(Game.gtime * 9.0)) * 0.03 * minf(1.0, k * 20.0)
+		if not l.down and t >= 7.0 and t < 13.0:
+			l.down = true
+			if crowd:
+				if id == "travel_bus":
+					crowd.arrived(12, Vector3(12.0, 0.1, 47.6), [Vector3(8.5, 0, 46.2)], Park.GATE_CELLS[1], 4.5)
+				else:
+					crowd.arrived(18, Vector3(-17.0, 1.24, 48.0), [Vector3(-12.9, 1.24, 47.95), Vector3(-8.8, 0.02, 47.95)], Park.GATE_CELLS[0], 5.5)
+			Sfx.at("horn", n.position, 0.35)
+
+
+## Kann man gerade einsteigen?
+func boarding(how: String) -> bool:
+	if how == "ferry":
+		return docked()
+	var l: Dictionary = _lines.get(how, {})
+	return l.is_empty() or (l.t > 7.0 and l.t < 11.4)
+
+
+## Womit fährt jemand nach Hause? Alle Wege werden etwa gleich genutzt.
+func way_out(_side: float) -> String:
+	var o: Array = _lines.keys()
+	o.push_back("ferry")
+	return o.pick_random()
+
+
+func home_way(how: String, off: Vector2) -> Array[Vector3]:
+	var a: Array[Vector3] = [Vector3(signf(off.x) * 1.0 + off.x, 0, 43.5)]
+	match how:
+		"travel_bus": a.append_array([Vector3(8.5 + off.x, 0, 46.2 + off.y * 0.6), Vector3(12.2 + off.x * 2.4, 0.05, 47.4 + off.y * 0.4), Vector3(12.6 + off.x, 0.4, 49.6)])
+		"travel_train": a.append_array([Vector3(-8.8, 0.02, 47.95 + off.y * 0.5), Vector3(-12.9, 1.22, 47.95 + off.y * 0.5), Vector3(-17.0 + off.x * 5.0, 1.22, 47.9 + off.y * 0.7), Vector3(-17.0 + off.x * 5.0, 1.22, 49.7)])
+		_: a.append_array([Vector3(off.x * 2.0, 0.0, 56.0), Vector3(off.x * 2.0, 0.29, 58.0), Vector3(off.x * 2.6, 0.29, 69.0 + off.y * 2.6), Vector3(off.x * 2.0, 0.29, 72.4)])
+	return a
 
 
 func _mix(keys: Array, d: float) -> Color:

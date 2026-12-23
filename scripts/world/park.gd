@@ -4,9 +4,15 @@ extends Node3D
 
 signal changed
 
-const N := 40
+const N := 72                      ## so groß ist der Speicher, bebaubar ist nur „area“
+const OFF := Vector2i(16, 32)      ## Kachel (0, 0) ist die Ecke der Startinsel, neue Insel hat auch Minus-Kacheln
+const TRAVEL := ["travel_bus", "travel_ship", "travel_train"]
+const LAND_COST: Array[int] = [0, 60000, 200000, 600000]
 const GATE_CELLS: Array[Vector2i] = [Vector2i(19, 39), Vector2i(20, 39)]
 const DIRS: Array[Vector2i] = [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]
+
+static var area := Rect2i(0, 0, 40, 40)
+static var land := 0               ## Inselstufe 0 bis 3
 
 var path := PackedByteArray()
 var occ: Array[Building] = []
@@ -14,6 +20,9 @@ var low := {}                     ## Kachel -> Coaster mit niedriger Strecke
 var beauty := PackedFloat32Array()
 var buildings: Array[Building] = []
 var litter := {}                  ## Kachel -> Array[{p, kind, r}]
+var bins := {}                    ## Müllmonster -> wie voll
+var wet := {}                     ## frisch gewischte Kacheln -> Restzeit
+var extras := {}                  ## gekaufte Anreisewege vor dem Tor
 var crowd: Crowd
 var staff: Staff
 var world: World
@@ -29,9 +38,11 @@ var _deco_dirty := true
 var _litter_dirty := true
 var _glow_dirty := true
 var _mission_t := 0.0
+var _zoom := 1.0
 
 
 func _init() -> void:
+	set_land(0)
 	path.resize(N * N)
 	occ.resize(N * N)
 	beauty.resize(N * N)
@@ -54,28 +65,50 @@ func _ready() -> void:
 	add_child(director)
 	director.weather_changed.connect(func(k: String) -> void: world.weather = k)
 	world.on_ferry = crowd.ferry_arrived
+	world.crowd = crowd
 
 
 # --- Raster --------------------------------------------------------------------
 
 static func cell_of(p: Vector3) -> Vector2i:
-	return Vector2i(floori(p.x * 0.5 + N * 0.5), floori(p.z * 0.5 + N * 0.5))
+	return Vector2i(floori(p.x * 0.5 + 20.0), floori(p.z * 0.5 + 20.0))
 
 
 static func pos_of(c: Vector2i) -> Vector3:
-	return Vector3((c.x + 0.5) * 2.0 - N, 0, (c.y + 0.5) * 2.0 - N)
+	return Vector3((c.x + 0.5) * 2.0 - 40.0, 0, (c.y + 0.5) * 2.0 - 40.0)
+
+
+## Platz einer Kachel in den Listen.
+static func ix(c: Vector2i) -> int:
+	return (c.y + 32) * N + c.x + 16
+
+
+static func at_ix(i: int) -> Vector2i:
+	return Vector2i(i % N - 16, i / N - 32)
+
+
+static func set_land(l: int) -> void:
+	land = clampi(l, 0, 3)
+	var g := Island.GROW[land]
+	area = Rect2i(-g, -2 * g, 40 + 2 * g, 40 + 2 * g)
+
+
+## Nächster Punkt im bebaubaren Gebiet.
+static func clamp_pos(p: Vector3, edge := 3.0) -> Vector3:
+	var g := Island.GROW[land] * 2.0
+	return Vector3(clampf(p.x, -40.0 - g + edge, 40.0 + g - edge), p.y, clampf(p.z, -40.0 - g * 2.0 + edge, 40.0 - edge))
 
 
 static func inside(c: Vector2i) -> bool:
-	return c.x >= 0 and c.y >= 0 and c.x < N and c.y < N
+	return area.has_point(c)
 
 
 func is_path(c: Vector2i) -> bool:
-	return inside(c) and path[c.y * N + c.x] == 1
+	return inside(c) and path[ix(c)] == 1
 
 
 func building_at(c: Vector2i) -> Building:
-	return occ[c.y * N + c.x] if inside(c) else null
+	return occ[ix(c)] if inside(c) else null
 
 
 func start_layout() -> void:
@@ -91,7 +124,7 @@ func start_layout() -> void:
 
 
 func _path_raw(c: Vector2i, on: bool) -> void:
-	path[c.y * N + c.x] = 1 if on else 0
+	path[ix(c)] = 1 if on else 0
 
 
 func can_path(c: Vector2i) -> bool:
@@ -104,15 +137,24 @@ func set_path(c: Vector2i, on: bool) -> void:
 
 func paths_changed() -> void:
 	_dist.clear()
-	for y in N:
-		for x in N:
-			_img.set_pixel(x, y, Color(1.0 if path[y * N + x] else 0.0, _glow[y * N + x], 0))
-	_tex.update(_img)
+	_paint_map()
 	for k: Vector2i in litter.keys():
 		if not is_path(k):
 			litter.erase(k)
 			_litter_dirty = true
 	changed.emit()
+
+
+## Wege und Lichtschein für den Boden-Shader.
+func _paint_map() -> void:
+	var b := PackedByteArray()
+	b.resize(N * N * 2)
+	for i in N * N:
+		if path[i]:
+			b[i * 2] = 255
+		b[i * 2 + 1] = int(_glow[i] * 255.0)
+	_img.set_data(N, N, false, Image.FORMAT_RG8, b)
+	_tex.update(_img)
 
 
 ## Entfernungskarte zu einer Wegkachel (Breitensuche, wird gemerkt).
@@ -123,7 +165,7 @@ func dist(target: Vector2i) -> PackedInt32Array:
 	d.resize(N * N)
 	d.fill(-1)
 	if is_path(target):
-		var q := PackedInt32Array([target.y * N + target.x])
+		var q := PackedInt32Array([ix(target)])
 		d[q[0]] = 0
 		var i := 0
 		while i < q.size():
@@ -152,14 +194,14 @@ func dist(target: Vector2i) -> PackedInt32Array:
 func step_toward(c: Vector2i, target: Vector2i) -> Vector2i:
 	var d := dist(target)
 	var best := c
-	var bd := d[c.y * N + c.x]
+	var bd := d[ix(c)]
 	if bd < 0:
 		return c
 	var off := randi() % 4
 	for k in 4:
 		var q := c + DIRS[(k + off) % 4]
 		if inside(q):
-			var v := d[q.y * N + q.x]
+			var v := d[ix(q)]
 			if v >= 0 and v < bd:
 				bd = v
 				best = q
@@ -168,7 +210,7 @@ func step_toward(c: Vector2i, target: Vector2i) -> Vector2i:
 
 func connected(b: Building) -> bool:
 	var g := b.gate()
-	return is_path(g) and dist(GATE_CELLS[0])[g.y * N + g.x] >= 0
+	return is_path(g) and dist(GATE_CELLS[0])[ix(g)] >= 0
 
 
 # --- Bauen ---------------------------------------------------------------------
@@ -239,6 +281,8 @@ static func make(id: String) -> Building:
 		"rollpizza": return PizzaRide.new()
 		"bus": return BusRide.new()
 		"fun": return FunHouse.new()
+	match Catalog.item(id).cat:
+		"hotel": return AirPad.new() if id == "travel_zeppelin" else Hotel.new()
 	return Shop.new() if Catalog.item(id).cat in ["shop", "game"] else Building.new()
 
 
@@ -252,7 +296,10 @@ func place(id: String, o: Vector2i, rot: int, free := false) -> Building:
 	buildings.push_back(b)
 	_glow_dirty = true
 	for c in b.cells():
-		occ[c.y * N + c.x] = b
+		occ[ix(c)] = b
+	if id == "bin":
+		bins[b] = 0
+		_litter_dirty = true
 	if d.cat == "deco":
 		_deco_dirty = true
 		_add_beauty(b, 1.0)
@@ -274,8 +321,10 @@ func remove(b: Building, refund := true) -> void:
 				low.erase(c)
 	crowd.forget(b)
 	for c in b.cells():
-		occ[c.y * N + c.x] = null
+		occ[ix(c)] = null
 	buildings.erase(b)
+	if bins.erase(b):
+		_litter_dirty = true
 	_glow_dirty = true
 	if b.def.cat == "deco":
 		_deco_dirty = true
@@ -293,7 +342,7 @@ func _add_beauty(b: Building, f: float) -> void:
 		for x in range(-3, 4 + b.size.x - 1):
 			var c := b.origin + Vector2i(x, y)
 			if inside(c):
-				beauty[c.y * N + c.x] += v / (1.0 + maxf(absf(x), absf(y)))
+				beauty[ix(c)] += v / (1.0 + maxf(absf(x), absf(y)))
 
 
 func update_low(co: Coaster) -> void:
@@ -305,6 +354,28 @@ func update_low(co: Coaster) -> void:
 		for c: Vector2i in co.track.low_cells():
 			if not own.has(c):
 				low[c] = co
+
+
+## Brücke, Schwebebahn oder Traumschiff vor dem Tor.
+func add_extra(id: String, pay := true) -> void:
+	if extras.has(id) or not id in TRAVEL:
+		return
+	if pay:
+		Game.pay(Catalog.item(id).cost)
+	extras[id] = true
+	world.build_travel(id, pay)
+	changed.emit()
+
+
+## Die Insel wächst um eine Stufe.
+func buy_land() -> bool:
+	if land >= 3 or not Game.can_pay(LAND_COST[land + 1]):
+		return false
+	Game.pay(LAND_COST[land + 1])
+	set_land(land + 1)
+	world.grow_land(land)
+	paths_changed()
+	return true
 
 
 # --- Zählen für Aufgaben --------------------------------------------------------
@@ -344,6 +415,14 @@ func count_group(g: String) -> int:
 	return k.size()
 
 
+func count_hotels() -> int:
+	return buildings.filter(func(b: Building) -> bool: return b is Hotel and connected(b)).size()
+
+
+func count_travel() -> int:
+	return extras.size() + count("travel_zeppelin")
+
+
 func count_kinds(cat: String) -> int:
 	var k := {}
 	for b in buildings:
@@ -365,22 +444,62 @@ func count_loops() -> int:
 func add_litter(c: Vector2i, p: Vector3, kind: String) -> void:
 	if not is_path(c):
 		return
-	# Müllmonster in der Nähe schluckt alles
-	if kind == "cup":
-		for y in range(-4, 5):
-			for x in range(-4, 5):
-				var b := building_at(c + Vector2i(x, y))
-				if b != null and b.id == "bin":
-					return
 	if not litter.has(c):
 		litter[c] = []
-	if litter[c].size() < 4:
+	if litter[c].size() < 5:
 		litter[c].push_back({"p": p, "kind": kind, "r": randf() * TAU})
 		_litter_dirty = true
 
 
 func clean(c: Vector2i) -> void:
 	if litter.erase(c):
+		_litter_dirty = true
+		wet[c] = 11.0
+
+
+const BIN_MAX := 10
+
+## Nächstes Müllmonster mit Platz und die Wegkachel davor. Leer, wenn keins in der Nähe ist.
+func find_bin(c: Vector2i, reach := 7) -> Dictionary:
+	var best := {}
+	var bd := reach + 1
+	for b: Building in bins:
+		if bins[b] >= BIN_MAX:
+			continue
+		var d := maxi(absi(b.origin.x - c.x), absi(b.origin.y - c.y))
+		if d < bd:
+			var s := path_beside(b, c)
+			if s.x > -900:
+				bd = d
+				best = {"b": b, "cell": s, "kind": "trash"}
+	return best
+
+
+## Wegkachel neben einem Gebäude, die am nächsten zu c liegt.
+func path_beside(b: Building, c: Vector2i) -> Vector2i:
+	var best := Vector2i(-999, 0)
+	var bd := 9999
+	for y in range(-1, b.size.y + 1):
+		for x in range(-1, b.size.x + 1):
+			if (x < 0 or x >= b.size.x) != (y < 0 or y >= b.size.y):
+				var q := b.origin + Vector2i(x, y)
+				if is_path(q):
+					var d := dist(q)[ix(c)]
+					if d >= 0 and d < bd:
+						bd = d
+						best = q
+	return best if bd < 24 else Vector2i(-999, 0)
+
+
+func feed_bin(b: Building) -> void:
+	if bins.has(b):
+		bins[b] = mini(BIN_MAX, bins[b] + 1)
+		_litter_dirty = true
+
+
+func empty_bin(b: Building) -> void:
+	if bins.has(b):
+		bins[b] = 0
 		_litter_dirty = true
 
 
@@ -400,6 +519,7 @@ func _process(dt: float) -> void:
 		var h := minf(left, 0.05)
 		left -= h
 		for b in buildings:
+			b.tick_works(h)
 			b.tick(h)
 		crowd.tick(h)
 		staff.tick(h)
@@ -411,18 +531,35 @@ func _process(dt: float) -> void:
 	if _glow_dirty:
 		_glow_dirty = false
 		_light_map()
+	for c: Vector2i in wet.keys():
+		wet[c] -= dt
+		if wet[c] <= 0.0:
+			wet.erase(c)
+			_litter_dirty = true
 	if _litter_dirty:
 		_litter_dirty = false
 		_draw_litter()
+	# aus der Ferne größer zeichnen, damit man den Schmutz auch von oben sieht
+	var cam := get_viewport().get_camera_3d()
+	if cam and not litter.is_empty():
+		var z := clampf(cam.global_position.y / 11.0, 1.0, 3.0)
+		if absf(z - _zoom) > 0.12:
+			_zoom = z
+			_litter_dirty = true
+	_wiggle(dt)
 	_mission_t -= dt
 	if _mission_t <= 0.0:
 		_mission_t = 0.5
 		Game.check_mission()
 		for b in buildings:
 			if b.def.cat == "deco":
+				if b.id == "bin":
+					b.mark("trash" if bins.get(b, 0) >= BIN_MAX else "")
 				continue
-			if b is Ride and (b as Ride).state == Ride.BROKEN:
-				b.mark("repair")
+			var why := b.shut_reason()
+			b.cordon(why)
+			if why != "":
+				b.mark({"broken": "repair", "dirty": "bubbles", "works": "hammer", "closed": ""}[why])
 			elif not connected(b):
 				b.mark("path")
 			elif b is Coaster and not (b as Coaster).finished_track:
@@ -445,14 +582,13 @@ func _light_map() -> void:
 		if r <= 0.0:
 			continue
 		var m := Vector2(b.origin) + Vector2(b.size) * 0.5 - Vector2(0.5, 0.5)
-		for y in range(maxi(0, int(m.y - r)), mini(N, int(m.y + r) + 2)):
-			for x in range(maxi(0, int(m.x - r)), mini(N, int(m.x + r) + 2)):
-				var f := maxf(0.0, 1.0 - m.distance_to(Vector2(x, y)) / r)
-				_glow[y * N + x] = minf(1.0, _glow[y * N + x] + f * f * 1.2)
-	for y in N:
-		for x in N:
-			_img.set_pixel(x, y, Color(1.0 if path[y * N + x] else 0.0, _glow[y * N + x], 0))
-	_tex.update(_img)
+		for y in range(floori(m.y - r), floori(m.y + r) + 2):
+			for x in range(floori(m.x - r), floori(m.x + r) + 2):
+				var c := Vector2i(x, y)
+				if inside(c):
+					var f := maxf(0.0, 1.0 - m.distance_to(Vector2(x, y)) / r)
+					_glow[ix(c)] = minf(1.0, _glow[ix(c)] + f * f * 1.2)
+	_paint_map()
 
 
 func _draw_deco() -> void:
@@ -474,19 +610,46 @@ func _draw_deco() -> void:
 			mm.set_instance_transform(i, list[i])
 
 
+const LITTER := ["cup", "paper", "peel", "sick", "pee"]
+
 func _draw_litter() -> void:
-	for kind: String in ["cup", "rainbow"]:
-		if not _litter_mm.has(kind):
-			_litter_mm[kind] = world.multi(Catalog.mesh("litter_" + kind), [], false)
-		var list := []
-		for c: Vector2i in litter:
-			for l: Dictionary in litter[c]:
-				if l.kind == kind:
-					list.push_back(Transform3D(Basis(Vector3.UP, l.r), l.p))
-		var mm: MultiMesh = _litter_mm[kind].multimesh
-		mm.instance_count = list.size()
-		for i in list.size():
-			mm.set_instance_transform(i, list[i])
+	var by := {"litter_stink": [], "work_wet": [], "bin_pile": []}
+	for kind: String in LITTER:
+		by["litter_" + kind] = []
+	for c: Vector2i in litter:
+		var smelly: bool = litter[c].size() >= 3
+		for l: Dictionary in litter[c]:
+			by["litter_" + l.kind].push_back(Transform3D(Basis(Vector3.UP, l.r).scaled(Vector3.ONE * _zoom), l.p))
+			if l.kind == "sick" or smelly:
+				smelly = false
+				by.litter_stink.push_back(Transform3D(Basis.IDENTITY, l.p))
+	for c: Vector2i in wet:
+		if is_path(c):
+			by.work_wet.push_back(Transform3D(Basis(Vector3.UP, 0.5), pos_of(c) + Vector3(0.45, 0, 0.3)))
+	for b: Building in bins:
+		if bins[b] >= 3:
+			var f := float(bins[b]) / BIN_MAX
+			by.bin_pile.push_back(Transform3D(Basis(Vector3.UP, 0.4).scaled(Vector3(0.6 + f * 0.7, 0.75 + f * 0.4, 0.6 + f * 0.7)), b.position))
+	for m: String in by:
+		if not _litter_mm.has(m):
+			if by[m].is_empty():
+				continue
+			_litter_mm[m] = world.multi(Catalog.mesh(m), [], m in ["work_wet", "bin_pile"])
+		var mm: MultiMesh = _litter_mm[m].multimesh
+		mm.instance_count = by[m].size()
+		for i in by[m].size():
+			mm.set_instance_transform(i, by[m][i])
+
+
+## Der Mief schwankt hin und her.
+func _wiggle(_dt: float) -> void:
+	if not _litter_mm.has("litter_stink"):
+		return
+	var mm: MultiMesh = _litter_mm["litter_stink"].multimesh
+	for i in mm.instance_count:
+		var o := mm.get_instance_transform(i).origin
+		var a := Game.gtime * 1.6 + i
+		mm.set_instance_transform(i, Transform3D(Basis(Vector3.UP, a * 0.5).scaled(Vector3(1.0, 1.0 + sin(a * 1.7) * 0.16, 1.0) * _zoom), Vector3(o.x, 0.02 + sin(a) * 0.05, o.z)))
 
 
 # --- Speichern -----------------------------------------------------------------
@@ -495,16 +658,26 @@ func to_dict() -> Dictionary:
 	var p := []
 	for i in N * N:
 		if path[i]:
-			p.push_back(i)
-	return {"path": p, "b": buildings.map(func(b: Building) -> Dictionary: return b.to_dict()), "staff": staff.to_dict(), "guests": crowd.list.size() - (1 if crowd.player else 0)}
+			var c := at_ix(i)
+			p.push_back(c.x)
+			p.push_back(c.y)
+	return {"land": land, "extras": extras.keys(), "way": p, "b": buildings.map(func(b: Building) -> Dictionary: return b.to_dict()), "staff": staff.to_dict(), "guests": crowd.list.size() - (1 if crowd.player else 0)}
 
 
 func from_dict(d: Dictionary) -> void:
-	for i: float in d.path:
-		path[int(i)] = 1
+	set_land(int(d.get("land", 0)))
+	world.set_land(land)
+	for e: String in d.get("extras", []):
+		add_extra(e, false)
+	for i: float in d.get("path", []):
+		# alte Spielstände: 40 x 40 Kacheln
+		path[ix(Vector2i(int(i) % 40, int(i) / 40))] = 1
+	var w: Array = d.get("way", [])
+	for i in w.size() / 2:
+		path[ix(Vector2i(int(w[i * 2]), int(w[i * 2 + 1])))] = 1
 	paths_changed()
 	for e: Dictionary in d.b:
-		if not Catalog.ITEMS.has(e.id):
+		if not Catalog.ITEMS.has(e.id) or Catalog.item(e.id).has("fixed"):
 			continue
 		var b := place(e.id, Vector2i(int(e.x), int(e.y)), int(e.r), true)
 		b.from_dict(e)

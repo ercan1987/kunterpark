@@ -9,9 +9,14 @@ class Helper:
 	var cell := Vector2i.ZERO
 	var prev := Vector2i.ZERO
 	var target := Vector3.ZERO
-	var goal := Vector2i(-1, -1)
+	var goal := Vector2i(-1000, -1)
 	var ride: Ride
 	var work := 0.0
+	var total := 1.0
+	var job: Building               ## Bude, Klo oder Müllmonster
+	var way: Array[Vector3] = []    ## Arbeitsplätze auf dem Grundstück, dann zurück
+	var hits := 0.0
+	var back := false
 	var pose := 1
 	var phase := randf()
 
@@ -37,7 +42,7 @@ func _ready() -> void:
 		var mi := MultiMeshInstance3D.new()
 		mi.multimesh = mm
 		mi.material_override = m
-		mi.custom_aabb = AABB(Vector3(-120, -10, -120), Vector3(240, 60, 240))
+		mi.custom_aabb = AABB(Vector3(-200, -10, -220), Vector3(400, 80, 400))
 		add_child(mi)
 		_mm[t] = mm
 
@@ -73,6 +78,9 @@ func hire(type: String, free := false) -> void:
 func fire(type: String) -> void:
 	for i in range(list.size() - 1, -1, -1):
 		if list[i].type == type:
+			_kit(list[i], false)
+			if list[i].job and is_instance_valid(list[i].job):
+				list[i].job.fix = 0.0
 			list.remove_at(i)
 			break
 	_resize()
@@ -86,8 +94,13 @@ func _resize() -> void:
 
 func tick(dt: float) -> void:
 	for h in list:
+		if h.type == "mechanic" and (h.job != null or not h.way.is_empty()):
+			_mend(h, dt)
+			continue
 		if h.work > 0.0:
 			h.work -= dt
+			if h.type == "cleaner":
+				_scrub(h, dt)
 			h.pose = 4 if h.type == "mascot" else 5
 			if h.work <= 0.0:
 				_done(h)
@@ -115,6 +128,7 @@ func _go(h: Helper, dt: float) -> bool:
 		return true
 	d /= l
 	h.pos += Vector3(d.x, 0, d.y) * s
+	h.pos.y = 0.0
 	h.yaw = lerp_angle(h.yaw, atan2(d.x, d.y), minf(1.0, dt * 9.0))
 	return false
 
@@ -130,32 +144,60 @@ func _decide(h: Helper) -> void:
 	match h.type:
 		"cleaner":
 			if park.litter.has(h.cell):
-				h.work = 0.9 * park.litter[h.cell].size()
+				h.work = 0.7 * park.litter[h.cell].size() + 0.7
+				h.total = h.work
 				h.goal = h.cell
+				h.job = null
+				var l0: Dictionary = park.litter[h.cell][0]
+				h.yaw = atan2(l0.p.x - h.pos.x, l0.p.z - h.pos.z)
 				return
-			var best := Vector2i(-1, -1)
+			if h.job and is_instance_valid(h.job) and h.cell == h.goal:
+				h.work = 4.5 if h.job is Shop else 1.6
+				h.total = h.work
+				h.yaw = atan2(h.job.position.x - h.pos.x, h.job.position.z - h.pos.z)
+				return
+			var best := Vector2i(-1000, -1)
 			var bd := 9999
+			h.job = null
 			for c: Vector2i in park.litter:
 				var d := absi(c.x - h.cell.x) + absi(c.y - h.cell.y)
 				if d < bd and not _taken(h, c):
 					bd = d
 					best = c
+			# verdreckte Klos zuerst, volle Müllmonster nebenbei
+			for b in park.buildings:
+				if b.id == "toilet" and (b as Shop).dirt >= Shop.DIRTY * 0.7:
+					var g := b.gate()
+					var d := absi(g.x - h.cell.x) + absi(g.y - h.cell.y) - (30 if not b.is_open() else 4)
+					if d < bd and not _taken(h, g):
+						bd = d
+						best = g
+						h.job = b
+			for b: Building in park.bins:
+				if park.bins[b] >= 6:
+					var g := park.path_beside(b, h.cell)
+					var d := absi(g.x - h.cell.x) + absi(g.y - h.cell.y) - (8 if park.bins[b] >= Park.BIN_MAX else 0)
+					if g.x > -900 and d < bd and not _taken(h, g):
+						bd = d
+						best = g
+						h.job = b
 			h.goal = best
 		"mechanic":
-			var want: Ride = null
-			var bs := 0.3
+			var want: Building = null
+			var bs := 0.42
 			for b in park.buildings:
-				if b is Ride and not _taken(h, b.gate()):
-					var r := b as Ride
-					var s := r.wear + (5.0 if r.state == Ride.BROKEN else 0.0)
+				if (b is Ride or b is Shop) and not _taken(h, b.gate()):
+					var s := -1.0
+					if b is Ride:
+						s = (b as Ride).wear + (5.0 if (b as Ride).state == Ride.BROKEN else 0.0)
+					else:
+						s = (b as Shop).wear * 0.9 + (4.0 if (b as Shop).broken else 0.0)
 					if s > bs:
 						bs = s
-						want = r
-			h.ride = want
-			h.goal = want.gate() if want else Vector2i(-1, -1)
+						want = b
+			h.goal = want.gate() if want else Vector2i(-1000, -1)
 			if want and h.cell == h.goal:
-				h.work = 5.0 if want.state == Ride.BROKEN else 3.0
-				h.yaw = want.rotation.y + PI
+				_start_mend(h, want)
 				return
 		"mascot":
 			var q: Ride = null
@@ -165,13 +207,13 @@ func _decide(h: Helper) -> void:
 					bq = (b as Ride).queue.size()
 					q = b as Ride
 			h.ride = q
-			h.goal = q.gate() if q else Vector2i(-1, -1)
+			h.goal = q.gate() if q else Vector2i(-1000, -1)
 			if (q and h.cell == h.goal) or (q == null and randf() < 0.06):
 				h.work = randf_range(6, 11)
 				if q:
 					h.yaw = q.rotation.y + PI
 				return
-	if h.goal.x >= 0:
+	if h.goal.x > -900:
 		var n := park.step_toward(h.cell, h.goal)
 		if n != h.cell:
 			_to(h, n)
@@ -194,15 +236,119 @@ func _to(h: Helper, c: Vector2i) -> void:
 
 
 func _done(h: Helper) -> void:
-	match h.type:
-		"cleaner":
+	if h.type == "cleaner":
+		if h.job and is_instance_valid(h.job):
+			if h.job is Shop:
+				(h.job as Shop).repair()
+			else:
+				park.empty_bin(h.job)
+				Sfx.at("bubble", h.pos, 0.5)
+				Fx.burst(park, h.job.position + Vector3.UP * 1.2, "stars", 0.5)
+		else:
 			park.clean(h.cell)
 			Sfx.at("sweep", h.pos, 0.4)
-		"mechanic":
-			if h.ride and is_instance_valid(h.ride):
-				h.ride.repair()
-	h.goal = Vector2i(-1, -1)
+	h.job = null
+	h.goal = Vector2i(-1000, -1)
 	h.ride = null
+
+
+## Putzi schrubbt: Schaum, Besengeräusch, und das Schild am Klo zählt hoch.
+func _scrub(h: Helper, dt: float) -> void:
+	h.hits -= dt
+	if h.hits <= 0.0:
+		h.hits = 0.55
+		Sfx.at("sweep", h.pos, 0.35)
+		var front := h.pos + Vector3(sin(h.yaw) * 0.5, 0.15, cos(h.yaw) * 0.5)
+		if h.job == null or h.job is Shop:
+			Fx.burst(park, front, "foam", 0.5)
+	if h.job is Shop:
+		h.job.fix = clampf(1.0 - h.work / h.total, 0.02, 1.0)
+
+
+# --- Reparieren: Schraubi läuft ans Gerät, hämmert an drei Stellen, und die Funken fliegen ---
+
+func _start_mend(h: Helper, b: Building) -> void:
+	h.job = b
+	h.hits = 0.0
+	h.back = false
+	var w: float = b.def.w
+	var d: float = b.def.d
+	var broken := b.shut_reason() == "broken"
+	var spots: Array[Vector3] = []
+	if w > 1.0:
+		spots = [Vector3(-w + 0.75, 0, d - 2.2), Vector3(w - 0.75, 0, d - 2.2), Vector3(0.9, 0, d - 1.7)]
+		if not broken:
+			# nur nachschauen, die Bahn läuft weiter
+			spots = [Vector3(-w + 0.6, 0, d - 0.4)]
+	else:
+		spots = [Vector3(0.75, 0, 1.25)]
+	h.way.clear()
+	for s in spots:
+		h.way.push_back(b.global_transform * s)
+	h.total = float(spots.size()) * (2.6 if broken else 2.4)
+	h.work = h.total
+	h.goal = h.cell
+
+
+func _mend(h: Helper, dt: float) -> void:
+	var b := h.job
+	if b == null or not is_instance_valid(b):
+		# zurück auf den Weg
+		h.job = null
+		_kit(h, false)
+		h.pose = 1
+		h.target = Park.pos_of(h.cell)
+		if _go(h, dt):
+			h.way.clear()
+			h.back = false
+			h.work = 0.0
+			h.goal = Vector2i(-1000, -1)
+		return
+	if not h.back:
+		h.target = h.way[0]
+		h.pose = 1
+		if _go(h, dt):
+			h.back = true
+			h.hits = 0.2
+			_kit(h, true)
+		return
+	# an der Arbeit
+	var each := 2.6 if h.total > 7.0 or b is Shop else 2.4
+	h.pose = 5
+	var c := b.global_position
+	h.yaw = lerp_angle(h.yaw, atan2(c.x - h.pos.x, c.z - h.pos.z), minf(1.0, dt * 8.0))
+	h.work -= dt
+	h.hits -= dt
+	if h.hits <= 0.0:
+		h.hits = 0.5
+		Sfx.at("clack", h.pos, 1.6)
+		Fx.burst(park, h.pos + Vector3(sin(h.yaw) * 0.6, 0.7, cos(h.yaw) * 0.6), "sparks")
+	b.fix = clampf(1.0 - h.work / h.total, 0.02, 1.0)
+	if h.work <= float(h.way.size() - 1) * each:
+		h.way.pop_front()
+		h.back = false
+		_kit(h, false)
+		if h.way.is_empty():
+			b.fix = 0.0
+			if b is Ride:
+				(b as Ride).repair()
+			else:
+				(b as Shop).repair()
+			h.job = null
+			h.way.push_back(h.pos)      # damit er noch zurückläuft
+
+
+var _kits := {}
+
+func _kit(h: Helper, on: bool) -> void:
+	if on and not _kits.has(h):
+		_kits[h] = park.world.prop("work_kit", Vector3.ZERO)
+	if _kits.has(h):
+		var k: Node3D = _kits[h]
+		k.visible = on
+		k.position = h.pos + Vector3(cos(h.yaw), 0, -sin(h.yaw)) * 0.75
+		k.position.y = 0.05
+		k.rotation.y = h.yaw
 
 
 func draw() -> void:

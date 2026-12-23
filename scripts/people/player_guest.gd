@@ -4,13 +4,15 @@ extends Guest
 
 signal play_game(shop: Shop)
 signal said(who: String, text: String)
+signal open_stall(shop: Shop)
+signal go_home
 
 var move := Vector2.ZERO           ## Steuerung, x rechts, y vorwärts
 var cam_yaw := 0.0
 var emote := 0
 var jump := 0.0
-var trash_hand := false
-var _carry := 0
+var bites := 0                     ## so oft kann man noch abbeißen
+var gain := 1.0                    ## große Portionen machen satter
 var _bench: Building
 var _hammer := {}
 
@@ -45,6 +47,11 @@ func dress() -> void:
 
 func quit() -> void:
 	Game.pocket = money
+	release()
+	if held != "trash" and held != "" and bites != 1 and bites != 2:
+		Game.bag_add(held)
+	if hat >= 0:
+		Game.bag_add("hat%d" % hat)
 	if ride and is_instance_valid(ride):
 		ride.queue.erase(self)
 		for i in ride.riders.size():
@@ -60,19 +67,24 @@ func tick(dt: float) -> void:
 		toilet = minf(100.0, toilet + dt * 0.12)
 		if icon_t > 0.0:
 			icon_t -= dt
-		if held_t > 0.0:
-			held_t -= dt
-			if held_t <= 0.0:
-				_finish_snack()
 		_free(dt)
 	else:
 		super(dt)
 		if state in [WALK, LEAVE, SHOP, GONE]:
 			state = FREE
 			goal = null
+			pos.y = 0.0
+			hidden = false
 
 
 func _free(dt: float) -> void:
+	if toilet >= 100.0 and state == FREE and park.is_path(cell):
+		toilet = 10.0
+		park.add_litter(cell, Vector3(pos.x, 0.012, pos.z), "pee")
+		Fx.burst(park, pos + Vector3.UP * 0.3, "pee", 0.5)
+		feel(-15.0, "sad")
+		do_emote(5, 0.1)
+		Game.toast.emit("Ups! Das war zu spät. Schnell aufwischen!", "droplet")
 	var v := Basis(Vector3.UP, cam_yaw) * Vector3(move.x, 0, -move.y)
 	if state != FREE and (v.length() > 0.1 or jump > 0.5):
 		if state == SIT:
@@ -99,11 +111,11 @@ func _free(dt: float) -> void:
 				pos = Vector3(n.x, pos.y, n.z)
 	jump = maxf(0.0, jump - dt * 1.7)
 	pos.y = sin(jump * PI) * 0.75
-	cell = Park.cell_of(pos).clamp(Vector2i.ZERO, Vector2i(Park.N - 1, Park.N - 1))
+	cell = Park.cell_of(pos).clamp(Park.area.position, Park.area.end - Vector2i.ONE)
 
 
 func _walkable(p: Vector3) -> bool:
-	if absf(p.x) > 39.5 or p.z < -39.5 or p.z > 39.5:
+	if not Park.inside(Park.cell_of(p)) or Park.clamp_pos(p, 0.5) != p:
 		return false
 	var b := park.building_at(Park.cell_of(p))
 	return b == null or (b.def.cat == "deco" and (float(b.def.h) < 1.2 or b.id in ["rainbow", "lamp", "cane"])) or (not _walkable_now() )
@@ -136,10 +148,100 @@ func _after_ride() -> void:
 
 
 func _finish_snack() -> void:
-	held = ""
-	trash_hand = true
-	_carry += 1
+	held = "trash"
+	held_t = 0.0
+	bites = 0
 	Game.toast.emit("Aufgegessen! Bring den Müll zu einem Müllmonster.", "trash")
+
+
+## Unfall und Übelkeit gibt es auch für die eigene Figur, aber ohne Weglaufen.
+func thing_name() -> String:
+	return Catalog.THINGS[held].name if Catalog.THINGS.has(held) else ""
+
+
+# --- Rucksack ------------------------------------------------------------------------
+
+## Legt ein Ding in die Hand oder, wenn sie voll ist, in den Rucksack.
+func receive(id: String, big := 1.0) -> void:
+	var kind: String = Catalog.THINGS[id].kind
+	if held == "" and kind in ["eat", "drink"]:
+		held = id
+		bites = 3
+		gain = big
+		Game.toast.emit("Guten Appetit!", "eat")
+	elif Game.bag_add(id):
+		Game.toast.emit("%s ist im Rucksack." % Catalog.THINGS[id].name, "backpack")
+
+
+## Aus dem Rucksack holen: essen, in die Hand nehmen, aufsetzen.
+func use(id: String) -> void:
+	if not Game.bag_take(id):
+		return
+	match Catalog.THINGS[id].kind:
+		"hat":
+			if hat >= 0:
+				Game.bag_add("hat%d" % hat)
+			hat = int(id.right(1))
+		"balloon":
+			balloon = true
+			balloon_col = SHIRTS.pick_random()
+		_:
+			if held == "trash":
+				Game.bag_add(id)
+				Game.toast.emit("Wirf erst den Müll weg!", "trash")
+				return
+			stow()
+			held = id
+			bites = 3
+			gain = 1.0
+	Sfx.ui("pop")
+
+
+## Was in der Hand ist, wieder einpacken.
+func stow() -> void:
+	if held == "" or held == "trash":
+		return
+	if bites in [1, 2] and Catalog.THINGS[held].kind in ["eat", "drink"]:
+		Game.toast.emit("Angebissenes klebt im Rucksack. Iss erst auf!", "eat")
+		return
+	if Game.bag_add(held):
+		held = ""
+
+
+func take_off_hat() -> void:
+	if hat >= 0 and Game.bag_add("hat%d" % hat):
+		hat = -1
+
+
+func give(id: String) -> void:
+	var g := _nearest_guest(3.0)
+	if g == null:
+		Game.toast.emit("Stell dich zuerst zu einem Besucher.", "hand")
+		return
+	if not Game.bag_take(id):
+		return
+	Game.count_stat("gifts")
+	crowd.toss(id if ResourceLoader.exists("res://assets/meshes/toss_%s.res" % id) else "plush", hand_pos(), g.hand_pos(), 0.5, 0.5)
+	yaw = atan2(g.pos.x - pos.x, g.pos.z - pos.z)
+	do_emote(10, 0.8)
+	match Catalog.THINGS[id].kind:
+		"hat": g.hat = int(id.right(1))
+		"balloon":
+			g.balloon = true
+			g.balloon_col = SHIRTS.pick_random()
+		"eat", "drink":
+			g.held = id
+			g.held_t = 16.0
+			g.hunger = maxf(0.0, g.hunger - 40.0)
+		_: g.held = id if id != "umbrella" else ""
+	g.feel(25.0, "heart")
+	g.yaw = yaw + PI
+	if g.state == WALK:
+		g.state = CHEER
+		g.t = 2.0
+	happy = minf(100.0, happy + 8.0)
+	said.emit(g.name, ["Für mich? Oh, danke!", "Du bist ja nett!", "Das ist mein neuer Schatz!"].pick_random())
+	Sfx.ui("star")
 
 
 func say_hint(text: String) -> void:
@@ -161,10 +263,17 @@ func actions() -> Array:
 	if state == RIDE:
 		o.push_back({"text": "Abspringen", "icon": "exit", "do": _jump_off})
 		return o
+	if state in [LINE, SERVE]:
+		o.push_back({"text": "Nicht warten", "icon": "exit", "do": func() -> void:
+			_leave_shop()
+			state = FREE})
+		return o
 	if not state in [FREE, SIT, EMOTE]:
 		return o
+	if cell.y >= 38 and absi(cell.x * 2 - 39) <= 3:
+		o.push_back({"text": "Nach Hause gehen", "icon": "home", "do": func() -> void: go_home.emit()})
 	for b in park.buildings:
-		if b.def.cat in ["ride", "shop", "game"]:
+		if b is Ride or b is Shop or b is Hotel:
 			var g := Park.pos_of(b.gate())
 			if Vector2(g.x - pos.x, g.z - pos.z).length() < 1.9:
 				_building_actions(b, o)
@@ -174,8 +283,8 @@ func actions() -> Array:
 					if state != SIT:
 						o.push_back({"text": "Hinsetzen", "icon": "seat", "do": _sit.bind(b)})
 				"bin":
-					if trash_hand:
-						o.push_back({"text": "Müll füttern", "icon": "trash", "do": _feed_bin.bind(b)})
+					if held == "trash":
+						o.push_front({"text": "Müll füttern", "icon": "trash", "do": _feed_bin.bind(b)})
 				"fountain", "pond":
 					o.push_back({"text": "Wünsch dir was (1)", "icon": "wish", "do": _wish.bind(b)})
 				"speaker":
@@ -184,8 +293,8 @@ func actions() -> Array:
 		if absi(c.x - cell.x) <= 1 and absi(c.y - cell.y) <= 1:
 			o.push_back({"text": "Müll aufheben", "icon": "broom", "do": _pick_up.bind(c)})
 			break
-	if held != "":
-		o.push_back({"text": "Abbeißen" if held != "cup" else "Trinken", "icon": "eat", "do": _bite})
+	if held in Crowd.FOOD:
+		o.push_back({"text": "Trinken" if held == "cup" else "Abbeißen", "icon": "drink" if held == "cup" else "eat", "do": _bite})
 	if balloon:
 		o.push_back({"text": "Ballon fliegen lassen", "icon": "balloon", "do": _let_go})
 	var near := _nearest_guest(1.7)
@@ -202,15 +311,23 @@ func _building_actions(b: Building, o: Array) -> void:
 		elif r.is_open():
 			o.push_front({"text": "Anstellen: %s (%d)" % [r.def.name, r.price], "icon": "ticket", "do": _queue_up.bind(r)})
 		return
+	if b is Hotel:
+		if (b as Hotel).has_room():
+			o.push_front({"text": "Übernachten: %s (%d)" % [b.def.name, b.price], "icon": "bed", "do": _sleep_at.bind(b)})
+		return
 	var s := b as Shop
+	if s.broken or s.dirt >= Shop.DIRTY:
+		o.push_front({"text": "Reparieren" if s.broken else "Klo putzen", "icon": "hammer" if s.broken else "bubbles", "do": _repair.bind(s)})
+		return
+	if not s.is_open():
+		return
 	var price := " (%d)" % s.price if s.price > 0 else ""
 	match s.def.need:
 		"game": o.push_front({"text": "Spielen: %s%s" % [s.def.name, price], "icon": "target", "do": _play.bind(s)})
-		"toilet": o.push_front({"text": "Aufs Klo gehen", "icon": "toilet", "do": _buy_at.bind(s)})
-		"cash": o.push_front({"text": "Sparschwein leeren", "icon": "pig", "do": _buy_at.bind(s)})
-		"info": o.push_front({"text": "Karte ansehen", "icon": "map", "do": _buy_at.bind(s)})
-		"sick": o.push_front({"text": "Pflaster holen", "icon": "bandage", "do": _buy_at.bind(s)})
-		_: o.push_front({"text": "%s%s" % [s.def.name, price], "icon": {"ice": "icecream", "fries": "fries", "pizza": "pizza", "donut": "donut", "popcorn": "popcorn", "hat": "hat", "shirt": "shirt", "plush": "plush", "balloon": "balloon", "paint": "palette"}.get(s.id, {"thirst": "drink", "hunger": "burger", "rain": "umbrella", "treat": "gift"}[s.def.need]), "do": _buy_at.bind(s)})
+		"toilet": o.push_front({"text": "Aufs Klo gehen", "icon": "toilet", "do": _line_up.bind(s)})
+		"cash": o.push_front({"text": "Sparschwein leeren", "icon": "pig", "do": _cash.bind(s)})
+		"sick": o.push_front({"text": "Pflaster holen", "icon": "bandage", "do": _plaster.bind(s)})
+		_: o.push_front({"text": s.def.name, "icon": {"ice": "icecream", "fries": "fries", "pizza": "pizza", "donut": "donut", "popcorn": "popcorn", "hat": "hat", "shirt": "shirt", "plush": "plush", "balloon": "balloon", "paint": "palette", "info": "map"}.get(s.id, {"thirst": "drink", "hunger": "burger", "rain": "umbrella", "treat": "gift", "info": "map"}[s.def.need]), "do": func() -> void: open_stall.emit(s)})
 
 
 func _afford(p: int) -> bool:
@@ -221,41 +338,105 @@ func _afford(p: int) -> bool:
 	return false
 
 
-func _buy_at(s: Shop) -> void:
-	if s.def.need in ["hunger", "thirst"] and held != "":
-		Game.toast.emit("Iss erst auf, was du in der Hand hast!", "eat")
+func menu_price(s: Shop, i: int) -> int:
+	return int(round(s.price * float(Catalog.MENU[s.id][i][1])))
+
+
+## Kauf an der Theke: Münze rüber, Ware zurück.
+func buy(s: Shop, i: int) -> void:
+	var m: Array = Catalog.MENU[s.id][i]
+	var cost := menu_price(s, i)
+	if not _afford(cost):
 		return
-	if not _afford(s.price):
-		return
-	if s.def.need == "cash":
-		if not Game.can_pay(30):
-			Game.toast.emit("Die Parkkasse ist leer.", "pig")
-			return
-		if money >= 100:
-			Game.toast.emit("Deine Taschen sind schon voll!", "pig")
-			return
-		Game.pay(30)
-		money += 30
-		s._bounce = 1.0
-		s.visits += 1
-		Sfx.ui("coin")
-		Game.stamp(s.id)
-		return
-	money -= s.price
-	s.served()
+	money -= cost
+	s._bounce = 1.0
+	s.visits += 1
+	s.income += cost
+	Game.earn(cost)
 	park.director.sold(s.id)
-	var had := toilet
-	apply_shop(s)
 	Game.stamp(s.id)
-	Sfx.ui("coin" if s.price > 0 else "pop")
-	match s.def.need:
-		"hunger", "thirst":
-			Game.count_stat("snacks")
-			held_t = 40.0
-		"toilet": Game.toast.emit("Aaah, viel besser!" if had > 40.0 else "Hände waschen nicht vergessen!", "toilet")
-		"info": Game.toast.emit("Hier gibt es %d Bahnen und %d Buden. Du hast %d Stempel." % [park.count_cat("ride", true), park.count_cat("shop", true), Game.stamps.size()], "map")
-		"sick": Game.toast.emit("Ein Pflaster mit Dinos drauf!", "bandage")
-		"treat": do_emote(4)
+	yaw = s.rotation.y + PI
+	do_emote(10, 1.0)
+	if cost > 0:
+		crowd.toss("coin", hand_pos(), s.counter(), 0.4, 0.4)
+	Sfx.ui("coin" if cost > 0 else "pop")
+	feel(float(s.def.fun) * float(m[3]), "heart")
+	var id: String = m[4]
+	if id.begins_with("shirt"):
+		Game.look.shirt = [0, 1, 2, 3, 4, 5][int(id.right(1))]
+		shirt = SHIRTS[Game.look.shirt]
+		Fx.burst(park, pos + Vector3.UP, "stars", 0.6)
+		return
+	if id in ["tiger", "wash"]:
+		painted = id == "tiger"
+		Fx.burst(park, pos + Vector3.UP, "stars" if painted else "foam", 0.6)
+		return
+	if s.def.need in ["hunger", "thirst"]:
+		Game.count_stat("snacks")
+	var th := id if not id.begins_with("hat") and id != "balloon" else "coin"
+	var tw := park.create_tween()
+	tw.tween_interval(0.45)
+	tw.tween_callback(func() -> void: crowd.toss(th, s.counter(), hand_pos(), 0.4, 0.4))
+	tw.tween_interval(0.42)
+	tw.tween_callback(func() -> void:
+		if crowd.player == self:
+			receive(id, float(m[2]))
+			if id == "map":
+				Game.toast.emit("Hier gibt es %d Bahnen und %d Buden. Du hast %d Stempel." % [park.count_cat("ride", true), park.count_cat("shop", true), Game.stamps.size()], "map"))
+
+
+func _cash(s: Shop) -> void:
+	if not Game.can_pay(30):
+		Game.toast.emit("Die Parkkasse ist leer.", "pig")
+		return
+	if money >= 100:
+		Game.toast.emit("Deine Taschen sind schon voll!", "pig")
+		return
+	Game.pay(30)
+	money += 30
+	s._bounce = 1.0
+	s.visits += 1
+	do_emote(10, 0.8)
+	for i in 3:
+		crowd.toss("coin", s.counter(), hand_pos() + Vector3(i * 0.05, 0, 0), 0.4 + i * 0.12, 0.5)
+	Sfx.ui("coin")
+	Game.stamp(s.id)
+
+
+func _plaster(s: Shop) -> void:
+	s.served()
+	sick = false
+	Game.stamp(s.id)
+	do_emote(4, 1.2)
+	feel(10.0, "heart")
+	Game.toast.emit("Ein Pflaster mit Dinos drauf!", "bandage")
+
+
+## Anstellen wie alle anderen, zum Beispiel vor dem Klo.
+func _line_up(s: Shop) -> void:
+	if s.line.size() >= Shop.LINE.size():
+		Game.toast.emit("Die Schlange ist voll. Komm gleich wieder!", "clock")
+		return
+	pos.y = 0.0
+	goal = s
+	cell = s.gate()
+	s.line.push_back(self)
+	state = LINE
+	step = 0
+	t = 0.0
+	Game.stamp(s.id)
+
+
+func _sleep_at(h: Hotel) -> void:
+	if not _afford(h.price):
+		return
+	pos.y = 0.0
+	goal = h
+	cell = h.gate()
+	state = SLEEP
+	step = 0
+	t = 0.0
+	Game.count_stat("nights")
 
 
 func _queue_up(r: Ride) -> void:
@@ -270,8 +451,8 @@ func _queue_up(r: Ride) -> void:
 	state = QUEUE
 	t = 0.0
 	_in_slot = false
-	if held != "":
-		_finish_snack()
+	if held in Crowd.FOOD:
+		stow()
 
 
 func _chef_pass() -> void:
@@ -302,16 +483,25 @@ func _sit(b: Building) -> void:
 
 
 func _feed_bin(b: Building) -> void:
-	trash_hand = false
-	_carry = 0
+	yaw = atan2(b.position.x - pos.x, b.position.z - pos.z)
+	do_emote(10, 0.7)
+	crowd.toss("trash", hand_pos(), b.position + Vector3.UP * 0.75, 0.45, 0.6)
+	held = ""
+	park.feed_bin(b)
 	Sfx.at("bubble", b.position)
 	Fx.burst(park, b.position + Vector3.UP * 1.4, "stars")
 	money += 2
+	Game.count_stat("trash")
 	Game.toast.emit("Rülps! Das Müllmonster sagt danke. +2", "trash")
 
 
 func _pick_up(c: Vector2i) -> void:
 	var n: int = park.litter[c].size()
+	var l0: Dictionary = park.litter[c][0]
+	yaw = atan2(l0.p.x - pos.x, l0.p.z - pos.z)
+	do_emote(5, 0.9)
+	if l0.kind in ["sick", "pee"]:
+		Fx.burst(park, l0.p + Vector3.UP * 0.1, "foam")
 	park.clean(c)
 	money += n
 	Game.count_stat("trash", n)
@@ -342,11 +532,19 @@ func _wish(b: Building) -> void:
 
 
 func _bite() -> void:
-	held_t -= 12.0
-	feel(2.0, "heart")
+	bites -= 1
+	var full := gain / 3.0
+	if held == "cup":
+		thirst = maxf(0.0, thirst - 75.0 * full)
+		toilet = minf(100.0, toilet + 8.0)
+	else:
+		var g: float = Catalog.item(held).get("gain", 40.0) if Catalog.ITEMS.has(held) else 20.0
+		hunger = maxf(0.0, hunger - g * full)
+		thirst = clampf(thirst + (float(Catalog.item(held).get("dry", 4)) if Catalog.ITEMS.has(held) else 4.0) * 0.3, 0.0, 100.0)
+		toilet = minf(100.0, toilet + 3.0)
+	feel(3.0, "heart")
 	Sfx.ui("pop", 0.6)
-	if held_t <= 0.0:
-		held_t = 0.0
+	if bites <= 0:
 		_finish_snack()
 
 
@@ -376,17 +574,26 @@ func _talk(g: Guest) -> void:
 	Sfx.ui("bubble", 0.5)
 
 
-func _repair(r: Ride) -> void:
-	var k := r.get_instance_id()
+func _repair(b: Building) -> void:
+	var k := b.get_instance_id()
 	_hammer[k] = int(_hammer.get(k, 0)) + 1
+	var scrub := b is Shop and not (b as Shop).broken
 	do_emote(5, 0.5)
-	Sfx.at("clack", pos, 2.0)
-	Fx.burst(park, r.global_position + Vector3(randf_range(-2, 2), 2, randf_range(-2, 2)), "stars")
+	Sfx.at("sweep" if scrub else "clack", pos, 2.0)
+	yaw = atan2(b.position.x - pos.x, b.position.z - pos.z)
+	Fx.burst(park, pos + Vector3(sin(yaw) * 0.6, 0.7, cos(yaw) * 0.6), "foam" if scrub else "sparks")
+	b.fix = _hammer[k] / 5.0
+	b.cordon(b.shut_reason())
 	if _hammer[k] >= 5:
 		_hammer.erase(k)
-		r.repair()
+		if b is Ride:
+			(b as Ride).repair()
+		else:
+			(b as Shop).repair()
+		b.cordon("")
 		money += 10
-		Game.toast.emit("Repariert! +10 Taschengeld", "hammer")
+		Game.count_stat("fixed")
+		Game.toast.emit("Blitzsauber! +10 Taschengeld" if scrub else "Repariert! +10 Taschengeld", "bubbles" if scrub else "hammer")
 
 
 func _play(s: Shop) -> void:
@@ -401,9 +608,9 @@ func _play(s: Shop) -> void:
 
 func won(prize: Dictionary) -> void:
 	money += int(prize.get("money", 0))
-	plush = plush or prize.get("plush", false)
-	if prize.get("hat", false):
-		hat = 2
+	for id: String in prize.get("things", []):
+		if Game.bag_add(id):
+			Game.toast.emit("%s ist im Rucksack." % Catalog.THINGS[id].name, "backpack")
 	if prize.get("win", false):
 		Game.count_stat("wins")
 		do_emote(4)
@@ -420,7 +627,7 @@ func do_emote(e: int, secs := 2.4) -> void:
 	state = EMOTE
 	emote = e
 	t = secs
-	if e == 5:
+	if e in [5, 10, 14]:
 		return
 	# andere machen mit
 	for g in crowd.list:
@@ -439,6 +646,8 @@ func hop() -> void:
 
 
 func in_hand() -> String:
-	if state in [SIT, EMOTE] or trash_hand and held == "" and not plush and not (umbrella and park.director.weather == "rain"):
+	if state == SIT or hidden:
 		return ""
-	return super()
+	if held == "" and int(Game.bag.get("umbrella", 0)) > 0 and park.director.weather == "rain":
+		return "umbrella"
+	return super() if held == "" else held

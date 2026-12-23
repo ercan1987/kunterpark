@@ -13,11 +13,16 @@ Ein 3D-Freizeitpark-Aufbauspiel für Kinder, gebaut mit Godot 4.8 (Compatibility
   - *Schienen:* Rasende Raupe (Achterbahn mit freiem Streckenbau, Loopings und Zauberstab), Käsemaus, Bummelbahn, Himmelsräder, Spukvilla
   - *Wasser:* Biberbahn, Strudel-Rafting, Piratenspritzer (selbst spritzen)
   - *Quatsch:* Riesenrutsche, Krabbenscooter (selbst lenken), Rollpizza, Waschtrommel, Verrückter Bus, Lachhaus
-- **22 Buden** (Essen, Trinken, Andenken, Service) und **4 Spielbuden**, dazu 20 Deko-Teile. Alles lässt sich zu **Super** (Chrom, Lauflichter) und **Mega** (Gold, Lichttürme, Raketen) umbauen.
+- **22 Buden** (Essen, Trinken, Andenken, Service) und **4 Spielbuden**, dazu 20 Deko-Teile. Alles lässt sich zu **Super** (Chrom, Lauflichter) und **Mega** (Gold, Lichttürme) umbauen.
 - **Ruhige Fahrten:** Alle Bahnen fahren gemütlich, jede Stufe ist nur ein wenig flotter. Die Mitfahr-Kamera hält den Horizont immer gerade. Der Umbau kostet das 2,5-Fache und dann das 6-Fache des Kaufpreises.
+- **Man sieht, was passiert:** Gäste stehen an der Theke an, zahlen, beißen ab, gehen durch die Klotür, werfen Müll ins Müllmonster, sitzen auf Bänken und fotografieren. Müll, Kotzflecken und Pfützen liegen sichtbar auf den Wegen, Putzi schrubbt sie weg. Kaputte und geschlossene Gebäude bekommen Absperrband, Schranke und Schild, Schraubi repariert mit Leiter und Funken.
+- **Hotels:** Zeltplatz, Pilzpension und Schlosshotel. Wer müde ist, übernachtet und bleibt länger.
+- **Anreise:** Fähre, Traumschiff, Inselbus über eine Brücke, Schwebebahn und Luftschiff.
+- **Insel vergrößern:** drei Stufen von 40 x 40 auf 72 x 72 Felder, für 60.000, 200.000 und 600.000 Münzen.
+- **Rucksack:** Gekauftes und Gewonnenes einpacken, essen, aufsetzen, verschenken oder mit nach Hause nehmen. Dort steht es in „Mein Zimmer“.
 - **Besuchermodus:** selbst durch den Park laufen, anstellen, mitfahren, einkaufen, essen, aufs Klo, auf Bänke setzen, tanzen, winken, mit Gästen reden, Müll aufheben, reparieren, Fotos machen, an Spielbuden spielen und Stempel sammeln.
 - **Parktage:** Tagesziel, Trend des Tages, Regen und Hitze, Schulklassen, Prüfung durch Frau Penibel, Tagesbericht. Ab Tag 3 steigt die Schwierigkeit jeden Tag (Unterhalt, Ansprüche, Pannen, Geduld, Preise).
-- Abenteuer mit 38 Aufgaben in drei Schwierigkeitsstufen, Freies Bauen oder fertiger Musterpark.
+- Abenteuer mit 42 Aufgaben in drei Schwierigkeitsstufen, Freies Bauen oder fertiger Musterpark.
 - Eigene Musik, Vorlesen lassen, automatisches Speichern im Browser.
 
 ## Steuerung
@@ -31,6 +36,7 @@ Ein 3D-Freizeitpark-Aufbauspiel für Kinder, gebaut mit Godot 4.8 (Compatibility
 | Werkzeug beenden | Esc | Knopf „Fertig“ |
 | Besucher: laufen, umschauen | WASD oder Pfeile, Maus ziehen | Steuerkreis, wischen |
 | Besucher: Aktionen | E, 2, 3, 4 | Knöpfe rechts |
+| Besucher: Rucksack | R | Knopf oben |
 | Besucher: hüpfen, winken, tanzen, Foto, Blickwinkel | Leertaste, G, T, F, V | Knöpfe unten |
 
 ## Aufbau
@@ -40,16 +46,17 @@ Ein 3D-Freizeitpark-Aufbauspiel für Kinder, gebaut mit Godot 4.8 (Compatibility
 | `scripts/core/game.gd` | Spielstand, Aufgaben, Speichern, Vorlesen |
 | `scripts/core/director.gd` | Parktage, Wetter, Ereignisse, Tagesziele und **Schwierigkeitskurve** (`STEP`, `EASY_DAYS`) |
 | `scripts/people/player_guest.gd` | Eigene Figur im Besuchermodus |
-| `scripts/gfx/upgrade_kit.gd` | Türme, Lichter, Schilder und Raketen der Umbauten |
+| `scripts/gfx/upgrade_kit.gd` | Türme, Lichter und Schilder der Umbauten |
 | `scripts/ui/minigame.gd` | Die vier Spielbuden-Spiele |
 | `scripts/world/park.gd` | Bauraster, Wegfindung, Müll, Schönheit |
-| `scripts/world/world.gd` | Insel, Himmel, Tageszeit, Fähre |
+| `scripts/world/world.gd` | Insel, Himmel, Tageszeit, Fähre, Bus und Schwebebahn |
+| `scripts/world/shop.gd`, `hotel.gd`, `airpad.gd` | Buden mit Warteschlange und Klokabinen, Hotels, Luftschiff-Platz |
 | `scripts/rides/ride.gd` | Grundlage aller Fahrgeschäfte (Schlange, Einsteigen, Pannen) |
 | `scripts/rides/coaster_track.gd` | Streckenberechnung, Tempo, Schräglage, Looping, Zauberstab |
 | `scripts/people/` | Besucher und Helfer |
 | `scripts/build/build_tools.gd` | Bauen mit Maus und Finger |
 | `scripts/ui/` | Oberfläche |
-| `scripts/gfx/models.gd`, `models_more.gd`, `models_rides.gd` | Alle 3D-Modelle als Code |
+| `scripts/gfx/models.gd`, `models_more.gd`, `models_rides.gd`, `models_life.gd` | Alle 3D-Modelle als Code |
 | `tools/` | Modelle backen, Menübilder, Musik und Geräusche erzeugen |
 | `tests/` | Automatische Testläufe |
 

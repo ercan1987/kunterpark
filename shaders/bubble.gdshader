@@ -20,7 +20,7 @@ void fragment() {
 	vec3 col = mix(vec3(1.0), vec3(0.86, 0.9, 1.0), smoothstep(0.74, 0.84, r));
 	if (q.x > 0.0 && q.x < 1.0 && q.y > 0.0 && q.y < 1.0) {
 		float i = floor(idx + 0.5);
-		vec2 uv = (vec2(mod(i, 8.0), floor(i / 8.0)) + q) / vec2(8.0, 2.0);
+		vec2 uv = (vec2(mod(i, 8.0), floor(i / 8.0)) + q) / vec2(8.0, 3.0);
 		vec4 t = texture(atlas, uv);
 		col = mix(col, t.rgb, t.a);
 	}

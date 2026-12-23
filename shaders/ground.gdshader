@@ -4,7 +4,8 @@ render_mode diffuse_lambert_wrap, specular_disabled;
 global uniform float night;
 uniform sampler2D paths : filter_linear, repeat_disable;
 uniform float grid = 0.0;
-uniform float park_n = 40.0;
+uniform vec4 area = vec4(0.0, 0.0, 40.0, 40.0);   // bebaubare Kacheln
+uniform vec2 side = vec2(0.0);   // Wege zur Schwebebahn (x) und zum Bus (y)
 varying vec3 wp;
 
 float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
@@ -12,10 +13,13 @@ float noise(vec2 p) {
 	vec2 i = floor(p); vec2 f = fract(p); f = f * f * (3.0 - 2.0 * f);
 	return mix(mix(hash(i), hash(i + vec2(1, 0)), f.x), mix(hash(i + vec2(0, 1)), hash(i + vec2(1, 1)), f.x), f.y);
 }
+uniform vec3 isle = vec3(21.0, 17.0, -6.0);
 float edge(vec2 p) {
-	vec2 v = p - vec2(0.0, -14.0);
+	vec2 v = p - vec2(0.0, isle.z);
 	float a = atan(v.y, v.x);
-	return 82.0 + 5.0 * sin(3.0 * a + 0.5) + 3.0 * sin(5.0 * a + 2.0) - length(v);
+	vec2 q = abs(v) - isle.xy;
+	float d = length(max(q, 0.0)) + min(max(q.x, q.y), 0.0);
+	return 55.0 - d + 3.0 * sin(3.0 * a + 0.5) + 2.0 * sin(5.0 * a + 2.0);
 }
 void vertex() { wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; }
 
@@ -48,14 +52,16 @@ void fragment() {
 	col = mix(col, sc, sand);
 
 	// Wege
-	vec2 t = p / 2.0 + park_n * 0.5;
-	vec2 uv = t / park_n;
-	float inside = step(0.0, uv.x) * step(uv.x, 1.0) * step(0.0, uv.y) * step(uv.y, 1.03);
+	vec2 t = p / 2.0 + 20.0;
+	vec2 uv = (t + vec2(16.0, 32.0)) / 72.0;
+	float inside = step(0.0, uv.x) * step(uv.x, 1.0) * step(0.0, uv.y) * step(uv.y, 1.017);
 	vec2 pl = texture(paths, uv).rg * inside;
 	float m = pl.r;
 	// Zubringer vom Steg zum Tor
-	float lane = smoothstep(3.0, 1.0, abs(p.x)) * step(park_n - 0.6, p.y) * step(p.y, 60.0);
-	m = max(m, lane * step(uv.y, 1.5));
+	float lane = smoothstep(3.0, 1.0, abs(p.x)) * step(39.4, p.y) * step(p.y, 60.0);
+	m = max(m, lane);
+	float cross_ = smoothstep(1.5, 0.6, abs(p.y - 46.9)) * step(abs(p.x), 9.6);
+	m = max(m, cross_ * (p.x < 0.0 ? side.x : side.y));
 	float rough = 0.95;
 	if (m > 0.3) {
 		float shade = smoothstep(0.3, 0.49, m);
@@ -78,7 +84,7 @@ void fragment() {
 		col = mix(col, pav, smoothstep(0.61 - aa, 0.61 + aa, m));
 		rough = 0.8;
 	}
-	if (grid > 0.01 && inside > 0.5 && uv.y < 1.0) {
+	if (grid > 0.01 && t.x > area.x && t.y > area.y && t.x < area.z && t.y < area.w) {
 		vec2 gg = abs(fract(t) - 0.5);
 		float w = fwidth(t.x) * 1.2 + 0.012;
 		float line = smoothstep(0.5 - w, 0.5 - w * 0.4, max(gg.x, gg.y));

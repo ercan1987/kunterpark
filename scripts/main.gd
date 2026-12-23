@@ -146,8 +146,13 @@ func demo_park() -> void:
 					r = k
 		if r >= 0:
 			put.call(e[0], e[1], e[2], r)
+	for id: String in Park.TRAVEL:
+		if id != "travel_ship":
+			park.add_extra(id, false)
 	# so viele weitere Bahnen, wie noch an einen Weg passen
 	for id: String in ["flume", "raft", "mouse", "cycle", "fun", "octo", "bees", "giraffe", "volcano", "bus", "sled", "washer", "prop", "balloons", "panda", "disco", "space", "splash"]:
+		_squeeze(id)
+	for id: String in ["hotel_shroom", "hotel_tent"]:
 		_squeeze(id)
 	if park.can_place("fountain", Vector2i(17, 26), 0) == "":
 		put.call("fountain", 17, 26, 0)
@@ -171,15 +176,32 @@ func demo_park() -> void:
 			b.set_level(l)
 			if b is Ride:
 				b.price = int(round(Guest.fair_price(b as Ride)))
+	# Müllmonster in Reichweite, damit nicht alles auf dem Weg landet
+	for i in Park.N * Park.N:
+		if park.path[i]:
+			var c := Park.at_ix(i)
+			if (c.x * 3 + c.y * 5) % 13 == 0:
+				for d in Park.DIRS:
+					if park.can_place("bin", c + d, 0) == "":
+						put.call("bin", c.x + d.x, c.y + d.y, 0)
+						break
 	for t: String in ["cleaner", "cleaner", "cleaner", "mechanic", "mechanic", "mascot"]:
 		park.staff.hire(t, true)
 	randomize()
+	# ein bisschen Arbeit für Putzi liegt schon herum
+	var ways: Array[Vector2i] = []
+	for i in Park.N * Park.N:
+		if park.path[i]:
+			ways.push_back(Park.at_ix(i))
+	for i in 16:
+		var c: Vector2i = ways.pick_random()
+		park.add_litter(c, Park.pos_of(c) + Vector3(randf_range(-0.6, 0.6), 0.012, randf_range(-0.6, 0.6)), ["cup", "paper", "peel", "cup", "paper", "sick", "pee"][i % 7])
 
 
 func _squeeze(id: String) -> bool:
 	for r in 4:
-		for y in range(Park.N):
-			for x in range(Park.N):
+		for y in range(40):
+			for x in range(40):
 				var o := Vector2i(x, y)
 				if park.can_place(id, o, r) == "" and park.is_path(Building.gate_of(Catalog.item(id), o, r)):
 					park.place(id, o, r, true)

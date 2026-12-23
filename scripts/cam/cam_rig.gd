@@ -64,8 +64,9 @@ func pan(rel: Vector2) -> void:
 	var r := Vector3(cos(_y), 0, -sin(_y))
 	var f := Vector3(sin(_y), 0, cos(_y))
 	focus -= r * rel.x * k + f * rel.y * k * 1.35
-	focus.x = clampf(focus.x, -44, 44)
-	focus.z = clampf(focus.z, -44, 60)
+	var g := Island.GROW[Park.land] * 2.0
+	focus.x = clampf(focus.x, -44 - g, 44 + g)
+	focus.z = clampf(focus.z, -44 - g * 2.0, 60)
 
 
 func turn(rel: Vector2) -> void:
@@ -74,7 +75,7 @@ func turn(rel: Vector2) -> void:
 
 
 func zoom(f: float) -> void:
-	dist = clampf(dist * f, 9.0, 110.0)
+	dist = clampf(dist * f, 9.0, 110.0 + Island.GROW[Park.land] * 5.0)
 
 
 func start_ride(r: Ride) -> void:
@@ -94,10 +95,10 @@ func start_walk() -> void:
 	if focus.z < 37.0:
 		# dort einsteigen, wo man gerade hinschaut, sonst am Tor
 		var best := 7.0
-		for y in Park.N:
-			for x in Park.N:
-				var c := Vector2i(x, y)
-				if park.is_path(c) and Park.pos_of(c).distance_to(focus) < best:
+		for i in Park.N * Park.N:
+			if park.path[i]:
+				var c := Park.at_ix(i)
+				if Park.pos_of(c).distance_to(focus) < best:
 					best = Park.pos_of(c).distance_to(focus)
 					player.pos = Park.pos_of(c)
 	walk_yaw = 0.0

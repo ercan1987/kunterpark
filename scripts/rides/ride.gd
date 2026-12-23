@@ -60,7 +60,7 @@ func queue_full() -> bool:
 
 
 func is_open() -> bool:
-	return not closed and state != BROKEN
+	return super() and state != BROKEN
 
 
 func rider_count() -> int:
@@ -99,6 +99,10 @@ func _finished() -> bool:
 	return run_t >= duration
 
 
+func shut_reason() -> String:
+	return "broken" if state == BROKEN else super()
+
+
 func _next_free() -> int:
 	for i in riders.size():
 		if riders[i] == null and i != player_seat:
@@ -126,8 +130,8 @@ func tick(dt: float) -> void:
 			_unloading()
 		BROKEN:
 			_idle(dt)
-			if timer > 14.0 and not queue.is_empty() and _cool <= 0.0:
-				_cool = 0.4
+			if timer > 2.0 and not queue.is_empty() and _cool <= 0.0:
+				_cool = 0.3
 				var g: Guest = queue.pop_back()
 				g.leave_queue()
 				g.feel(-6.0, "sad")
@@ -208,7 +212,16 @@ func _upgrade_parts() -> void:
 func _loading() -> void:
 	var cnt := rider_count()
 	var someone := cnt > 0 or player_seat >= 0
-	if not closed and not queue.is_empty() and _cool <= 0.0:
+	if not is_open():
+		# zu: niemand steht mehr an
+		if not queue.is_empty() and _cool <= 0.0:
+			_cool = 0.2
+			var out: Guest = queue.pop_back()
+			out.leave_queue()
+		if not someone:
+			_first = timer
+			return
+	elif not queue.is_empty() and _cool <= 0.0:
 		var i := _next_free()
 		if i >= 0 and seat_ready(i) and queue[0].at_slot():
 			var g: Guest = queue.pop_front()
@@ -255,7 +268,7 @@ func _unloading() -> void:
 	timer = 0.0
 	_first = 0.0
 	wear = minf(1.0, wear + (0.035 + thrill * 0.03) * park.director.level() * _by(1.0, 0.6, 0.35))
-	if randf() < (wear - 0.25) * 0.22 and player_seat < 0:
+	if randf() < (wear - 0.3) * 0.32 and player_seat < 0:
 		break_down()
 	else:
 		state = LOAD
@@ -275,6 +288,7 @@ func break_down() -> void:
 
 func repair() -> void:
 	wear = 0.0
+	fix = 0.0
 	if state == BROKEN:
 		state = LOAD
 		timer = 0.0

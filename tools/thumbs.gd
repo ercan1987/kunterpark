@@ -28,12 +28,15 @@ func _ready() -> void:
 	var pk := Park.new()
 	var mat := ShaderMaterial.new()
 	mat.shader = load("res://shaders/toy.gdshader")
-	var ids := Catalog.ITEMS.keys() + ["bommel"]
+	var ids := Catalog.ITEMS.keys() + ["bommel"] + Catalog.THINGS.keys().map(func(k: String) -> String: return "thing_" + k)
+	var only := Array(OS.get_cmdline_user_args())
 	for id: String in ids:
+		if id in ["land", "thing_balloon"] or not only.is_empty() and not only.any(func(p: String) -> bool: return id.begins_with(p)):
+			continue
 		var n := Node3D.new()
 		vp.add_child(n)
 		var box := AABB()
-		var d: Dictionary = Catalog.ITEMS.get(id, {"cat": "bommel"})
+		var d: Dictionary = Catalog.ITEMS.get(id, {"cat": "thing" if id.begins_with("thing_") else "bommel"})
 		match d.cat:
 			"ride":
 				var r := Park.make(id) as Ride
@@ -61,7 +64,18 @@ func _ready() -> void:
 					box = AABB(Vector3(-8, 0, -10), Vector3(16, 8, 13))
 			_:
 				var m := MeshInstance3D.new()
-				m.mesh = Catalog.mesh({"shop": "shop_", "game": "", "deco": "deco_", "staff": "staff_", "bommel": ""}[d.cat] + id)
+				var file: String = {"travel_bus": "travel_bus_car", "travel_train": "travel_train_car", "travel_ship": "world_ship", "travel_zeppelin": "zeppelin"}.get(id, id)
+				var th := id.trim_prefix("thing_")
+				m.mesh = Catalog.mesh((th if th.begins_with("hat") else "toss_" + th) if d.cat == "thing" else file if d.cat == "hotel" else {"shop": "shop_", "game": "", "deco": "deco_", "staff": "staff_", "bommel": ""}[d.cat] + id)
+				if id == "travel_bus":
+					m.rotation.y = PI * 0.5
+				if id == "toilet":
+					for i in 2:
+						var door := MeshInstance3D.new()
+						door.mesh = Catalog.mesh("toilet_door%d" % i)
+						door.material_override = mat
+						door.position = Vector3([-0.72, 0.72][i], 0.1, 0.72)
+						m.add_child(door)
 				m.material_override = mat
 				if d.cat == "staff":
 					var sm := ShaderMaterial.new()
@@ -70,7 +84,7 @@ func _ready() -> void:
 					m.material_override = sm
 				n.add_child(m)
 				box = m.mesh.get_aabb()
-		var dir := Vector3(0.55, 0.5, 1.0).normalized() if d.cat not in ["staff", "bommel"] else Vector3(0.25, 0.12, 1.0).normalized()
+		var dir := Vector3(0.55, 0.5, 1.0).normalized() if d.cat not in ["staff", "bommel", "thing"] else Vector3(0.25, 0.12, 1.0).normalized()
 		var c := box.get_center()
 		var rad := box.size.length() * 0.5 * (0.86 if d.cat != "bommel" else 0.8)
 		cam.look_at_from_position(c + dir * rad / sin(deg_to_rad(14.0)), c)

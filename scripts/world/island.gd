@@ -1,40 +1,58 @@
 class_name Island
 extends RefCounted
-## Form der Insel. edge() steht genauso in ground.gdshader und water.gdshader.
+## Form der Insel: ein weiches Rechteck, das mit jeder Stufe wächst. Der Strand im Süden bleibt,
+## wo er ist. edge() steht genauso in ground.gdshader und water.gdshader.
+
+const R := 55.0
+const GROW: Array[int] = [0, 4, 10, 16]          ## so viele Kacheln kommen je Stufe links und rechts dazu, nach Norden doppelt
 
 
-static func edge(x: float, z: float) -> float:
-	var v := Vector2(x, z + 14.0)
+## (halbe Breite, halbe Tiefe, Mitte in z), jeweils ohne die runde Ecke R
+static func shape(land: int) -> Vector3:
+	var g := GROW[land] * 2.0
+	var south := 66.0
+	var north := -40.0 - g * 2.0 - 38.0
+	return Vector3(40.0 + g + 36.0 - R, (south - north) * 0.5 - R, (south + north) * 0.5)
+
+
+static func edge(x: float, z: float, s: Vector3) -> float:
+	var v := Vector2(x, z - s.z)
 	var a := atan2(v.y, v.x)
-	return 82.0 + 5.0 * sin(3.0 * a + 0.5) + 3.0 * sin(5.0 * a + 2.0) - v.length()
+	var q := v.abs() - Vector2(s.x, s.y)
+	var d := q.max(Vector2.ZERO).length() + minf(maxf(q.x, q.y), 0.0)
+	return R - d + 3.0 * sin(3.0 * a + 0.5) + 2.0 * sin(5.0 * a + 2.0)
 
 
-static func height(x: float, z: float) -> float:
-	var e := edge(x, z)
+static func height(x: float, z: float, land: int, s: Vector3) -> float:
+	var e := edge(x, z, s)
+	var g := GROW[land] * 2.0
 	var y := lerpf(-5.0, 0.0, smoothstep(-16.0, 7.0, e))
-	var q := maxf(absf(x) - 44.0, -z - 44.0)
+	var q := maxf(absf(x) - 44.0 - g, -z - 44.0 - g * 2.0)
 	if q > 0.0 and z < 40.0:
 		var bump := 3.4 + 2.2 * sin(x * 0.11 + 1.0) * cos(z * 0.09) + 1.6 * sin(x * 0.05 - z * 0.07)
 		y += smoothstep(1.0, 17.0, q) * smoothstep(5.0, 22.0, e) * smoothstep(40.0, 20.0, z) * maxf(bump, 0.5)
 	return y
 
 
-static func build_island() -> ArrayMesh:
+## Netz um die Inselmitte herum.
+static func build_island(land: int) -> ArrayMesh:
+	var sh := shape(land)
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var n := 104
-	var s := 2.0
-	for j in n + 1:
-		for i in n + 1:
-			var x := (i - n * 0.5) * s
-			var z := (j - n * 0.5) * s - 14.0
-			var h := height(x, z)
-			var nn := Vector3(height(x - 0.5, z) - height(x + 0.5, z), 1.0, height(x, z - 0.5) - height(x, z + 0.5)).normalized()
+	var s := 2.0 + land * 0.25
+	var nx := int((sh.x + R + 22.0) * 2.0 / s)
+	var nz := int((sh.y + R + 22.0) * 2.0 / s)
+	for j in nz + 1:
+		for i in nx + 1:
+			var x := (i - nx * 0.5) * s
+			var z := (j - nz * 0.5) * s + sh.z
+			var h := height(x, z, land, sh)
+			var nn := Vector3(height(x - 0.5, z, land, sh) - height(x + 0.5, z, land, sh), 1.0, height(x, z - 0.5, land, sh) - height(x, z + 0.5, land, sh)).normalized()
 			st.set_normal(nn)
-			st.add_vertex(Vector3(x, h, z))
-	for j in n:
-		for i in n:
-			var a := j * (n + 1) + i
-			for k: int in [a, a + 1, a + n + 1, a + 1, a + n + 2, a + n + 1]:
+			st.add_vertex(Vector3(x, h, z - sh.z))
+	for j in nz:
+		for i in nx:
+			var a := j * (nx + 1) + i
+			for k: int in [a, a + 1, a + nx + 1, a + 1, a + nx + 2, a + nx + 1]:
 				st.add_index(k)
 	return st.commit()

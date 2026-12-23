@@ -426,7 +426,7 @@ static func magic(coaster: Coaster) -> Array:
 
 
 static func _clamp(p: Vector3) -> Vector3:
-	return Vector3(clampf(p.x, -37, 37), clampf(p.y, 1.4, 14.0), clampf(p.z, -37, 37))
+	return Park.clamp_pos(Vector3(p.x, clampf(p.y, 1.4, 14.0), p.z))
 
 
 ## Über 0 heißt: nichts im Weg. Zu enge Knicke zählen als schlecht.

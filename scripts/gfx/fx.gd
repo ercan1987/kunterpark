@@ -84,6 +84,29 @@ static func burst(parent: Node, pos: Vector3, kind: String, size := 1.0) -> void
 			var c: Color = PARTY.pick_random()
 			p.color = c
 			p.material_override = _mat(true)
+		"sick", "pee", "foam", "sparks":
+			p.mesh = _drop({"sick": 0.075, "pee": 0.05, "foam": 0.09, "sparks": 0.045}[kind])
+			p.amount = {"sick": 26, "pee": 14, "foam": 16, "sparks": 18}[kind]
+			p.lifetime = 0.55 if kind != "foam" else 1.0
+			p.explosiveness = 0.5 if kind != "sparks" else 0.95
+			p.direction = Vector3(0, 0.6, 0) if kind != "pee" else Vector3.DOWN
+			p.spread = {"sick": 50.0, "pee": 25.0, "foam": 80.0, "sparks": 85.0}[kind]
+			p.initial_velocity_min = 0.8 if kind != "sparks" else 2.0
+			p.initial_velocity_max = 1.8 if kind != "sparks" else 4.5
+			p.gravity = Vector3(0, -7.0 if kind != "foam" else 0.6, 0)
+			p.scale_amount_min = 0.6
+			p.scale_amount_max = 1.5
+			p.color = {"sick": Color("b6e04a"), "pee": Color("ffe04a"), "foam": Color("eafaff"), "sparks": Color("ffd23f")}[kind]
+			p.material_override = _mat(kind == "sparks")
+		"flash":
+			p.mesh = _drop(0.35)
+			p.amount = 1
+			p.lifetime = 0.16
+			p.initial_velocity_min = 0.0
+			p.initial_velocity_max = 0.0
+			p.gravity = Vector3.ZERO
+			p.color = Color("ffffff")
+			p.material_override = _mat(true)
 		"splash", "lava":
 			p.mesh = _drop(0.11 if kind == "splash" else 0.16)
 			p.amount = int(44 * size)
@@ -121,7 +144,16 @@ static func burst(parent: Node, pos: Vector3, kind: String, size := 1.0) -> void
 				p.color = Color("ffd23f")
 			p.scale_amount_min = 0.7
 			p.scale_amount_max = 1.5
-			p.material_override = _mat(kind != "confetti")
+			var sm := _mat(false)
+			if kind != "confetti":
+				# echte Sternchen statt Quadrate
+				q.size = Vector2(0.34, 0.34)
+				p.color = Color.WHITE
+				sm.albedo_texture = Catalog.icon("star")
+				sm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
+				sm.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
+				sm.billboard_keep_scale = true
+			p.material_override = sm
 	parent.add_child(p)
 	p.global_position = pos
 	p.finished.connect(p.queue_free)

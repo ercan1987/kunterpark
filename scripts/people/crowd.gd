@@ -3,14 +3,18 @@ extends Node3D
 ## Verwaltet alle Besucher und zeichnet sie mit wenigen MultiMeshes.
 
 const MAX := 220
-const HELD := ["ice", "fries", "cup", "pizza", "burger", "donut", "floss", "popcorn", "pretzel", "fruit", "plush", "umbrella"]
-const ICONS := ["heart", "burger", "drink", "toilet", "sad", "smile", "money", "sick", "ticket", "trash", "clock", "sleepy", "hand", "question", "star", "party"]
+const HELD := ["ice", "fries", "cup", "pizza", "burger", "donut", "floss", "popcorn", "pretzel", "fruit", "plush", "umbrella", "duck", "pinwheel", "lolly", "pokal", "trash", "map", "camera"]
+const FOOD := ["ice", "fries", "cup", "pizza", "burger", "donut", "floss", "popcorn", "pretzel", "fruit", "lolly"]
+const ICONS := ["heart", "burger", "drink", "toilet", "sad", "smile", "money", "sick", "ticket", "trash", "clock", "sleepy", "hand", "question", "star", "party", "sun", "photo", "bubbles", "search"]
 
 var park: Park
 var list: Array[Guest] = []
 var wishes := {}
-var _pending := 0
-var _pend_t := 0.0
+var _coming: Array = []            ## [{n, t, from, way, cell, until}] Leute, die gerade aussteigen
+var _air: Array = []               ## was gerade durch die Luft fliegt
+var _pool: Array[MeshInstance3D] = []
+var _tags: Array[Label3D] = []
+var _tag_t: Array[float] = []
 var _body: MultiMesh
 var _shadow: MultiMesh
 var _hair: Array[MultiMesh] = []
@@ -39,7 +43,7 @@ func _ready() -> void:
 	for h in 3:
 		_hats.push_back(_mm("hat%d" % h, m, false))
 	# Gedankenblasen
-	var img := Image.create(128 * 8, 128 * 2, true, Image.FORMAT_RGBA8)
+	var img := Image.create(128 * 8, 128 * 3, true, Image.FORMAT_RGBA8)
 	for i in ICONS.size():
 		var s := Catalog.icon(ICONS[i]).get_image()
 		if s.is_compressed():
@@ -63,7 +67,7 @@ func _ready() -> void:
 	mi.multimesh = _bubble
 	mi.material_override = bm
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	mi.custom_aabb = AABB(Vector3(-120, -10, -120), Vector3(240, 60, 240))
+	mi.custom_aabb = AABB(Vector3(-200, -10, -220), Vector3(400, 80, 400))
 	add_child(mi)
 
 
@@ -78,7 +82,7 @@ func _mm(mesh_name: String, m: Material, shadow: bool) -> MultiMesh:
 	var mi := MultiMeshInstance3D.new()
 	mi.multimesh = mm
 	mi.material_override = m
-	mi.custom_aabb = AABB(Vector3(-120, -10, -120), Vector3(240, 60, 240))
+	mi.custom_aabb = AABB(Vector3(-200, -10, -220), Vector3(400, 80, 400))
 	if not shadow:
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(mi)
@@ -101,6 +105,13 @@ func wanted() -> int:
 			kinds[b.id] = true
 		elif b.def.cat == "deco":
 			w += 0.22
+		elif b is Hotel:
+			w += b.def.draw + (b as Hotel).sleepers.size() * 0.8
+		elif b is AirPad and park.connected(b):
+			w += b.def.draw * (0.4 if kinds.has(b.id) else 1.0)
+			kinds[b.id] = true
+	for e: String in park.extras:
+		w += float(Catalog.item(e).draw)
 	if kinds.is_empty():
 		return 5
 	return mini(MAX - 10, int(w * clampf(Game.happiness / 62.0, 0.45, 1.3)))
@@ -109,9 +120,86 @@ func wanted() -> int:
 func ferry_arrived() -> void:
 	var missing := wanted() - list.size()
 	var rush := park.director.take_rush()
+	var big := park.extras.has("travel_ship")
 	if missing > 0 or rush > 0:
-		_pending = (clampi(int(ceil(missing * 0.45)), 2, 26) if missing > 0 else 0) + mini(rush, MAX - 12 - list.size())
+		var n := (clampi(int(ceil(missing * (0.7 if big else 0.45))), 2, 48 if big else 26) if missing > 0 else 0) + mini(rush, MAX - 12 - list.size())
 		Sfx.at("horn", Vector3(0, 2, 74), 0.7)
+		_coming.push_back({"n": n, "t": 0.0, "from": Vector3(0, 0.29, 72.0), "way": [Vector3(0, 0.29, 58.0), Vector3(0, 0.0, 56.0)], "cell": Park.GATE_CELLS[0], "until": 8.0})
+
+
+## Bus, Bahn oder Luftschiff ist da: höchstens so viele, wie Platz ist und der Park anlockt.
+func arrived(cap: int, from: Vector3, way: Array, cell: Vector2i, secs: float) -> void:
+	var n := mini(cap, wanted() - list.size())
+	if n > 0:
+		_coming.push_back({"n": n, "t": 0.0, "from": from, "way": way, "cell": cell, "until": secs})
+
+
+# --- Fliegende Dinge ------------------------------------------------------------------
+
+## Wirft ein Ding im Bogen von a nach b.
+func toss(kind: String, a: Vector3, b: Vector3, secs: float, up: float) -> void:
+	if _air.size() >= 40 or a.distance_to(Sfx.listener) > Sfx.reach * 2.2 + 12.0:
+		return
+	var m: MeshInstance3D
+	if _pool.is_empty():
+		m = MeshInstance3D.new()
+		m.material_override = park.world.toy
+		m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(m)
+	else:
+		m = _pool.pop_back()
+	m.mesh = Catalog.mesh("toss_" + kind)
+	m.visible = true
+	m.position = a
+	_air.push_back({"m": m, "a": a, "b": b, "t": 0.0, "d": secs, "u": up})
+
+
+## Kleine Zahl, die über der Kasse aufsteigt.
+func price_tag(p: Vector3, amount: int) -> void:
+	if Sfx.reach > 48.0 or p.distance_to(Sfx.listener) > 30.0:
+		return
+	var i := _tag_t.find(0.0)
+	if i < 0:
+		if _tags.size() >= 12:
+			return
+		var l := Label3D.new()
+		l.font = UiKit.bold
+		l.font_size = 64
+		l.pixel_size = 0.0075
+		l.outline_size = 18
+		l.outline_modulate = Color("7a4a00")
+		l.modulate = Color("ffe04a")
+		l.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+		add_child(l)
+		_tags.push_back(l)
+		_tag_t.push_back(0.0)
+		i = _tags.size() - 1
+	_tags[i].text = "+%d" % amount
+	_tags[i].position = p
+	_tags[i].visible = true
+	_tag_t[i] = 1.2
+
+
+func _fly(dt: float) -> void:
+	var i := _air.size() - 1
+	while i >= 0:
+		var f: Dictionary = _air[i]
+		f.t += dt / f.d
+		var k := minf(1.0, f.t)
+		f.m.position = (f.a as Vector3).lerp(f.b, k) + Vector3.UP * sin(k * PI) * f.u
+		f.m.rotation = Vector3(k * 7.0, k * 5.0, 0)
+		if k >= 1.0:
+			f.m.visible = false
+			_pool.push_back(f.m)
+			_air.remove_at(i)
+		i -= 1
+	for j in _tags.size():
+		if _tag_t[j] > 0.0:
+			_tag_t[j] = maxf(0.0, _tag_t[j] - dt)
+			_tags[j].position.y += dt * 0.7
+			_tags[j].modulate.a = minf(1.0, _tag_t[j] * 2.5)
+			_tags[j].outline_modulate.a = _tags[j].modulate.a
+			_tags[j].visible = _tag_t[j] > 0.0
 
 
 var first_person := false
@@ -153,7 +241,7 @@ func inspect(g: Guest) -> void:
 	_ins.n += 1
 	if park.litter.has(g.cell):
 		_ins.litter += park.litter[g.cell].size()
-	_ins.pretty += minf(1.0, park.beauty[g.cell.y * Park.N + g.cell.x] / 9.0)
+	_ins.pretty += minf(1.0, park.beauty[Park.ix(g.cell)] / 9.0)
 	g.show("search", 3.0)
 
 
@@ -190,10 +278,9 @@ func spawn() -> Guest:
 ## Nach dem Laden ist der Park gleich wieder belebt.
 func prefill(n: int) -> void:
 	var spots: Array[Vector2i] = []
-	for y in Park.N:
-		for x in Park.N:
-			if park.is_path(Vector2i(x, y)):
-				spots.push_back(Vector2i(x, y))
+	for i in Park.N * Park.N:
+		if park.path[i]:
+			spots.push_back(Park.at_ix(i))
 	for i in mini(n, MAX - 20):
 		var g := spawn()
 		g.state = Guest.WALK
@@ -206,11 +293,14 @@ func prefill(n: int) -> void:
 
 func forget(b: Building) -> void:
 	for g in list:
-		if g.goal == b:
-			g.goal = null
-			if g.state == Guest.SHOP:
-				g.state = Guest.WALK
-				g.target = g.pos
+		if g.goal == b or g.spot.get("b") == b:
+			var busy := g.state in [Guest.LINE, Guest.SERVE, Guest.INSIDE, Guest.PLAY, Guest.SPOT, Guest.SLEEP]
+			g._drop_goal()
+			g.hidden = false
+			if busy:
+				g.state = Guest.FREE if g.is_player else Guest.WALK
+				g.pos.y = 0.0
+				g.target = g._spot(g.cell)
 
 
 func wish(what: String) -> void:
@@ -226,19 +316,28 @@ func cheer_all() -> void:
 
 
 func tick(dt: float) -> void:
-	if _pending > 0 and park.world.docked():
-		_pend_t -= dt
-		if _pend_t <= 0.0 and list.size() < MAX:
-			_pend_t = 0.22
-			_pending -= 1
+	for a: Dictionary in _coming.duplicate():
+		a.t -= dt
+		a.until -= dt
+		if a.t <= 0.0 and list.size() < MAX:
+			a.t = 0.22
+			a.n -= 1
 			var g := spawn()
 			if inspector_due:
 				_make_inspector(g)
-			g.pos = Vector3(randf_range(-1.4, 1.4), 0.29, 72.0)
-			var gx := signf(g.off.x) + g.off.x
-			g.way = [Vector3(g.pos.x, 0.29, 58.0), Vector3(g.pos.x, 0.0, 56.0), Vector3(gx, 0, 43.0), Vector3(gx, 0, 39.0)]
-	elif _pending > 0 and park.world.ferry_t > 14.0:
-		_pending = 0
+			var side := Vector3(randf_range(-1.2, 1.2), 0, 0)
+			g.pos = a.from + side
+			g.cell = a.cell
+			for w: Vector3 in a.way:
+				g.way.push_back(w + side * (0.4 if a.cell not in Park.GATE_CELLS else 1.0))
+			if a.cell in Park.GATE_CELLS:
+				var gx := signf(g.off.x) + g.off.x
+				g.cell = Park.GATE_CELLS[0] if gx < 0.0 else Park.GATE_CELLS[1]
+				g.way.push_back(Vector3(gx, 0, 43.0))
+				g.way.push_back(Vector3(gx, 0, 39.0))
+		if a.n <= 0 or a.until <= 0.0:
+			_coming.erase(a)
+	_fly(dt)
 	var i := list.size() - 1
 	while i >= 0:
 		var g := list[i]
@@ -276,7 +375,7 @@ func _hints() -> void:
 		Game.say.emit("Iih, hier liegt viel Müll! Stell einen Putzi ein oder bau Müllmonster auf.")
 		return
 	match best:
-		"toilet": Game.say.emit("Oje, die Besucher zappeln schon! Es fehlt ein Klohäuschen in der Nähe.")
+		"toilet": Game.say.emit("Oje, die Besucher zappeln schon! Es fehlt ein offenes Klohäuschen in der Nähe, sonst gibt es Pfützen.")
 		"thirst": Game.say.emit("Viele Besucher haben Durst. Bau %s Limobude!" % ("noch eine" if park.count("drink") else "doch eine"))
 		"hunger": Game.say.emit("Die Bäuche knurren! Eine Eis- oder Pommesbude hilft.")
 		"bored": Game.say.emit("Einigen Besuchern ist langweilig. Eine neue Bahn oder eine Spielbude wäre toll!")
@@ -333,14 +432,12 @@ func draw() -> void:
 				c *= 0.001
 				s *= 0.001
 			b = Basis(Vector3(c, 0, -s), Vector3(0, g.scale if not (g.is_player and first_person) else 0.001, 0), Vector3(s, 0, c))
+		if g.hidden:
+			b = Basis.from_scale(Vector3.ONE * 0.001)
 		var hand := g.in_hand()
 		if hand != "":
 			if g.pose == 0 or g.pose == 1:
-				g.pose += 6
-				if g.pose == 6:
-					g.pose = 7
-				else:
-					g.pose = 6
+				g.pose = (17 if g.pose == 0 else 16) if hand in FOOD else (7 if g.pose == 0 else 6)
 			var hi: int = hc[hand]
 			hc[hand] += 1
 			_one(_held[hand], hi, b, g)
@@ -355,7 +452,7 @@ func draw() -> void:
 		if g.balloon:
 			_put(bb, bn * 20, b, g.pos, g.balloon_col, g)
 			bn += 1
-		if g.icon_t > 0.0:
+		if g.icon_t > 0.0 and un < MAX and not g.hidden:
 			var a := minf(1.0, g.icon_t * 4.0)
 			_bubble.set_instance_transform(un, Transform3D(Basis.IDENTITY.scaled(Vector3.ONE * a), g.pos + Vector3.UP * (1.25 * g.scale + 0.55)))
 			_bubble.set_instance_custom_data(un, Color(ICONS.find(g.icon), a, 0, 0))

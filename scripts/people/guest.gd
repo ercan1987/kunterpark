@@ -2,7 +2,8 @@ class_name Guest
 extends RefCounted
 ## Ein Besucher mit Wünschen, Laune und Taschengeld.
 
-enum { ARRIVE, WALK, QUEUE, BOARD, RIDE, LAND, SHOP, LEAVE, CHEER, SICK, GONE, FREE, SIT, EMOTE }  ## die letzten drei nur für die eigene Figur
+enum { ARRIVE, WALK, QUEUE, BOARD, RIDE, LAND, SHOP, LEAVE, CHEER, SICK, GONE, FREE, SIT, EMOTE,
+	LINE, SERVE, INSIDE, PLAY, SPOT, OOPS, SLEEP }  ## FREE, SIT, EMOTE nur für die eigene Figur; SHOP heißt: bekommt gerade etwas
 
 const NAMES := ["Mia", "Ben", "Lina", "Emil", "Yusuf", "Ayla", "Oskar", "Frida", "Leo", "Nele", "Can", "Ida", "Paul", "Zoe", "Mats", "Elif", "Jonas", "Clara", "Finn", "Mila", "Anton", "Rosa", "Theo", "Lotte", "Kofi", "Amira", "Henri", "Pia", "Bruno", "Greta", "Deniz", "Luise"]
 const SHIRTS := [Color("ff6b6b"), Color("ffc93c"), Color("4fc3f7"), Color("7ed957"), Color("b388ff"), Color("ff8ac5"), Color("ff9f45"), Color("37d3c0"), Color("ffffff"), Color("5b8def")]
@@ -46,7 +47,6 @@ var pants := 0.0
 var phase := 0.0
 var balloon := false
 var balloon_col := Color.WHITE
-var has_trash := 0.0
 var ate := 0.0
 var pose := 1                      ## Haltung für den Shader
 var held := ""                     ## was in der Hand ist (siehe Crowd.HELD)
@@ -64,6 +64,15 @@ var dance := 4
 var is_player := false
 var inspector := false
 var _in_slot := false
+var hidden := false                ## gerade hinter einer Tür
+var step := 0                      ## Schritt in einer Handlung
+var place := -1                    ## Kabine, Stand oder Sitzplatz
+var spot := {}                     ## {b, cell, kind} Bank, Müllmonster, Brunnen ...
+var snack := ""                    ## woraus der Müll in der Hand mal war
+var carry := 0                     ## so viele Kacheln trägt er den Müll noch
+var stubborn := false              ## „Ich muss gar nicht!“
+var exit_by := "ferry"
+var nights := 0
 
 
 func setup(p: Park, c: Crowd) -> void:
@@ -72,7 +81,7 @@ func setup(p: Park, c: Crowd) -> void:
 	name = NAMES.pick_random()
 	var kid := randf() < 0.62
 	scale = randf_range(0.74, 0.9) if kid else randf_range(1.02, 1.16)
-	pace = randf_range(1.5, 2.1)
+	pace = randf_range(1.7, 2.35)
 	shirt = SHIRTS.pick_random()
 	hair = HAIRS.pick_random()
 	hair_type = randi() % 4
@@ -107,8 +116,20 @@ func thought() -> String:
 		return "Hm. Ich schaue ganz genau hin."
 	if state == RIDE:
 		return "Juhuuu! Ist das toll!" if ride and ride.thrill > 0.5 else "Ist das schön hier oben!"
-	if state == QUEUE:
+	if state in [QUEUE, LINE]:
 		return "Gleich bin ich dran!"
+	if state == PLAY:
+		return "Diesmal treffe ich bestimmt!"
+	if state == SPOT and spot.get("kind", "") == "sit":
+		return "Puh, meine Füße. Kurz ausruhen."
+	if state == SLEEP:
+		return "Zzz …"
+	if state == OOPS:
+		return "Ups! Das ist mir jetzt aber peinlich."
+	if held == "trash":
+		return "Wo ist denn hier ein Mülleimer?"
+	if stubborn and toilet > 70.0:
+		return "Ich muss gar nicht! Wirklich nicht!"
 	if toilet > 70.0:
 		return "Ich muss dringend mal aufs Klo!"
 	if thirst > 70.0:
@@ -127,7 +148,7 @@ func thought() -> String:
 		return "Puh, ist das heiß heute!"
 	if painted and randf() < 0.3:
 		return "Ich bin ein Tiger! Grrr!"
-	if held != "" and randf() < 0.5:
+	if held != "" and held != "camera" and randf() < 0.5:
 		return "Mmmh, lecker!"
 	if randf() < 0.25:
 		return "Am liebsten esse ich hier: %s." % Catalog.item(fav).name
@@ -145,9 +166,9 @@ func tick(dt: float) -> void:
 	var l := park.director.level()
 	var need := sqrt(l)
 	var w := park.director.weather
-	hunger = minf(100.0, hunger + dt * 0.42 * need)
-	thirst = minf(100.0, thirst + dt * 0.6 * need * (2.0 if w == "heat" else 1.0))
-	toilet = minf(100.0, toilet + dt * 0.2)
+	hunger = minf(100.0, hunger + dt * 0.3 * need)
+	thirst = minf(100.0, thirst + dt * 0.4 * need * (2.0 if w == "heat" else 1.0))
+	toilet = minf(100.0, toilet + dt * 0.12)
 	if held_t > 0.0:
 		held_t -= dt
 		if held_t <= 0.0:
@@ -162,6 +183,12 @@ func tick(dt: float) -> void:
 			pose = 1
 			if way.is_empty():
 				_grid_walk(dt)
+			elif way.size() == 1 and state == LEAVE and not park.world.boarding(exit_by):
+				# am Steg, an der Haltestelle oder am Bahnsteig warten
+				pose = 0
+				t += dt
+				if t > 45.0:
+					state = GONE
 			elif _go(way[0], dt):
 				way.pop_front()
 				if way.is_empty():
@@ -169,15 +196,20 @@ func tick(dt: float) -> void:
 						state = GONE
 					else:
 						state = WALK
-						cell = Park.GATE_CELLS[0] if pos.x < 0 else Park.GATE_CELLS[1]
 						prev = cell
 						target = pos
 						Game.earn(15)
 						money -= 15
 						show("ticket", 1.6)
 		WALK:
-			pose = 1
+			pose = 12 if toilet > 84.0 else 1
 			_grid_walk(dt)
+			if toilet >= 100.0 and state == WALK and not inspector:
+				_drop_goal()
+				state = OOPS
+				t = 0.0
+				step = 0
+				show("toilet", 2.0)
 		QUEUE:
 			var i := ride.queue.find(self)
 			if i < 0:
@@ -213,12 +245,31 @@ func tick(dt: float) -> void:
 				cell = ride.gate() if ride else Park.cell_of(pos)
 				prev = cell
 				_after_ride()
-		SHOP:
-			t -= dt
-			pose = 0 if t < 1.5 else 1
-			_go(target, dt)
-			if t <= 0.0:
-				_buy()
+		LINE:
+			_line(dt)
+		SERVE:
+			_serve(dt)
+		INSIDE:
+			_inside(dt)
+		PLAY:
+			_playing(dt)
+		SPOT:
+			_at_spot(dt)
+		SLEEP:
+			_sleeping(dt)
+		OOPS:
+			t += dt
+			pose = 11
+			if step == 0 and t > 1.1:
+				step = 1
+				park.add_litter(cell, Vector3(pos.x, 0.012, pos.z), "pee")
+				Sfx.at("bubble", pos, 0.5)
+				Fx.burst(park, pos + Vector3.UP * 0.3, "pee", 0.5)
+				toilet = 12.0
+				stubborn = false
+				feel(-22.0, "sad")
+			if t > 2.4:
+				state = WALK
 		CHEER:
 			pose = dance
 			t -= dt
@@ -226,13 +277,17 @@ func tick(dt: float) -> void:
 				state = WALK
 				dance = 4
 		SICK:
-			pose = 0
+			pose = 13 if t < 1.5 else 11
+			var was := t
 			t -= dt
-			if t <= 0.0:
-				var p := pos + Vector3(sin(yaw), 0, cos(yaw)) * 0.5
-				park.add_litter(cell, Vector3(p.x, 0.02, p.z), "rainbow")
-				Sfx.at("bubble", pos, 0.6)
+			var p := pos + Vector3(sin(yaw), 0, cos(yaw)) * 0.62
+			if was > 1.1 and t <= 1.1:
+				Fx.burst(park, pos + Vector3(sin(yaw) * 0.4, 0.62 * scale, cos(yaw) * 0.4), "sick", 1.0)
+				Sfx.at("bubble", pos, 0.8)
+			if was > 0.8 and t <= 0.8:
+				park.add_litter(cell, Vector3(p.x, 0.012, p.z), "sick")
 				feel(-8.0, "sick")
+			if t <= 0.0:
 				state = WALK
 				if sick:
 					goal = _find_shop("sick")
@@ -266,26 +321,49 @@ func _grid_walk(dt: float) -> void:
 	if not park.is_path(cell):
 		_rescue()
 		return
-	var b := park.beauty[cell.y * Park.N + cell.x]
+	var b := park.beauty[Park.ix(cell)]
 	if b > 0.0:
 		feel(minf(b, 14.0) * 0.022)
 	if park.litter.has(cell):
 		feel(-1.2 * park.litter[cell].size(), "trash" if randf() < 0.12 else "")
 	if inspector:
 		crowd.inspect(self)
-	if has_trash > 0.0:
-		has_trash -= 1.0
-		if has_trash <= 0.0:
-			park.add_litter(cell, Vector3(pos.x, 0.0, pos.z), "cup")
+	if held == "trash" and spot.is_empty() and state != LEAVE:
+		carry -= 1
+		if carry % 2 == 0:
+			spot = park.find_bin(cell)
+		if spot.is_empty() and carry <= 0:
+			_throw_down()
 	if state == LEAVE:
 		if cell in Park.GATE_CELLS:
 			_walk_home()
 			return
 		_to(park.step_toward(cell, Park.GATE_CELLS[0 if off.x < 0 else 1]))
 		return
+	if not spot.is_empty():
+		if not is_instance_valid(spot.b):
+			spot = {}
+		elif cell == spot.cell:
+			state = SPOT
+			step = 0
+			t = 0.0
+			return
+		else:
+			var n1 := park.step_toward(cell, spot.cell)
+			if n1 != cell:
+				_to(n1)
+				return
+			spot = {}
+	if age > stay * 0.85 and happy > 45.0 and nights < 2 and state == WALK and not goal is Hotel and not inspector:
+		var h := _find_hotel()
+		if h:
+			goal = h
+			age = stay * 0.85
 	if (age > stay or happy < 12.0 or money < 3) and state == WALK:
 		state = LEAVE
 		goal = null
+		spot = {}
+		t = 0.0
 		if inspector:
 			crowd.inspector_done(self)
 		show("heart" if happy > 60.0 else "sad" if happy < 30.0 else "hand", 4.0)
@@ -307,6 +385,12 @@ func _grid_walk(dt: float) -> void:
 	think_t -= 1.0
 	if think_t <= 0.0:
 		think_t = randf_range(1.0, 4.0)
+		if randf() < 0.3 and toilet < 62.0 and not inspector:
+			spot = _find_spot()
+			if not spot.is_empty():
+				goal = null
+				target = pos
+				return
 		_choose()
 		if goal != null:
 			target = pos
@@ -367,7 +451,9 @@ func leave_queue() -> void:
 func _choose() -> void:
 	var rain := park.director.weather == "rain"
 	var want := ""
-	if toilet > 62.0:
+	if toilet > 62.0 and not stubborn:
+		stubborn = randf() < 0.05 * park.director.level()
+	if toilet > 62.0 and not stubborn:
 		want = "toilet"
 	elif rain and not umbrella and randf() < 0.6:
 		want = "rain"
@@ -410,7 +496,7 @@ func _choose() -> void:
 		if r.queue_full() or r.price > money:
 			continue
 		var g := r.gate()
-		var d := park.dist(g)[cell.y * Park.N + cell.x]
+		var d := park.dist(g)[Park.ix(cell)]
 		if d < 0:
 			continue
 		var fair := fair_price(r) / (1.0 + 0.3 * (l - 1.0))
@@ -419,9 +505,12 @@ func _choose() -> void:
 				show("money")
 				crowd.wish("price")
 			continue
-		var sc := r.joy() * (1.0 - 0.5 * absf(brave - r.thrill)) - d * (0.35 if knows_map else 0.55) - r.queue.size() * 1.6
-		sc -= (r.price - fair) * 3.0 + int(ridden.get(r.get_instance_id(), 0)) * 16.0 * l
-		sc += randf_range(-14, 14)
+		# Wurzel: Mega-Bahnen ziehen mehr, aber die anderen bleiben nicht leer
+		var sc := sqrt(r.joy()) * 7.0 * (1.0 - 0.5 * absf(brave - r.thrill)) - d * (0.4 if knows_map else 0.6) - r.queue.size() * 2.0
+		sc -= (r.price - fair) * 2.0 + int(ridden.get(r.get_instance_id(), 0)) * 18.0 * l
+		if r.rider_count() > 0 and r.state == Ride.LOAD:
+			sc += 6.0
+		sc += randf_range(-18, 18)
 		if sc > bs:
 			bs = sc
 			best = r
@@ -443,7 +532,7 @@ func _find_shop(need: String) -> Building:
 	var bs := -60.0
 	var l := park.director.level()
 	for b in park.buildings:
-		if not b is Shop or b.def.need != need or b.price > money:
+		if not b is Shop or b.def.need != need or b.price > money or not b.is_open():
 			continue
 		if need == "treat" and bought.has(b.id):
 			continue
@@ -452,10 +541,10 @@ func _find_shop(need: String) -> Building:
 		if b.price > float(b.def.price) * (1.7 + 0.8 * (b.level - 1)) / (1.0 + 0.25 * (l - 1.0)) + 1.0:
 			crowd.wish("price")
 			continue
-		var d := park.dist(b.gate())[cell.y * Park.N + cell.x]
+		var d := park.dist(b.gate())[Park.ix(cell)]
 		if d < 0:
 			continue
-		var sc := -d * (0.6 if knows_map else 1.0) + randf_range(0, 12) + (b as Shop).hot() * 6.0 - int(eaten.get(b.id, 0)) * 9.0
+		var sc := -d * (0.6 if knows_map else 1.0) + randf_range(0, 12) + (b as Shop).hot() * 6.0 - int(eaten.get(b.id, 0)) * 9.0 - (b as Shop).line.size() * 3.0
 		if b.id == fav:
 			sc += 9.0
 		if sc > bs:
@@ -471,10 +560,31 @@ func _arrive_at_goal() -> void:
 		state = QUEUE
 		t = 0.0
 		_in_slot = false
+	elif goal is Hotel:
+		if not (goal as Hotel).has_room() or goal.price > money:
+			goal = null
+			stay = age + 5.0
+			return
+		state = SLEEP
+		step = 0
+		t = 0.0
 	else:
-		state = SHOP
-		t = randf_range(1.6, 2.6)
-		target = goal.global_transform * Vector3(randf_range(-0.6, 0.6), 0, 1.25)
+		var s := goal as Shop
+		t = 0.0
+		step = 0
+		if s.def.cat == "game":
+			place = s.stands.find(null)
+			if place < 0:
+				goal = null
+				return
+			s.stands[place] = self
+			state = PLAY
+		elif s.line.size() >= Shop.LINE.size():
+			goal = null
+			feel(-1.0, "clock")
+		else:
+			s.line.push_back(self)
+			state = LINE
 
 
 func at_slot() -> bool:
@@ -509,10 +619,10 @@ func _after_ride() -> void:
 	var match_ := 1.0 - 0.6 * absf(brave - ride.thrill)
 	feel(ride.joy() * 0.24 * match_ / (0.6 + 0.4 * int(ridden[k]) * park.director.level()))
 	think_t = randf_range(0.0, 2.0)
-	if ride.thrill > 0.45 and ate > 0.0 and randf() < ride.thrill * 0.35:
+	if ride.thrill > 0.45 and ate > 0.0 and randf() < ride.thrill * 0.4:
 		state = SICK
 		sick = true
-		t = 1.4
+		t = 2.4
 		show("sick", 1.6)
 	elif randf() < 0.55:
 		state = CHEER
@@ -521,11 +631,10 @@ func _after_ride() -> void:
 	ride = null
 
 
+## Zahlen und Wirkung. Danach geht es weiter.
 func _buy() -> void:
 	var s := goal as Shop
-	state = WALK
-	target = pos
-	goal = null
+	_leave_shop()
 	if s == null or not is_instance_valid(s):
 		return
 	if s.price > money:
@@ -537,6 +646,414 @@ func _buy() -> void:
 	apply_shop(s)
 
 
+## Schlange, Kabine, Stand oder Bett freigeben und zurück auf den Weg.
+func _leave_shop() -> void:
+	release()
+	hidden = false
+	state = LEAVE if age > stay and not is_player else WALK
+	if not is_player:
+		target = _spot(cell)
+
+
+func release() -> void:
+	if goal != null and is_instance_valid(goal):
+		if goal is Shop:
+			var s := goal as Shop
+			s.line.erase(self)
+			for i in 3:
+				if s.stands[i] == self:
+					s.stands[i] = null
+			for i in 2:
+				if s.cabins[i] == self:
+					s.cabins[i] = null
+					s.door(i, false)
+		elif goal is Hotel:
+			(goal as Hotel).sleepers.erase(self)
+	goal = null
+	place = -1
+
+
+func _drop_goal() -> void:
+	release()
+	if not spot.is_empty() and is_instance_valid(spot.b) and spot.b.has_meta("sit"):
+		var m: Dictionary = spot.b.get_meta("sit")
+		for k: int in m.keys():
+			if m[k] == self:
+				m.erase(k)
+	spot = {}
+
+
+## Die Bude macht zu, während man noch ansteht.
+func sent_away() -> void:
+	if state in [LINE, SERVE, PLAY]:
+		_leave_shop()
+		feel(-3.0, "sad")
+
+
+func _face(b: Building, dt: float) -> void:
+	yaw = lerp_angle(yaw, b.rotation.y + PI, minf(1.0, dt * 8.0))
+
+
+func hand_pos() -> Vector3:
+	return pos + Vector3(sin(yaw) * 0.42 + cos(yaw) * 0.26, 0.62, cos(yaw) * 0.42 - sin(yaw) * 0.26) * scale
+
+
+func _line(dt: float) -> void:
+	var s := goal as Shop
+	if s == null or not s.is_open():
+		sent_away()
+		return
+	var i := s.line.find(self)
+	if i < 0:
+		_leave_shop()
+		return
+	var there := _go(s.line_pos(i), dt, 1.2)
+	var must := s.id == "toilet" and toilet > 78.0
+	pose = (11 if must else 0) if there else (12 if must else 1)
+	if there:
+		_face(s, dt)
+	t += dt
+	if t > 50.0:
+		sent_away()
+		return
+	if i > 0 or not there:
+		return
+	if s.id == "toilet":
+		var c := s.cabins.find(null)
+		if c >= 0 and s.door_state(c) == 0.0:
+			s.line.pop_front()
+			s.cabins[c] = self
+			place = c
+			state = INSIDE
+			step = 0
+			t = 0.0
+	else:
+		state = SERVE
+		step = 0
+		t = 0.0
+
+
+## An der Theke: Geld hinlegen, warten, Ware nehmen.
+func _serve(dt: float) -> void:
+	var s := goal as Shop
+	if s == null or not s.is_open():
+		sent_away()
+		return
+	_go(s.line_pos(0), dt)
+	_face(s, dt)
+	t += dt * (1.0 + 0.3 * (s.level - 1))
+	match step:
+		0:
+			pose = 10
+			if t > 0.45:
+				step = 1
+				if s.def.need == "cash":
+					crowd.toss("coin", s.counter(), hand_pos(), 0.5, 0.5)
+				elif s.price > 0:
+					crowd.toss("coin", hand_pos(), s.counter(), 0.45, 0.4)
+					Sfx.at("coin", pos, 0.35)
+					crowd.price_tag(s.counter() + Vector3.UP * 0.9, s.price)
+		1:
+			pose = 0
+			if t > 0.95:
+				step = 2
+				s._bounce = 1.0
+				var th := thing_of(s)
+				if th != "":
+					crowd.toss(th, s.counter(), hand_pos(), 0.45, 0.45)
+		2:
+			pose = 10
+			if t > 1.45:
+				_buy()
+
+
+## Was reicht einem diese Bude über die Theke?
+func thing_of(s: Shop) -> String:
+	if s.def.held != "":
+		return s.def.held
+	return {"info": "map"}.get(s.id, "")
+
+
+## Klo: Tür auf, hinein, Tür zu, Spülung, wieder heraus.
+func _inside(dt: float) -> void:
+	var s := goal as Shop
+	if s == null:
+		hidden = false
+		_leave_shop()
+		return
+	t += dt
+	match step:
+		0:
+			pose = 12
+			s.door(place, true)
+			if _go(s.cabin_pos(place, 1.25), dt, 1.3) and s.door_state(place) > 0.8:
+				step = 1
+		1:
+			pose = 1
+			if _go(s.cabin_pos(place, 0.34), dt):
+				step = 2
+				t = 0.0
+				s.door(place, false)
+		2:
+			pose = 0
+			yaw = lerp_angle(yaw, s.rotation.y, minf(1.0, dt * 7.0))
+			hidden = s.door_state(place) < 0.05
+			if t > 2.4:
+				step = 3
+				Sfx.at("flush", s.global_position, 0.6)
+				s._bounce = 1.0
+				t = 0.0
+		3:
+			if t > 0.7:
+				s.door(place, true)
+				hidden = false
+			if s.door_state(place) > 0.8 and _go(s.cabin_pos(place, 1.45), dt):
+				stubborn = false
+				var b := s
+				_buy()
+				if b.dirt > 10.0:
+					feel(-3.0, "sick")
+			pose = 1 if s.door_state(place) > 0.8 else 0
+
+
+## Spielbude: dreimal werfen, dann jubeln oder schmollen.
+func _playing(dt: float) -> void:
+	var s := goal as Shop
+	if s == null or place < 0:
+		_leave_shop()
+		return
+	if step == 0:
+		pose = 1
+		if _go(s.stand_pos(place), dt, 1.2):
+			step = 1
+			t = 0.0
+			if s.price > 0:
+				crowd.toss("coin", hand_pos(), s.counter() + Vector3.UP * 0.2, 0.45, 0.4)
+				crowd.price_tag(s.global_position + Vector3.UP * 2.4, s.price)
+		return
+	_face(s, dt)
+	t += dt
+	var k := fmod(t, 1.25)
+	var strong := s.id == "game_strong"
+	pose = 5 if strong and k > 0.4 else (10 if k > 0.55 and k < 1.0 else 0)
+	if step < 4 and t > step * 1.25 - 0.45:
+		step += 1
+		var goalp := s.global_transform * Vector3(Shop.STANDS[place].x * 0.7 + randf_range(-0.35, 0.35), randf_range(0.7, 1.5), -0.6)
+		match s.id:
+			"game_cans": crowd.toss("ball", hand_pos(), goalp, 0.4, 0.35)
+			"game_ducks": crowd.toss("ball", hand_pos(), goalp + Vector3.DOWN * 0.4, 0.5, 0.5)
+		Sfx.at("clack" if s.id != "game_ducks" else "pop", pos, 0.4)
+		s._bounce = 0.5
+	if t > 4.1:
+		var stood := s.global_transform * Vector3(0, 1.3, 0.2)
+		var before := plush
+		_buy()
+		if icon == "party" and icon_t > 0.0:
+			if not before and plush:
+				crowd.toss("plush", stood, hand_pos(), 0.5, 0.7)
+			state = CHEER
+			dance = 4
+			t = 1.8
+			Fx.burst(park, pos + Vector3.UP * 1.5, "stars", 0.6)
+		else:
+			show("sad", 1.6)
+
+
+const LOOK := ["dino", "snowman", "gnome", "hedge", "rainbow", "mushroom", "mill"]
+
+## Bank, Brunnen, Musikbox oder etwas Schönes zum Fotografieren in der Nähe.
+func _find_spot() -> Dictionary:
+	var c := cell + Vector2i(randi_range(-2, 2), randi_range(-2, 2))
+	for y in range(-3, 4):
+		for x in range(-3, 4):
+			var b := park.building_at(c + Vector2i(x, y))
+			if b == null or b.def.cat != "deco":
+				continue
+			var kind := ""
+			match b.id:
+				"bench", "picnic":
+					var m: Dictionary = b.get_meta("sit", {})
+					if m.size() < 2 and (age > 60.0 or held != ""):
+						kind = "sit"
+				"fountain", "pond":
+					if money > 8:
+						kind = "wish"
+				"speaker": kind = "dance"
+				_:
+					if b.id in LOOK:
+						kind = "photo"
+			if kind == "" or randf() < 0.5:
+				continue
+			var q := park.path_beside(b, cell)
+			if q.x > -900:
+				return {"b": b, "cell": q, "kind": kind}
+	return {}
+
+
+func _at_spot(dt: float) -> void:
+	if spot.is_empty() or not is_instance_valid(spot.b):
+		_drop_goal()
+		state = WALK
+		target = _spot(cell)
+		return
+	var b: Building = spot.b
+	var here := Park.pos_of(cell)
+	var there := Vector3(clampf(here.x, b.position.x - b.size.x, b.position.x + b.size.x), 0, clampf(here.z, b.position.z - b.size.y, b.position.z + b.size.y))
+	var face := atan2(b.position.x - pos.x, b.position.z - pos.z)
+	t += dt
+	match spot.kind:
+		"trash":
+			if step == 0:
+				pose = 1
+				if _go(there.lerp(here, 0.25), dt):
+					step = 1
+					t = 0.0
+			else:
+				yaw = lerp_angle(yaw, face, minf(1.0, dt * 9.0))
+				pose = 10
+				if step == 1 and t > 0.5:
+					step = 2
+					held = ""
+					crowd.toss("trash", hand_pos(), b.position + Vector3.UP * 0.75, 0.45, 0.5)
+				if step == 2 and t > 0.95:
+					step = 3
+					park.feed_bin(b)
+					Sfx.at("bubble", b.position, 0.4)
+					feel(1.0)
+				if t > 1.3:
+					_end_spot()
+		"sit":
+			if step == 0:
+				pose = 1
+				if _go(there.lerp(here, 0.3), dt):
+					if not b.has_meta("sit"):
+						b.set_meta("sit", {})
+					var m: Dictionary = b.get_meta("sit")
+					place = 0 if not m.has(0) else 1
+					if m.has(place):
+						_end_spot()
+						return
+					m[place] = self
+					step = 1
+					t = 0.0
+					from = pos
+			elif step == 1:
+				var side := -0.38 if place == 0 else 0.38
+				var seat_at := b.transform * (Vector3(side, 0.12, 0.12) if b.id == "bench" else Vector3(side, 0.08, 0.72))
+				var k := minf(1.0, t / 0.4)
+				pos = from.lerp(seat_at, k) + Vector3.UP * sin(k * PI) * 0.25
+				yaw = lerp_angle(yaw, b.rotation.y + (PI if b.id == "picnic" else 0.0), k)
+				pose = 2
+				feel(dt * 0.9)
+				age -= dt * 0.5
+				if t > 7.0 + phase * 8.0:
+					(b.get_meta("sit") as Dictionary).erase(place)
+					pos.y = 0.0
+					_end_spot()
+		"wish":
+			if step == 0:
+				pose = 1
+				if _go(there.lerp(here, 0.3), dt):
+					step = 1
+					t = 0.0
+			else:
+				yaw = lerp_angle(yaw, face, minf(1.0, dt * 9.0))
+				pose = 10 if t < 0.9 else 0
+				if step == 1 and t > 0.5:
+					step = 2
+					money -= 1
+					crowd.toss("coin", hand_pos(), b.position + Vector3.UP * 0.5, 0.6, 0.9)
+				if step == 2 and t > 1.15:
+					step = 3
+					Fx.burst(park, b.position + Vector3.UP * 0.5, "splash", 0.35)
+					feel(5.0, "star")
+				if t > 2.0:
+					_end_spot()
+		"dance":
+			yaw = lerp_angle(yaw, face, minf(1.0, dt * 6.0))
+			pose = 8
+			feel(dt * 1.2)
+			if t > 4.0 + phase * 3.0:
+				_end_spot()
+		"photo":
+			yaw = lerp_angle(yaw, face, minf(1.0, dt * 9.0))
+			pose = 14
+			if step == 0:
+				step = 1
+				snack = held if held != "" and held != "camera" else snack
+				if held == "":
+					held = "camera"
+			if step == 1 and t > 1.2:
+				step = 2
+				Fx.burst(park, hand_pos() + Vector3.UP * 0.3, "flash", 1.0)
+				Sfx.at("clack", pos, 0.4)
+				feel(4.0, "heart")
+			if t > 2.2:
+				if held == "camera":
+					held = ""
+				_end_spot()
+
+
+func _end_spot() -> void:
+	spot = {}
+	place = -1
+	state = WALK
+	target = _spot(cell)
+	think_t = randf_range(1.0, 4.0)
+
+
+func _find_hotel() -> Hotel:
+	for b in park.buildings:
+		if b is Hotel and (b as Hotel).has_room() and b.price <= money and park.dist(b.gate())[Park.ix(cell)] >= 0:
+			if b.price <= float(b.def.price) * 1.8 and randf() < 0.5:
+				return b as Hotel
+	return null
+
+
+func _sleeping(dt: float) -> void:
+	var h := goal as Hotel
+	if h == null:
+		_leave_shop()
+		return
+	t += dt
+	match step:
+		0:
+			pose = 1
+			if _go(h.door_pos(false), dt):
+				step = 1
+				money -= h.price
+				h.check_in(self)
+				show("sleepy", 1.0)
+		1:
+			pose = 1
+			if _go(h.door_pos(true), dt):
+				hidden = true
+				step = 2
+				t = 0.0
+		2:
+			pose = 0
+			if t > (3.0 if is_player else Hotel.NIGHT * (0.8 + phase * 0.5)):
+				hidden = false
+				step = 3
+				yaw = h.rotation.y
+				hunger = 45.0
+				thirst = 35.0
+				toilet = 20.0
+				stubborn = false
+				sick = false
+				feel(float(h.def.fun) * (1.0 + 0.3 * (h.level - 1)), "sun")
+				if not is_player:
+					age = 20.0
+					nights += 1
+					money += 60 + h.price
+					ridden.clear()
+					eaten.clear()
+		3:
+			pose = 4
+			if t > 0.0 and _go(h.door_pos(false), dt, 0.7):
+				_leave_shop()
+
+
 ## Wirkung einer Bude, gilt für Gäste und die eigene Figur.
 func apply_shop(s: Shop) -> void:
 	var d := s.def
@@ -545,13 +1062,13 @@ func apply_shop(s: Shop) -> void:
 		"hunger":
 			hunger = maxf(0.0, hunger - d.gain * boost)
 			thirst = clampf(thirst + d.dry, 0.0, 100.0)
-			toilet = minf(100.0, toilet + 10.0)
-			ate = 0.0 if d.get("healthy", false) else 45.0
+			toilet = minf(100.0, toilet + 7.0)
+			ate = 0.0 if d.get("healthy", false) else 90.0
 			eaten[s.id] = int(eaten.get(s.id, 0)) + 1
 		"thirst":
 			thirst = maxf(0.0, thirst - d.gain * boost)
-			toilet = minf(100.0, toilet + 22.0)
-			ate = 20.0
+			toilet = minf(100.0, toilet + 15.0)
+			ate = maxf(ate, 30.0)
 			eaten[s.id] = int(eaten.get(s.id, 0)) + 1
 		"toilet":
 			toilet = 0.0
@@ -582,14 +1099,28 @@ func apply_shop(s: Shop) -> void:
 	if d.held != "" and d.need in ["hunger", "thirst"]:
 		held = d.held
 		held_t = randf_range(12.0, 22.0)
-	if not is_player and randf() < d.litter * minf(1.6, park.director.level()):
-		has_trash = randi_range(4, 10)
 	var again := int(eaten.get(s.id, 1))
 	feel(float(d.fun) * boost * minf(1.6, s.hot()) / (0.5 + 0.5 * again) + (6.0 if s.id == fav else 0.0), "heart" if randf() < 0.35 else "")
 
 
 func _finish_snack() -> void:
+	var th: String = {"cup": "cup", "fruit": "peel"}.get(held, "paper")
+	var often: float = {"cup": 0.9, "fries": 0.95, "popcorn": 0.95, "burger": 0.85, "pizza": 0.75, "floss": 0.6, "ice": 0.6, "fruit": 0.5, "donut": 0.5, "pretzel": 0.4}.get(held, 0.5)
 	held = ""
+	if randf() < often * minf(1.3, park.director.level()):
+		held = "trash"
+		snack = th
+		carry = randi_range(5, 12)
+		if randf() < 0.22 * park.director.level():
+			carry = 1
+
+
+## Kein Müllmonster weit und breit: Dann landet der Müll auf dem Weg.
+func _throw_down() -> void:
+	held = ""
+	var p := pos + Vector3(randf_range(-0.35, 0.35), 0, randf_range(-0.35, 0.35))
+	crowd.toss("trash", hand_pos(), p, 0.35, 0.15)
+	park.add_litter(cell, Vector3(p.x, 0.0, p.z), snack if snack != "" else "paper")
 
 
 ## Was gerade in der Hand zu sehen ist.
@@ -600,8 +1131,12 @@ func in_hand() -> String:
 		return "umbrella"
 	if held != "":
 		return held
+	if knows_map and age < 100.0 and not is_player and int(age * 0.25 + phase * 9.0) % 4 == 0:
+		return "map"
 	return "plush" if plush else ""
 
 
 func _walk_home() -> void:
-	way = [Vector3(signf(off.x) * 1.0 + off.x, 0, 43.5), Vector3(off.x * 2.0, 0.0, 56.0), Vector3(off.x * 2.0, 0.29, 58.0), Vector3(off.x * 2.0, 0.29, 71.6)]
+	t = 0.0
+	exit_by = park.world.way_out(off.x)
+	way = park.world.home_way(exit_by, off)

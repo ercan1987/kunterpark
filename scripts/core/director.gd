@@ -190,7 +190,7 @@ func costs() -> int:
 	rides.reverse()
 	for i in rides.size():
 		s += rides[i] * (1.0 if i < 8 else 0.25)
-	return int((s + park.staff.wages()) * pow(level(), 1.35))
+	return int((s + park.staff.wages()) * pow(level(), 1.2))
 
 
 func _goal_won() -> void:

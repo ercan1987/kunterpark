@@ -19,6 +19,12 @@ var _mark: Sprite3D
 var _mark_name := ""
 var _dress: Array[Node3D] = []   ## Lichter, Türme und Schild der Stufe
 var _deco_top: Node3D
+var works := 0.0                 ## so lange wird noch umgebaut
+var works_done: Callable
+var fix := 0.0                   ## Fortschritt einer Reparatur, 0 bis 1
+var _cordon: Node3D
+var _cordon_kind := ""
+var _board_text: Label3D
 
 
 static func rotated_size(d: Dictionary, r: int) -> Vector2i:
@@ -26,7 +32,7 @@ static func rotated_size(d: Dictionary, r: int) -> Vector2i:
 
 
 static func center_of(o: Vector2i, s: Vector2i) -> Vector3:
-	return Vector3((o.x + s.x * 0.5) * 2.0 - Park.N, 0, (o.y + s.y * 0.5) * 2.0 - Park.N)
+	return Vector3((o.x + s.x * 0.5) * 2.0 - 40.0, 0, (o.y + s.y * 0.5) * 2.0 - 40.0)
 
 
 static func gate_of(d: Dictionary, o: Vector2i, r: int) -> Vector2i:
@@ -77,6 +83,102 @@ func tick(_dt: float) -> void:
 	pass
 
 
+## Läuft vor tick(): Umbauten brauchen Zeit, man sieht Gerüst, Staub und Absperrung.
+func tick_works(dt: float) -> void:
+	if works <= 0.0:
+		return
+	var before := works
+	works -= dt
+	if int(before * 1.6) != int(works * 1.6):
+		var s := maxf(size.x, size.y)
+		Fx.burst(park, position + Vector3(randf_range(-1, 1) * s * 0.7, randf_range(0.3, 2.5), randf_range(-1, 1) * s * 0.7), "dust", 1.4)
+		Sfx.at("clack" if randf() < 0.6 else "place", position, 1.2)
+	if works <= 0.0:
+		works = 0.0
+		if works_done.is_valid():
+			works_done.call()
+
+
+## Warum ist hier gerade zu? "" heißt offen.
+func shut_reason() -> String:
+	if works > 0.0:
+		return "works"
+	return "closed" if closed else ""
+
+
+const BOARD := {"works": "UMBAU", "broken": "KAPUTT", "dirty": "PUTZPAUSE", "closed": "ZU"}
+
+## Flatterband, Schranke und Schild rund ums Grundstück.
+func cordon(kind: String) -> void:
+	if kind != _cordon_kind:
+		_cordon_kind = kind
+		if _cordon:
+			_cordon.queue_free()
+			_cordon = null
+			_board_text = null
+		if kind != "":
+			_build_cordon(kind)
+	if _board_text:
+		var txt: String = BOARD[kind]
+		if fix > 0.01:
+			txt = ("PUTZEN" if kind == "dirty" else "REPARATUR") + " %d %%" % int(fix * 100.0)
+		elif kind == "works":
+			txt = "UMBAU %d" % ceili(works)
+		if txt != _board_text.text:
+			_board_text.text = txt
+			_board_text.pixel_size = minf(0.0038, 1.55 / UiKit.bold.get_string_size(txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 72).x)
+
+
+func _build_cordon(kind: String) -> void:
+	_cordon = Node3D.new()
+	add_child(_cordon)
+	var toy: ShaderMaterial = park.world.toy if park.world else mat
+	var put := func(m: String, p: Vector3, yaw := 0.0) -> MeshInstance3D:
+		var n := MeshInstance3D.new()
+		n.mesh = Catalog.mesh(m)
+		n.material_override = toy
+		n.position = p
+		n.rotation.y = yaw
+		_cordon.add_child(n)
+		return n
+	var w: float = def.w
+	var d: float = def.d
+	if kind != "closed":
+		var tapes := []
+		for i in int(w):
+			var x := -w + 1.0 + i * 2.0
+			if absf(x) > 0.9:
+				tapes.push_back(Transform3D(Basis.IDENTITY, Vector3(x, 0, d - 0.06)))
+			if w > 1.0:
+				tapes.push_back(Transform3D(Basis(Vector3.UP, PI), Vector3(x, 0, -d + 0.06)))
+		if w > 1.0:
+			for i in int(d):
+				var z := -d + 1.0 + i * 2.0
+				tapes.push_back(Transform3D(Basis(Vector3.UP, PI * 0.5), Vector3(w - 0.06, 0, z)))
+				tapes.push_back(Transform3D(Basis(Vector3.UP, -PI * 0.5), Vector3(-w + 0.06, 0, z)))
+		if not tapes.is_empty() and park.world:
+			var mi: MultiMeshInstance3D = park.world.multi(Catalog.mesh("work_tape"), tapes)
+			mi.reparent(_cordon, false)
+	put.call("work_barrier", Vector3(0, 0, d + 0.12))
+	put.call("work_cone", Vector3(-1.0, 0, d + 0.45))
+	put.call("work_cone", Vector3(1.0, 0, d + 0.45))
+	var up := 0.35 if w > 1.0 else -0.3
+	put.call("work_board", Vector3(0, up, d + 0.02))
+	if def.cat == "shop" and id != "toilet":
+		put.call("work_shutter", Vector3(0, 0, 0.78))
+	if kind == "works":
+		for s: float in [-1.0, 1.0]:
+			put.call("work_scaffold", Vector3(s * maxf(0.4, w - 1.1), 0, d - 0.9 if w > 1.0 else 0.0))
+	_board_text = Label3D.new()
+	_board_text.font = UiKit.bold
+	_board_text.font_size = 72
+	_board_text.pixel_size = 0.0036
+	_board_text.modulate = Color("d8354f")
+	_board_text.outline_size = 0
+	_board_text.position = Vector3(0, 1.72 + up, d + 0.02 + 0.09)
+	_cordon.add_child(_board_text)
+
+
 func part(mesh_name: String, parent: Node3D = null) -> MeshInstance3D:
 	var m := MeshInstance3D.new()
 	m.mesh = Catalog.mesh(mesh_name)
@@ -108,7 +210,7 @@ func set_hue(h: float) -> void:
 
 
 func is_open() -> bool:
-	return not closed
+	return not closed and works <= 0.0
 
 
 const UPGRADE := [0.0, 2.5, 6.0]      ## Preis der nächsten Stufe als Vielfaches des Kaufpreises
@@ -190,7 +292,7 @@ static func _beam_mat(second: bool) -> ShaderMaterial:
 
 
 func to_dict() -> Dictionary:
-	return {"l": level, "id": id, "x": origin.x, "y": origin.y, "r": rot, "p": price, "h": hue, "v": visits, "i": income}
+	return {"cl": closed, "l": mini(Catalog.MAX_LEVEL, level + int(works > 0.0)), "id": id, "x": origin.x, "y": origin.y, "r": rot, "p": price, "h": hue, "v": visits, "i": income}
 
 
 func from_dict(d: Dictionary) -> void:
@@ -198,4 +300,5 @@ func from_dict(d: Dictionary) -> void:
 	visits = int(d.get("v", 0))
 	income = int(d.get("i", 0))
 	set_hue(float(d.get("h", 0.0)))
+	closed = bool(d.get("cl", d.get("c", false)))
 	set_level(int(d.get("l", 1)))

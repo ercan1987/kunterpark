@@ -122,6 +122,23 @@ const ITEMS := {
 		"text": "Dreh am Rad und hoffe auf den Hauptgewinn."},
 	"game_strong": {"name": "Hau den Lukas", "cat": "game", "w": 3, "d": 2, "h": 7.0, "cost": 1400, "price": 5, "need": "game", "gain": 0, "fun": 19, "win": 0.35, "litter": 0.0, "draw": 7, "stars": 11, "held": "", "dry": 0,
 		"text": "Wer haut am stärksten? Kling!"},
+	# Hotels und Anreise. "fixed" steht nicht auf dem Raster, sondern vor dem Tor.
+	"hotel_tent": {"name": "Zeltplatz", "cat": "hotel", "w": 3, "d": 3, "h": 3.0, "cost": 3000, "price": 10, "beds": 6, "fun": 12, "draw": 4, "stars": 3,
+		"text": "Übernachten am Lagerfeuer. 6 Betten."},
+	"hotel_shroom": {"name": "Pilzpension", "cat": "hotel", "w": 3, "d": 4, "h": 6.6, "cost": 13000, "price": 18, "beds": 14, "fun": 18, "draw": 8, "stars": 8,
+		"text": "Gemütliche Zimmer im Riesenpilz. 14 Betten."},
+	"hotel_castle": {"name": "Schlosshotel", "cat": "hotel", "w": 5, "d": 4, "h": 9.4, "cost": 38000, "price": 30, "beds": 30, "fun": 28, "draw": 16, "stars": 16,
+		"text": "Schlafen wie im Märchen. 30 Betten."},
+	"travel_bus": {"name": "Inselbus", "cat": "hotel", "fixed": true, "w": 5, "d": 3, "h": 3.0, "cost": 9000, "draw": 14, "cap": 12, "stars": 5,
+		"text": "Eine Brücke vom Festland. Der Bus bringt Familien bis vors Tor."},
+	"travel_zeppelin": {"name": "Luftschiff", "cat": "hotel", "w": 3, "d": 3, "h": 9.0, "cost": 15000, "draw": 14, "cap": 10, "stars": 9,
+		"text": "Landeplatz mitten im Park. Vom Himmel direkt zu den Bahnen."},
+	"travel_ship": {"name": "Traumschiff", "cat": "hotel", "fixed": true, "w": 5, "d": 3, "h": 6.0, "cost": 18000, "draw": 18, "cap": 0, "stars": 12,
+		"text": "Ersetzt die kleine Fähre. Doppelt so viele Leute pro Fahrt."},
+	"travel_train": {"name": "Schwebebahn", "cat": "hotel", "fixed": true, "w": 5, "d": 3, "h": 4.4, "cost": 26000, "draw": 22, "cap": 18, "stars": 15,
+		"text": "Eine Raupe saust auf der Schiene übers Meer."},
+	"land": {"name": "Insel vergrößern", "cat": "hotel", "fixed": true, "w": 1, "d": 1, "h": 1.0, "cost": 60000, "draw": 0, "stars": 0,
+		"text": "Mehr Platz zum Bauen! Sehr, sehr teuer."},
 	# Deko
 	"tree": {"name": "Apfelbaum", "cat": "deco", "w": 1, "d": 1, "h": 2.9, "cost": 40, "beauty": 5, "stars": 0},
 	"pine": {"name": "Sternentanne", "cat": "deco", "w": 1, "d": 1, "h": 3.2, "cost": 45, "beauty": 5, "stars": 0},
@@ -153,6 +170,7 @@ const CATS := {
 	"ride": {"name": "Fahrgeschäfte", "icon": "ride", "color": Color("ff6b8b")},
 	"shop": {"name": "Buden", "icon": "burger", "color": Color("ffa53a")},
 	"game": {"name": "Spielbuden", "icon": "target", "color": Color("c07bf0")},
+	"hotel": {"name": "Hotel & Reise", "icon": "hotel", "color": Color("35c0b4")},
 	"path": {"name": "Wege", "icon": "path", "color": Color("d9a05f")},
 	"deco": {"name": "Deko", "icon": "deco", "color": Color("5cc46a")},
 	"staff": {"name": "Helfer", "icon": "staff", "color": Color("4aa8f0")},
@@ -193,6 +211,42 @@ const UPGRADES := {
 	"volcano": ["Wippt ein Stück höher aus dem Krater.", "Noch etwas höher, mit goldener Kugel."],
 }
 
+## Alles, was in den Rucksack passt. "held" ist das Modell in der Hand, "pic" das Bild.
+const THINGS := {
+	"ice": {"name": "Eis", "kind": "eat"}, "fries": {"name": "Pommes", "kind": "eat"}, "pretzel": {"name": "Brezel", "kind": "eat"},
+	"popcorn": {"name": "Popcorn", "kind": "eat"}, "fruit": {"name": "Obst", "kind": "eat"}, "donut": {"name": "Donut", "kind": "eat"},
+	"floss": {"name": "Zuckerwatte", "kind": "eat"}, "pizza": {"name": "Pizza", "kind": "eat"}, "burger": {"name": "Burger", "kind": "eat"},
+	"cup": {"name": "Becher", "kind": "drink"}, "lolly": {"name": "Lolli", "kind": "eat"},
+	"plush": {"name": "Kuschelbär", "kind": "toy"}, "duck": {"name": "Badeente", "kind": "toy"}, "pinwheel": {"name": "Windrad", "kind": "toy"},
+	"pokal": {"name": "Pokal", "kind": "toy"}, "map": {"name": "Parkplan", "kind": "toy"}, "umbrella": {"name": "Regenschirm", "kind": "toy"},
+	"camera": {"name": "Spielzeugkamera", "kind": "toy"},
+	"hat0": {"name": "Hasenohren", "kind": "hat"}, "hat1": {"name": "Zauberhut", "kind": "hat"}, "hat2": {"name": "Krone", "kind": "hat"},
+	"balloon": {"name": "Luftballon", "kind": "balloon"},
+}
+
+## Speisekarten: [Name, Preis mal, Sättigung mal, Spaß mal, Ding]
+const MENU := {
+	"ice": [["Kleine Kugel", 0.7, 0.6, 0.7, "ice"], ["Zwei Kugeln", 1.0, 1.0, 1.0, "ice"], ["Eisberg", 1.8, 1.7, 1.6, "ice"]],
+	"fries": [["Kleine Tüte", 0.7, 0.6, 0.8, "fries"], ["Pommes rot-weiß", 1.0, 1.0, 1.0, "fries"], ["Pommeseimer", 1.8, 1.6, 1.4, "fries"]],
+	"pretzel": [["Brezelchen", 0.7, 0.6, 0.8, "pretzel"], ["Riesenbrezel", 1.0, 1.0, 1.0, "pretzel"], ["Käsebrezel", 1.5, 1.5, 1.4, "pretzel"]],
+	"popcorn": [["Süß", 1.0, 1.0, 1.0, "popcorn"], ["Salzig", 1.0, 1.1, 0.9, "popcorn"], ["Kinoeimer", 1.8, 1.7, 1.6, "popcorn"]],
+	"fruit": [["Apfel", 0.8, 0.8, 0.9, "fruit"], ["Erdbeeren", 1.0, 1.0, 1.2, "fruit"], ["Obstkorb", 1.7, 1.8, 1.3, "fruit"]],
+	"donut": [["Rosa Donut", 1.0, 1.0, 1.0, "donut"], ["Streuseldonut", 1.2, 1.0, 1.4, "donut"], ["Donutturm", 2.0, 1.9, 1.7, "donut"]],
+	"floss": [["Kleine Wolke", 0.7, 0.7, 0.8, "floss"], ["Rosa Wolke", 1.0, 1.0, 1.0, "floss"], ["Gewitterwolke", 1.6, 1.4, 1.6, "floss"]],
+	"pizza": [["Margherita", 0.8, 0.8, 0.9, "pizza"], ["Salami", 1.0, 1.0, 1.0, "pizza"], ["Alles drauf", 1.6, 1.5, 1.5, "pizza"]],
+	"burger": [["Miniburger", 0.7, 0.6, 0.8, "burger"], ["Cheeseburger", 1.0, 1.0, 1.0, "burger"], ["Turmburger", 1.7, 1.7, 1.5, "burger"]],
+	"drink": [["Zitrone", 1.0, 1.0, 1.0, "cup"], ["Waldmeister", 1.0, 1.0, 1.2, "cup"], ["XXL-Becher", 1.7, 1.6, 1.4, "cup"]],
+	"slush": [["Blaubeere", 1.0, 1.0, 1.0, "cup"], ["Kirsche", 1.0, 1.0, 1.1, "cup"], ["Regenbogen", 1.6, 1.4, 1.7, "cup"]],
+	"cocoa": [["Kakao", 1.0, 1.0, 1.0, "cup"], ["Mit Marshmallows", 1.3, 1.1, 1.4, "cup"], ["Weiße Schoki", 1.4, 1.1, 1.5, "cup"]],
+	"hat": [["Hasenohren", 0.8, 1, 1, "hat0"], ["Zauberhut", 1.0, 1, 1, "hat1"], ["Krone", 1.8, 1, 1.4, "hat2"]],
+	"plush": [["Kuschelbär", 1.0, 1, 1.2, "plush"], ["Badeente", 0.6, 1, 0.9, "duck"], ["Windrad", 0.7, 1, 1, "pinwheel"]],
+	"balloon": [["Luftballon", 1.0, 1, 1, "balloon"]],
+	"umbrella": [["Regenschirm", 1.0, 1, 1, "umbrella"]],
+	"info": [["Parkplan", 1.0, 1, 1, "map"], ["Spielzeugkamera", 1.0, 1, 1, "camera"]],
+	"paint": [["Tiger", 1.0, 1, 1, "tiger"], ["Abwaschen", 0.0, 1, 0.2, "wash"]],
+	"shirt": [["Rot", 1.0, 1, 1, "shirt0"], ["Gelb", 1.0, 1, 1, "shirt1"], ["Blau", 1.0, 1, 1, "shirt2"], ["Grün", 1.0, 1, 1, "shirt3"], ["Lila", 1.0, 1, 1, "shirt4"], ["Rosa", 1.0, 1, 1, "shirt5"]],
+}
+
 const PATH_COST := 5
 const RIDE_GROUPS := {"spin": "Rundherum", "high": "Hoch hinaus", "track": "Schienen", "water": "Wasser", "fun": "Quatsch"}
 const GROUPS := {"food": "Essen", "drink": "Trinken", "fun": "Andenken", "service": "Service"}
@@ -211,6 +265,14 @@ static func mesh(name: String) -> Mesh:
 	return load("res://assets/meshes/%s.res" % name)
 
 
+static var _pics := {}
+
+static func thing_pic(id: String) -> Texture2D:
+	if not _pics.has(id):
+		_pics[id] = load("res://assets/thumbs/thing_%s.png" % id)
+	return _pics[id]
+
+
 static var _icons := {}
 
 static func icon(name: String) -> Texture2D:
@@ -225,4 +287,5 @@ static func upkeep(id: String) -> float:
 	match d.cat:
 		"ride": return d.cost * 0.007
 		"shop", "game": return 2.0 + d.cost * 0.003
+		"hotel": return 0.0 if id == "land" else d.cost * 0.004
 	return 0.0

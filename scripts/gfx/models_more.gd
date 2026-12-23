@@ -760,10 +760,14 @@ static func _hand(k: MeshKit) -> void:
 
 
 static func _held(o: Dictionary) -> void:
-	var names := ["ice", "fries", "cup", "pizza", "burger", "donut", "floss", "popcorn", "pretzel", "fruit", "plush", "umbrella"]
-	for n: String in names:
+	var names := ["ice", "fries", "cup", "pizza", "burger", "donut", "floss", "popcorn", "pretzel", "fruit", "plush", "umbrella", "duck", "pinwheel", "lolly", "pokal", "trash", "map", "camera", "coin", "ball"]
+	for both in names.size() * 2:
+		# held_ liegt in der Hand, toss_ fliegt durch die Luft
+		var n: String = names[both / 2]
+		var toss := both % 2 == 1
 		var k := MeshKit.new()
-		_hand(k)
+		if not toss:
+			_hand(k)
 		match n:
 			"ice":
 				k.paint(Color("eeb565")).lathe([Vector2(0, -0.05), Vector2(0.05, 0.1)], 9)
@@ -814,7 +818,38 @@ static func _held(o: Dictionary) -> void:
 				k.push(Vector3(-0.1, 0.72, -0.1)).lathe([Vector2(0.52, 0), Vector2(0.44, 0.13), Vector2(0.25, 0.24), Vector2(0, 0.29)], 16, [M.RED, M.SUN, M.SKY, M.LEAF, M.LILAC])
 				k.lathe([Vector2(0, 0.26), Vector2(0.5, -0.01)], 16, [M.RED, M.SUN, M.SKY, M.LEAF, M.LILAC])
 				k.pop()
-		o["held_" + n] = k
+			"duck":
+				k.paint(M.SUN, 0.5).push(Vector3(0, 0.05, 0)).sph(Vector3(0.09, 0.075, 0.12), 12, 8).pop()
+				k.push(Vector3(0, 0.16, 0.06)).ball(0.065, 10).pop()
+				k.paint(M.ORANGE, 0.5).push(Vector3(0, 0.15, 0.135)).sph(Vector3(0.035, 0.014, 0.035), 8, 4).pop()
+			"pinwheel":
+				k.paint(M.WHITE).rod(Vector3(0, -0.12, 0), Vector3(0, 0.36, 0), 0.013, 5)
+				for i in 4:
+					k.push(Vector3(0, 0.36, 0.03), Vector3(0, 0, i * 90)).paint([M.RED, M.SUN, M.SKY, M.LEAF][i]).prism(PackedVector2Array([Vector2(0, 0), Vector2(0.17, 0.02), Vector2(0.13, 0.13)]), 0.02).pop()
+				k.paint(M.GOLD).push(Vector3(0, 0.36, 0.05)).ball(0.025, 6).pop()
+			"lolly":
+				k.paint(M.WHITE).rod(Vector3(0, -0.1, 0), Vector3(0, 0.14, 0), 0.012, 5)
+				k.push(Vector3(0, 0.23, -0.02), Vector3(90, 0, 0)).lathe([Vector2(0, 0), Vector2(0.11, 0), Vector2(0.12, 0.02), Vector2(0.11, 0.04), Vector2(0, 0.04)], 16, [M.PINK, M.WHITE, M.SKY, M.WHITE]).pop()
+			"pokal":
+				k.paint(M.GOLD, 0.8, 0.3).lathe([Vector2(0.06, -0.04), Vector2(0.055, 0.0), Vector2(0.018, 0.03), Vector2(0.018, 0.08), Vector2(0.08, 0.14), Vector2(0.095, 0.27), Vector2(0.08, 0.27), Vector2(0.0, 0.16)], 16)
+				for s: float in [-1.0, 1.0]:
+					k.push(Vector3(s * 0.1, 0.2, 0), Vector3(90, 0, 0)).torus(0.04, 0.012, 10, 5).pop()
+			"trash":
+				k.paint(M.WHITE).push(Vector3(0, 0.05, 0), Vector3(20, 10, 30)).sph(Vector3(0.085, 0.07, 0.08), 6, 4).pop()
+				k.paint(M.RED).push(Vector3(0.03, 0.08, 0.03), Vector3(40, 10, 60)).rbox(Vector3(0.09, 0.05, 0.08), 0.015, 1).pop()
+			"map":
+				for i in 3:
+					k.paint([M.CREAM, Color("bfe8a0"), Color("a9dcff")][i]).push(Vector3(-0.27 + i * 0.17, 0.1, 0.06), Vector3(-35, [-14, 14, -14][i], 0)).rbox(Vector3(0.18, 0.26, 0.012), 0.004, 1).pop()
+				k.paint(M.RED).push(Vector3(-0.1, 0.13, 0.05)).ball(0.02, 5).pop()
+			"camera":
+				k.paint(M.DARK, 0.4).push(Vector3(-0.05, 0.1, 0)).rbox(Vector3(0.2, 0.13, 0.08), 0.02, 2).pop()
+				k.paint(M.SKY, 0.9).push(Vector3(-0.05, 0.1, 0.03), Vector3(90, 0, 0)).cyl(0.045, 0.05, 0.01, 12).pop()
+				k.paint(M.RED, 0.6).push(Vector3(0.02, 0.175, 0)).ball(0.018, 6).pop()
+			"coin":
+				k.paint(M.GOLD, 0.9, 0.4).push(Vector3(0, 0.02, 0), Vector3(90, 0, 0)).cyl(0.075, 0.025, 0.008, 14).pop()
+			"ball":
+				k.paint(M.CORAL, 0.6).push(Vector3(0, 0.05, 0)).ball(0.075, 12).pop()
+		o[("toss_" if toss else "held_") + n] = k
 	# Hüte
 	for h in 3:
 		var k := MeshKit.new()

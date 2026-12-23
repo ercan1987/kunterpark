@@ -40,6 +40,7 @@ static func all() -> Dictionary:
 	_people(o)
 	ModelsMore.add(o)
 	ModelsRides.add(o)
+	ModelsLife.add(o)
 	return o
 
 
@@ -614,24 +615,6 @@ static func _shops(o: Dictionary) -> void:
 	k.pop()
 	o["shop_drink"] = k
 
-	# Toilette
-	k = MeshKit.new()
-	k.paint(STONE.lerp(CREAM, 0.6), 0.2).push(Vector3(0, 0.05, 0)).rbox(Vector3(1.92, 0.1, 1.92), 0.05).pop()
-	k.paint(Color("8fd8ff"), 0.4).push(Vector3(0, 0.95, -0.05)).rbox(Vector3(1.7, 1.8, 1.6), 0.18, 3).pop()
-	for s: float in [-1.0, 1.0]:
-		k.paint([PINK, BLUE][int(s > 0)], 0.4).push(Vector3(s * 0.4, 0.75, 0.76)).rbox(Vector3(0.6, 1.3, 0.08), 0.06).pop()
-		k.paint(GOLD, 0.8).push(Vector3(s * 0.2, 0.72, 0.84)).ball(0.05, 8).pop()
-		k.paint(WHITE, 0.5, 0.4).push(Vector3(s * 0.4, 1.1, 0.8)).prism(MeshKit.heart(0.12), 0.04).pop()
-	# Klorolle auf dem Dach
-	k.push(Vector3(0, 2.4, -0.55), Vector3(90, 0, 0))
-	k.paint(WHITE, 0.2).lathe([Vector2(0.24, 0), Vector2(0.55, 0), Vector2(0.6, 0.05), Vector2(0.6, 1.05), Vector2(0.55, 1.1), Vector2(0.24, 1.1), Vector2(0.24, 0)], 26)
-	k.paint(Color("d9a873"), 0.2).lathe([Vector2(0.25, 0.02), Vector2(0.25, 1.09)], 18)
-	k.pop()
-	k.paint(WHITE, 0.2).push(Vector3(0.59, 2.05, 0.0)).rbox(Vector3(0.05, 0.8, 1.0), 0.02, 1).pop()
-	for s: float in [-1.0, 1.0]:
-		k.paint(DARK, 0.7).push(Vector3(s * 0.4, 2.5, 0.56)).ball(0.06, 8).pop()
-	o["shop_toilet"] = k
-
 	# Luftballons
 	k = MeshKit.new()
 	_counter(k, LILAC, SUN)
@@ -881,19 +864,6 @@ static func _world(o: Dictionary) -> void:
 	k.push(Vector3(0, 0.25, 0), Vector3(8, 20, 5)).rbox(Vector3(1.3, 0.9, 1.0), 0.32, 3).pop()
 	k.push(Vector3(0.8, 0.12, 0.35), Vector3(0, 50, 12)).rbox(Vector3(0.7, 0.55, 0.6), 0.2, 3).pop()
 	o["world_rock"] = k
-
-	# Müll: Becher und Regenbogenfleck
-	k = MeshKit.new()
-	k.push(Vector3(0, 0.09, 0), Vector3(0, 0, 80)).lathe([Vector2(0, 0), Vector2(0.07, 0), Vector2(0.1, 0.26), Vector2(0.09, 0.26), Vector2(0.06, 0.03)], 12, [RED, WHITE]).pop()
-	k.paint(CREAM, 0.1).push(Vector3(-0.22, 0.05, 0.12), Vector3(10, 30, 15)).rbox(Vector3(0.24, 0.05, 0.2), 0.02, 1).pop()
-	o["litter_cup"] = k
-	k = MeshKit.new()
-	var rb := [RED, ORANGE, SUN, LEAF, SKY, LILAC]
-	for i in 6:
-		k.paint(rb[i], 0.8).push(Vector3(0, 0.02 + i * 0.012, 0)).lathe([Vector2(0.5 - i * 0.08, 0), Vector2(0.44 - i * 0.08, 0.022), Vector2(0, 0.026)], 18).pop()
-	for i in 4:
-		k.paint(rb[i], 0.8).push(Vector3(cos(i * 1.9) * 0.56, 0.02, sin(i * 1.9) * 0.56)).sph(Vector3(0.09, 0.03, 0.09), 8, 5).pop()
-	o["litter_rainbow"] = k
 
 
 # --- Figuren -------------------------------------------------------------------

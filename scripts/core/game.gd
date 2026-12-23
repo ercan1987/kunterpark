@@ -27,6 +27,8 @@ var stats := {}                ## Zähler fürs Selbermachen (photos, wins, tras
 var stamps := {}
 var pocket := 60               ## Taschengeld der eigenen Figur
 var look := {"shirt": 0, "hair": 0, "style": 1, "skin": 1, "pants": 2}
+var bag := {}                  ## Rucksack: Ding -> Anzahl
+var home := {}                 ## Andenken zu Hause
 var earned := 0
 var voice := false
 var quality := 2
@@ -44,6 +46,7 @@ const MISSIONS := [
 	{"k": "stat", "id": "snacks", "need": 1, "reward": 500, "text": "Geh selbst in den Park und kauf dir etwas", "tip": "Tippe oben auf das Männchen. Dann läufst du als Besucher durch deinen Park!"},
 	{"k": "stat", "id": "rides", "need": 1, "reward": 600, "text": "Stell dich an und fahre selbst mit!", "tip": "Lauf als Besucher zum Eingang einer Bahn und drücke „Anstellen“."},
 	{"k": "guests", "need": 60, "reward": 1500, "text": "Hab 60 Besucher auf einmal im Park", "tip": "Mehr Fahrgeschäfte und mehr verschiedene Buden locken mehr Besucher an."},
+	{"k": "hotels", "need": 1, "reward": 2000, "text": "Baue eine Unterkunft für müde Besucher", "tip": "Im Menü „Hotel & Reise“ gibt es Zeltplatz, Pilzpension und Schlosshotel."},
 	{"k": "games", "need": 1, "reward": 700, "text": "Baue eine Spielbude", "tip": "Entenangeln macht auch dir Spaß. Du kannst nämlich selbst mitspielen!"},
 	{"k": "stat", "id": "wins", "need": 1, "reward": 700, "text": "Gewinne selbst an einer Spielbude", "tip": "Lauf als Besucher zu einer Spielbude und spiel eine Runde."},
 	{"k": "loops", "need": 1, "reward": 1500, "text": "Baue eine Achterbahn mit Looping", "tip": "Beim Bauen gibt es einen Looping-Knopf. Drück ihn und tippe auf die Wiese."},
@@ -53,10 +56,12 @@ const MISSIONS := [
 	{"k": "stat", "id": "photos", "need": 3, "reward": 700, "text": "Mach 3 Fotos im Park", "tip": "Im Besuchermodus gibt es einen Foto-Knopf."},
 	{"k": "stat", "id": "goals", "need": 3, "reward": 1500, "text": "Schaffe 3 Tagesziele", "tip": "Das Tagesziel siehst du oben, wenn du auf den Kalender tippst."},
 	{"k": "guests", "need": 100, "reward": 2000, "text": "Hab 100 Besucher auf einmal im Park", "tip": "Bau neue Bahnen und halte alle bei guter Laune."},
+	{"k": "travel", "need": 1, "reward": 3000, "text": "Schaffe einen neuen Anreiseweg", "tip": "Inselbus, Luftschiff, Traumschiff oder Schwebebahn bringen mehr Leute in den Park."},
 	{"k": "stat", "id": "trash", "need": 10, "reward": 900, "text": "Heb selbst 10-mal Müll auf", "tip": "Lauf durch den Park und hilf Putzi beim Saubermachen."},
 	{"k": "shopkinds", "need": 12, "reward": 2500, "text": "Hab 12 verschiedene Buden", "tip": "Essen, Trinken, Andenken und Service: Von allem etwas!"},
 	{"k": "stat", "id": "inspector", "need": 1, "reward": 2500, "text": "Bestehe die Prüfung von Frau Penibel", "tip": "Sie kommt jeden dritten Tag. Sauber, schön und nichts kaputt, das mag sie."},
 	{"k": "mood", "need": 85, "with": 80, "reward": 2000, "text": "85 % gute Laune mit 80 Besuchern", "tip": "Kurze Schlangen, faire Preise und viel Deko helfen."},
+	{"k": "stat", "id": "gifts", "need": 2, "reward": 1500, "text": "Verschenke 2 Dinge aus deinem Rucksack", "tip": "Stell dich zu einem Besucher, öffne den Rucksack und drücke „Verschenken“."},
 	{"k": "stat", "id": "bumps", "need": 10, "reward": 1500, "text": "Remple 10-mal im Krabbenscooter", "tip": "Bau den Krabbenscooter und lenke selbst!"},
 	{"k": "deco", "need": 50, "reward": 2000, "text": "50 Stück Deko im Park", "tip": "Blumen, Bäume, Zwerge. Mach es richtig hübsch!"},
 	{"k": "stamps", "need": 15, "reward": 2500, "text": "Sammle 15 Stempel", "tip": "Jede Bude und jede Bahn, die du selbst besuchst, gibt einen Stempel."},
@@ -69,6 +74,7 @@ const MISSIONS := [
 	{"k": "group", "id": "water", "need": 2, "reward": 6000, "text": "Baue 2 verschiedene Wasserbahnen", "tip": "Biberbahn, Strudel-Rafting oder Piratenspritzer. Hauptsache nass!"},
 	{"k": "stat", "id": "targets", "need": 5, "reward": 4000, "text": "Triff 5 Zielscheiben beim Piratenspritzer", "tip": "Fahre selbst mit und drücke nach vorne, dann spritzt du."},
 	{"k": "ridekinds", "need": 15, "reward": 8000, "text": "Hab 15 verschiedene Fahrgeschäfte", "tip": "Ab der neunten Bahn ist der Unterhalt viel billiger. Große Parks lohnen sich!"},
+	{"k": "land", "need": 1, "reward": 25000, "text": "Vergrößere die Insel", "tip": "Das ist sehr teuer! Spare darauf und schau unter „Hotel & Reise“."},
 	{"k": "group", "id": "high", "need": 5, "reward": 8000, "text": "Baue 5 Bahnen, die hoch hinausgehen", "tip": "Schau im Baumenü unter „Hoch hinaus“."},
 	{"k": "ridekinds", "need": 20, "reward": 12000, "text": "Hab 20 verschiedene Fahrgeschäfte", "tip": "So viele hat kaum ein Park auf der Welt!"},
 	{"k": "stamps", "need": 56, "reward": 20000, "text": "Mach die Stempelkarte voll", "tip": "Besuche selbst jede Bahn und jede Bude. Zum Platzsparen darfst du auch mal umbauen."},
@@ -140,12 +146,55 @@ func progress() -> int:
 		"shopkinds": return park.count_kinds("shop")
 		"ridekinds": return park.count_kinds("ride")
 		"group": return park.count_group(m.id)
+		"hotels": return park.count_hotels()
+		"travel": return park.count_travel()
+		"land": return Park.land
 		"levels": return park.buildings.filter(func(b: Building) -> bool: return b.level >= 3).size()
 	return 0
 
 
 func count_stat(id: String, n := 1) -> void:
 	stats[id] = int(stats.get(id, 0)) + n
+
+
+# --- Rucksack ------------------------------------------------------------------------
+
+const BAG_MAX := 16
+
+func bag_count() -> int:
+	var n := 0
+	for k: String in bag:
+		n += int(bag[k])
+	return n
+
+
+func bag_add(id: String) -> bool:
+	if bag_count() >= BAG_MAX:
+		toast.emit("Dein Rucksack ist voll! Bring etwas nach Hause.", "backpack")
+		return false
+	bag[id] = int(bag.get(id, 0)) + 1
+	return true
+
+
+func bag_take(id: String) -> bool:
+	if int(bag.get(id, 0)) < 1:
+		return false
+	bag[id] -= 1
+	if bag[id] <= 0:
+		bag.erase(id)
+	return true
+
+
+## Andenken wandern ins Zimmer, Essen wird unterwegs verputzt.
+func take_home() -> int:
+	var n := 0
+	for k: String in bag:
+		if Catalog.THINGS[k].kind in ["toy", "hat", "balloon"]:
+			home[k] = int(home.get(k, 0)) + int(bag[k])
+			n += int(bag[k])
+	bag = {}
+	count_stat("home", n)
+	return n
 
 
 ## Stempel für die Stempelkarte, wenn der Spieler etwas selbst besucht hat.
@@ -203,8 +252,8 @@ func save_game() -> bool:
 	if f == null:
 		return false
 	f.store_string(JSON.stringify({
-		"v": 2, "mode": mode, "money": money, "stars": stars, "mission": mission, "difficulty": difficulty,
-		"earned": earned, "stats": stats, "stamps": stamps, "pocket": pocket, "look": look,
+		"v": 3, "mode": mode, "money": money, "stars": stars, "mission": mission, "difficulty": difficulty,
+		"earned": earned, "stats": stats, "stamps": stamps, "pocket": pocket, "look": look, "bag": bag, "home": home,
 		"director": park.director.to_dict(), "park": park.to_dict(),
 	}))
 	return true
@@ -229,6 +278,8 @@ func reset(new_mode: String) -> void:
 	earned = 0
 	stats = {}
 	stamps = {}
+	bag = {}
+	home = {}
 	pocket = 60
 
 
@@ -237,11 +288,22 @@ func apply(d: Dictionary) -> void:
 	money = int(d.get("money", 8000))
 	stars = int(d.get("stars", 0))
 	mission = int(d.get("mission", 0))
+	if int(d.get("v", 2)) < 3:
+		# vier neue Aufgaben sind dazwischengerückt
+		for at: int in [8, 18, 23, 36]:
+			if mission >= at:
+				mission += 1
 	earned = int(d.get("earned", 0))
 	difficulty = str(d.get("difficulty", "normal"))
 	stats = d.get("stats", {})
 	stamps = d.get("stamps", {})
 	pocket = int(d.get("pocket", 60))
+	for k: String in d.get("bag", {}):
+		if Catalog.THINGS.has(k):
+			bag[k] = int(d.bag[k])
+	for k: String in d.get("home", {}):
+		if Catalog.THINGS.has(k):
+			home[k] = int(d.home[k])
 	var l: Dictionary = d.get("look", {})
 	for k: String in l:
 		look[k] = int(l[k])
