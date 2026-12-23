@@ -178,9 +178,19 @@ func advance(dt: float) -> void:
 ## Unterhalt und Löhne pro Minute.
 func costs() -> int:
 	var s := 0.0
+	var rides: Array[float] = []
 	for b in park.buildings:
-		s += Catalog.upkeep(b.id) * (1.0 + 0.25 * (b.level - 1))
-	return int((s + park.staff.wages()) * pow(level(), 1.7))
+		var u := Catalog.upkeep(b.id) * (1.0 + 0.25 * (b.level - 1))
+		if b is Ride:
+			rides.push_back(u)
+		else:
+			s += u
+	# Mengenrabatt: nur die 8 teuersten Bahnen kosten voll, damit sich große Parks lohnen
+	rides.sort()
+	rides.reverse()
+	for i in rides.size():
+		s += rides[i] * (1.0 if i < 8 else 0.25)
+	return int((s + park.staff.wages()) * pow(level(), 1.35))
 
 
 func _goal_won() -> void:

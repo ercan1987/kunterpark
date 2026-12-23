@@ -1,0 +1,138 @@
+class_name RidePath
+extends RefCounted
+## Geschlossene Bahn aus Stützpunkten, gleichmäßig nach Länge abgetastet.
+## Modelle (Gleise, Kanäle) und Fahrzeuge benutzen dieselbe Bahn. Koordinaten relativ zur Bauteilmitte.
+
+const N := 220
+var p := PackedVector3Array()
+var length := 0.0
+static var _cache := {}
+
+
+static func of(id: String) -> RidePath:
+	if not _cache.has(id):
+		_cache[id] = RidePath.new()._build(_points(id))
+	return _cache[id]
+
+
+static func _oval(rx: float, rz: float, n: int, y: Callable, sq := 0.75) -> Array:
+	# startet vorne Mitte, fährt vorne nach +X
+	var o := []
+	for i in n:
+		var a := TAU * i / n
+		var s := sin(a)
+		var c := cos(a)
+		o.push_back(Vector3(signf(s) * pow(absf(s), sq) * rx, y.call(a), -1.0 + signf(c) * pow(absf(c), sq) * rz))
+	return o
+
+
+static func _points(id: String) -> Array:
+	match id:
+		"flume":
+			return [Vector3(1, 0.55, 3), Vector3(3.5, 0.55, 3), Vector3(5.4, 0.55, 2.4), Vector3(6.1, 0.55, 0.5), Vector3(6.1, 0.55, -2.6), Vector3(5.2, 0.6, -4.6), Vector3(3.2, 1.1, -5.2), Vector3(0.5, 2.8, -5.2), Vector3(-2.4, 4.7, -5.2), Vector3(-4.6, 5.5, -4.9), Vector3(-6.0, 5.6, -3.2), Vector3(-6.2, 5.6, -0.6), Vector3(-6.0, 5.5, 1.6), Vector3(-5.0, 5.2, 2.8), Vector3(-3.6, 3.4, 3.0), Vector3(-2.2, 1.1, 3.0), Vector3(-1.0, 0.5, 3.0)]
+		"raft":
+			var o := _oval(5.4, 3.7, 18, func(a: float) -> float: return 0.42 + (0.22 * sin(a * 5.0) + 0.55 * (1.0 - cos(a)) * 0.5) * (1.0 - exp(-pow(minf(a, TAU - a) * 1.6, 2.0))))
+			for i in range(3, 16):
+				o[i] += Vector3(sin(i * 2.6) * 0.5, 0, cos(i * 3.1) * 0.35)
+			return o
+		"splash": return _oval(3.5, 2.6, 16, func(_a: float) -> float: return 0.3)
+		"mouse":
+			return [Vector3(0, 0.9, 3), Vector3(3.6, 0.9, 3), Vector3(5.6, 1.0, 2.4), Vector3(6.3, 1.5, 0.6), Vector3(6.3, 3.6, -1.8), Vector3(6.2, 5.7, -4.0), Vector3(5.0, 6.1, -5.2), Vector3(2.0, 6.0, -5.3), Vector3(-1.5, 5.9, -5.3), Vector3(-4.6, 5.7, -5.2), Vector3(-5.6, 5.6, -4.4), Vector3(-4.6, 5.4, -3.5), Vector3(-1.5, 5.0, -3.4), Vector3(1.8, 4.6, -3.4), Vector3(3.9, 4.4, -3.3), Vector3(4.6, 4.2, -2.5), Vector3(3.9, 4.0, -1.6), Vector3(1.0, 3.5, -1.5), Vector3(-1.6, 2.6, -1.5), Vector3(-4.0, 3.2, -1.3), Vector3(-5.9, 2.6, -0.2), Vector3(-6.0, 1.5, 1.8), Vector3(-4.6, 0.95, 2.9), Vector3(-2.4, 0.9, 3)]
+		"train": return _oval(5.8, 3.9, 20, func(_a: float) -> float: return 0.22, 0.62)
+		"cycle": return _oval(6.0, 2.9, 20, func(a: float) -> float: return 0.95 + 3.1 * pow((1.0 - cos(a)) * 0.5, 0.8) + 0.25 * sin(a * 4.0) * (1.0 - cos(a)) * 0.5, 0.7)
+	return []
+
+
+func _build(c: Array) -> RidePath:
+	var raw := PackedVector3Array()
+	var n := c.size()
+	for i in n:
+		var a: Vector3 = c[(i - 1 + n) % n]
+		var b: Vector3 = c[i]
+		var d: Vector3 = c[(i + 1) % n]
+		var e: Vector3 = c[(i + 2) % n]
+		for j in 16:
+			raw.push_back(b.cubic_interpolate(d, a, e, j / 16.0))
+	var cum := PackedFloat32Array([0.0])
+	for i in raw.size():
+		cum.push_back(cum[i] + raw[i].distance_to(raw[(i + 1) % raw.size()]))
+	length = cum[raw.size()]
+	var k := 0
+	for i in N:
+		var s := length * i / N
+		while cum[k + 1] < s:
+			k += 1
+		p.push_back(raw[k].lerp(raw[(k + 1) % raw.size()], (s - cum[k]) / maxf(0.0001, cum[k + 1] - cum[k])))
+	return self
+
+
+func pos(s: float) -> Vector3:
+	var f := fposmod(s, length) / length * N
+	var i := int(f) % N
+	return p[i].lerp(p[(i + 1) % N], f - floorf(f))
+
+
+## Lage eines Fahrzeugs, +Z zeigt nach vorne.
+func at(s: float, bank := 0.0) -> Transform3D:
+	var o := pos(s)
+	var f := (pos(s + 0.25) - pos(s - 0.25)).normalized()
+	var r := Vector3.UP.cross(f).normalized()
+	var u := f.cross(r)
+	var b := Basis(r, u, f)
+	return Transform3D(b * Basis(Vector3.BACK, bank), o)
+
+
+func slope(s: float) -> float:
+	return (pos(s + 0.3).y - pos(s - 0.3).y) / 0.6
+
+
+func turn(s: float) -> float:
+	var a := pos(s) - pos(s - 0.6)
+	var b := pos(s + 0.6) - pos(s)
+	return angle_difference(atan2(a.x, a.z), atan2(b.x, b.z))
+
+
+# --- Modellhilfen ------------------------------------------------------------------
+
+## Querschnitt (x quer, y hoch) entlang der Bahn ziehen.
+func ribbon(k: MeshKit, section: Array, step := 1) -> void:
+	for i in section.size() - 1:
+		var a: Vector2 = section[i]
+		var b: Vector2 = section[i + 1]
+		var d := (b - a).normalized()
+		var first := k.v.size()
+		var cnt := N / step
+		for j in cnt + 1:
+			var t := at(length * j / cnt)
+			var r := Vector3(t.basis.x.x, 0, t.basis.x.z).normalized()
+			var nn := r * -d.y + Vector3.UP * d.x
+			k._vert(t.origin + r * a.x + Vector3.UP * a.y, nn)
+			k._vert(t.origin + r * b.x + Vector3.UP * b.y, nn)
+		k._grid(first, 2, cnt + 1)
+
+
+func rails(k: MeshKit, gauge: float, c1: Color, c2: Color, ties := 1.0) -> void:
+	for s: float in [-1.0, 1.0]:
+		var pts := []
+		for j in 111:
+			var t := at(length * j / 110.0)
+			pts.push_back(t.origin + t.basis.x * s * gauge)
+		k.paint(c1, 0.6).tube(pts, 0.06, 6, false)
+	if ties > 0.0:
+		for j in int(length / ties):
+			var t := at(j * ties)
+			k.paint(c2, 0.3).rod(t * Vector3(-gauge - 0.08, -0.07, 0), t * Vector3(gauge + 0.08, -0.07, 0), 0.05, 5)
+
+
+func posts(k: MeshKit, c1: Color, c2: Color, every := 2.6, min_y := 0.9, r := 0.13) -> void:
+	for j in int(length / every):
+		var o := pos(j * every)
+		if o.y < min_y:
+			continue
+		var h := 0.0
+		var i := 0
+		while h < o.y - 0.12:
+			var l := minf(0.7, o.y - 0.12 - h)
+			k.paint(c1 if i % 2 == 0 else c2, 0.4).push(Vector3(o.x, h, o.z)).cyl(r, l + 0.005, 0.002, 9).pop()
+			h += 0.7
+			i += 1

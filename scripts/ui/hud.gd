@@ -48,7 +48,7 @@ var _day_text: Label
 var _day_bar: ProgressBar
 var _day_icon: TextureRect
 var _day_panel: Control
-var _group := "food"
+var _groups := {"shop": "food", "ride": "spin"}   ## gewählte Untergruppe im Baumenü
 var _chips: HBoxContainer
 var _arrow_l: Button
 var _arrow_r: Button
@@ -342,15 +342,16 @@ func open_tray(c: String) -> void:
 	for k in _chips.get_children():
 		k.queue_free()
 		_chips.remove_child(k)
-	_chips.visible = c == "shop"
-	if c == "shop":
-		for g: String in Catalog.GROUPS:
-			_chips.add_child(UiKit.button(Catalog.GROUPS[g], "", UiKit.YELLOW if g == _group else UiKit.PAPER, func() -> void:
-				_group = g
-				open_tray("shop"), Vector2(130, 48), 20))
+	var groups: Dictionary = {"shop": Catalog.GROUPS, "ride": Catalog.RIDE_GROUPS}.get(c, {})
+	_chips.visible = not groups.is_empty()
+	for g: String in groups:
+		var fresh := Catalog.ids(c).filter(func(k: String) -> bool: return Catalog.item(k).group == g and Game.is_unlocked(k)).size()
+		_chips.add_child(UiKit.button("%s %d" % [groups[g], fresh], "", UiKit.YELLOW if g == _groups[c] else UiKit.PAPER, func() -> void:
+			_groups[c] = g
+			open_tray(c), Vector2(130, 48), 20))
 	var ids := Catalog.ids(c)
-	if c == "shop":
-		ids = ids.filter(func(k: String) -> bool: return Catalog.item(k).group == _group)
+	if not groups.is_empty():
+		ids = ids.filter(func(k: String) -> bool: return Catalog.item(k).group == _groups[c])
 	# Freigeschaltetes zuerst
 	ids.sort_custom(func(x: String, y: String) -> bool: return Catalog.item(x).get("stars", 0) < Catalog.item(y).get("stars", 0))
 	for id: String in ids:
@@ -989,7 +990,7 @@ func _enter_ride(r: Ride) -> void:
 	show_building(null)
 	tools.set_tool(BuildTools.NONE)
 	rig.start_ride(r)
-	_special_ui("Lenken: W A S D, Pfeile oder ziehen" if r is BumperCrabs else "Ziehen zum Umschauen")
+	_special_ui(r.steer if r.steer != "" else "Ziehen zum Umschauen")
 
 
 func _enter_walk() -> void:
@@ -1256,7 +1257,7 @@ func open_book(tab: String) -> void:
 	tr.add_child(UiKit.button("", "cancel", UiKit.PAPER, func() -> void:
 		_book.queue_free()
 		_book = null, Vector2(56, 56)))
-	var cols := 9 if root.size.x > 900 else 6
+	var cols := 10 if root.size.x > 900 else 6
 	match tab:
 		"stamps":
 			var g := GridContainer.new()
@@ -1272,8 +1273,13 @@ func open_book(tab: String) -> void:
 				pic.modulate = Color.WHITE if got else Color(0.3, 0.25, 0.45, 0.25)
 				c.add_child(pic)
 				c.tooltip_text = Catalog.item(id).name
+				c.mouse_filter = Control.MOUSE_FILTER_PASS
 				g.add_child(c)
-			v.add_child(g)
+			var sc := ScrollContainer.new()
+			sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+			sc.add_child(g)
+			v.add_child(sc)
+			sc.custom_minimum_size = Vector2(0, minf(g.get_combined_minimum_size().y, root.size.y - 230.0))
 			var l := UiKit.label("%d von %d Stempeln. Besuche Bahnen und Buden selbst!" % [Game.stamps.size(), n], 20)
 			l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 			v.add_child(l)
@@ -1610,6 +1616,9 @@ func apply_quality() -> void:
 	park.world.env.glow_enabled = hi
 	get_viewport().msaa_3d = Viewport.MSAA_2X if hi else Viewport.MSAA_DISABLED
 	get_viewport().scaling_3d_scale = 1.0 if hi else 0.75
+	get_viewport().mesh_lod_threshold = 2.0 if hi else 4.0
+	for m: MeshInstance3D in get_tree().get_nodes_in_group("moving"):
+		m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if hi else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	RenderingServer.directional_shadow_atlas_set_size(4096 if hi else 2048, true)
 
 

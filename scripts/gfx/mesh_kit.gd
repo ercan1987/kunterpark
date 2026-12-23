@@ -16,6 +16,8 @@ var col := Color.WHITE
 var gloss := 0.25
 var glow := 0.0
 var part := Vector2.ZERO
+var lo := PackedFloat32Array()     ## dunkelste erlaubte Schattierung je Punkt
+var _lo := 0.25
 
 
 func push(pos := Vector3.ZERO, rot := Vector3.ZERO, scl := Vector3.ONE) -> MeshKit:
@@ -34,6 +36,13 @@ func paint(color: Color, gloss_amount := 0.25, glow_amount := 0.0) -> MeshKit:
 	col = color
 	gloss = gloss_amount
 	glow = glow_amount
+	_lo = 0.25
+	return self
+
+
+## Große Flächen mit wenigen Punkten (Wasser, Böden) nicht zu dunkel werden lassen. Gilt bis zum nächsten paint().
+func lit(least := 0.8) -> MeshKit:
+	_lo = least
 	return self
 
 
@@ -43,6 +52,7 @@ func _vert(p: Vector3, nn: Vector3) -> int:
 	c.push_back(col)
 	uv.push_back(Vector2(gloss, glow))
 	uv2.push_back(part)
+	lo.push_back(_lo)
 	return v.size() - 1
 
 
@@ -268,7 +278,7 @@ func bake_ao(max_dist := 1.6, ground := true, strength := 0.75, rays := 28) -> M
 	for i in v.size():
 		var key := [v[i].snappedf(0.01), n[i].snappedf(0.05)]
 		if cache.has(key):
-			c[i].a = cache[key]
+			c[i].a = clampf(cache[key], lo[i], 1.0)
 			continue
 		var nn := n[i]
 		var t := nn.cross(Vector3.UP if absf(nn.y) < 0.9 else Vector3.RIGHT).normalized()
@@ -286,8 +296,8 @@ func bake_ao(max_dist := 1.6, ground := true, strength := 0.75, rays := 28) -> M
 			if dist < max_dist:
 				occ += 1.0 - dist / max_dist
 		var ao := 1.0 - strength * occ / rays * 1.5
-		c[i].a = clampf(ao, 0.25, 1.0)
-		cache[key] = c[i].a
+		cache[key] = ao
+		c[i].a = clampf(ao, lo[i], 1.0)
 	return self
 
 

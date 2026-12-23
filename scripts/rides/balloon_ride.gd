@@ -1,0 +1,51 @@
+class_name BalloonRide
+extends Ride
+## Ballonreise: kleine Heißluftballons steigen auf und neigen sich beim Kreisen.
+
+const LOW := 3.18
+const HIGH := 5.45
+var _top: Node3D
+var _cars: Array[Node3D] = []
+var _angle := 0.0
+
+
+func _build() -> void:
+	cam_off = Vector3(0, 1.1, 0.25)
+	part("balloons_base")
+	_top = Node3D.new()
+	add_child(_top)
+	part("balloons_top", _top)
+	for i in 6:
+		var n := Node3D.new()
+		add_child(n)
+		part("balloons_car%d" % (i % 3), n)
+		_cars.push_back(n)
+		for x: float in [-0.2, 0.2]:
+			seat(n, Vector3(x, -2.85, 0.0))
+	_place()
+
+
+func pose_of(i: int) -> int:
+	return 9 if arms_up and i % 3 == 0 else 0
+
+
+func _place() -> void:
+	_top.position = Vector3(0, lerpf(LOW, HIGH, pw), -1.0)
+	_top.basis = Basis(Vector3(cos(Game.gtime * 0.35), 0, sin(Game.gtime * 0.35)), 0.2 * pw) * Basis(Vector3.UP, _angle)
+	for i in 6:
+		var a := TAU * i / 6.0
+		var p := _top.transform * Vector3(sin(a) * 2.75, 0.2, cos(a) * 2.75)
+		_cars[i].transform = Transform3D(Basis(Vector3.UP, _angle + a) * Basis(Vector3.RIGHT, -0.2 * pw), p)
+
+
+func _run(dt: float) -> void:
+	pw = _ease(5.0)
+	_angle += dt * 0.85 * pw
+	arms_up = pw > 0.8
+	_place()
+
+
+func _idle(dt: float) -> void:
+	if pw > 0.0:
+		pw = move_toward(pw, 0.0, dt * 0.5)
+		_place()

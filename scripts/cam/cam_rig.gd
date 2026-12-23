@@ -114,6 +114,7 @@ func _begin(m: int) -> void:
 func stop_special() -> void:
 	if ride and is_instance_valid(ride):
 		ride.player_seat = -1
+		ride.drive = Vector2.ZERO
 	ride = null
 	if player:
 		focus = player.pos
@@ -153,8 +154,7 @@ func _process(dt: float) -> void:
 				return
 			t = _seat_view(ride, seat)
 			fov = _seat_fov(ride)
-			if ride is BumperCrabs:
-				(ride as BumperCrabs).drive = _keys() * Vector2(1, -1)
+			ride.drive = _keys() * Vector2(1, -1)
 			if ride.state == Ride.RUN:
 				Game.stats["rides"] = maxi(1, int(Game.stats.get("rides", 0)))
 			Sfx.listener = t.origin
@@ -171,8 +171,7 @@ func _process(dt: float) -> void:
 			if riding:
 				t = _seat_view(player.ride, player.seat)
 				fov = _seat_fov(player.ride)
-				if player.ride is BumperCrabs:
-					(player.ride as BumperCrabs).drive = key
+				player.ride.drive = key
 			else:
 				var b := Basis(Vector3.UP, walk_yaw) * Basis(Vector3.RIGHT, walk_pitch)
 				var head := player.pos + Vector3.UP * 1.05

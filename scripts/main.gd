@@ -106,7 +106,7 @@ func _notification(what: int) -> void:
 ## Musterpark mit allen fünf Fahrgeschäften, auch Hintergrund fürs Menü.
 func demo_park() -> void:
 	park.start_layout()
-	for r: Array in [[10, 20, 29, 30], [6, 34, 30, 31], [6, 7, 14, 31], [6, 33, 14, 15], [19, 20, 14, 30], [32, 33, 14, 31]]:
+	for r: Array in [[10, 20, 29, 30], [6, 34, 30, 31], [6, 7, 14, 31], [6, 33, 14, 15], [19, 20, 14, 30], [32, 33, 14, 31], [19, 20, 7, 13], [4, 35, 7, 8]]:
 		for y in range(r[2], r[3] + 1):
 			for x in range(r[0], r[1] + 1):
 				park.set_path(Vector2i(x, y), true)
@@ -146,6 +146,9 @@ func demo_park() -> void:
 					r = k
 		if r >= 0:
 			put.call(e[0], e[1], e[2], r)
+	# so viele weitere Bahnen, wie noch an einen Weg passen
+	for id: String in ["flume", "raft", "mouse", "cycle", "fun", "octo", "bees", "giraffe", "volcano", "bus", "sled", "washer", "prop", "balloons", "panda", "disco", "space", "splash"]:
+		_squeeze(id)
 	if park.can_place("fountain", Vector2i(17, 26), 0) == "":
 		put.call("fountain", 17, 26, 0)
 	var kinds := ["flowers", "tree", "palm", "lamp", "hedge", "mushroom", "flag", "bench", "flowers", "gnome", "bin", "lamp", "cane", "picnic", "dino", "speaker", "pine", "mill", "flowers", "snowman"]
@@ -165,3 +168,14 @@ func demo_park() -> void:
 	for t: String in ["cleaner", "cleaner", "cleaner", "mechanic", "mechanic", "mascot"]:
 		park.staff.hire(t, true)
 	randomize()
+
+
+func _squeeze(id: String) -> bool:
+	for r in 4:
+		for y in range(Park.N):
+			for x in range(Park.N):
+				var o := Vector2i(x, y)
+				if park.can_place(id, o, r) == "" and park.is_path(Building.gate_of(Catalog.item(id), o, r)):
+					park.place(id, o, r, true)
+					return true
+	return false

@@ -115,6 +115,12 @@ func _walkable_now() -> bool:
 	return b == null or b.def.cat == "deco"
 
 
+func board(r: Ride, i: int) -> void:
+	super(r, i)
+	if r.steer != "":
+		Game.toast.emit(r.steer, "hand")
+
+
 func _after_ride() -> void:
 	var r := ride
 	super()

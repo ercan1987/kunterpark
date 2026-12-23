@@ -64,8 +64,14 @@ const MISSIONS := [
 	{"k": "guests", "need": 150, "reward": 4000, "text": "Hab 150 Besucher auf einmal im Park", "tip": "Jetzt wird es richtig voll!"},
 	{"k": "levels", "need": 3, "reward": 4000, "text": "Bring 3 Gebäude auf Stufe 3", "tip": "Stufe 3 ist das Beste, was es gibt."},
 	{"k": "stat", "id": "days", "need": 12, "reward": 5000, "text": "Halte bis Tag 12 durch", "tip": "Jeden Tag wird es ein bisschen schwerer. Du schaffst das!"},
-	{"k": "ridekinds", "need": 10, "reward": 6000, "text": "Hab alle 10 Fahrgeschäfte", "tip": "Der komplette Kunterpark!"},
-	{"k": "stamps", "need": 34, "reward": 10000, "text": "Mach die Stempelkarte voll", "tip": "Besuche selbst jede Bahn und jede Bude."},
+	{"k": "ridekinds", "need": 10, "reward": 6000, "text": "Hab 10 verschiedene Fahrgeschäfte", "tip": "Es gibt 30 verschiedene. Schau in alle Gruppen im Baumenü!"},
+	{"k": "stamps", "need": 30, "reward": 6000, "text": "Sammle 30 Stempel", "tip": "Besuche selbst möglichst viele Bahnen und Buden."},
+	{"k": "group", "id": "water", "need": 2, "reward": 6000, "text": "Baue 2 verschiedene Wasserbahnen", "tip": "Biberbahn, Strudel-Rafting oder Piratenspritzer. Hauptsache nass!"},
+	{"k": "stat", "id": "targets", "need": 5, "reward": 4000, "text": "Triff 5 Zielscheiben beim Piratenspritzer", "tip": "Fahre selbst mit und drücke nach vorne, dann spritzt du."},
+	{"k": "ridekinds", "need": 15, "reward": 8000, "text": "Hab 15 verschiedene Fahrgeschäfte", "tip": "Ab der neunten Bahn ist der Unterhalt viel billiger. Große Parks lohnen sich!"},
+	{"k": "group", "id": "high", "need": 5, "reward": 8000, "text": "Baue 5 Bahnen, die hoch hinausgehen", "tip": "Schau im Baumenü unter „Hoch hinaus“."},
+	{"k": "ridekinds", "need": 20, "reward": 12000, "text": "Hab 20 verschiedene Fahrgeschäfte", "tip": "So viele hat kaum ein Park auf der Welt!"},
+	{"k": "stamps", "need": 56, "reward": 20000, "text": "Mach die Stempelkarte voll", "tip": "Besuche selbst jede Bahn und jede Bude. Zum Platzsparen darfst du auch mal umbauen."},
 ]
 
 
@@ -131,6 +137,7 @@ func progress() -> int:
 		"loops": return park.count_loops()
 		"shopkinds": return park.count_kinds("shop")
 		"ridekinds": return park.count_kinds("ride")
+		"group": return park.count_group(m.id)
 		"levels": return park.buildings.filter(func(b: Building) -> bool: return b.level >= 3).size()
 	return 0
 

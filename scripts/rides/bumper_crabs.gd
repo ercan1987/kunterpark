@@ -13,12 +13,12 @@ class Car:
 
 const HX := 4.05
 const HZ := 3.05
-var drive := Vector2.ZERO          ## x lenken, y Gas
 var bumps := 0                     ## Rempler des Spielers
 var _cars: Array[Car] = []
 
 
 func _build() -> void:
+	steer = "Lenken: W A S D, Pfeile oder ziehen"
 	cam_off = Vector3(0, 1.75, -1.9)
 	part("bumper_base")
 	for i in 8:

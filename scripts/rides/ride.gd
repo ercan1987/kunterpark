@@ -14,6 +14,8 @@ var pw := 0.0                      ## 0..1 Schwung, blendet Bewegungen weich ein
 var wear := 0.0
 var arms_up := false
 var cam_off := Vector3(0, 1.12, 0.12)  ## Augenhöhe beim Mitfahren, vom Sitz aus
+var drive := Vector2.ZERO          ## Eingabe des Spielers beim Mitfahren: x lenken, y vorwärts
+var steer := ""                    ## Hinweis, falls man hier etwas steuern kann
 var player_seat := -1              ## Sitz, auf dem der Spieler mitfährt
 var fun := 50.0
 var thrill := 0.5
@@ -70,6 +72,11 @@ func rider_count() -> int:
 ## Kann an diesem Sitz gerade ein- und ausgestiegen werden?
 func seat_ready(_i: int) -> bool:
 	return true
+
+
+## Haltung der Figur (siehe crowd.gdshader): 2 sitzt, 3 Arme hoch.
+func pose_of(_i: int) -> int:
+	return 3 if arms_up else 2
 
 
 ## Bewegung während der Fahrt / im Leerlauf (Unterklassen).

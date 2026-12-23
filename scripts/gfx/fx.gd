@@ -84,6 +84,20 @@ static func burst(parent: Node, pos: Vector3, kind: String, size := 1.0) -> void
 			var c: Color = PARTY.pick_random()
 			p.color = c
 			p.material_override = _mat(true)
+		"splash", "lava":
+			p.mesh = _drop(0.11 if kind == "splash" else 0.16)
+			p.amount = int(44 * size)
+			p.lifetime = 1.0
+			p.spread = 48.0
+			p.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
+			p.emission_sphere_radius = 0.7
+			p.initial_velocity_min = 2.5
+			p.initial_velocity_max = 5.5 * sqrt(size)
+			p.gravity = Vector3(0, -11, 0)
+			p.scale_amount_min = 0.6
+			p.scale_amount_max = 1.6
+			p.color = Color("e2f8ff") if kind == "splash" else Color("ff9a3d")
+			p.material_override = _mat(kind == "lava")
 		_:
 			var q := QuadMesh.new()
 			q.size = Vector2(0.2, 0.14) if kind == "confetti" else Vector2(0.22, 0.22)
@@ -113,6 +127,34 @@ static func burst(parent: Node, pos: Vector3, kind: String, size := 1.0) -> void
 	p.finished.connect(p.queue_free)
 	p.restart()
 	p.emitting = true
+
+
+static func _drop(r: float) -> SphereMesh:
+	var s := SphereMesh.new()
+	s.radius = r
+	s.height = r * 2.0
+	s.radial_segments = 6
+	s.rings = 3
+	return s
+
+
+## Wasserstrahl nach vorne (+Z).
+static func jet() -> CPUParticles3D:
+	var p := CPUParticles3D.new()
+	p.mesh = _drop(0.09)
+	p.amount = 48
+	p.lifetime = 0.75
+	p.local_coords = false
+	p.direction = Vector3(0, 0.45, 1)
+	p.spread = 5.0
+	p.initial_velocity_min = 5.0
+	p.initial_velocity_max = 5.8
+	p.gravity = Vector3(0, -9, 0)
+	p.color = Color("d6f4ff")
+	p.material_override = _mat(false)
+	p.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	p.emitting = false
+	return p
 
 
 static func smoke() -> CPUParticles3D:

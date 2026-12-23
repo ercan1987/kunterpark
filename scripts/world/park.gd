@@ -195,6 +195,12 @@ func can_place(id: String, o: Vector2i, rot: int) -> String:
 		var g := Building.gate_of(d, o, rot)
 		if not inside(g) or building_at(g) != null or low.has(g):
 			return "Vor dem Eingang ist kein Platz!"
+	if id == "coaster":
+		# links und rechts kommt die Strecke ganz niedrig aus dem Bahnhof
+		for side: float in [-1.0, 1.0]:
+			var c := cell_of(Building.center_of(o, s) + Basis(Vector3.UP, rot * PI * 0.5) * Vector3(side * (d.w + 1.0), 0, CoasterTrack.STATION_Z))
+			if not inside(c) or is_path(c) or building_at(c) != null:
+				return "Links und rechts braucht die Raupe freie Wiese!"
 	return ""
 
 
@@ -218,6 +224,21 @@ static func make(id: String) -> Building:
 		"bumper": return BumperCrabs.new()
 		"slide": return TowerSlide.new()
 		"ghost": return GhostHouse.new()
+		"flume", "raft", "splash", "mouse", "train", "cycle": return PathRide.new()
+		"sled": return SledRide.new()
+		"octo": return OctoRide.new()
+		"disco": return DiscoRide.new()
+		"balloons": return BalloonRide.new()
+		"bees": return BeeRide.new()
+		"space": return SpaceRide.new()
+		"panda": return PandaRide.new()
+		"prop": return PropRide.new()
+		"volcano": return VolcanoRide.new()
+		"giraffe": return GiraffeRide.new()
+		"washer": return WasherRide.new()
+		"rollpizza": return PizzaRide.new()
+		"bus": return BusRide.new()
+		"fun": return FunHouse.new()
 	return Shop.new() if Catalog.item(id).cat in ["shop", "game"] else Building.new()
 
 
@@ -314,6 +335,15 @@ func count_cat(cat: String, open_only := false) -> int:
 
 
 ## Wie viele verschiedene Bauteile einer Sorte angeschlossen sind.
+## Wie viele verschiedene Fahrgeschäfte einer Gruppe sind offen?
+func count_group(g: String) -> int:
+	var k := {}
+	for b in buildings:
+		if b is Ride and b.is_open() and b.def.get("group", "") == g:
+			k[b.id] = true
+	return k.size()
+
+
 func count_kinds(cat: String) -> int:
 	var k := {}
 	for b in buildings:

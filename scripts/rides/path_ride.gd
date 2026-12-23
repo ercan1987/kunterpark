@@ -1,0 +1,184 @@
+class_name PathRide
+extends Ride
+## Alles, was auf einer festen Bahn fährt: Biberbahn, Strudel-Rafting, Piratenspritzer,
+## Käsemaus, Bummelbahn und Himmelsräder. Neue Bahn = Stützpunkte in RidePath + Zeile hier.
+## gap > 0: Wagen starten nacheinander und rollen frei, sonst fährt alles als Zug.
+
+const KINDS := {
+	"flume": {"n": 2, "mesh": ["flume_log"], "len": 2.95, "at": 3.2, "half": 0.9, "gap": 4.5, "laps": 1, "lift": 1.7, "cruise": 2.5, "pull": 9.0, "relax": 1.5,
+		"seats": [[0, 0.44, 0.88], [0, 0.44, 0.34], [0, 0.44, -0.2], [0, 0.44, -0.74]]},
+	"raft": {"n": 3, "mesh": ["raft_boat0", "raft_boat1"], "len": 2.3, "at": 2.6, "half": 0.5, "gap": 2.6, "laps": 1, "lift": 1.7, "cruise": 2.3, "pull": 5.0, "relax": 1.2, "ring": 6},
+	"splash": {"n": 4, "mesh": ["splash_boat0", "splash_boat1"], "len": 0.0, "at": 0.0, "half": 0.6, "gap": 0.0, "laps": 2, "lift": 1.5, "cruise": 1.9, "pull": 0.0, "relax": 0.8,
+		"seats": [[-0.22, 0.41, -0.12], [0.22, 0.41, -0.12]]},
+	"mouse": {"n": 4, "mesh": ["mouse_car0", "mouse_car1"], "len": 1.6, "at": 2.6, "half": 0.3, "gap": 3.2, "laps": 1, "lift": 2.3, "cruise": 3.4, "pull": 7.0, "relax": 0.5,
+		"seats": [[-0.22, 0.44, -0.1], [0.22, 0.44, -0.1]]},
+	"train": {"n": 4, "mesh": ["train_loco", "train_wagon0", "train_wagon1", "train_wagon2"], "len": 1.82, "at": 3.4, "half": 0.6, "gap": 0.0, "laps": 2, "lift": 2.0, "cruise": 2.7, "pull": 0.0, "relax": 0.8,
+		"seats": [[-0.22, 0.53, 0.5], [0.22, 0.53, 0.5], [-0.22, 0.53, -0.3], [0.22, 0.53, -0.3]]},
+	"cycle": {"n": 5, "mesh": ["cycle_cart0", "cycle_cart1", "cycle_cart2"], "len": 1.75, "at": 3.6, "half": 0.4, "gap": 0.0, "laps": 1, "lift": 1.6, "cruise": 1.9, "pull": 0.6, "relax": 1.5,
+		"seats": [[-0.27, 0.43, -0.18], [0.27, 0.43, -0.18]]},
+}
+const TARGETS := [Vector3(-4.3, 1.9, -4.3), Vector3(4.3, 1.9, -4.3), Vector3(-4.3, 1.9, 2.2), Vector3(4.3, 1.9, 2.2)]
+
+var _c: Dictionary
+var _path: RidePath
+var _cars: Array[Node3D] = []
+var _spin: Array[Node3D] = []      ## nur Rafting: der drehende Teil
+var _s := PackedFloat32Array()     ## gefahrene Strecke je Wagen
+var _v := PackedFloat32Array()
+var _down: Array[bool] = []
+var _jets: Array[CPUParticles3D] = []
+var _goal := 0.0
+var _hit := 0.0
+var hits := 0
+
+
+func _build() -> void:
+	_c = KINDS[id]
+	_path = RidePath.of(id)
+	_goal = _path.length * int(_c.laps)
+	cam_off = {"flume": Vector3(0, 1.38, 0.0), "train": Vector3(0, 1.6, -0.1), "raft": Vector3(0, 1.3, -0.15)}.get(id, Vector3(0, 1.08, 0.12))
+	part(id + "_base")
+	for i: int in _c.n:
+		var n := Node3D.new()
+		add_child(n)
+		_cars.push_back(n)
+		var body := Node3D.new()
+		n.add_child(body)
+		_spin.push_back(body)
+		part(_c.mesh[i % _c.mesh.size()], body)
+		_s.push_back(0.0)
+		_v.push_back(0.0)
+		_down.push_back(false)
+		if _c.has("ring"):
+			body.scale = Vector3.ONE * 0.86
+			for j: int in _c.ring:
+				var a := TAU * j / float(_c.ring)
+				seat(body, Vector3(sin(a) * 0.5, 0.05, cos(a) * 0.5), a + PI)
+		elif not (id == "train" and i == 0):
+			for p: Array in _c.seats:
+				seat(body, Vector3(p[0], p[1], p[2]))
+	match id:
+		"cycle": steer = "Vorwärts drücken: schneller treten!"
+		"splash":
+			steer = "Vorwärts drücken: spritzen! Triff die Zielscheiben."
+			for i: int in _c.n:
+				var j := Fx.jet()
+				j.position = Vector3(0, 1.0, 1.2)
+				_spin[i].add_child(j)
+				_jets.push_back(j)
+	_place()
+
+
+func _place() -> void:
+	var step: float = _c.len if _c.len > 0.0 else _path.length / float(_c.n)
+	var half: float = _c.half
+	for i in _cars.size():
+		var s: float = _c.at - i * step + (_s[i] if _c.gap > 0.0 else _s[0])
+		var a := _path.pos(s - half)
+		var b := _path.pos(s + half)
+		var f := (b - a).normalized()
+		var r := Vector3.UP.cross(f).normalized()
+		_cars[i].transform = Transform3D(Basis(r, f.cross(r), f), (a + b) * 0.5)
+		if id == "splash":
+			_cars[i].position.y += sin(Game.gtime * 2.0 + i * 1.6) * 0.04
+
+
+func _start() -> void:
+	for i in _s.size():
+		_s[i] = 0.0
+		_v[i] = 0.0
+	hits = 0
+
+
+func _run(dt: float) -> void:
+	pw = 1.0
+	arms_up = false
+	var cruise: float = _c.cruise
+	if id == "cycle" and drive.y > 0.2:
+		cruise *= 1.0 + 0.8 * drive.y
+	var step: float = _c.len if _c.len > 0.0 else _path.length / float(_c.n)
+	for i in (_s.size() if _c.gap > 0.0 else 1):
+		if run_t < i * float(_c.gap) or _s[i] >= _goal:
+			continue
+		var s: float = _c.at - i * step + _s[i]
+		var slope := _path.slope(s)
+		var v := _v[i]
+		if slope > 0.06 and v <= _c.lift + 0.05:
+			v = move_toward(v, _c.lift, dt * 2.5)
+		else:
+			v += (cruise - v) * minf(1.0, dt * _c.relax) - slope * _c.pull * dt
+		v = clampf(v, 0.05, 9.0)
+		v = minf(v, sqrt(2.0 * 1.6 * maxf(0.0, _goal - _s[i])) + 0.12)
+		_v[i] = v
+		_s[i] = minf(_goal, _s[i] + v * dt)
+		if slope < -0.35:
+			arms_up = true
+			if not _down[i]:
+				_down[i] = true
+				if id in ["flume", "mouse"]:
+					Sfx.at("whee", global_position, 0.5)
+		elif _down[i] and slope > -0.12:
+			_down[i] = false
+			if id in ["flume", "raft"]:
+				Fx.burst(park, _cars[i].global_position + Vector3.UP * 0.4, "splash", 1.6 if id == "flume" else 0.8)
+				Sfx.at("splash", _cars[i].global_position, 0.8 if id == "flume" else 0.4)
+	if id == "raft":
+		for i in _spin.size():
+			_spin[i].rotation.y += dt * _v[i] * 0.45 * (1.0 if i % 2 == 0 else -1.0) * float(_s[i] < _goal)
+			_spin[i].rotation.z = sin(Game.gtime * 3.1 + i) * 0.05
+	elif id == "mouse":
+		for i in _spin.size():
+			var t := _path.turn(_c.at - i * step + _s[i] + 0.3)
+			_spin[i].rotation.y = lerp_angle(_spin[i].rotation.y, -clampf(t * 0.9, -0.6, 0.6), minf(1.0, dt * 5.0))
+	elif id == "splash":
+		_spray(dt)
+	_place()
+
+
+## Wasserkanonen. Der Spieler spritzt selbst und kann Zielscheiben treffen.
+func _spray(dt: float) -> void:
+	_hit -= dt
+	for i in _jets.size():
+		var mine := player_seat >= 0 and player_seat / 2 == i
+		for g in 2:
+			if riders[i * 2 + g] != null and riders[i * 2 + g].is_player:
+				mine = true
+		var on := fmod(Game.gtime + i * 1.3, 4.0) < 1.6 and (riders[i * 2] != null or riders[i * 2 + 1] != null)
+		if mine:
+			on = drive.length() > 0.2
+			if on and _hit <= 0.0:
+				for t: Vector3 in TARGETS:
+					var d := t - _cars[i].position
+					if Vector2(d.x, d.z).length() < 4.0 and _cars[i].basis.z.dot(Vector3(d.x, 0, d.z).normalized()) > 0.55:
+						_hit = 1.2
+						hits += 1
+						Game.count_stat("targets")
+						Fx.burst(park, global_transform * t, "stars")
+						Fx.burst(park, global_transform * t, "splash", 0.8)
+						Sfx.at("splash", global_position, 0.6)
+						Game.toast.emit("Treffer! Das sind %d." % hits, "target")
+						break
+		_jets[i].emitting = on
+
+
+func _finished() -> bool:
+	if run_t > 150.0:
+		return true
+	for i in (_s.size() if _c.gap > 0.0 else 1):
+		if _s[i] < _goal:
+			return false
+	return true
+
+
+func _idle(dt: float) -> void:
+	if not _jets.is_empty():
+		for j in _jets:
+			j.emitting = false
+		_place()
+	if state == LOAD:
+		for i in _s.size():
+			_s[i] = 0.0
+	for b in _spin:
+		b.rotation.z = lerpf(b.rotation.z, 0.0, minf(1.0, dt * 4.0))
+		if id == "mouse":
+			b.rotation.y = lerpf(b.rotation.y, 0.0, minf(1.0, dt * 4.0))

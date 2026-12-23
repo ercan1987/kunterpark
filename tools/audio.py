@@ -161,5 +161,15 @@ def sfx():
         rr=np.random.default_rng(100+i); v=voice(220+rr.random()*260,260+rr.random()*330,.16+rr.random()*.3,i); k=rr.integers(0,n); idx=(k+np.arange(len(v)))%n; x[idx]+=v*(.3+rr.random()*.7)
     x=sosfilt(butter(1,2200,fs=SR,output='sos'),x); save('crowd',x/np.abs(x).max()*.4,True)
 os.makedirs(OUT,exist_ok=True); import sys
+def splash():
+    t=T(1.1); n=rng.normal(size=len(t))
+    a=sosfilt(butter(2,[350,2600],'band',fs=SR,output='sos'),n)*np.minimum(1,t/.02)*np.exp(-t/.22)
+    b=sosfilt(butter(2,[2500,8000],'band',fs=SR,output='sos'),n)*np.minimum(1,t/.06)*np.exp(-t/.34)*.5
+    y=a+b
+    for k in range(9):
+        s0=int((.18+rng.random()*.6)*SR); u=T(.07); f=500+rng.random()*900
+        d=np.sin(2*np.pi*(f*u+f*3*u*u))*np.exp(-u/.02)*.18; y[s0:s0+len(d)]+=d[:len(y)-s0]
+    save("splash",y/np.abs(y).max()*.7)
+splash()
 if len(sys.argv)<2: waltz(); march(); lullaby()
 sfx()

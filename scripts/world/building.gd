@@ -80,6 +80,11 @@ func part(mesh_name: String, parent: Node3D = null) -> MeshInstance3D:
 	var m := MeshInstance3D.new()
 	m.mesh = Catalog.mesh(mesh_name)
 	m.material_override = mat
+	if parent:
+		# bewegte Kleinteile: ohne „Schöne Grafik“ kein eigener Schatten
+		m.add_to_group("moving")
+		if Game.quality < 2:
+			m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	(parent if parent else self).add_child(m)
 	return m
 

@@ -323,7 +323,7 @@ func draw() -> void:
 		if g.state == Guest.RIDE and g.ride:
 			var x := g.ride.seat_transform(g.seat)
 			g.pos = x.origin
-			g.pose = 3 if g.ride.arms_up else 2
+			g.pose = g.ride.pose_of(g.seat)
 			g.yaw = atan2(x.basis.z.x, x.basis.z.z)
 			b = x.basis.orthonormalized() * (0.001 if g.ride.player_seat == g.seat or (g.is_player and first_person) else g.scale * 0.92)
 		else:

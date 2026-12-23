@@ -5,6 +5,7 @@ extends RefCounted
 ## oder Turbo, damit jede gebaute Bahn auch wirklich fährt.
 
 const DS := 0.5
+const STATION_Z := -1.6        ## Gleis im Bahnhof, relativ zur Bauteilmitte
 const TRACK_Y := 0.9
 const LOOP_R := 2.7
 const CLEAR := 2.7            ## ab dieser Höhe passt ein Weg darunter
@@ -390,17 +391,37 @@ static func magic(coaster: Coaster) -> Array:
 			good += 1
 			if good >= 4:
 				break
-	for tries in 90:
+	# Eng? Dann verbessern. Klappt auch das nicht, mit hohen, einfachen Bögen über alles hinweg neu anfangen.
+	for start in 7:
 		if best_score > 0.0:
 			break
-		var pts := best.duplicate(true)
-		for k in randi_range(1, 2):
-			var q: Dictionary = pts.pick_random()
-			q.p = _clamp(q.p + Vector3(randf_range(-4, 4), randf_range(-1.5, 3.5), randf_range(-4, 4)))
-		var score := _score(coaster, xf, pts)
-		if score >= best_score:
-			best_score = score
-			best = pts
+		if start > 0:
+			best_score = -INF
+			for tries in 14:
+				var side := -1.0 if tries % 2 == 0 else 1.0
+				var w := randf_range(0.8, 1.7)
+				var pts := []
+				for e: Array in [[8.5, -1.0], [9.0, -8.0], [0.0, -10.5], [-9.0, -8.0], [-8.5, -1.0]]:
+					var p: Vector3 = xf * (Vector3(e[0] * side, 0, e[1]) * Vector3(w, 0, randf_range(0.7, 1.5)))
+					p.y = randf_range(4.5, 9.0)
+					pts.push_back({"p": _clamp(p), "loop": false})
+				if side < 0.0:
+					pts.reverse()
+				var score := _score(coaster, xf, pts)
+				if score > best_score:
+					best_score = score
+					best = pts
+		for tries in (90 if start == 0 else 50):
+			if best_score > 0.0:
+				break
+			var pts := best.duplicate(true)
+			for k in randi_range(1, 2):
+				var q: Dictionary = pts.pick_random()
+				q.p = _clamp(q.p + Vector3(randf_range(-4, 4), randf_range(-1.5, 3.5), randf_range(-4, 4)))
+			var score := _score(coaster, xf, pts)
+			if score >= best_score:
+				best_score = score
+				best = pts
 	return best
 
 

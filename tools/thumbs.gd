@@ -49,6 +49,13 @@ func _ready() -> void:
 					(r as Coaster).rebuild()
 					(r as Coaster).s = 13.0
 					(r as Coaster)._place_train()
+				if r.get_script().resource_path.get_file().get_basename() in ["path_ride", "sled_ride", "octo_ride", "disco_ride", "balloon_ride", "bee_ride", "space_ride", "panda_ride", "prop_ride", "volcano_ride", "giraffe_ride", "pizza_ride", "bus_ride"]:
+					var stop: float = {"flume": 13.0, "mouse": 9.0, "space": 10.0, "panda": 3.75, "volcano": 3.4, "pizza": 5.4, "rollpizza": 5.4, "bus": 5.2, "giraffe": 5.0, "prop": 5.2}.get(id, 6.0)
+					r._start()
+					r.set("_boomed", true)
+					while r.run_t < stop:
+						r.run_t += 0.05
+						r._run(0.05)
 				box = AABB(Vector3(-d.w, 0, -d.d), Vector3(d.w * 2, d.h * 0.92, d.d * 2))
 				if id == "coaster":
 					box = AABB(Vector3(-8, 0, -10), Vector3(16, 8, 13))

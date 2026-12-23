@@ -7,11 +7,16 @@ Ein 3D-Freizeitpark-Aufbauspiel für Kinder, gebaut mit Godot 4.8 (Compatibility
 Öffnen: `project.godot` in Godot 4.8 laden, F5. Die fertige Browser-Version liegt in `docs/`.
 
 ## Was drin ist
-- **10 Fahrgeschäfte:** Tierkarussell, Schaukelwal, Riesenrutsche, Törtchenrad, Hüpffrosch, Rasende Raupe (Achterbahn mit freiem Streckenbau, Loopings und Zauberstab), Drehtassen, Krabbenscooter (Autoscooter zum Selberlenken), Quallenflieger und Spukvilla.
+- **30 Fahrgeschäfte** in fünf Gruppen:
+  - *Rundherum:* Tierkarussell, Ballonreise, Schlittenfahrt, Drehtassen, Bienenflug (Höhe selbst steuern), Quallenflieger, Krakenarme, Pinguin-Disco
+  - *Hoch hinaus:* Schaukelwal, Törtchenrad, Hüpffrosch, Giraffenturm, Weltraumrad, Purzelpanda, Riesenpropeller, Vulkan-Katapult
+  - *Schienen:* Rasende Raupe (Achterbahn mit freiem Streckenbau, Loopings und Zauberstab), Käsemaus, Bummelbahn, Himmelsräder, Spukvilla
+  - *Wasser:* Biberbahn, Strudel-Rafting, Piratenspritzer (selbst spritzen)
+  - *Quatsch:* Riesenrutsche, Krabbenscooter (selbst lenken), Rollpizza, Waschtrommel, Verrückter Bus, Lachhaus
 - **22 Buden** (Essen, Trinken, Andenken, Service) und **4 Spielbuden**, dazu 20 Deko-Teile. Bahnen und Buden lassen sich bis Stufe 3 verbessern.
 - **Besuchermodus:** selbst durch den Park laufen, anstellen, mitfahren, einkaufen, essen, aufs Klo, auf Bänke setzen, tanzen, winken, mit Gästen reden, Müll aufheben, reparieren, Fotos machen, an Spielbuden spielen und Stempel sammeln.
 - **Parktage:** Tagesziel, Trend des Tages, Regen und Hitze, Schulklassen, Prüfung durch Frau Penibel, Tagesbericht. Ab Tag 3 steigt die Schwierigkeit jeden Tag (Unterhalt, Ansprüche, Pannen, Geduld, Preise).
-- Abenteuer mit 30 Aufgaben in drei Schwierigkeitsstufen, Freies Bauen oder fertiger Musterpark.
+- Abenteuer mit 36 Aufgaben in drei Schwierigkeitsstufen, Freies Bauen oder fertiger Musterpark.
 - Eigene Musik, Vorlesen lassen, automatisches Speichern im Browser.
 
 ## Steuerung
@@ -42,13 +47,13 @@ Ein 3D-Freizeitpark-Aufbauspiel für Kinder, gebaut mit Godot 4.8 (Compatibility
 | `scripts/people/` | Besucher und Helfer |
 | `scripts/build/build_tools.gd` | Bauen mit Maus und Finger |
 | `scripts/ui/` | Oberfläche |
-| `scripts/gfx/models.gd`, `models_more.gd` | Alle 3D-Modelle als Code |
+| `scripts/gfx/models.gd`, `models_more.gd`, `models_rides.gd` | Alle 3D-Modelle als Code |
 | `tools/` | Modelle backen, Menübilder, Musik und Geräusche erzeugen |
 | `tests/` | Automatische Testläufe |
 
 ### Neues Fahrgeschäft hinzufügen
-1. Modell in `models_more.gd` ergänzen, dann `godot --headless -s tools/bake.gd`.
-2. Neue Klasse von `Ride` ableiten: Sitze anlegen, `_run()` für die Bewegung.
+1. Modell in `models_rides.gd` ergänzen, dann `godot --headless -s tools/bake.gd`.
+2. Neue Klasse von `Ride` ableiten: Sitze anlegen, `_run()` für die Bewegung. Fährt es auf Schienen oder Wasser, reichen Stützpunkte in `ride_path.gd` und eine Zeile in `path_ride.gd`.
 3. Eintrag in `catalog.gd`, Klasse in `park.gd` (`make`) eintragen.
 4. `res://tools/thumbs.tscn` starten, das macht das Menübild.
 

@@ -39,6 +39,7 @@ static func all() -> Dictionary:
 	_world(o)
 	_people(o)
 	ModelsMore.add(o)
+	ModelsRides.add(o)
 	return o
 
 
