@@ -138,37 +138,6 @@ static func _drop(r: float) -> SphereMesh:
 	return s
 
 
-## Funkenschweif hinter Super- und Mega-Wagen.
-static func trail(mega: bool) -> CPUParticles3D:
-	var p := CPUParticles3D.new()
-	var q := QuadMesh.new()
-	q.size = Vector2(0.16, 0.16) if mega else Vector2(0.11, 0.11)
-	p.mesh = q
-	p.amount = 34 if mega else 16
-	p.lifetime = 0.9 if mega else 0.6
-	p.local_coords = false
-	p.direction = Vector3.UP
-	p.spread = 180.0
-	p.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
-	p.emission_sphere_radius = 0.35
-	p.initial_velocity_min = 0.1
-	p.initial_velocity_max = 0.7
-	p.gravity = Vector3(0, -1.2, 0)
-	p.scale_amount_curve = _shrink()
-	p.angle_min = -180.0
-	p.angle_max = 180.0
-	if mega:
-		p.color_initial_ramp = _grad()
-	else:
-		p.color = Color("bfe6ff")
-	var m := _mat(true)
-	m.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
-	p.material_override = m
-	p.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	p.emitting = false
-	return p
-
-
 ## Wasserstrahl nach vorne (+Z).
 static func jet() -> CPUParticles3D:
 	var p := CPUParticles3D.new()

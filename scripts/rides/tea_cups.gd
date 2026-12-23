@@ -50,13 +50,13 @@ func _upgrade_parts() -> void:
 
 ## Super: Teller kippelt, Tassen hüpfen. Mega: Tassen schießen auf Kolben hoch und wirbeln.
 func _turn(dt: float) -> void:
-	_angle += dt * _by(0.95, 1.35, 1.7) * pw
-	_plate.basis = Basis(Vector3(cos(Game.gtime), 0, sin(Game.gtime)), pw * _by(0.0, 0.07, 0.12)) * Basis(Vector3.UP, _angle)
+	_angle += dt * _by(0.6, 0.65, 0.7) * pw
+	_plate.basis = Basis(Vector3(cos(Game.gtime * 0.4), 0, sin(Game.gtime * 0.4)), pw * _by(0.0, 0.01, 0.02)) * Basis(Vector3.UP, _angle)
 	for i in _cups.size():
-		_cups[i].rotation.y -= dt * pw * (2.3 + sin(Game.gtime * 0.7 + i * 1.7) * 1.5) * _by(1.0, 1.5, 2.0)
-		var h := pw * _by(0.0, 0.6, 1.9) * (0.5 + 0.5 * sin(Game.gtime * _by(1.0, 1.9, 1.7) + i * TAU / 3.0))
+		_cups[i].rotation.y -= dt * pw * (1.1 + sin(Game.gtime * 0.4 + i * 1.7) * 0.4) * _by(1.0, 1.06, 1.12)
+		var h := pw * _by(0.0, 0.18, 0.4) * (0.5 + 0.5 * sin(Game.gtime * 0.9 + i * TAU / 3.0))
 		_cups[i].position.y = 0.32 + h
-		_cups[i].rotation.x = pw * _by(0.0, 0.08, 0.28) * sin(Game.gtime * 1.7 + i)
+		_cups[i].rotation.x = pw * 0.0 * sin(Game.gtime * 1.7 + i)
 		if i < _pist.size():
 			_stretch(_pist[i], h)
 

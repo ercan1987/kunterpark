@@ -32,16 +32,10 @@ func _place(a: float) -> void:
 
 
 func _run(_dt: float) -> void:
-	# fünf Runden vorwärts, drei zurück
+	# drei Runden vorwärts, zwei zurück
 	var half := duration * 0.6
-	var a := TAU * _by(5.0, 8.0, 10.0) * smoothstep(0.0, half, run_t) - TAU * _by(3.0, 5.0, 6.0) * smoothstep(half + 0.4, duration - 0.2, run_t)
+	var a := TAU * 3.0 * smoothstep(0.0, half, run_t) - TAU * 2.0 * smoothstep(half + 0.4, duration - 0.2, run_t)
 	_place(PI + a)
-	if level > 1:
-		# oben macht der Bus eine Rolle: Super jede dritte Runde, Mega jede
-		var lap := floori(a / TAU + 0.001)
-		var off := angle_difference(0.0, a + PI)
-		if level == 3 or posmod(lap, 3) == 0:
-			_bus.rotation.x = TAU * smoothstep(-1.15, 1.15, off)
 	arms_up = _bus.position.y > ModelsRides.BUS_Y + 0.4
 
 

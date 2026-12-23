@@ -159,9 +159,6 @@ func actions() -> Array:
 			state = FREE})
 		return o
 	if state == RIDE:
-		if ride and ride.level > 1 and ride.state == Ride.RUN:
-			# bleibt immer an erster Stelle, damit man beim schnellen Drücken nicht aus Versehen abspringt
-			o.push_back({"text": "TURBO!" if ride.turbo_ready() else "Wuuusch!" if ride.turbo > 0.1 else "Turbo lädt …", "icon": "rocket", "do": ride.press_turbo})
 		o.push_back({"text": "Abspringen", "icon": "exit", "do": _jump_off})
 		return o
 	if not state in [FREE, SIT, EMOTE]:

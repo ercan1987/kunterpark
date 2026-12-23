@@ -41,21 +41,21 @@ func _upgrade_parts() -> void:
 
 ## Super: Tanzfläche hebt und neigt sich. Mega: hoch in die Luft, steil gekippt, Kreuze fliegen auseinander.
 func _turn(dt: float) -> void:
-	_angle += dt * pw * (1.0 + 0.5 * sin(Game.gtime * 0.5)) * _by(1.0, 1.35, 1.6)
-	var h := smoothstep(0.1, 1.0, pw) * _by(0.0, 1.1, 2.9)
+	_angle += dt * pw * _by(0.6, 0.65, 0.7)
+	var h := smoothstep(0.1, 1.0, pw) * _by(0.0, 0.4, 0.8)
 	_plate.position.y = 0.2 + h
 	_stretch(_col, h)
-	_plate.basis = Basis(Vector3(cos(Game.gtime * 0.7), 0, sin(Game.gtime * 0.7)), pw * _by(0.0, 0.2, 0.42)) * Basis(Vector3.UP, _angle)
+	_plate.basis = Basis(Vector3(cos(Game.gtime * 0.35), 0, sin(Game.gtime * 0.35)), pw * _by(0.0, 0.025, 0.045)) * Basis(Vector3.UP, _angle)
 	for i in 4:
-		_cross[i].rotation.y -= dt * pw * (2.6 + 1.2 * sin(Game.gtime * 0.8 + i)) * _by(1.0, 1.25, 1.5)
-		_cross[i].position.y = 0.13 + pw * _by(0.0, 0.0, 0.7) * (1.0 + sin(Game.gtime * 2.6 + i * PI * 0.5))
+		_cross[i].rotation.y -= dt * pw * _by(1.0, 1.07, 1.14)
+		_cross[i].position.y = 0.13 + pw * 0.0 * (1.0 + sin(Game.gtime * 2.6 + i * PI * 0.5))
 
 
 func _run(dt: float) -> void:
 	pw = _ease(3.0)
 	_turn(dt)
 	for i in _cars.size():
-		_cars[i].rotation.y = TAU * (i % 4) / 4.0 + PI * 0.5 + pw * sin(Game.gtime * 2.3 + i * 1.3) * 0.9
+		_cars[i].rotation.y = TAU * (i % 4) / 4.0 + PI * 0.5 + pw * sin(Game.gtime * 1.0 + i * 1.3) * 0.35
 	arms_up = pw > 0.9 and fmod(run_t, 4.0) > 2.2
 
 

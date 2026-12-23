@@ -106,7 +106,7 @@ func thought() -> String:
 	if inspector:
 		return "Hm. Ich schaue ganz genau hin."
 	if state == RIDE:
-		return "Juhuuu! Schneller, höher!" if ride and ride.thrill > 0.5 else "Ist das schön hier oben!"
+		return "Juhuuu! Ist das toll!" if ride and ride.thrill > 0.5 else "Ist das schön hier oben!"
 	if state == QUEUE:
 		return "Gleich bin ich dran!"
 	if toilet > 70.0:

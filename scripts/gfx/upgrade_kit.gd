@@ -123,13 +123,3 @@ static func pods(hw: float, lvl: int) -> Mesh:
 				k.pop()
 				k.paint(Color("e0245e"), 0.8).push(Vector3(s * (hw + 0.42), 0.1, -0.38), Vector3(0, s * -30, 0)).rbox(Vector3(0.34, 0.05, 0.22), 0.02, 1).pop()
 				k.push(Vector3(s * (hw + 0.17), 0.36, -0.42), Vector3(-30, 0, 0)).rbox(Vector3(0.05, 0.3, 0.2), 0.02, 1).pop())
-
-
-static func flames(hw: float) -> Mesh:
-	hw = snappedf(hw, 0.05)
-	return _shared("fl%.2f" % hw, func(k: MeshKit) -> void:
-		for s: float in [-1.0, 1.0]:
-			k.push(Vector3(s * (hw + 0.17), 0.1, 0), Vector3(-90, 0, 0))
-			k.paint(Color("ff7a1a"), 0.4, 5.0).lathe([Vector2(0.13, 0), Vector2(0.15, 0.2), Vector2(0, 1.0)], 10)
-			k.paint(Color("fff2a8"), 0.4, 5.0).lathe([Vector2(0.08, 0), Vector2(0.09, 0.12), Vector2(0, 0.62)], 8)
-			k.pop())

@@ -50,8 +50,6 @@ var _day_icon: TextureRect
 var _day_panel: Control
 var _groups := {"shop": "food", "ride": "spin"}   ## gewählte Untergruppe im Baumenü
 var _chips: HBoxContainer
-var _turbo_btn: Button
-var _lines: ColorRect              ## Tempostreifen beim Mitfahren
 var _arrow_l: Button
 var _arrow_r: Button
 var _guest: Control                ## Anzeige im Besuchermodus
@@ -1481,11 +1479,6 @@ func _special_ui(text: String) -> void:
 	bar.offset_top = -18
 	_special.add_child(bar)
 	bar.add_child(UiKit.button("Aussteigen", "exit", UiKit.PINK, leave_special, Vector2(190, 76)))
-	if rig.ride and rig.ride.level > 1:
-		_turbo_btn = UiKit.button("TURBO!", "rocket", UiKit.ORANGE, func() -> void:
-			if rig.ride:
-				rig.ride.press_turbo(), Vector2(210, 76), 26, "Leertaste")
-		bar.add_child(_turbo_btn)
 	var h := UiKit.panel(Color(1, 1, 1, 0.85), 20, 10)
 	h.set_anchors_preset(Control.PRESET_CENTER_TOP)
 	h.grow_horizontal = Control.GROW_DIRECTION_BOTH
@@ -1690,34 +1683,7 @@ func _toggle(v: VBoxContainer, text: String, icon: String, get_: Callable, set_:
 	v.add_child(r)
 
 
-func _speed_lines(dt: float) -> void:
-	var r := rig.riding()
-	var want := 0.0
-	if r and r.state == Ride.RUN and r.level > 1:
-		want = clampf((r.speed - 4.0) / 8.0, 0.0, 1.0) * (0.45 if r.level == 2 else 0.9) + r.turbo * 0.6
-	if _turbo_btn and is_instance_valid(_turbo_btn):
-		_turbo_btn.disabled = r == null or not r.turbo_ready()
-		_turbo_btn.modulate.a = 0.5 if _turbo_btn.disabled else 1.0
-	if _lines == null:
-		if want <= 0.0:
-			return
-		_lines = ColorRect.new()
-		_lines.material = ShaderMaterial.new()
-		(_lines.material as ShaderMaterial).shader = preload("res://shaders/speed.gdshader")
-		_lines.set_anchors_preset(Control.PRESET_FULL_RECT)
-		_lines.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		root.add_child(_lines)
-		root.move_child(_lines, 0)
-		_lines.set_meta("p", 0.0)
-	var p: float = move_toward(_lines.get_meta("p"), want, dt * 1.5)
-	_lines.set_meta("p", p)
-	_lines.visible = p > 0.01
-	(_lines.material as ShaderMaterial).set_shader_parameter("power", p)
-	(_lines.material as ShaderMaterial).set_shader_parameter("aspect", root.size.x / maxf(1.0, root.size.y))
-
-
 func _process(dt: float) -> void:
-	_speed_lines(dt)
 	if _say_t > 0.0:
 		_say_t -= dt
 		if _say_t <= 0.0:
@@ -1742,16 +1708,10 @@ func _unhandled_key_input(e: InputEvent) -> void:
 			KEY_2: _do_act(1)
 			KEY_3: _do_act(2)
 			KEY_4: _do_act(3)
-			KEY_SPACE:
-				if rig.player.state == Guest.RIDE and rig.player.ride:
-					rig.player.ride.press_turbo()
-				else:
-					rig.player.hop()
+			KEY_SPACE: rig.player.hop()
 			KEY_G: rig.player.do_emote(9)
 			KEY_T: rig.player.do_emote(8, 4.0)
 			KEY_F: _photo()
 			KEY_V: _swap_view()
-	if rig.mode == CamRig.RIDE and e is InputEventKey and e.pressed and e.keycode == KEY_SPACE and rig.ride:
-		rig.ride.press_turbo()
 	if e.is_action_pressed("ui_cancel") and rig.mode != CamRig.ORBIT:
 		leave_special()

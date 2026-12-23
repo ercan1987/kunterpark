@@ -39,15 +39,11 @@ func _place(t: float) -> void:
 			p = ModelsMore.slide_point(f)
 			var q := ModelsMore.slide_point(minf(1.0, f + 0.01)) - ModelsMore.slide_point(maxf(0.0, f - 0.01))
 			yaw = atan2(q.x, q.z)
-			if level == 3:
-				# Mega: auf dem Weg nach unten Pirouetten
-				yaw += TAU * 3.0 * smoothstep(0.15, 0.9, f)
 		elif u < CLIMB + down + fly:
-			# Sprungschanze: im hohen Bogen mit Salto auf den Landeplatz
+			# ein kleiner Hopser auf den Landeplatz
 			var g := (u - CLIMB - down) / fly
 			var from := ModelsMore.slide_point(1.0)
-			p = from.lerp(Vector3(_done_x[i], 0.12, 2.65), g) + Vector3.UP * sin(g * PI) * _by(0.35, 1.8, 4.6)
-			flip = TAU * _by(0.0, 1.0, 3.0) * smoothstep(0.05, 0.95, g)
+			p = from.lerp(Vector3(_done_x[i], 0.12, 2.65), g) + Vector3.UP * sin(g * PI) * _by(0.3, 0.4, 0.5)
 		else:
 			p = Vector3(_done_x[i], 0.12, 2.35 + minf(0.3, (u - CLIMB - down - fly)))
 		s.position = p + Vector3(0, -0.24, -1.0)
@@ -77,6 +73,6 @@ func _start() -> void:
 	for i in riders.size():
 		if riders[i] != null or i == player_seat:
 			last = i
-	down = _by(DOWN, 4.6, 3.8)
-	fly = _by(0.6, 1.5, 1.9)
+	down = DOWN
+	fly = 0.8
 	duration = CLIMB + down + fly + last * GAP + 0.5

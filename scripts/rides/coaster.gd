@@ -16,7 +16,6 @@ var _rail: MeshInstance3D
 var _pillar: MultiMeshInstance3D
 var _foot: MultiMeshInstance3D
 var _clack := 0.0
-var _v := 0.0
 
 
 func _build() -> void:
@@ -94,14 +93,10 @@ func _start() -> void:
 
 func _run(dt: float) -> void:
 	# das Tempo richtet sich nach der Zugmitte, das wirkt über Kuppen natürlicher
-	var lap := track.length * (_by(1.0, 1.0, 2.0) - 1.0)
-	var v := track.speed_at(s - GAP * 2.0) if s > PARK_S + 6.0 and not (level == 3 and absf(s - PARK_S - lap) < 12.0) else (3.0 if s < PARK_S + 6.0 else 9.0)
+	var v := track.speed_at(s - GAP * 2.0) if s > PARK_S + 6.0 else 3.0
 	v = minf(v, 1.0 + run_t * 2.5) if s < PARK_S + 5.0 else v
-	# Super: ein Viertel schneller. Mega: Raketenzug, zwei Runden
-	v *= _by(1.0, 1.25, 1.55)
-	if level == 3:
-		_v = lerpf(_v, v, 1.0 - exp(-dt * 5.0))
-		v = _v
+	# ruhiger als die echte Physik
+	v = minf(v, 5.0 + (v - 5.0) * 0.55) if v > 5.0 else v
 	s += v * dt
 	var i := int(fposmod(s, track.length) / track.length * track.pos.size()) % track.pos.size()
 	arms_up = track.tan_[i].y < -0.25 or track.in_loop[i] == 1
@@ -118,7 +113,7 @@ func _run(dt: float) -> void:
 
 
 func _finished() -> bool:
-	if s >= track.length * _by(1.0, 1.0, 2.0) + PARK_S:
+	if s >= track.length + PARK_S:
 		s = PARK_S
 		_place_train()
 		return true

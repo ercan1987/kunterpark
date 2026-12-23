@@ -34,23 +34,16 @@ func _upgrade_parts() -> void:
 		_col = _column(Vector3(0, 0.1, -1.0), 3.2)
 
 
-## Super: Trommel hebt sich und eiert. Mega: Sie schießt aus dem Gehäuse und kippt auf die Seite wie beim Schleudern.
+## Umbauten: Die Trommel hebt sich ein wenig aus dem Gehäuse.
 func _run(dt: float) -> void:
-	pw = _ease(4.0)
-	_spin += dt * _by(4.2, 5.2, 5.6) * pw
-	_floor.position.y = lerpf(TOP, 0.05, smoothstep(3.6, 5.6, run_t) * smoothstep(3.6, 5.6, duration - run_t))
-	var up := smoothstep(4.5, 7.5, run_t) * smoothstep(4.5, 7.5, duration - run_t)
-	var h := up * _by(0.0, 1.3, 4.6)
+	pw = _ease(5.0)
+	_spin += dt * _by(1.5, 1.6, 1.7) * pw
+	var up := smoothstep(4.0, 7.5, run_t) * smoothstep(4.0, 7.5, duration - run_t)
+	_floor.position.y = lerpf(TOP, TOP - 0.5, up)
+	var h := up * _by(0.0, 0.4, 0.9)
 	_drum.position.y = 0.15 + h
 	_stretch(_col, h)
-	var tilt := up * _by(0.0, 0.16, 1.15)
-	var way := Game.gtime * 1.2 if level == 2 else sin((run_t - 6.0) * 0.9) * 0.7
-	var ax := Vector3(cos(way), 0, sin(way)) if level == 2 else Vector3(cos(way), 0, sin(way) * 0.6).normalized()
-	var mid := Vector3.UP * 1.6
-	var b := Basis(ax, tilt)
-	_drum.transform = Transform3D(b * Basis(Vector3.UP, _spin), Vector3(0, 0.15 + h, -1.0) + mid - b * mid)
-	for i in seats.size():
-		seats[i].position.y = TOP + 0.1 + _by(0.12, 0.45, 0.6) * pw * sin(i * 2.4 + run_t * _by(0.0, 1.4, 1.8))
+	_drum.basis = Basis(Vector3.UP, _spin)
 
 
 func _idle(_dt: float) -> void:

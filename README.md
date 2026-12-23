@@ -9,12 +9,12 @@ Ein 3D-Freizeitpark-Aufbauspiel für Kinder, gebaut mit Godot 4.8 (Compatibility
 ## Was drin ist
 - **30 Fahrgeschäfte** in fünf Gruppen:
   - *Rundherum:* Tierkarussell, Ballonreise, Schlittenfahrt, Drehtassen, Bienenflug (Höhe selbst steuern), Quallenflieger, Krakenarme, Pinguin-Disco
-  - *Hoch hinaus:* Schaukelwal, Törtchenrad, Hüpffrosch, Giraffenturm, Weltraumrad, Purzelpanda, Riesenpropeller, Vulkan-Katapult
+  - *Hoch hinaus:* Schaukelwal, Törtchenrad, Hüpffrosch, Giraffenturm, Weltraumrad, Schaukelpanda, Riesenpropeller, Vulkan-Wippe
   - *Schienen:* Rasende Raupe (Achterbahn mit freiem Streckenbau, Loopings und Zauberstab), Käsemaus, Bummelbahn, Himmelsräder, Spukvilla
   - *Wasser:* Biberbahn, Strudel-Rafting, Piratenspritzer (selbst spritzen)
   - *Quatsch:* Riesenrutsche, Krabbenscooter (selbst lenken), Rollpizza, Waschtrommel, Verrückter Bus, Lachhaus
 - **22 Buden** (Essen, Trinken, Andenken, Service) und **4 Spielbuden**, dazu 20 Deko-Teile. Alles lässt sich zu **Super** (Chrom, Lauflichter) und **Mega** (Gold, Lichttürme, Raketen) umbauen.
-- **Super- und Mega-Fahrten:** Jede der 30 Bahnen fährt je Stufe ganz anders (Loopings, Abheben, Saltos, Sprünge), auch beim Selbermitfahren, mit Turbo-Knopf. Der Umbau kostet das 2,5-Fache und dann das 6-Fache des Kaufpreises.
+- **Ruhige Fahrten:** Alle Bahnen fahren gemütlich, jede Stufe ist nur ein wenig flotter. Die Mitfahr-Kamera hält den Horizont immer gerade. Der Umbau kostet das 2,5-Fache und dann das 6-Fache des Kaufpreises.
 - **Besuchermodus:** selbst durch den Park laufen, anstellen, mitfahren, einkaufen, essen, aufs Klo, auf Bänke setzen, tanzen, winken, mit Gästen reden, Müll aufheben, reparieren, Fotos machen, an Spielbuden spielen und Stempel sammeln.
 - **Parktage:** Tagesziel, Trend des Tages, Regen und Hitze, Schulklassen, Prüfung durch Frau Penibel, Tagesbericht. Ab Tag 3 steigt die Schwierigkeit jeden Tag (Unterhalt, Ansprüche, Pannen, Geduld, Preise).
 - Abenteuer mit 38 Aufgaben in drei Schwierigkeitsstufen, Freies Bauen oder fertiger Musterpark.

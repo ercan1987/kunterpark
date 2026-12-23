@@ -109,6 +109,7 @@ func _begin(m: int) -> void:
 	_blend_from = cam.global_transform
 	_blend = 0.0
 	mode = m
+	_seen = null
 
 
 func stop_special() -> void:
@@ -126,6 +127,7 @@ func stop_special() -> void:
 
 func _process(dt: float) -> void:
 	dt = minf(dt, 0.1)
+	_dt = dt
 	var t: Transform3D
 	var fov := 45.0
 	match mode:
@@ -153,7 +155,7 @@ func _process(dt: float) -> void:
 				stop_special()
 				return
 			t = _seat_view(ride, seat)
-			fov = _seat_fov(ride)
+			fov = 68.0
 			ride.drive = _keys() * Vector2(1, -1)
 			if ride.state == Ride.RUN:
 				Game.stats["rides"] = maxi(1, int(Game.stats.get("rides", 0)))
@@ -170,7 +172,7 @@ func _process(dt: float) -> void:
 			park.crowd.first_person = riding and not player.ride is BumperCrabs or first_person and player.state != Guest.SIT
 			if riding:
 				t = _seat_view(player.ride, player.seat)
-				fov = _seat_fov(player.ride)
+				fov = 68.0
 				player.ride.drive = key
 			else:
 				var b := Basis(Vector3.UP, walk_yaw) * Basis(Vector3.RIGHT, walk_pitch)
@@ -206,24 +208,48 @@ func _keys() -> Vector2:
 	return (k + stick * Vector2(1, -1)).limit_length(1.0) if mode == RIDE else k.limit_length(1.0)
 
 
+var _dt := 0.016
+var _eye := Vector3.ZERO
+var _head := 0.0                   ## Blickrichtung der ruhigen Kamera
+var _last_yaw := 0.0
+var _whirl := 0.0                  ## wie schnell sich der Sitz dreht
+var _nod := 0.0
+var _seen: Ride
+
+
+## Ruhige Kamera: Der Horizont bleibt immer waagerecht. Sie folgt der Fahrtrichtung nur
+## langsam, und wenn sich der Sitz schnell dreht, schaut sie einfach ruhig in die Ferne.
 func _seat_view(r: Ride, i: int) -> Transform3D:
 	var s := r.seat_transform(i).orthonormalized()
-	var b := s.basis * Basis(Vector3.UP, PI + look.x) * Basis(Vector3.RIGHT, look.y - (0.22 if r is BumperCrabs else 0.0))
-	var o := s.origin + s.basis * r.cam_off
-	if r.level > 1 and r.state == Ride.RUN:
-		# Fahrtwind rüttelt an der Kamera
-		var q := (clampf(r.speed / 12.0, 0.0, 1.0) * 0.022 * (r.level - 1) + r.turbo * 0.025)
-		var t := Game.gtime * 31.0
-		o += s.basis * Vector3(sin(t) * q, sin(t * 1.37 + 1.0) * q, 0)
-	return Transform3D(b, o)
-
-
-func _seat_fov(r: Ride) -> float:
-	if r is Coaster and r.state == Ride.RUN:
-		return 70.0 + (r as Coaster).track.speed_at((r as Coaster).s) * 0.9
-	if r.level > 1 and r.state == Ride.RUN:
-		return 72.0 + clampf(r.speed * 0.9, 0.0, 13.0) * (0.6 + 0.4 * (r.level - 1)) + r.turbo * 12.0
-	return 72.0
+	var f := s.basis.z
+	var yaw_ := atan2(f.x, f.z)
+	var dt := _dt
+	if _seen != r:
+		_seen = r
+		_head = yaw_
+		_last_yaw = yaw_
+		_whirl = 0.0
+		_nod = 0.0
+		_eye = s * r.cam_off
+	var flat := Vector2(f.x, f.z).length()
+	if dt > 0.0 and Game.speed > 0.0:
+		_whirl = lerpf(_whirl, absf(angle_difference(_last_yaw, yaw_)) / dt, minf(1.0, dt * 2.5))
+		_last_yaw = yaw_
+		var trust := smoothstep(0.95, 0.5, _whirl) * smoothstep(0.35, 0.7, flat) * smoothstep(0.0, 0.4, s.basis.y.y)
+		if r is BumperCrabs:
+			trust = 1.0
+		var err := angle_difference(_head, yaw_)
+		_head = wrapf(_head + clampf(err * 1.8, -0.6, 0.6) * trust * dt, -PI, PI)
+		_nod = lerpf(_nod, clampf(asin(clampf(f.y, -1.0, 1.0)), -0.5, 0.5) * 0.3, minf(1.0, dt * 1.6))
+	var b := Basis(Vector3.UP, _head + PI + look.x) * Basis(Vector3.RIGHT, look.y + _nod - (0.22 if r is BumperCrabs else 0.0))
+	# Stöße und kleine Hüpfer schluckt die Kamera
+	var eye := s.origin + s.basis.y * r.cam_off.y + Basis(Vector3.UP, _head) * Vector3(r.cam_off.x, 0, r.cam_off.z)
+	if eye.distance_to(_eye) > 4.0:
+		_eye = eye
+	_eye.y = lerpf(_eye.y, eye.y, 1.0 - exp(-dt * 7.0))
+	_eye.x = lerpf(_eye.x, eye.x, 1.0 - exp(-dt * 16.0))
+	_eye.z = lerpf(_eye.z, eye.z, 1.0 - exp(-dt * 16.0))
+	return Transform3D(b, _eye)
 
 
 ## Welche Bahn fährt der Spieler gerade?

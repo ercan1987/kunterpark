@@ -471,7 +471,7 @@ func stufen() -> void:
 			Game.day = 0.3
 			for i in r.riders.size():
 				var g: Guest = pk.crowd.spawn(); r.riders[i] = g; g.board(r, i)
-			var last := []; var vmax := 0.0; var vs := 0.0; var cnt := 0; var low := 99.0; var hi := -9.0; var jump := 0.0; var jt := 0.0; var ran := false; var dur := 0.0; var flip := 0; var was := []
+			var last := []; var tilt := 0.0; var vy := 0.0; var acc := 0.0; var lv3 := []; var vmax := 0.0; var vs := 0.0; var cnt := 0; var low := 99.0; var hi := -9.0; var jump := 0.0; var jt := 0.0; var ran := false; var dur := 0.0; var flip := 0; var was := []
 			for n in 9000:
 				r.tick(H); pk.crowd.tick(H); Game.gtime += H
 				if r.state == Ride.RUN: ran = true; dur = r.run_t
@@ -479,7 +479,9 @@ func stufen() -> void:
 					for i in r.seats.size():
 						var x := r.seat_transform(i); var p := x.origin; var head := x * Vector3(0, 0.95, 0)
 						low = minf(low, minf(p.y, head.y)); hi = maxf(hi, p.y)
+						tilt = maxf(tilt, acos(clampf(x.basis.y.normalized().y, -1.0, 1.0)))
 						if last.size() > i:
+							vy = maxf(vy, absf(p.y - last[i].y) / H)
 							var v: float = p.distance_to(last[i]) / H
 							if v > vmax: vmax = v
 							if v * H > jump: jump = v * H; jt = r.run_t
@@ -491,7 +493,7 @@ func stufen() -> void:
 						else: last.push_back(p); was.push_back(false)
 				if ran and r.state == Ride.LOAD: break
 				if ran and r.state == Ride.BROKEN: break
-			print("%-10s L%d  %5.1f s  Tempo Schnitt %4.1f max %5.1f  Kopf tief %5.2f  hoch %5.1f  Überkopf/Sitz %4.1f %s" % [id, lv, dur, vs / maxf(1, cnt), vmax, low, hi, float(flip) / r.seats.size(), "" if jump < 0.42 else "SPRUNG %.2f m bei %.1f s" % [jump, jt]])
+			print("%-10s L%d  %5.1f s  Tempo Schnitt %4.1f max %5.1f  Kopf tief %5.2f  hoch %5.1f  Neigung %3.0f°  hoch/runter %4.1f m/s  Überkopf %4.1f %s" % [id, lv, dur, vs / maxf(1, cnt), vmax, low, hi, rad_to_deg(tilt), vy, float(flip) / r.seats.size(), "" if jump < 0.42 else "SPRUNG %.2f m bei %.1f s" % [jump, jt]])
 
 const PEAK := {"whale": 13.0, "panda": 12.0, "rollpizza": 11.4, "space": 12.0, "volcano": 3.2, "flume": 8.2, "raft": 8.0, "train": 14.0, "cycle": 9.0, "mouse": 9.0, "slide": 8.9, "fun": 16.8, "giraffe": 8.0, "ghost": 11.0, "octo": 8.0, "bus": 6.2, "bumper": 10.0, "frog": 7.5}
 func stufenbild() -> void:
@@ -612,3 +614,34 @@ func zeit() -> void:
 		Game.gtime += 0.05
 	var l := o.keys(); l.sort_custom(func(a, b): return o[a] > o[b])
 	for id in l.slice(0, 12): print("%-10s %.3f ms" % [id, o[id] / 200000.0])
+
+func ruhig() -> void:
+	# Wie ruhig ist die Mitfahr-Kamera? Drehung pro Sekunde, Rollen, senkrechtes Tempo, je Bahn auf Mega
+	H = 1.0 / 60.0
+	var only := OS.get_cmdline_user_args().slice(2)
+	for id in (Catalog.ids("ride") if only.is_empty() else only):
+		var pk: Park = main.park
+		for b in pk.buildings.duplicate(): pk.remove(b, false)
+		pk.crowd.list.clear()
+		road(4, 22, 35, 23)
+		var d := Catalog.item(id)
+		var r: Ride = pk.place(id, Vector2i(20 - d.w / 2, 22 - d.d), 0, true)
+		if r is Coaster:
+			r.points = CoasterTrack.magic(r); r.rebuild(); r.finished_track = true
+		r.set_level(3)
+		main.rig.start_ride(r); main.rig._blend = 1.0
+		var g0: Guest = pk.crowd.spawn(); var si := r._next_free(); r.riders[si] = g0; g0.board(r, si)
+		var last := Transform3D.IDENTITY; var turn := 0.0; var roll := 0.0; var vy := 0.0; var v := 0.0; var n := 0; var st := 0.0
+		for k in 9000:
+			r.tick(H); pk.crowd.tick(H); Game.gtime += H; main.rig._process(H)
+			if r.state != Ride.RUN:
+				if n > 60: break
+				continue
+			var x: Transform3D = main.rig.cam.global_transform; n += 1
+			if n > 1:
+				var w := x.basis.get_rotation_quaternion().angle_to(last.basis.get_rotation_quaternion()) / H
+				turn = maxf(turn, w); st += w
+				roll = maxf(roll, absf(x.basis.x.y)); vy = maxf(vy, absf(x.origin.y - last.origin.y) / H); v = maxf(v, x.origin.distance_to(last.origin) / H)
+			last = x
+		main.rig.stop_special()
+		print("%-10s %4.1f s  Kamera dreht max %3.0f Grad/s, Schnitt %3.0f  Rollen %.2f  Tempo max %4.1f  hoch/runter max %4.1f" % [id, n * H, rad_to_deg(turn), rad_to_deg(st / maxi(1, n)), roll, v, vy])
