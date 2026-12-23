@@ -1,5 +1,7 @@
 # Kunterpark
 
+**Im Browser spielen: https://ercan1987.github.io/kunterpark/**
+
 Ein 3D-Freizeitpark-Aufbauspiel für Kinder, gebaut mit Godot 4.8 (Compatibility-Renderer, läuft im Browser).
 
 Öffnen: `project.godot` in Godot 4.8 laden, F5. Die fertige Browser-Version liegt in `docs/`.
