@@ -1,13 +1,13 @@
 class_name Shop
 extends Building
-## Buden: Eis, Pommes, Limo, Klo, Luftballons.
+## Buden und Spielbuden. Was sie bewirken, steht im Katalog.
 
 var _bounce := 0.0
 var _model: MeshInstance3D
 
 
 func _build() -> void:
-	_model = part("shop_" + id)
+	_model = part(id if def.cat == "game" else "shop_" + id)
 
 
 func tick(dt: float) -> void:
@@ -22,3 +22,16 @@ func served() -> void:
 	visits += 1
 	income += price
 	Game.earn(price)
+
+
+## Ist diese Bude heute besonders gefragt?
+func hot() -> float:
+	var f := 1.0
+	if park.director:
+		if park.director.trend == id:
+			f *= 2.2
+		if park.director.weather == "heat" and def.get("hot", false):
+			f *= 2.0
+		if park.director.weather == "rain" and def.get("rain", false):
+			f *= 2.0
+	return f

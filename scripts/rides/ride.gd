@@ -172,7 +172,7 @@ func _unloading() -> void:
 	# leer: neue Runde oder Panne
 	timer = 0.0
 	_first = 0.0
-	wear = minf(1.0, wear + 0.035 + thrill * 0.03)
+	wear = minf(1.0, wear + (0.035 + thrill * 0.03) * park.director.level() * (1.0 - 0.25 * (level - 1)))
 	if randf() < (wear - 0.25) * 0.22 and player_seat < 0:
 		break_down()
 	else:
@@ -206,6 +206,11 @@ func repair() -> void:
 ## Weicher Verlauf für Anfahren und Ausrollen.
 func _ease(ramp := 3.0) -> float:
 	return smoothstep(0.0, ramp, run_t) * smoothstep(0.0, ramp, duration - run_t)
+
+
+## Spaß mit Ausbaustufe, davon hängen Laune und fairer Preis ab.
+func joy() -> float:
+	return minf(120.0, fun * (1.0 + 0.16 * (level - 1)))
 
 
 ## Alle Gäste rauswerfen (Abriss).

@@ -22,8 +22,11 @@ var day_auto := true
 var touch := false
 var happiness := 80.0
 var guests := 0
-var ride_seen := false
-var fireworks := 0
+var difficulty := "normal"     ## easy, normal, hard
+var stats := {}                ## Zähler fürs Selbermachen (photos, wins, trash ...)
+var stamps := {}
+var pocket := 60               ## Taschengeld der eigenen Figur
+var look := {"shirt": 0, "hair": 0, "style": 1, "skin": 1, "pants": 2}
 var earned := 0
 var voice := false
 var quality := 2
@@ -31,18 +34,38 @@ var quality := 2
 var park: Park
 var _voice_id := ""
 
-## Aufgaben im Abenteuer. "need" wird in progress() ausgewertet.
+## Aufgaben im Abenteuer. "k" ist die Art, siehe progress().
 const MISSIONS := [
-	{"id": "ride1", "text": "Baue dein erstes Fahrgeschäft!", "tip": "Tippe unten auf „Fahrgeschäfte“ und such dir eins aus. Der Eingang soll am Weg stehen.", "need": 1, "reward": 500},
-	{"id": "shops", "text": "Baue eine Limobude, eine Eisbude und ein Klohäuschen", "tip": "Besucher bekommen Durst und Hunger, und dann müssen sie aufs Klo!", "need": 3, "reward": 800},
-	{"id": "deco", "text": "Pflanze 10-mal Deko", "tip": "In einem schönen Park haben alle bessere Laune.", "need": 10, "reward": 900},
-	{"id": "staff", "text": "Stelle Putzi und Schraubi ein", "tip": "Putzi macht sauber, Schraubi repariert.", "need": 2, "reward": 1500},
-	{"id": "coaster", "text": "Baue die Rasende Raupe!", "tip": "Deine erste Achterbahn! Tippe Punkte auf die Wiese, oder nimm den Zauberstab.", "need": 1, "reward": 1200},
-	{"id": "ridecam", "text": "Fahre selbst eine Runde mit!", "tip": "Tippe ein Fahrgeschäft an und drücke „Mitfahren“.", "need": 1, "reward": 600},
-	{"id": "guests60", "text": "Hab 60 Besucher auf einmal im Park", "tip": "Mehr Fahrgeschäfte locken mehr Besucher an.", "need": 60, "reward": 1500},
-	{"id": "loop", "text": "Baue eine Achterbahn mit Looping", "tip": "Beim Bauen gibt es einen Looping-Knopf. Drück ihn und tippe auf die Wiese.", "need": 1, "reward": 1500},
-	{"id": "all5", "text": "Hab alle 5 Fahrgeschäfte im Park", "tip": "Karussell, Wal, Törtchenrad, Frosch und Raupe.", "need": 5, "reward": 2000},
-	{"id": "guests120", "text": "120 Besucher und super Laune", "tip": "Du brauchst 120 Besucher und mindestens 75 % gute Laune.", "need": 120, "reward": 5000},
+	{"k": "rides", "need": 1, "reward": 500, "text": "Baue dein erstes Fahrgeschäft!", "tip": "Tippe unten auf „Fahrgeschäfte“ und such dir eins aus. Der Eingang soll am Weg stehen."},
+	{"k": "basics", "need": 3, "reward": 800, "text": "Baue eine Limobude, eine Eisbude und ein Klohäuschen", "tip": "Besucher bekommen Durst und Hunger, und dann müssen sie aufs Klo!"},
+	{"k": "deco", "need": 10, "reward": 900, "text": "Pflanze 10-mal Deko", "tip": "In einem schönen Park haben alle bessere Laune."},
+	{"k": "staff", "need": 2, "reward": 1500, "text": "Stelle Putzi und Schraubi ein", "tip": "Putzi macht sauber, Schraubi repariert."},
+	{"k": "build", "id": "coaster", "need": 1, "reward": 1200, "text": "Baue die Rasende Raupe!", "tip": "Deine erste Achterbahn! Tippe Punkte auf die Wiese, oder nimm den Zauberstab."},
+	{"k": "stat", "id": "snacks", "need": 1, "reward": 500, "text": "Geh selbst in den Park und kauf dir etwas", "tip": "Tippe oben auf das Männchen. Dann läufst du als Besucher durch deinen Park!"},
+	{"k": "stat", "id": "rides", "need": 1, "reward": 600, "text": "Stell dich an und fahre selbst mit!", "tip": "Lauf als Besucher zum Eingang einer Bahn und drücke „Anstellen“."},
+	{"k": "guests", "need": 60, "reward": 1500, "text": "Hab 60 Besucher auf einmal im Park", "tip": "Mehr Fahrgeschäfte und mehr verschiedene Buden locken mehr Besucher an."},
+	{"k": "games", "need": 1, "reward": 700, "text": "Baue eine Spielbude", "tip": "Entenangeln macht auch dir Spaß. Du kannst nämlich selbst mitspielen!"},
+	{"k": "stat", "id": "wins", "need": 1, "reward": 700, "text": "Gewinne selbst an einer Spielbude", "tip": "Lauf als Besucher zu einer Spielbude und spiel eine Runde."},
+	{"k": "loops", "need": 1, "reward": 1500, "text": "Baue eine Achterbahn mit Looping", "tip": "Beim Bauen gibt es einen Looping-Knopf. Drück ihn und tippe auf die Wiese."},
+	{"k": "shopkinds", "need": 6, "reward": 1200, "text": "Hab 6 verschiedene Buden", "tip": "Die Besucher mögen Abwechslung. Nicht alle wollen immer Eis."},
+	{"k": "stat", "id": "upgrades", "need": 1, "reward": 900, "text": "Verbessere eine Bahn oder Bude", "tip": "Tippe ein Gebäude an und drücke „Verbessern“."},
+	{"k": "ridekinds", "need": 5, "reward": 2000, "text": "Hab 5 verschiedene Fahrgeschäfte", "tip": "Jede neue Bahn lockt andere Besucher an."},
+	{"k": "stat", "id": "photos", "need": 3, "reward": 700, "text": "Mach 3 Fotos im Park", "tip": "Im Besuchermodus gibt es einen Foto-Knopf."},
+	{"k": "stat", "id": "goals", "need": 3, "reward": 1500, "text": "Schaffe 3 Tagesziele", "tip": "Das Tagesziel siehst du oben, wenn du auf den Kalender tippst."},
+	{"k": "guests", "need": 100, "reward": 2000, "text": "Hab 100 Besucher auf einmal im Park", "tip": "Bau neue Bahnen und halte alle bei guter Laune."},
+	{"k": "stat", "id": "trash", "need": 10, "reward": 900, "text": "Heb selbst 10-mal Müll auf", "tip": "Lauf durch den Park und hilf Putzi beim Saubermachen."},
+	{"k": "shopkinds", "need": 12, "reward": 2500, "text": "Hab 12 verschiedene Buden", "tip": "Essen, Trinken, Andenken und Service: Von allem etwas!"},
+	{"k": "stat", "id": "inspector", "need": 1, "reward": 2500, "text": "Bestehe die Prüfung von Frau Penibel", "tip": "Sie kommt jeden dritten Tag. Sauber, schön und nichts kaputt, das mag sie."},
+	{"k": "mood", "need": 85, "with": 80, "reward": 2000, "text": "85 % gute Laune mit 80 Besuchern", "tip": "Kurze Schlangen, faire Preise und viel Deko helfen."},
+	{"k": "stat", "id": "bumps", "need": 10, "reward": 1500, "text": "Remple 10-mal im Krabbenscooter", "tip": "Bau den Krabbenscooter und lenke selbst!"},
+	{"k": "deco", "need": 50, "reward": 2000, "text": "50 Stück Deko im Park", "tip": "Blumen, Bäume, Zwerge. Mach es richtig hübsch!"},
+	{"k": "stamps", "need": 15, "reward": 2500, "text": "Sammle 15 Stempel", "tip": "Jede Bude und jede Bahn, die du selbst besuchst, gibt einen Stempel."},
+	{"k": "ridekinds", "need": 8, "reward": 4000, "text": "Hab 8 verschiedene Fahrgeschäfte", "tip": "Fast alles, was es gibt!"},
+	{"k": "guests", "need": 150, "reward": 4000, "text": "Hab 150 Besucher auf einmal im Park", "tip": "Jetzt wird es richtig voll!"},
+	{"k": "levels", "need": 3, "reward": 4000, "text": "Bring 3 Gebäude auf Stufe 3", "tip": "Stufe 3 ist das Beste, was es gibt."},
+	{"k": "stat", "id": "days", "need": 12, "reward": 5000, "text": "Halte bis Tag 12 durch", "tip": "Jeden Tag wird es ein bisschen schwerer. Du schaffst das!"},
+	{"k": "ridekinds", "need": 10, "reward": 6000, "text": "Hab alle 10 Fahrgeschäfte", "tip": "Der komplette Kunterpark!"},
+	{"k": "stamps", "need": 34, "reward": 10000, "text": "Mach die Stempelkarte voll", "tip": "Besuche selbst jede Bahn und jede Bude."},
 ]
 
 
@@ -54,8 +77,6 @@ func _process(dt: float) -> void:
 	var t := dt * speed
 	gtime += t
 	RenderingServer.global_shader_parameter_set("gtime", gtime)
-	if day_auto and speed > 0.0:
-		day = fposmod(day + t / 420.0, 1.0)
 
 
 func free_mode() -> bool:
@@ -81,32 +102,50 @@ func pay(amount: int) -> void:
 func earn(amount: int) -> void:
 	if amount <= 0:
 		return
-	money += amount
 	earned += amount
+	if park and park.director and park.director.debt > 0:
+		var back := mini(park.director.debt, int(ceil(amount * 0.2)))
+		park.director.debt -= back
+		amount -= back
+		if park.director.debt <= 0:
+			say.emit("Hurra, du hast Tante Trudel alles zurückgezahlt!")
+	money += amount
 	money_changed.emit(money, amount)
 
 
 func progress() -> int:
 	if mission >= MISSIONS.size() or park == null:
 		return 0
-	match MISSIONS[mission].id:
-		"ride1": return mini(1, park.count_cat("ride", true))
-		"shops": return mini(1, park.count("drink")) + mini(1, park.count("ice") + park.count("fries")) + mini(1, park.count("toilet"))
+	var m: Dictionary = MISSIONS[mission]
+	match m.k:
+		"rides": return park.count_cat("ride", true)
+		"games": return park.count_cat("game", true)
 		"deco": return park.count_cat("deco")
+		"basics": return mini(1, park.count("drink")) + mini(1, park.count("ice")) + mini(1, park.count("toilet"))
 		"staff": return mini(1, park.staff.count("cleaner")) + mini(1, park.staff.count("mechanic"))
-		"coaster": return mini(1, park.count_open("coaster"))
-		"ridecam": return 1 if ride_seen else 0
-		"guests60", "guests120":
-			if MISSIONS[mission].id == "guests120" and happiness < 75.0:
-				return mini(guests, 119)
-			return guests
-		"loop": return park.count_loops()
-		"all5":
-			var n := 0
-			for id: String in Catalog.ids("ride"):
-				n += mini(1, park.count_open(id))
-			return n
+		"build": return park.count_open(m.id)
+		"stat": return int(stats.get(m.id, 0))
+		"stamps": return stamps.size()
+		"guests": return guests
+		"mood": return int(happiness) if guests >= int(m["with"]) else mini(int(happiness), 84)
+		"loops": return park.count_loops()
+		"shopkinds": return park.count_kinds("shop")
+		"ridekinds": return park.count_kinds("ride")
+		"levels": return park.buildings.filter(func(b: Building) -> bool: return b.level >= 3).size()
 	return 0
+
+
+func count_stat(id: String, n := 1) -> void:
+	stats[id] = int(stats.get(id, 0)) + n
+
+
+## Stempel für die Stempelkarte, wenn der Spieler etwas selbst besucht hat.
+func stamp(id: String) -> void:
+	if stamps.has(id):
+		return
+	stamps[id] = true
+	toast.emit("Neuer Stempel: %s" % Catalog.item(id).name, "stamp")
+	Sfx.ui("star")
 
 
 func check_mission() -> void:
@@ -155,8 +194,9 @@ func save_game() -> bool:
 	if f == null:
 		return false
 	f.store_string(JSON.stringify({
-		"v": 1, "mode": mode, "money": money, "stars": stars, "mission": mission, "day": day,
-		"ride_seen": ride_seen, "earned": earned, "park": park.to_dict(),
+		"v": 2, "mode": mode, "money": money, "stars": stars, "mission": mission, "difficulty": difficulty,
+		"earned": earned, "stats": stats, "stamps": stamps, "pocket": pocket, "look": look,
+		"director": park.director.to_dict(), "park": park.to_dict(),
 	}))
 	return true
 
@@ -177,8 +217,10 @@ func reset(new_mode: String) -> void:
 	day = 0.18
 	happiness = 80.0
 	guests = 0
-	ride_seen = false
 	earned = 0
+	stats = {}
+	stamps = {}
+	pocket = 60
 
 
 func apply(d: Dictionary) -> void:
@@ -186,6 +228,11 @@ func apply(d: Dictionary) -> void:
 	money = int(d.get("money", 8000))
 	stars = int(d.get("stars", 0))
 	mission = int(d.get("mission", 0))
-	day = float(d.get("day", 0.18))
-	ride_seen = bool(d.get("ride_seen", false))
 	earned = int(d.get("earned", 0))
+	difficulty = str(d.get("difficulty", "normal"))
+	stats = d.get("stats", {})
+	stamps = d.get("stamps", {})
+	pocket = int(d.get("pocket", 60))
+	var l: Dictionary = d.get("look", {})
+	for k: String in l:
+		look[k] = int(l[k])

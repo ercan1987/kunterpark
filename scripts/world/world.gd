@@ -16,6 +16,9 @@ var _docked := false
 var _clouds: Array[Node3D] = []
 var _air: Array[Node3D] = []
 var _night := -1.0
+var _wet := 0.0
+var _hot := 0.0
+var weather := "sun"
 
 
 func _ready() -> void:
@@ -201,6 +204,8 @@ func _process(dt: float) -> void:
 		_air[i].position.y += sin(Game.gtime * 0.4 + i * 2.0) * dt * 0.5
 		_air[i].rotation.y += dt * 0.05
 	_ferry(dt)
+	_wet = move_toward(_wet, 1.0 if weather == "rain" else 0.0, dt * 0.5)
+	_hot = move_toward(_hot, 1.0 if weather == "heat" else 0.0, dt * 0.4)
 	_update_day()
 
 
@@ -248,6 +253,11 @@ func _update_day() -> void:
 	var hor := _mix([[0.0, Color("ffe3c4")], [0.12, Color("cdeefc")], [0.45, Color("d5effa")], [0.56, Color("ffb187")], [0.68, Color("46479a")], [0.86, Color("46479a")], [0.95, Color("ffbfa8")], [1.0, Color("ffe3c4")]], d)
 	var sc := _mix([[0.0, Color("ffd9a8")], [0.12, Color("fff3dc")], [0.45, Color("fff0d2")], [0.56, Color("ffab70")], [0.66, Color("8d9dff")], [0.88, Color("8d9dff")], [0.96, Color("ffbd90")], [1.0, Color("ffd9a8")]], d)
 	var amb := _mix([[0.0, Color("c5ccec")], [0.12, Color("c9dcf5")], [0.45, Color("c9dcf5")], [0.56, Color("c3a9cf")], [0.68, Color("5a62b8")], [0.88, Color("5a62b8")], [1.0, Color("c5ccec")]], d)
+	var grey := Color("7f93ab").lerp(Color("1d2540"), night)
+	top = top.lerp(grey, _wet * 0.8).lerp(Color("ffb35c"), _hot * 0.18 * (1.0 - night))
+	hor = hor.lerp(grey.lightened(0.25), _wet * 0.8).lerp(Color("ffe2a0"), _hot * 0.5 * (1.0 - night))
+	amb = amb.lerp(Color("b9c6da"), _wet * 0.5 * (1.0 - night))
+	sc = sc.lerp(Color("ffdf9a"), _hot * 0.6 * (1.0 - night))
 	sky_mat.set_shader_parameter("top", top)
 	sky_mat.set_shader_parameter("horizon", hor)
 	env.fog_light_color = hor
@@ -255,7 +265,7 @@ func _update_day() -> void:
 	env.ambient_light_energy = lerpf(0.56, 0.72, night)
 	env.glow_intensity = lerpf(0.0, 2.0, night)
 	sun.light_color = sc
-	sun.light_energy = lerpf(0.74, 0.4, night)
+	sun.light_energy = lerpf(0.74, 0.4, night) * (1.0 - _wet * 0.45) * (1.0 + _hot * 0.12)
 	var az := deg_to_rad(lerpf(-60.0, 62.0, clampf(d / 0.6, 0.0, 1.0)))
 	var el := deg_to_rad(lerpf(30.0, 56.0, sin(clampf(d / 0.6, 0.0, 1.0) * PI)))
 	if night > 0.5:

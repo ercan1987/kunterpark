@@ -153,9 +153,13 @@ def sfx():
     t=T(.35); save('sweep',sosfilt(butter(2,[2500,8000],'band',fs=SR,output='sos'),rng.normal(size=len(t)))*np.sin(np.pi*t/.35)**2*.45)
     t=T(1.6); b=sosfilt(butter(2,400,fs=SR,output='sos'),rng.normal(size=len(t)))*np.exp(-t/.25); c=sosfilt(butter(2,5000,'high',fs=SR,output='sos'),rng.normal(size=len(t)))*(rng.random(len(t))>.985)*np.exp(-t/.5)*6; save('boom',np.tanh((b*2.5+c*.5))*.5)
     n=int(2*SR); r=sosfilt(butter(2,[70,420],'band',fs=SR,output='sos'),rng.normal(size=n+SR//2)); f=SR//2; r[:f]=r[:f]*np.linspace(0,1,f)+r[n:n+f]*np.linspace(1,0,f); tt=np.arange(n)/SR; r=r[:n]*(1+.35*np.sin(2*np.pi*11*tt)); save('rumble',r/np.abs(r).max()*.6)
+    t=T(1.5); f=330+90*np.sin(np.pi*t/1.5)+10*np.sin(2*np.pi*6*t); ph=2*np.pi*np.cumsum(f)/SR; save('boo',(np.sin(ph)+.3*np.sin(2*ph)+.1*np.sin(3*ph))*env(len(t),.25,.5)*.4)
+    n=int(2.5*SR); r=sosfilt(butter(1,[900,7000],'band',fs=SR,output='sos'),rng.normal(size=n+SR//2)); f=SR//2; r[:f]=r[:f]*np.linspace(0,1,f)+r[n:n+f]*np.linspace(1,0,f); save('rain',r[:n]/np.abs(r).max()*.6)
     # Stimmengewirr als Hintergrund
     n=int(8*SR); x=np.zeros(n)
     for i in range(110):
         rr=np.random.default_rng(100+i); v=voice(220+rr.random()*260,260+rr.random()*330,.16+rr.random()*.3,i); k=rr.integers(0,n); idx=(k+np.arange(len(v)))%n; x[idx]+=v*(.3+rr.random()*.7)
     x=sosfilt(butter(1,2200,fs=SR,output='sos'),x); save('crowd',x/np.abs(x).max()*.4,True)
-os.makedirs(OUT,exist_ok=True); waltz(); march(); lullaby(); sfx()
+os.makedirs(OUT,exist_ok=True); import sys
+if len(sys.argv)<2: waltz(); march(); lullaby()
+sfx()

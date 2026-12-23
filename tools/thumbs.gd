@@ -36,7 +36,7 @@ func _ready() -> void:
 		var d: Dictionary = Catalog.ITEMS.get(id, {"cat": "bommel"})
 		match d.cat:
 			"ride":
-				var r: Ride = {"carousel": Carousel, "ferris": FerrisWheel, "whale": WhaleSwing, "frog": FrogTower, "coaster": Coaster}[id].new()
+				var r := Park.make(id) as Ride
 				r.setup(pk, id, Vector2i(18, 18), 0)
 				n.add_child(r)
 				r.position = Vector3.ZERO
@@ -54,7 +54,7 @@ func _ready() -> void:
 					box = AABB(Vector3(-8, 0, -10), Vector3(16, 8, 13))
 			_:
 				var m := MeshInstance3D.new()
-				m.mesh = Catalog.mesh({"shop": "shop_", "deco": "deco_", "staff": "staff_", "bommel": ""}[d.cat] + id)
+				m.mesh = Catalog.mesh({"shop": "shop_", "game": "", "deco": "deco_", "staff": "staff_", "bommel": ""}[d.cat] + id)
 				m.material_override = mat
 				if d.cat == "staff":
 					var sm := ShaderMaterial.new()

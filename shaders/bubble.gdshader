@@ -7,7 +7,7 @@ void vertex() {
 	float s = length(MODEL_MATRIX[0].xyz);
 	vec4 c = VIEW_MATRIX * vec4(MODEL_MATRIX[3].xyz, 1.0);
 	// aus der Ferne etwas größer
-	s *= clamp(-c.z * 0.035, 0.8, 2.6);
+	s *= clamp(max(-c.z * 0.035, min(0.8, -c.z * 0.09)), 0.2, 2.6);
 	POSITION = PROJECTION_MATRIX * (c + vec4(VERTEX.xy * s + vec2(0.0, s * 0.2), 0.0, 0.0));
 }
 void fragment() {

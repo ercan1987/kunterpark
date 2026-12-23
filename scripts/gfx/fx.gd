@@ -139,6 +139,24 @@ static func smoke() -> CPUParticles3D:
 	return p
 
 
+## Losgelassener Luftballon steigt in den Himmel.
+static func balloon(parent: Node3D, pos: Vector3, col: Color) -> void:
+	var m := MeshInstance3D.new()
+	var s := SphereMesh.new()
+	s.radius = 0.2
+	s.height = 0.48
+	m.mesh = s
+	var mat := StandardMaterial3D.new()
+	mat.albedo_color = col
+	mat.roughness = 0.2
+	m.material_override = mat
+	parent.add_child(m)
+	m.position = pos
+	var tw := m.create_tween()
+	tw.tween_property(m, "position", pos + Vector3(randf_range(-9, 9), 45, randf_range(-9, 9)), 13.0).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_SINE)
+	tw.tween_callback(m.queue_free)
+
+
 static func fireworks(parent: Node3D, count: int, center := Vector3.ZERO) -> void:
 	for i in count:
 		var tw := parent.create_tween()

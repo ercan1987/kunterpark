@@ -21,7 +21,6 @@ const SHIRT := {"cleaner": Color("3fc9a6"), "mechanic": Color("ff9838"), "mascot
 var park: Park
 var list: Array[Helper] = []
 var _mm := {}
-var _pay_t := 60.0
 
 
 func _ready() -> void:
@@ -86,10 +85,6 @@ func _resize() -> void:
 
 
 func tick(dt: float) -> void:
-	_pay_t -= dt
-	if _pay_t <= 0.0:
-		_pay_t = 60.0
-		Game.pay(wages())
 	for h in list:
 		if h.work > 0.0:
 			h.work -= dt

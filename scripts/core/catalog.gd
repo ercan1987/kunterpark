@@ -15,17 +15,73 @@ const ITEMS := {
 		"text": "Hüpft den Blumenstängel hoch und plumpst wieder runter."},
 	"coaster": {"name": "Rasende Raupe", "cat": "ride", "w": 5, "d": 3, "h": 6.0, "cost": 5000, "price": 14, "fun": 70, "thrill": 0.9, "run": 60.0, "draw": 30, "stars": 4,
 		"text": "Achterbahn mit eigener Strecke, Hügeln und Loopings."},
-	# Buden
-	"ice": {"name": "Eisbude", "cat": "shop", "w": 1, "d": 1, "h": 4.3, "cost": 450, "price": 4, "need": "hunger", "gain": 45, "fun": 8, "litter": 0.35, "draw": 2, "stars": 0,
+	"slide": {"name": "Riesenrutsche", "cat": "ride", "w": 3, "d": 4, "h": 11.5, "cost": 1800, "price": 6, "fun": 48, "thrill": 0.35, "run": 20.0, "draw": 13, "stars": 1,
+		"text": "Hochklettern und auf der Matte im Kreis nach unten sausen."},
+	"cups": {"name": "Drehtassen", "cat": "ride", "w": 5, "d": 5, "h": 2.6, "cost": 2600, "price": 8, "fun": 54, "thrill": 0.4, "run": 17.0, "draw": 15, "stars": 5,
+		"text": "Tassen, die sich drehen, auf einem Teller, der sich dreht."},
+	"bumper": {"name": "Krabbenscooter", "cat": "ride", "w": 5, "d": 5, "h": 4.2, "cost": 4000, "price": 10, "fun": 64, "thrill": 0.6, "run": 24.0, "draw": 19, "stars": 7,
+		"text": "Autoscooter! Wenn du mitfährst, lenkst du selbst."},
+	"jelly": {"name": "Quallenflieger", "cat": "ride", "w": 5, "d": 5, "h": 8.6, "cost": 4400, "price": 11, "fun": 67, "thrill": 0.65, "run": 19.0, "draw": 20, "stars": 9,
+		"text": "Kettenkarussell unter einer Riesenqualle."},
+	"ghost": {"name": "Spukvilla", "cat": "ride", "w": 5, "d": 4, "h": 7.5, "cost": 5200, "price": 12, "fun": 72, "thrill": 0.7, "run": 22.0, "draw": 22, "stars": 12,
+		"text": "Gespenster, die gar nicht so böse sind. Buh!"},
+	# Essen
+	"ice": {"name": "Eisbude", "cat": "shop", "group": "food", "w": 1, "d": 1, "h": 4.3, "cost": 450, "price": 4, "need": "hunger", "gain": 40, "fun": 9, "litter": 0.35, "draw": 2, "stars": 0, "held": "ice", "dry": 2,
 		"text": "Drei Kugeln machen satt und froh."},
-	"drink": {"name": "Limobude", "cat": "shop", "w": 1, "d": 1, "h": 4.2, "cost": 400, "price": 3, "need": "thirst", "gain": 85, "fun": 5, "litter": 0.45, "draw": 2, "stars": 0,
-		"text": "Gegen Durst. Danach muss man aber mal …"},
-	"toilet": {"name": "Klohäuschen", "cat": "shop", "w": 1, "d": 1, "h": 3.2, "cost": 350, "price": 0, "need": "toilet", "gain": 100, "fun": 4, "litter": 0.0, "draw": 1, "stars": 0,
-		"text": "Ganz wichtig! Sonst werden alle zappelig."},
-	"fries": {"name": "Pommesbude", "cat": "shop", "w": 1, "d": 1, "h": 4.0, "cost": 550, "price": 5, "need": "hunger", "gain": 85, "fun": 6, "litter": 0.45, "draw": 2, "stars": 1,
+	"fries": {"name": "Pommesbude", "cat": "shop", "group": "food", "w": 1, "d": 1, "h": 4.0, "cost": 550, "price": 5, "need": "hunger", "gain": 70, "fun": 6, "litter": 0.45, "draw": 2, "stars": 1, "held": "fries", "dry": 18,
 		"text": "Macht richtig satt, aber auch durstig."},
-	"balloon": {"name": "Ballonstand", "cat": "shop", "w": 1, "d": 1, "h": 4.2, "cost": 600, "price": 6, "need": "balloon", "gain": 100, "fun": 18, "litter": 0.0, "draw": 3, "stars": 2,
+	"pretzel": {"name": "Brezelbude", "cat": "shop", "group": "food", "w": 1, "d": 1, "h": 3.6, "cost": 480, "price": 4, "need": "hunger", "gain": 60, "fun": 5, "litter": 0.3, "draw": 2, "stars": 2, "held": "pretzel", "dry": 14,
+		"text": "Knusprig, salzig und groß wie ein Lenkrad."},
+	"popcorn": {"name": "Popcornwagen", "cat": "shop", "group": "food", "w": 1, "d": 1, "h": 3.7, "cost": 520, "price": 4, "need": "hunger", "gain": 38, "fun": 9, "litter": 0.6, "draw": 2, "stars": 3, "held": "popcorn", "dry": 14,
+		"text": "Alle lieben Popcorn. Leider krümelt es sehr."},
+	"fruit": {"name": "Obststand", "cat": "shop", "group": "food", "w": 1, "d": 1, "h": 3.5, "cost": 500, "price": 4, "need": "hunger", "gain": 50, "fun": 6, "litter": 0.15, "draw": 2, "stars": 4, "held": "fruit", "dry": -15, "healthy": true,
+		"text": "Gesund! Davon wird keinem schlecht."},
+	"donut": {"name": "Donutbude", "cat": "shop", "group": "food", "w": 1, "d": 1, "h": 4.0, "cost": 620, "price": 5, "need": "hunger", "gain": 50, "fun": 11, "litter": 0.35, "draw": 2, "stars": 5, "held": "donut", "dry": 8,
+		"text": "Rosa Zuckerguss mit bunten Streuseln."},
+	"floss": {"name": "Zuckerwatte", "cat": "shop", "group": "food", "w": 1, "d": 1, "h": 4.4, "cost": 640, "price": 5, "need": "hunger", "gain": 30, "fun": 15, "litter": 0.4, "draw": 2, "stars": 6, "held": "floss", "dry": 10,
+		"text": "Eine rosa Wolke zum Essen."},
+	"pizza": {"name": "Pizzeria", "cat": "shop", "group": "food", "w": 1, "d": 1, "h": 4.0, "cost": 850, "price": 8, "need": "hunger", "gain": 90, "fun": 10, "litter": 0.4, "draw": 3, "stars": 7, "held": "pizza", "dry": 12,
+		"text": "Eine große Ecke für den großen Hunger."},
+	"burger": {"name": "Burgerbude", "cat": "shop", "group": "food", "w": 1, "d": 1, "h": 3.9, "cost": 950, "price": 9, "need": "hunger", "gain": 100, "fun": 10, "litter": 0.5, "draw": 3, "stars": 9, "held": "burger", "dry": 14,
+		"text": "Macht pappsatt. Danach lieber nicht gleich Achterbahn fahren."},
+	# Trinken
+	"drink": {"name": "Limobude", "cat": "shop", "group": "drink", "w": 1, "d": 1, "h": 4.2, "cost": 400, "price": 3, "need": "thirst", "gain": 80, "fun": 5, "litter": 0.45, "draw": 2, "stars": 0, "held": "cup", "dry": 0,
+		"text": "Gegen Durst. Danach muss man aber mal …"},
+	"slush": {"name": "Slush-Bude", "cat": "shop", "group": "drink", "w": 1, "d": 1, "h": 4.4, "cost": 580, "price": 4, "need": "thirst", "gain": 70, "fun": 11, "litter": 0.4, "draw": 2, "stars": 4, "held": "cup", "dry": 0, "hot": true,
+		"text": "Eiskalt und blau. An heißen Tagen der Renner."},
+	"cocoa": {"name": "Kakaostube", "cat": "shop", "group": "drink", "w": 1, "d": 1, "h": 3.7, "cost": 600, "price": 4, "need": "thirst", "gain": 65, "fun": 10, "litter": 0.3, "draw": 2, "stars": 6, "held": "cup", "dry": 0, "rain": true,
+		"text": "Warmer Kakao mit Marshmallows. Toll bei Regen."},
+	# Andenken und Spaß
+	"balloon": {"name": "Ballonstand", "cat": "shop", "group": "fun", "w": 1, "d": 1, "h": 4.2, "cost": 600, "price": 6, "need": "treat", "gain": 0, "fun": 18, "litter": 0, "draw": 3, "stars": 2, "held": "", "dry": 0,
 		"text": "Ein Luftballon macht richtig glücklich."},
+	"hat": {"name": "Hutladen", "cat": "shop", "group": "fun", "w": 1, "d": 1, "h": 4.2, "cost": 700, "price": 8, "need": "treat", "gain": 0, "fun": 16, "litter": 0, "draw": 3, "stars": 3, "held": "", "dry": 0,
+		"text": "Hasenohren, Zylinder oder Krone?"},
+	"shirt": {"name": "T-Shirt-Laden", "cat": "shop", "group": "fun", "w": 1, "d": 1, "h": 3.8, "cost": 900, "price": 12, "need": "treat", "gain": 0, "fun": 18, "litter": 0, "draw": 4, "stars": 5, "held": "", "dry": 0,
+		"text": "Neue Farbe, neues Glück. Das teuerste Andenken im Park."},
+	"paint": {"name": "Schminkstand", "cat": "shop", "group": "fun", "w": 1, "d": 1, "h": 3.7, "cost": 750, "price": 7, "need": "treat", "gain": 0, "fun": 20, "litter": 0, "draw": 3, "stars": 8, "held": "", "dry": 0,
+		"text": "Einmal Tiger, bitte!"},
+	"plush": {"name": "Kuscheltierladen", "cat": "shop", "group": "fun", "w": 1, "d": 1, "h": 3.8, "cost": 1000, "price": 11, "need": "treat", "gain": 0, "fun": 24, "litter": 0, "draw": 4, "stars": 10, "held": "plush", "dry": 0,
+		"text": "Zum Drücken und Mitnehmen."},
+	# Service
+	"toilet": {"name": "Klohäuschen", "cat": "shop", "group": "service", "w": 1, "d": 1, "h": 3.2, "cost": 350, "price": 0, "need": "toilet", "gain": 100, "fun": 4, "litter": 0, "draw": 1, "stars": 0, "held": "", "dry": 0,
+		"text": "Ganz wichtig! Sonst werden alle zappelig."},
+	"info": {"name": "Parkplan", "cat": "shop", "group": "service", "w": 1, "d": 1, "h": 3.6, "cost": 250, "price": 0, "need": "info", "gain": 0, "fun": 8, "litter": 0, "draw": 2, "stars": 2, "held": "", "dry": 0,
+		"text": "Wer sich auskennt, läuft weniger und bleibt länger."},
+	"umbrella": {"name": "Schirmstand", "cat": "shop", "group": "service", "w": 1, "d": 1, "h": 3.7, "cost": 450, "price": 5, "need": "rain", "gain": 0, "fun": 6, "litter": 0, "draw": 1, "stars": 3, "held": "umbrella", "dry": 0,
+		"text": "Bei Regen Gold wert."},
+	"firstaid": {"name": "Pflasterhaus", "cat": "shop", "group": "service", "w": 1, "d": 1, "h": 3.6, "cost": 600, "price": 0, "need": "sick", "gain": 0, "fun": 14, "litter": 0, "draw": 1, "stars": 6, "held": "", "dry": 0,
+		"text": "Hilft, wenn einem schlecht ist."},
+	"atm": {"name": "Sparschwein-Automat", "cat": "shop", "group": "service", "w": 1, "d": 1, "h": 2.9, "cost": 800, "price": 0, "need": "cash", "gain": 0, "fun": 4, "litter": 0, "draw": 2, "stars": 8, "held": "", "dry": 0,
+		"text": "Füllt das Taschengeld der Besucher auf."},
+	# Spielbuden
+	"game_ducks": {"name": "Entenangeln", "cat": "game", "w": 3, "d": 2, "h": 4.6, "cost": 900, "price": 4, "need": "game", "gain": 0, "fun": 14, "win": 0.6, "litter": 0.0, "draw": 5, "stars": 1, "held": "", "dry": 0,
+		"text": "Angle dir eine Ente. Im Besuchermodus selbst spielen!"},
+	"game_cans": {"name": "Dosenwerfen", "cat": "game", "w": 3, "d": 2, "h": 4.8, "cost": 1100, "price": 5, "need": "game", "gain": 0, "fun": 17, "win": 0.45, "litter": 0.0, "draw": 6, "stars": 4, "held": "", "dry": 0,
+		"text": "Alle Dosen runter? Dann gibt es einen Preis."},
+	"game_wheel": {"name": "Glücksrad", "cat": "game", "w": 3, "d": 2, "h": 5.3, "cost": 1200, "price": 5, "need": "game", "gain": 0, "fun": 16, "win": 0.5, "litter": 0.0, "draw": 6, "stars": 8, "held": "", "dry": 0,
+		"text": "Dreh am Rad und hoffe auf den Hauptgewinn."},
+	"game_strong": {"name": "Hau den Lukas", "cat": "game", "w": 3, "d": 2, "h": 7.0, "cost": 1400, "price": 5, "need": "game", "gain": 0, "fun": 19, "win": 0.35, "litter": 0.0, "draw": 7, "stars": 11, "held": "", "dry": 0,
+		"text": "Wer haut am stärksten? Kling!"},
 	# Deko
 	"tree": {"name": "Apfelbaum", "cat": "deco", "w": 1, "d": 1, "h": 2.9, "cost": 40, "beauty": 5, "stars": 0},
 	"pine": {"name": "Sternentanne", "cat": "deco", "w": 1, "d": 1, "h": 3.2, "cost": 45, "beauty": 5, "stars": 0},
@@ -37,6 +93,16 @@ const ITEMS := {
 	"flag": {"name": "Wimpel", "cat": "deco", "w": 1, "d": 1, "h": 3.5, "cost": 45, "beauty": 4, "stars": 1},
 	"mushroom": {"name": "Riesenpilz", "cat": "deco", "w": 1, "d": 1, "h": 2.1, "cost": 110, "beauty": 10, "stars": 2},
 	"fountain": {"name": "Fischbrunnen", "cat": "deco", "w": 2, "d": 2, "h": 2.6, "cost": 320, "beauty": 20, "stars": 1},
+	"picnic": {"name": "Picknicktisch", "cat": "deco", "w": 1, "d": 1, "h": 1.0, "cost": 70, "beauty": 5, "stars": 2},
+	"cane": {"name": "Zuckerstange", "cat": "deco", "w": 1, "d": 1, "h": 2.5, "cost": 60, "beauty": 6, "stars": 3},
+	"gnome": {"name": "Gartenzwerg", "cat": "deco", "w": 1, "d": 1, "h": 2.0, "cost": 75, "beauty": 7, "stars": 4},
+	"palm": {"name": "Palme", "cat": "deco", "w": 1, "d": 1, "h": 3.0, "cost": 70, "beauty": 7, "stars": 5},
+	"pond": {"name": "Ententeich", "cat": "deco", "w": 2, "d": 2, "h": 0.8, "cost": 280, "beauty": 18, "stars": 6},
+	"speaker": {"name": "Musikbox", "cat": "deco", "w": 1, "d": 1, "h": 2.4, "cost": 160, "beauty": 11, "stars": 7},
+	"snowman": {"name": "Schneemann", "cat": "deco", "w": 1, "d": 1, "h": 2.2, "cost": 95, "beauty": 9, "stars": 8},
+	"mill": {"name": "Windmühle", "cat": "deco", "w": 1, "d": 1, "h": 3.1, "cost": 180, "beauty": 13, "stars": 10},
+	"rainbow": {"name": "Regenbogentor", "cat": "deco", "w": 2, "d": 1, "h": 2.6, "cost": 260, "beauty": 17, "stars": 12},
+	"dino": {"name": "Dino", "cat": "deco", "w": 1, "d": 2, "h": 2.9, "cost": 350, "beauty": 22, "stars": 14},
 	# Personal
 	"cleaner": {"name": "Putzi", "cat": "staff", "cost": 200, "wage": 12, "stars": 0, "text": "Räumt Müll und Regenbogenflecken weg."},
 	"mechanic": {"name": "Schraubi", "cat": "staff", "cost": 300, "wage": 16, "stars": 0, "text": "Hält die Fahrgeschäfte in Schuss."},
@@ -46,13 +112,16 @@ const ITEMS := {
 const CATS := {
 	"ride": {"name": "Fahrgeschäfte", "icon": "ride", "color": Color("ff6b8b")},
 	"shop": {"name": "Buden", "icon": "burger", "color": Color("ffa53a")},
+	"game": {"name": "Spielbuden", "icon": "target", "color": Color("c07bf0")},
 	"path": {"name": "Wege", "icon": "path", "color": Color("d9a05f")},
 	"deco": {"name": "Deko", "icon": "deco", "color": Color("5cc46a")},
 	"staff": {"name": "Helfer", "icon": "staff", "color": Color("4aa8f0")},
-	"trash": {"name": "Abreißen", "icon": "trash", "color": Color("a78bd8")},
+	"trash": {"name": "Abreißen", "icon": "trash", "color": Color("8f8aa8")},
 }
 
 const PATH_COST := 5
+const GROUPS := {"food": "Essen", "drink": "Trinken", "fun": "Andenken", "service": "Service"}
+const MAX_LEVEL := 3
 
 
 static func item(id: String) -> Dictionary:
@@ -67,5 +136,18 @@ static func mesh(name: String) -> Mesh:
 	return load("res://assets/meshes/%s.res" % name)
 
 
+static var _icons := {}
+
 static func icon(name: String) -> Texture2D:
-	return load("res://assets/icons/%s.png" % name)
+	if not _icons.has(name):
+		_icons[name] = load("res://assets/icons/%s.png" % name)
+	return _icons[name]
+
+
+## Unterhalt pro Spielminute, bevor die Schwierigkeit draufkommt.
+static func upkeep(id: String) -> float:
+	var d: Dictionary = ITEMS[id]
+	match d.cat:
+		"ride": return d.cost * 0.007
+		"shop", "game": return 2.0 + d.cost * 0.003
+	return 0.0

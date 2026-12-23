@@ -13,6 +13,8 @@ var _music := AudioStreamPlayer.new()
 var _crowd := AudioStreamPlayer.new()
 var _rumble := AudioStreamPlayer.new()
 var _rumble_v := 0.0
+var _rain := AudioStreamPlayer.new()
+var raining := false
 var _track := 0
 var _night := false
 var _started := false
@@ -27,6 +29,7 @@ func _ready() -> void:
 	add_child(_music)
 	add_child(_crowd)
 	add_child(_rumble)
+	add_child(_rain)
 	_music.finished.connect(_next)
 
 
@@ -45,6 +48,12 @@ func start() -> void:
 	_rumble.stream = r
 	_rumble.volume_db = -60
 	_rumble.play()
+	var w: AudioStreamWAV = load("res://assets/audio/rain.wav")
+	w.loop_mode = AudioStreamWAV.LOOP_FORWARD
+	w.loop_end = int(w.get_length() * w.mix_rate)
+	_rain.stream = w
+	_rain.volume_db = -60
+	_rain.play()
 	_next()
 
 
@@ -111,3 +120,4 @@ func _process(dt: float) -> void:
 	_crowd.volume_db = linear_to_db(maxf(0.001, lerpf(db_to_linear(_crowd.volume_db), c, dt)))
 	_rumble.volume_db = linear_to_db(maxf(0.001, lerpf(db_to_linear(_rumble.volume_db), _rumble_v * 0.9 if run else 0.0, minf(1.0, dt * 6.0))))
 	_rumble_v = 0.0
+	_rain.volume_db = linear_to_db(maxf(0.001, lerpf(db_to_linear(_rain.volume_db), 0.22 if raining and run else 0.0, minf(1.0, dt * 1.5))))

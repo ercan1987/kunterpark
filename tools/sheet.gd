@@ -8,10 +8,10 @@ func _init() -> void:
 	var env := WorldEnvironment.new(); env.environment = Environment.new()
 	env.environment.background_mode = Environment.BG_COLOR; env.environment.background_color = Color("a8e0ff")
 	env.environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	env.environment.ambient_light_color = Color("c8dcff"); env.environment.ambient_light_energy = 0.75
+	env.environment.ambient_light_color = Color("c8dcff"); env.environment.ambient_light_energy = 0.56
 	env.environment.tonemap_mode = Environment.TONE_MAPPER_LINEAR
 	root.add_child(env)
-	var sun := DirectionalLight3D.new(); sun.rotation_degrees = Vector3(-48, 35, 0); sun.shadow_enabled = true; sun.light_energy = 1.15; sun.light_color = Color("fff0d8"); sun.directional_shadow_max_distance = 90
+	var sun := DirectionalLight3D.new(); sun.rotation_degrees = Vector3(-48, 35, 0); sun.shadow_enabled = true; sun.light_energy = 0.74; sun.light_color = Color("fff0d8"); sun.directional_shadow_max_distance = 90
 	root.add_child(sun)
 	var pl := MeshInstance3D.new(); pl.mesh = PlaneMesh.new(); pl.mesh.size = Vector2(300, 300)
 	var pm := StandardMaterial3D.new(); pm.albedo_color = Color("9ada6a"); pl.material_override = pm; root.add_child(pl)

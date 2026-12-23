@@ -3,6 +3,7 @@ extends Node3D
 ## Verwaltet alle Besucher und zeichnet sie mit wenigen MultiMeshes.
 
 const MAX := 220
+const HELD := ["ice", "fries", "cup", "pizza", "burger", "donut", "floss", "popcorn", "pretzel", "fruit", "plush", "umbrella"]
 const ICONS := ["heart", "burger", "drink", "toilet", "sad", "smile", "money", "sick", "ticket", "trash", "clock", "sleepy", "hand", "question", "star", "party"]
 
 var park: Park
@@ -15,6 +16,11 @@ var _shadow: MultiMesh
 var _hair: Array[MultiMesh] = []
 var _balloon: MultiMesh
 var _bubble: MultiMesh
+var _held := {}
+var _hats: Array[MultiMesh] = []
+var player: PlayerGuest
+var inspector_due := false
+var _ins := {}
 var _stat_t := 0.0
 var _hint_t := 25.0
 
@@ -28,6 +34,10 @@ func _ready() -> void:
 	for h in 4:
 		_hair.push_back(_mm("guest_hair%d" % h, m, false))
 	_balloon = _mm("guest_balloon", m, true)
+	for h: String in HELD:
+		_held[h] = _mm("held_" + h, m, false)
+	for h in 3:
+		_hats.push_back(_mm("hat%d" % h, m, false))
 	# Gedankenblasen
 	var img := Image.create(128 * 8, 128 * 2, true, Image.FORMAT_RGBA8)
 	for i in ICONS.size():
@@ -81,13 +91,14 @@ func wanted() -> int:
 	var kinds := {}
 	for b in park.buildings:
 		if b is Ride and b.is_open() and park.connected(b):
-			var d: float = b.def.draw
+			var d: float = b.def.draw * (1.0 + 0.2 * (b.level - 1))
 			if b is Coaster:
-				d = 12.0 + b.fun * 0.24
+				d = 12.0 + (b as Ride).joy() * 0.24
 			w += d * (0.45 if kinds.has(b.id) else 1.0)
 			kinds[b.id] = true
 		elif b is Shop:
-			w += b.def.draw
+			w += b.def.draw * (0.35 if kinds.has(b.id) else 1.0)
+			kinds[b.id] = true
 		elif b.def.cat == "deco":
 			w += 0.22
 	if kinds.is_empty():
@@ -97,9 +108,76 @@ func wanted() -> int:
 
 func ferry_arrived() -> void:
 	var missing := wanted() - list.size()
-	if missing > 0:
-		_pending = clampi(int(ceil(missing * 0.45)), 2, 26)
+	var rush := park.director.take_rush()
+	if missing > 0 or rush > 0:
+		_pending = (clampi(int(ceil(missing * 0.45)), 2, 26) if missing > 0 else 0) + mini(rush, MAX - 12 - list.size())
 		Sfx.at("horn", Vector3(0, 2, 74), 0.7)
+
+
+var first_person := false
+
+
+func enter_player() -> PlayerGuest:
+	if player == null:
+		player = PlayerGuest.new()
+		player.setup(park, self)
+		list.push_back(player)
+	return player
+
+
+func leave_player() -> void:
+	if player:
+		player.quit()
+		list.erase(player)
+		player = null
+	first_person = false
+
+
+# --- Frau Penibel -----------------------------------------------------------------
+
+func _make_inspector(g: Guest) -> void:
+	inspector_due = false
+	g.inspector = true
+	g.name = "Frau Penibel"
+	g.scale = 1.2
+	g.shirt = Color("4b4668")
+	g.hair = Color("b9b4c9")
+	g.hair_type = 1
+	g.hat = 1
+	g.money = 200
+	g.stay = 120.0
+	_ins = {"litter": 0, "pretty": 0.0, "n": 0}
+
+
+func inspect(g: Guest) -> void:
+	_ins.n += 1
+	if park.litter.has(g.cell):
+		_ins.litter += park.litter[g.cell].size()
+	_ins.pretty += minf(1.0, park.beauty[g.cell.y * Park.N + g.cell.x] / 9.0)
+	g.show("search", 3.0)
+
+
+func inspector_done(_g: Guest) -> void:
+	var n := maxi(1, _ins.n)
+	var broken := park.buildings.filter(func(b: Building) -> bool: return b is Ride and (b as Ride).state == Ride.BROKEN).size()
+	var clean := clampf(1.0 - float(_ins.litter) / n * 5.0, 0.0, 1.0)
+	var pretty := clampf(float(_ins.pretty) / n * 1.5, 0.0, 1.0)
+	var kinds := clampf((park.count_kinds("ride") * 2 + park.count_kinds("shop") + park.count_kinds("game")) / 14.0, 0.0, 1.0)
+	var score := int(clean * 25 + pretty * 25 + kinds * 20 + Game.happiness * 0.3 - broken * 8)
+	var need := int(minf(85.0, 42.0 + park.director.level() * 8.0))
+	var best := {"sauberer sein": clean, "mehr Deko haben": pretty, "mehr verschiedene Bahnen und Buden haben": kinds, "besser gelaunte Besucher haben": Game.happiness / 100.0}
+	var worst := "sauberer sein"
+	for k: String in best:
+		if best[k] < best[worst]:
+			worst = k
+	if score >= need:
+		var prize := int(snappedf(700 * park.director.level(), 50))
+		Game.earn(prize)
+		Game.count_stat("inspector")
+		Sfx.ui("fanfare")
+		Game.say.emit("Frau Penibel gibt %d von 100 Punkten. Bestanden! Du bekommst %s Münzen." % [score, UiKit.num(prize)])
+	else:
+		Game.say.emit("Frau Penibel gibt %d Punkte, nötig waren %d. Dein Park könnte %s." % [score, need, worst])
 
 
 func spawn() -> Guest:
@@ -154,6 +232,8 @@ func tick(dt: float) -> void:
 			_pend_t = 0.22
 			_pending -= 1
 			var g := spawn()
+			if inspector_due:
+				_make_inspector(g)
 			g.pos = Vector3(randf_range(-1.4, 1.4), 0.29, 72.0)
 			var gx := signf(g.off.x) + g.off.x
 			g.way = [Vector3(g.pos.x, 0.29, 58.0), Vector3(g.pos.x, 0.0, 56.0), Vector3(gx, 0, 43.0), Vector3(gx, 0, 39.0)]
@@ -172,7 +252,7 @@ func tick(dt: float) -> void:
 		var s := 0.0
 		var n := 0
 		for g in list:
-			if g.state != Guest.ARRIVE:
+			if g.state != Guest.ARRIVE and not g.is_player:
 				s += g.happy
 				n += 1
 		Game.guests = n
@@ -199,6 +279,7 @@ func _hints() -> void:
 		"toilet": Game.say.emit("Oje, die Besucher zappeln schon! Es fehlt ein Klohäuschen in der Nähe.")
 		"thirst": Game.say.emit("Viele Besucher haben Durst. Bau %s Limobude!" % ("noch eine" if park.count("drink") else "doch eine"))
 		"hunger": Game.say.emit("Die Bäuche knurren! Eine Eis- oder Pommesbude hilft.")
+		"bored": Game.say.emit("Einigen Besuchern ist langweilig. Eine neue Bahn oder eine Spielbude wäre toll!")
 		"price": Game.say.emit("Manche Fahrten sind den Besuchern zu teuer. Tippe die Bahn an und mach sie billiger.")
 
 
@@ -206,6 +287,8 @@ func pick(cam: Camera3D, screen: Vector2) -> Guest:
 	var best: Guest = null
 	var bd := 26.0
 	for g in list:
+		if g.is_player:
+			continue
 		var p := g.pos + Vector3.UP * 0.5
 		if cam.is_position_behind(p):
 			continue
@@ -230,6 +313,10 @@ func draw() -> void:
 	bb.resize(MAX * 20)
 	var bn := 0
 	var un := 0
+	var hc := {}
+	var tc := [0, 0, 0]
+	for h: String in HELD:
+		hc[h] = 0
 	for i in n:
 		var g := list[i]
 		var b: Basis
@@ -238,11 +325,28 @@ func draw() -> void:
 			g.pos = x.origin
 			g.pose = 3 if g.ride.arms_up else 2
 			g.yaw = atan2(x.basis.z.x, x.basis.z.z)
-			b = x.basis.orthonormalized() * (0.001 if g.ride.player_seat == g.seat else g.scale * 0.92)
+			b = x.basis.orthonormalized() * (0.001 if g.ride.player_seat == g.seat or (g.is_player and first_person) else g.scale * 0.92)
 		else:
 			var c := cos(g.yaw) * g.scale
 			var s := sin(g.yaw) * g.scale
-			b = Basis(Vector3(c, 0, -s), Vector3(0, g.scale, 0), Vector3(s, 0, c))
+			if g.is_player and first_person:
+				c *= 0.001
+				s *= 0.001
+			b = Basis(Vector3(c, 0, -s), Vector3(0, g.scale if not (g.is_player and first_person) else 0.001, 0), Vector3(s, 0, c))
+		var hand := g.in_hand()
+		if hand != "":
+			if g.pose == 0 or g.pose == 1:
+				g.pose += 6
+				if g.pose == 6:
+					g.pose = 7
+				else:
+					g.pose = 6
+			var hi: int = hc[hand]
+			hc[hand] += 1
+			_one(_held[hand], hi, b, g)
+		if g.hat >= 0:
+			_one(_hats[g.hat], tc[g.hat], b, g)
+			tc[g.hat] += 1
 		var o := i * 20
 		_put(buf, o, b, g.pos, g.shirt, g)
 		var ho: int = hn[g.hair_type] * 20
@@ -256,6 +360,10 @@ func draw() -> void:
 			_bubble.set_instance_transform(un, Transform3D(Basis.IDENTITY.scaled(Vector3.ONE * a), g.pos + Vector3.UP * (1.25 * g.scale + 0.55)))
 			_bubble.set_instance_custom_data(un, Color(ICONS.find(g.icon), a, 0, 0))
 			un += 1
+	for h: String in HELD:
+		_held[h].visible_instance_count = hc[h]
+	for h in 3:
+		_hats[h].visible_instance_count = tc[h]
 	_body.buffer = buf
 	_body.visible_instance_count = n
 	_shadow.buffer = buf
@@ -266,6 +374,12 @@ func draw() -> void:
 	_balloon.buffer = bb
 	_balloon.visible_instance_count = bn
 	_bubble.visible_instance_count = un
+
+
+func _one(mm: MultiMesh, i: int, b: Basis, g: Guest) -> void:
+	mm.set_instance_transform(i, Transform3D(b, g.pos))
+	mm.set_instance_color(i, Color.WHITE)
+	mm.set_instance_custom_data(i, Color(g.phase, g.pose, g.skin, g.pants))
 
 
 static func _put(buf: PackedFloat32Array, o: int, b: Basis, p: Vector3, col: Color, g: Guest) -> void:
@@ -287,5 +401,5 @@ static func _put(buf: PackedFloat32Array, o: int, b: Basis, p: Vector3, col: Col
 	buf[o + 15] = 1.0
 	buf[o + 16] = g.phase
 	buf[o + 17] = g.pose
-	buf[o + 18] = g.skin
+	buf[o + 18] = g.skin + (2.0 if g.painted else 0.0)
 	buf[o + 19] = g.pants

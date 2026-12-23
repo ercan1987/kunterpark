@@ -12,10 +12,12 @@ var visits := 0
 var income := 0
 var hue := 0.0
 var closed := false
+var level := 1                   ## 1 bis 3, kauft man mit „Verbessern“
 var park: Park
 var mat: ShaderMaterial
 var _mark: Sprite3D
 var _mark_name := ""
+var _stars: Array[Sprite3D] = []
 
 
 static func rotated_size(d: Dictionary, r: int) -> Vector2i:
@@ -103,8 +105,28 @@ func is_open() -> bool:
 	return not closed
 
 
+func upgrade_cost() -> int:
+	return int(snappedf(float(def.cost) * 0.6 * level, 10))
+
+
+func set_level(l: int) -> void:
+	level = clampi(l, 1, Catalog.MAX_LEVEL)
+	for s in _stars:
+		s.queue_free()
+	_stars.clear()
+	for i in level - 1:
+		var s := Sprite3D.new()
+		s.texture = Catalog.icon("level")
+		s.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+		s.pixel_size = 0.006
+		s.shaded = false
+		s.position = Vector3((i - (level - 2) * 0.5) * 0.75, 3.0 if def.cat == "ride" else float(def.h) + 0.25, def.d - 0.15 if def.cat == "ride" else 0.3)
+		add_child(s)
+		_stars.push_back(s)
+
+
 func to_dict() -> Dictionary:
-	return {"id": id, "x": origin.x, "y": origin.y, "r": rot, "p": price, "h": hue, "v": visits, "i": income}
+	return {"l": level, "id": id, "x": origin.x, "y": origin.y, "r": rot, "p": price, "h": hue, "v": visits, "i": income}
 
 
 func from_dict(d: Dictionary) -> void:
@@ -112,3 +134,4 @@ func from_dict(d: Dictionary) -> void:
 	visits = int(d.get("v", 0))
 	income = int(d.get("i", 0))
 	set_hue(float(d.get("h", 0.0)))
+	set_level(int(d.get("l", 1)))

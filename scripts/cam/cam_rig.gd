@@ -13,13 +13,15 @@ var dist := 42.0
 var ride: Ride
 var seat := 0
 var look := Vector2.ZERO
-var walk_pos := Vector3(0, 0, 37)
-var walk_yaw := PI
-var walk_pitch := -0.05
-var walk_btn := false
+var player: PlayerGuest            ## eigene Figur im Besuchermodus
+var walk_yaw := 0.0
+var walk_pitch := -0.22
+var stick := Vector2.ZERO          ## Daumen-Steuerung, x rechts, y vorwärts
+var _cam_d := 3.4
 var follow: Guest
 var park: Park
 var auto_spin := 0.0
+var first_person := false
 
 var _f := Vector3(0, 0, 18)
 var _y := 0.35
@@ -27,7 +29,6 @@ var _p := 0.72
 var _d := 42.0
 var _blend := 1.0
 var _blend_from := Transform3D.IDENTITY
-var _bob := 0.0
 
 
 func _ready() -> void:
@@ -89,8 +90,18 @@ func start_ride(r: Ride) -> void:
 
 func start_walk() -> void:
 	stop_special()
-	walk_pos = Vector3(0, 0, 37)
-	walk_yaw = PI
+	player = park.crowd.enter_player()
+	if focus.z < 37.0:
+		# dort einsteigen, wo man gerade hinschaut, sonst am Tor
+		var best := 7.0
+		for y in Park.N:
+			for x in Park.N:
+				var c := Vector2i(x, y)
+				if park.is_path(c) and Park.pos_of(c).distance_to(focus) < best:
+					best = Park.pos_of(c).distance_to(focus)
+					player.pos = Park.pos_of(c)
+	walk_yaw = 0.0
+	walk_pitch = -0.22
 	_begin(WALK)
 
 
@@ -104,6 +115,10 @@ func stop_special() -> void:
 	if ride and is_instance_valid(ride):
 		ride.player_seat = -1
 	ride = null
+	if player:
+		focus = player.pos
+		park.crowd.leave_player()
+		player = null
 	if mode != ORBIT:
 		_begin(ORBIT)
 
@@ -136,32 +151,47 @@ func _process(dt: float) -> void:
 			if ride == null or not is_instance_valid(ride):
 				stop_special()
 				return
-			var s := ride.seat_transform(seat).orthonormalized()
-			var b := s.basis * Basis(Vector3.UP, PI + look.x) * Basis(Vector3.RIGHT, look.y)
-			t = Transform3D(b, s.origin + s.basis * ride.cam_off)
-			fov = 72.0
-			if ride is Coaster and ride.state == Ride.RUN:
-				fov = 70.0 + (ride as Coaster).track.speed_at((ride as Coaster).s) * 0.9
+			t = _seat_view(ride, seat)
+			fov = _seat_fov(ride)
+			if ride is BumperCrabs:
+				(ride as BumperCrabs).drive = _keys() * Vector2(1, -1)
 			if ride.state == Ride.RUN:
-				Game.ride_seen = true
+				Game.stats["rides"] = maxi(1, int(Game.stats.get("rides", 0)))
 			Sfx.listener = t.origin
 			Sfx.reach = 14.0
 		WALK:
-			var key := Input.get_vector("ui_left", "ui_right", "ui_up", "ui_down")
-			key += Vector2(float(Input.is_physical_key_pressed(KEY_D)) - float(Input.is_physical_key_pressed(KEY_A)), float(Input.is_physical_key_pressed(KEY_S)) - float(Input.is_physical_key_pressed(KEY_W)))
-			if walk_btn:
-				key.y -= 1.0
-			key = key.limit_length(1.0)
-			var v := Basis(Vector3.UP, walk_yaw + PI) * Vector3(key.x, 0, key.y) * 4.6 * dt
-			for a: Vector3 in [Vector3(v.x, 0, 0), Vector3(0, 0, v.z)]:
-				var n := walk_pos + a
-				var b := park.building_at(Park.cell_of(n + a.normalized() * 0.4))
-				if absf(n.x) < 39.6 and n.z > -39.6 and n.z < 39.6 and (b == null or b.def.cat == "deco" and b.def.h < 1.2):
-					walk_pos = n
-			_bob += v.length() * 2.6
-			t = Transform3D(Basis(Vector3.UP, walk_yaw + PI) * Basis(Vector3.RIGHT, walk_pitch), walk_pos + Vector3.UP * (1.35 + sin(_bob) * 0.035))
-			fov = 65.0
-			Sfx.listener = walk_pos
+			if player == null:
+				stop_special()
+				return
+			var key := (_keys() * Vector2(1, -1) + stick).limit_length(1.0)
+			player.cam_yaw = walk_yaw
+			player.move = key
+			var riding := player.state == Guest.RIDE and player.ride != null
+			park.crowd.first_person = riding and not player.ride is BumperCrabs or first_person and player.state != Guest.SIT
+			if riding:
+				t = _seat_view(player.ride, player.seat)
+				fov = _seat_fov(player.ride)
+				if player.ride is BumperCrabs:
+					(player.ride as BumperCrabs).drive = key
+			else:
+				var b := Basis(Vector3.UP, walk_yaw) * Basis(Vector3.RIGHT, walk_pitch)
+				var head := player.pos + Vector3.UP * 1.05
+				if first_person and player.state in [Guest.FREE, Guest.EMOTE]:
+					t = Transform3D(b, head)
+					fov = 65.0
+				else:
+					var want := 3.7
+					# Kamera nicht in Gebäude stecken
+					for i in range(1, 9):
+						var q := head + Vector3.UP * 0.35 + b.z * 3.7 * i / 8.0
+						var o := park.building_at(Park.cell_of(q))
+						if q.y < 0.25 or (o != null and o.def.cat != "deco" and q.y < minf(float(o.def.h), 4.0)):
+							want = maxf(1.9, 3.7 * (i - 1) / 8.0)
+							break
+					_cam_d = lerpf(_cam_d, want, minf(1.0, dt * (12.0 if want < _cam_d else 3.0)))
+					t = Transform3D(b, head + Vector3.UP * 0.35 + b.z * _cam_d)
+					fov = 60.0
+			Sfx.listener = player.pos
 			Sfx.reach = 14.0
 	if _blend < 1.0:
 		_blend = minf(1.0, _blend + dt * 1.6)
@@ -171,10 +201,28 @@ func _process(dt: float) -> void:
 	cam.fov = lerpf(cam.fov, fov, minf(1.0, dt * 5.0))
 
 
+func _keys() -> Vector2:
+	var k := Input.get_vector("ui_left", "ui_right", "ui_up", "ui_down")
+	k += Vector2(float(Input.is_physical_key_pressed(KEY_D)) - float(Input.is_physical_key_pressed(KEY_A)), float(Input.is_physical_key_pressed(KEY_S)) - float(Input.is_physical_key_pressed(KEY_W)))
+	return (k + stick * Vector2(1, -1)).limit_length(1.0) if mode == RIDE else k.limit_length(1.0)
+
+
+func _seat_view(r: Ride, i: int) -> Transform3D:
+	var s := r.seat_transform(i).orthonormalized()
+	var b := s.basis * Basis(Vector3.UP, PI + look.x) * Basis(Vector3.RIGHT, look.y - (0.22 if r is BumperCrabs else 0.0))
+	return Transform3D(b, s.origin + s.basis * r.cam_off)
+
+
+func _seat_fov(r: Ride) -> float:
+	if r is Coaster and r.state == Ride.RUN:
+		return 70.0 + (r as Coaster).track.speed_at((r as Coaster).s) * 0.9
+	return 72.0
+
+
 func drag_look(rel: Vector2) -> void:
-	if mode == RIDE:
+	if mode == RIDE or (player and player.state == Guest.RIDE):
 		look.x = clampf(look.x + rel.x * 0.005, -2.6, 2.6)
 		look.y = clampf(look.y + rel.y * 0.005, -1.0, 1.0)
 	elif mode == WALK:
-		walk_yaw += rel.x * 0.005
-		walk_pitch = clampf(walk_pitch + rel.y * 0.005, -1.0, 1.2)
+		walk_yaw -= rel.x * 0.006
+		walk_pitch = clampf(walk_pitch - rel.y * 0.004, -1.1, 0.5)

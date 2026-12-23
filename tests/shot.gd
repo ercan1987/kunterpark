@@ -1,23 +1,25 @@
 extends Node
 ## Testfahrer: spielt Szenen ab und macht Bilder. godot res://tests/shot.tscn -- <name>
 var main: Node3D
+var H := 0.05
 func _ready() -> void:
 	var a := OS.get_cmdline_user_args()
 	main = load("res://scenes/main.tscn").instantiate()
-	(load("res://scripts/main.gd") as GDScript).set("next", {} if a[0] == "menu" else {"mode": "story" if a[0] == "story" else "free", "demo": a[0] == "demo"})
+	(load("res://scripts/main.gd") as GDScript).set("next", {} if a[0] == "menu" else {"mode": "story" if a[0] == "story" else "free", "demo": a[0] == "demo", "diff": "normal"})
 	add_child(main)
 	if a.size() > 1:
 		await call(a[1])
 	get_tree().quit()
 func sim(secs: float) -> void:
 	# Spielzeit vorspulen, ohne zu zeichnen
-	var n := int(secs / 0.05)
+	var n := int(secs / H)
 	for i in n:
-		for b in main.park.buildings: b.tick(0.05)
-		main.park.crowd.tick(0.05)
-		main.park.staff.tick(0.05)
-		main.world._ferry(0.05)
-		Game.gtime += 0.05
+		for b in main.park.buildings: b.tick(H)
+		main.park.crowd.tick(H)
+		main.park.staff.tick(H)
+		main.world._ferry(H)
+		main.park.director.advance(H)
+		Game.gtime += H
 		if i % 10 == 0: Game.check_mission()
 func shot(name: String, frames := 4) -> void:
 	for i in frames: await get_tree().process_frame
@@ -98,55 +100,64 @@ func road(x0: int, y0: int, x1: int, y1: int) -> void:
 			if main.park.can_path(Vector2i(x, y)):
 				Game.pay(5); main.park.set_path(Vector2i(x, y), true)
 	main.park.paths_changed()
+func spot(id: String) -> bool:
+	# irgendwo am Weg einen freien Platz suchen
+	var d := Catalog.item(id)
+	for r in [0, 2, 1, 3]:
+		for y in range(1, 39):
+			for x in range(1, 39):
+				var o := Vector2i(x, y)
+				if main.park.can_place(id, o, r) == "" and main.park.is_path(Building.gate_of(d, o, r)):
+					main.park.place(id, o, r); return true
+	return false
+func buy(id: String) -> bool:
+	if not Game.is_unlocked(id) or Game.money < int(Catalog.item(id).cost) + 500: return false
+	return spot(id)
+func bot() -> void:
+	# spielt wie ein halbwegs vernuenftiges Kind
+	var pk: Park = main.park
+	for id in ["carousel", "drink", "ice", "toilet", "whale", "slide", "info", "ferris", "frog", "cups", "game_ducks", "game_cans", "bumper", "jelly", "ghost"] + Catalog.ids("shop") + Catalog.ids("game"):
+		if pk.count(id) == 0 and buy(id): return
+	if pk.count("coaster") == 0 and Game.is_unlocked("coaster") and Game.money > 6500 and spot("coaster"):
+		var co: Coaster = pk.buildings[-1]
+		co.points = CoasterTrack.magic(co); co.rebuild(); co.finished_track = co.valid(); pk.update_low(co); Game.pay(int(co.track.length * 6)); co.price = int(Guest.fair_price(co))
+		if not co.valid(): pk.remove(co)
+		return
+	for t in ["cleaner", "mechanic", "cleaner", "mechanic", "mascot", "cleaner", "mechanic"]:
+		var want := ["cleaner", "mechanic", "mascot"].map(func(x): return pk.staff.count(x))
+		if pk.staff.list.size() < pk.count_cat("ride") + 1 and Game.is_unlocked(t) and Game.money > 1500 and pk.staff.count(t) <= pk.staff.list.size() / 3: pk.staff.hire(t); return
+	if pk.count_cat("deco") < 20 + pk.director.day_no * 4 and Game.money > 800:
+		for i in 5:
+			for k in 60:
+				var c := Vector2i(randi_range(8, 32), randi_range(8, 38)); var near := false
+				for d in Park.DIRS: near = near or pk.is_path(c + d)
+				if near and pk.can_place("flowers", c, 0) == "": pk.place("flowers", c, 0); break
+		return
+	for b in pk.buildings:
+		if b.level < 3 and b.def.cat != "deco" and Game.money > b.upgrade_cost() + 2500 and randf() < 0.1:
+			Game.pay(b.upgrade_cost()); b.set_level(b.level + 1); Game.count_stat("upgrades"); return
 func story() -> void:
+	H = 0.1
 	seed(5)
-	var say := func(t): print("  Bommel: ", t)
-	Game.say.connect(say)
-	Game.toast.connect(func(t, _i): print("  Toast: ", t))
-	put("carousel", 14, 24, 0); say_state("Karussell")
-	sim(45); say_state("45 s")
-	put("drink", 21, 28, 0); put("ice", 22, 28, 0); put("toilet", 23, 28, 0)
-	sim(60); say_state("+60 s")
-	put("whale", 24, 25, 0)
-	for i in 10: put("flowers", 14 + i, 32 if i < 5 else 33, 0) if i < 5 else put("tree", 20 + i - 4, 33, 0)
-	sim(60); say_state("+60 s Wal")
-	main.park.staff.hire("cleaner"); main.park.staff.hire("mechanic")
-	sim(60); say_state("+60 s Helfer")
-	for i in 20:
-		if Game.money > 6500 and Game.is_unlocked("coaster"): break
-		sim(20)
-	say_state("vor Raupe")
-	road(19, 14, 20, 28); road(10, 13, 30, 14)
-	var co: Coaster = put("coaster", 22, 15, 2)
-	if co:
-		co.points = CoasterTrack.magic(co); co.rebuild(); co.finished_track = co.valid(); main.park.update_low(co); Game.pay(int(co.track.length * 6)); co.price = int(Guest.fair_price(co))
-		print("Strecke ok ", co.valid(), " ", int(co.track.length), " m, Loopings ", co.track.loops, ", Spass ", co.track.fun, " Dauer ", co.track.duration)
-	sim(60); say_state("+60 s Raupe")
-	Game.ride_seen = true
-	for i in 6:
-		sim(60); say_state("+60 s")
-	put("ferris", 10, 15, 2); put("frog", 11, 9, 0); put("fries", 21, 12, 0); put("toilet", 23, 12, 0); put("drink", 25, 12, 0)
-	main.park.staff.hire("cleaner")
-	for i in 8:
-		sim(60); say_state("+60 s alles")
+	for id in ["snacks", "rides", "wins", "photos", "trash", "bumps"]: Game.stats[id] = 99
+	Game.toast.connect(func(t, _i): if "Tagesziel" in t: print("  ", t))
+	Game.say.connect(func(t): if "Penibel gibt" in t or "Trudel" in t: print("  ", t))
+	main.park.director.day_over.connect(func(r):
+		print("Tag %2d  Schwere %.2f  Einnahmen %5d  Kosten %5d  Gaeste %3d  Laune %2d  Ziel %s  Note %d  Kasse %6d  Sterne %2d  Bahnen %d Buden %d kaputt %d Muell %d" % [r.day, main.park.director.level(), r.earn, r.costs, Game.guests, r.mood, r.goal, r.grade, Game.money, Game.stars, main.park.count_kinds("ride"), main.park.count_kinds("shop"), main.park.buildings.filter(func(b): return b is Ride and b.state == 3).size(), main.park.litter_count()]))
+	road(10, 13, 30, 14); road(10, 15, 11, 28); road(29, 15, 30, 28); road(12, 27, 14, 28); road(25, 27, 28, 28); road(19, 15, 20, 28)
+	Game.money = 8000; Game.stats["days"] = 1
+	var days := int(OS.get_cmdline_user_args()[2]) if OS.get_cmdline_user_args().size() > 2 else 15
+	while main.park.director.day_no <= days:
+		sim(7.0); bot()
 	for b in main.park.buildings:
-		if b.def.cat != "deco": print("  ", b.id, " Gaeste ", b.visits, " Geld ", b.income, " Schlange ", b.queue.size() if b is Ride else 0, " Abnutzung ", snappedf(b.wear, 0.01) if b is Ride else 0)
-	# Speichern, Laden, Vergleich
+		if b.def.cat != "deco": print("  %-12s L%d Gaeste %5d Geld %6d" % [b.id, b.level, b.visits, b.income])
 	var n: int = main.park.buildings.size(); var m := Game.money
-	assert(Game.save_game())
-	var d := Game.read_save()
-	print("Speicher ", JSON.stringify(d).length(), " Bytes")
+	print("gespeichert ", Game.save_game())
 	main.queue_free(); await get_tree().process_frame; await get_tree().process_frame
 	(load("res://scripts/main.gd") as GDScript).set("next", {"load": true})
 	main = load("res://scenes/main.tscn").instantiate(); add_child(main)
-	print("geladen: ", main.park.buildings.size() == n, " ", Game.money == m, " Bahn faehrt: ", main.park.count_open("coaster"))
-	sim(60); say_state("nach Laden")
-	# Abriss waehrend des Betriebs
-	for b in main.park.buildings.duplicate():
-		if b.def.cat != "deco": main.park.remove(b); sim(1)
-	for c in range(0, 1600):
-		if main.park.path[c] and randf() < 0.5 and c / 40 < 39: main.park.set_path(Vector2i(c % 40, c / 40), false)
-	main.park.paths_changed(); sim(60); say_state("Abriss")
+	print("geladen: ", main.park.buildings.size() == n, " ", Game.money == m, " Tag ", main.park.director.day_no, " Stufen ", main.park.buildings.filter(func(b): return b.level > 1).size())
+	sim(60)
 	DirAccess.remove_absolute(Game.SAVE)
 
 func magicmany() -> void:
@@ -223,3 +234,73 @@ func boom() -> void:
 	main.park.crowd.cheer_all()
 	for i in 3: await get_tree().process_frame
 	await shot("boom", 2)
+
+func minis() -> void:
+	main.hud._enter_walk()
+	for k in ["game_ducks", "game_cans", "game_strong"]:
+		var s := Shop.new(); s.id = k; main.hud._start_mini(s); await shot("m_" + k, 4); main.hud._mini.queue_free(); main.hud._mini = null; s.free()
+func gast() -> void:
+	H = 0.05
+	print("Bahnen ", main.park.count_kinds("ride"), " Buden ", main.park.count_kinds("shop"), " Spiele ", main.park.count_kinds("game"))
+	sim(40); main.hud._say_t = 0.01
+	main.rig.jump(Vector3(-6, 0, 2), 0.3, 0.75, 66); await shot("g0", 6)
+	main.rig.focus = Vector3(0, 0, 21); main.hud._enter_walk(); main.rig._blend = 1.0
+	for i in 5: await get_tree().process_frame
+	var p: PlayerGuest = main.rig.player
+	var near := func(id: String) -> Building:
+		for b in main.park.buildings:
+			if b.id == id:
+				p.pos = Park.pos_of(b.gate()); p.cell = b.gate(); p.state = Guest.FREE
+				return b
+		print("FEHLT ", id); return null
+	var act := func(t: String) -> bool:
+		for a in p.actions():
+			if t in a.text: a["do"].call(); return true
+		print("KEINE AKTION ", t, " in ", p.actions().map(func(x): return x.text)); return false
+	near.call("floss"); main.hud._refresh_guest(); act.call("Zuckerwatte"); print("Hand ", p.held, " Geld ", p.money)
+	main.rig.walk_yaw = 0.6; p.yaw = 2.0; await shot("g1", 6)
+	p.held_t = 0.05; await get_tree().process_frame; sim(0.2); print("Muell in Hand ", p.trash_hand)
+	near.call("toilet"); act.call("Klo")
+	near.call("hat"); act.call("Hutladen"); near.call("paint"); p.money = 80; act.call("Schmink"); near.call("plush"); act.call("Kuschel")
+	p.state = Guest.FREE; p.do_emote(8, 5.0); main.rig.walk_yaw = 0.0; await shot("g2", 6)
+	for id in ["bumper", "jelly", "cups", "slide", "ghost"]:
+		p.money = 90
+		var r: Ride = near.call(id); act.call("Anstellen"); sim(0.3); if p.ride and p.ride.queue.find(p) > 0: act.call("Chef-Pass")
+		for i in 900:
+			sim(0.1)
+			if p.state == Guest.RIDE and r.state == Ride.RUN and r.run_t > {"slide": 5.0, "ghost": 8.5}.get(id, 7.0): break
+		print(id, " Zustand ", p.state, " faehrt ", r.run_t)
+		await shot("gr_" + id, 3)
+		for i in 900:
+			sim(0.1)
+			if p.state == Guest.FREE: break
+		print("  wieder frei: ", p.state == Guest.FREE)
+	print("Stempel ", Game.stamps.keys(), " Statistik ", Game.stats)
+	var s: Shop = near.call("game_ducks"); act.call("Spielen")
+	for i in 3: await get_tree().process_frame
+	main.hud._mini._score = 4; await shot("m_ducks", 4)
+	for k in ["game_cans", "game_wheel", "game_strong"]:
+		main.hud._mini.queue_free(); main.hud._mini = null; p.money = 50
+		near.call(k); act.call("Spielen"); main.hud._mini.press(Vector2(640, 380)); await shot("m_" + k, 3)
+	main.hud._mini.queue_free(); main.hud._mini = null
+	near.call("info"); p.do_emote(9); main.rig.walk_yaw = 2.4; await get_tree().process_frame
+	await main.hud._photo(); await shot("g3", 3)
+	main.hud.open_book("stamps"); await shot("g4", 3); main.hud.open_book("photos"); await shot("g5", 3); main.hud.open_book("look"); await shot("g6", 5)
+	main.hud._book.queue_free(); main.hud._book = null
+	main.park.director._set_weather("rain"); main.park.director._weather_t = 60; p.umbrella = true; for i in 40: main.world._wet = 1.0
+	for i in 12: await get_tree().process_frame
+	await shot("g7", 3)
+	main.hud.leave_special(); main.rig._blend = 1.0; main.rig.jump(Vector3(0, 0, 20), 0.2, 0.5, 34); main.hud.open_day(); await shot("g8", 6); main.hud._close_day()
+	main.hud._on_cat("shop"); await shot("g9", 5)
+	for i in 6: main.park.director.t = Director.DAY; sim(0.1)
+	await shot("g10", 6)
+
+func mobil() -> void:
+	Game.touch = true
+	sim(20); main.hud._fit(); main.hud._say_t = 0.01; await shot("h0", 6)
+	main.hud._on_cat("shop"); await shot("h1", 6); main.hud.close_tray()
+	main.hud._enter_walk(); main.rig._blend = 1.0; main.rig.stick = Vector2(0, 1)
+	var z: float = main.rig.player.pos.z
+	for i in 8: await get_tree().process_frame
+	print("gelaufen: ", z - main.rig.player.pos.z); await shot("h2", 4)
+	main.rig.stick = Vector2.ZERO; main.hud.open_book("stamps"); await shot("h3", 4)

@@ -17,6 +17,7 @@ var litter := {}                  ## Kachel -> Array[{p, kind, r}]
 var crowd: Crowd
 var staff: Staff
 var world: World
+var director: Director
 
 var _dist := {}
 var _img: Image
@@ -48,6 +49,10 @@ func _ready() -> void:
 	staff = Staff.new()
 	staff.park = self
 	add_child(staff)
+	director = Director.new()
+	director.park = self
+	add_child(director)
+	director.weather_changed.connect(func(k: String) -> void: world.weather = k)
 	world.on_ferry = crowd.ferry_arrived
 
 
@@ -138,7 +143,7 @@ func dist(target: Vector2i) -> PackedInt32Array:
 			if a >= N and path[a - N] == 1 and d[a - N] < 0:
 				d[a - N] = v
 				q.push_back(a - N)
-	if _dist.size() > 90:
+	if _dist.size() > 170:
 		_dist.clear()
 	_dist[target] = d
 	return d
@@ -200,18 +205,27 @@ func _track_hits(co: Coaster, c: Vector2i, h: float) -> bool:
 	return false
 
 
+## Einzige Stelle, die weiß, welche Klasse zu welchem Bauteil gehört.
+static func make(id: String) -> Building:
+	match id:
+		"carousel": return Carousel.new()
+		"ferris": return FerrisWheel.new()
+		"whale": return WhaleSwing.new()
+		"frog": return FrogTower.new()
+		"coaster": return Coaster.new()
+		"jelly": return JellySwing.new()
+		"cups": return TeaCups.new()
+		"bumper": return BumperCrabs.new()
+		"slide": return TowerSlide.new()
+		"ghost": return GhostHouse.new()
+	return Shop.new() if Catalog.item(id).cat in ["shop", "game"] else Building.new()
+
+
 func place(id: String, o: Vector2i, rot: int, free := false) -> Building:
 	var d := Catalog.item(id)
 	if not free:
 		Game.pay(d.cost)
-	var b: Building
-	match id:
-		"carousel": b = Carousel.new()
-		"ferris": b = FerrisWheel.new()
-		"whale": b = WhaleSwing.new()
-		"frog": b = FrogTower.new()
-		"coaster": b = Coaster.new()
-		_: b = Shop.new() if d.cat == "shop" else Building.new()
+	var b := make(id)
 	b.setup(self, id, o, rot)
 	add_child(b)
 	buildings.push_back(b)
@@ -297,6 +311,15 @@ func count_cat(cat: String, open_only := false) -> int:
 		if b.def.cat == cat and (not open_only or connected(b) and (not b is Coaster or (b as Coaster).finished_track)):
 			n += 1
 	return maxi(0, n - 7) if cat == "deco" else n
+
+
+## Wie viele verschiedene Bauteile einer Sorte angeschlossen sind.
+func count_kinds(cat: String) -> int:
+	var k := {}
+	for b in buildings:
+		if b.def.cat == cat and connected(b) and (not b is Coaster or (b as Coaster).finished_track):
+			k[b.id] = true
+	return k.size()
 
 
 func count_loops() -> int:
@@ -385,7 +408,7 @@ func _light_map() -> void:
 		var r := 0.0
 		if b.id == "lamp":
 			r = 3.6
-		elif b.def.cat == "shop":
+		elif b.def.cat in ["shop", "game"]:
 			r = 2.6
 		elif b.def.cat == "ride":
 			r = maxf(b.size.x, b.size.y) * 0.5 + 2.0
@@ -443,7 +466,7 @@ func to_dict() -> Dictionary:
 	for i in N * N:
 		if path[i]:
 			p.push_back(i)
-	return {"path": p, "b": buildings.map(func(b: Building) -> Dictionary: return b.to_dict()), "staff": staff.to_dict(), "guests": crowd.list.size()}
+	return {"path": p, "b": buildings.map(func(b: Building) -> Dictionary: return b.to_dict()), "staff": staff.to_dict(), "guests": crowd.list.size() - (1 if crowd.player else 0)}
 
 
 func from_dict(d: Dictionary) -> void:

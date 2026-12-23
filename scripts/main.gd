@@ -26,7 +26,7 @@ func _ready() -> void:
 	hud.tools = tools
 	hud.rig = rig
 	add_child(hud)
-	hud.wants_new.connect(func(mode: String, demo: bool) -> void: _restart({"mode": mode, "demo": demo}))
+	hud.wants_new.connect(func(mode: String, demo: bool, diff: String) -> void: _restart({"mode": mode, "demo": demo, "diff": diff}))
 	hud.wants_load.connect(func() -> void: _restart({"load": true}))
 	hud.wants_menu.connect(func() -> void: _restart({}))
 	hud.apply_quality()
@@ -38,12 +38,14 @@ func _ready() -> void:
 		var d := Game.read_save()
 		Game.apply(d)
 		park.from_dict(d.park)
+		park.director.from_dict(d.get("director", {}))
 		_play()
 	else:
 		Game.reset(job.mode)
+		Game.difficulty = str(job.get("diff", "normal"))
 		if job.demo:
 			demo_park()
-			park.crowd.prefill(70)
+			park.crowd.prefill(110)
 		else:
 			park.start_layout()
 		_play()
@@ -60,7 +62,7 @@ func _menu() -> void:
 	Game.reset("free")
 	Game.day_auto = true
 	demo_park()
-	park.crowd.prefill(110)
+	park.crowd.prefill(150)
 	rig.jump(Vector3(0, 1, 6), 0.4, 0.42, 58.0)
 	rig.auto_spin = 0.035
 	hud.open_menu()
@@ -72,6 +74,7 @@ func _play() -> void:
 	rig.jump(Vector3(0, 0, 21), 0.12, 0.62, 52.0)
 	rig.jump(Vector3(0, 0, 16), 0.32, 0.74, 44.0)
 	Sfx.start()
+	park.director.begin()
 	hud.start_game()
 
 
@@ -130,13 +133,23 @@ func demo_park() -> void:
 	co.finished_track = co.valid()
 	park.update_low(co)
 	co.price = int(round(Guest.fair_price(co)))
-	for e: Array in [["ice", 15, 28, 0], ["drink", 17, 28, 0], ["fries", 23, 28, 0], ["toilet", 25, 28, 0], ["balloon", 21, 32, 2], ["drink", 8, 16, 0], ["toilet", 10, 13, 0], ["ice", 31, 20, 3]]:
-		if park.can_place(e[0], Vector2i(e[1], e[2]), e[3]) == "":
-			put.call(e[0], e[1], e[2], e[3])
+	for e: Array in [["cups", 8, 19, 3], ["bumper", 14, 18, 1], ["jelly", 8, 9, 0], ["ghost", 14, 10, 0], ["slide", 21, 10, 0],
+			["game_ducks", 25, 12, 0], ["game_cans", 29, 12, 0], ["game_wheel", 4, 18, 1], ["game_strong", 4, 24, 1],
+			["ice", 15, 28, 0], ["drink", 17, 28, 0], ["fries", 23, 28, 0], ["toilet", 25, 28, 0], ["balloon", 21, 32, 2], ["toilet", 33, 13, 0], ["ice", 31, 20, 3], ["popcorn", 13, 32, 2], ["floss", 15, 32, 2], ["info", 17, 32, 2], ["hat", 23, 32, 2], ["donut", 30, 32, 2], ["umbrella", 32, 32, 2],
+			["pizza", 34, 17, 1], ["burger", 34, 19, 1], ["slush", 34, 21, 1], ["plush", 34, 23, 1], ["shirt", 34, 25, 1], ["paint", 34, 27, 1], ["atm", 34, 29, 1],
+			["pretzel", 21, 21, 1], ["cocoa", 21, 23, 1], ["fruit", 8, 16, 3], ["firstaid", 8, 25, 3], ["toilet", 13, 13, 0]]:
+		var r: int = e[3]
+		if park.can_place(e[0], Vector2i(e[1], e[2]), r) != "" or not park.is_path(Building.gate_of(Catalog.item(e[0]), Vector2i(e[1], e[2]), r)):
+			r = -1
+			for k in 4:
+				if park.can_place(e[0], Vector2i(e[1], e[2]), k) == "" and park.is_path(Building.gate_of(Catalog.item(e[0]), Vector2i(e[1], e[2]), k)):
+					r = k
+		if r >= 0:
+			put.call(e[0], e[1], e[2], r)
 	if park.can_place("fountain", Vector2i(17, 26), 0) == "":
 		put.call("fountain", 17, 26, 0)
-	var kinds := ["flowers", "tree", "pine", "lamp", "hedge", "mushroom", "flag", "bench", "flowers", "tree", "bin", "lamp"]
-	for i in 150:
+	var kinds := ["flowers", "tree", "palm", "lamp", "hedge", "mushroom", "flag", "bench", "flowers", "gnome", "bin", "lamp", "cane", "picnic", "dino", "speaker", "pine", "mill", "flowers", "snowman"]
+	for i in 260:
 		var c := Vector2i(randi_range(3, 36), randi_range(8, 38))
 		var id: String = kinds[i % kinds.size()]
 		var near := false
@@ -149,6 +162,6 @@ func demo_park() -> void:
 				if park.is_path(c + d):
 					r = k
 			put.call(id, c.x, c.y, r)
-	for t: String in ["cleaner", "cleaner", "mechanic", "mascot"]:
+	for t: String in ["cleaner", "cleaner", "cleaner", "mechanic", "mechanic", "mascot"]:
 		park.staff.hire(t, true)
 	randomize()
