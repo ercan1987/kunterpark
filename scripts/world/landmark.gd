@@ -22,7 +22,8 @@ func _build() -> void:
 	add_child(body)
 	part("mark_" + theme, body)
 	_anim = part("mark_%s_a" % theme, body)
-	_anim.position = {"pirate": Vector3(0.35, 6.25, 0), "space": Vector3(0, 4.2, 0), "jungle": Vector3(0, 5.6, 0), "fairy": Vector3(0, 6.0, 0)}[theme]
+	_anim.position = {"pirate": Vector3(0.35, 6.25, 0), "space": Vector3(0, 4.2, 0), "jungle": Vector3(0, 5.6, 0), "fairy": Vector3(0, 6.0, 0),
+		"room": Vector3(0, 5.1, 0), "garden": Vector3(0, 5.2, 0), "sea": Vector3(0, 3.6, 0)}[theme]
 
 
 ## Kreis am Boden, zeigt beim Bauen und Antippen, wie weit die Welt reicht.
@@ -62,6 +63,13 @@ func tick(dt: float) -> void:
 			_anim.rotation.y -= dt * 0.45
 			_anim.position.y = 5.6 + sin(Game.gtime * 0.8) * 0.35
 		"fairy": _anim.rotation.y += dt * 0.3
+		"room": _anim.rotation.y += dt * 0.35
+		"garden":
+			_anim.rotation.y += dt * 0.6
+			_anim.position.y = 5.2 + sin(Game.gtime * 1.3) * 0.4
+		"sea":
+			_anim.rotation.y += dt * 0.32
+			_anim.position.y = 3.6 + sin(Game.gtime * 0.7) * 0.3
 	if stars >= 5:
 		_shine -= dt
 		if _shine <= 0.0:

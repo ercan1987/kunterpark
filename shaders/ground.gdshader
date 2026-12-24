@@ -6,6 +6,7 @@ global uniform float spring;
 global uniform float autumn;
 global uniform float snow;
 uniform sampler2D zones : filter_linear, repeat_disable, hint_default_transparent;   // Themenwelten: Piraten, Dschungel, Weltall, Märchen
+uniform sampler2D zones2 : filter_linear, repeat_disable, hint_default_transparent;  // Kinderzimmer, Ameisengarten, Unterwasser
 uniform sampler2D paths : filter_linear, repeat_disable;
 uniform float grid = 0.0;
 uniform vec4 area = vec4(0.0, 0.0, 40.0, 40.0);   // bebaubare Kacheln
@@ -138,7 +139,54 @@ void fragment() {
 		col = mix(col, z + (n3 - 0.5) * 0.04, zo.a);
 	}
 
-	col = mix(col, snc, max(max(zo.r, zo.g), max(zo.b, zo.a)) * snow * 0.72 * smoothstep(0.25, 0.6, n2 + 0.12));
+	vec4 zq = texture(zones2, uv) * inside;
+	zq = smoothstep(0.34, 0.5, zq + (n2 - 0.5) * vec4(0.0, 0.34, 0.34, 0.0));
+	if (zq.r > 0.0) {   // Puzzlematte in vier Farben, Teile greifen ineinander
+		vec2 q = p / 2.6;
+		vec2 f = fract(q) - 0.5;
+		vec2 id = floor(q);
+		float knob = 0.115;
+		// Nasen: eine Kachel ragt rechts und unten in den Nachbarn
+		if (length(f - vec2(-0.5 + knob * 0.75, 0.0)) < knob) { id.x -= 1.0; }
+		else if (length(f - vec2(0.0, -0.5 + knob * 0.75)) < knob) { id.y -= 1.0; }
+		float edge_ = min(0.5 - abs(f.x), 0.5 - abs(f.y));
+		float kn = min(abs(length(f - vec2(-0.5 + knob * 0.75, 0.0)) - knob), abs(length(f - vec2(0.0, -0.5 + knob * 0.75)) - knob));
+		float inner = min(length(f - vec2(-0.5 + knob * 0.75, 0.0)), length(f - vec2(0.0, -0.5 + knob * 0.75)));
+		float line = min(inner < knob ? 1.0 : edge_, kn);
+		float pick = mod(id.x + id.y * 2.0, 4.0);
+		vec3 z = pick < 0.5 ? vec3(1.0, 0.60, 0.55) : pick < 1.5 ? vec3(1.0, 0.84, 0.45) : pick < 2.5 ? vec3(0.52, 0.80, 0.98) : vec3(0.58, 0.88, 0.70);
+		z *= 1.0 - 0.20 * smoothstep(0.022, 0.008, line);
+		z += (hash(floor(p * 9.0)) - 0.5) * 0.025;
+		col = mix(col, z, zq.r);
+	}
+	if (zq.g > 0.0) {   // Erde mit Krümeln so groß wie Steine, dazwischen Klee
+		vec3 z = mix(vec3(0.60, 0.43, 0.29), vec3(0.72, 0.54, 0.37), n2);
+		vec2 kc = floor(p * 0.95); vec2 kf = fract(p * 0.95) - 0.5;
+		float kh = hash(kc + 8.8);
+		float kd = length((kf - (vec2(hash(kc + 1.3), hash(kc + 5.9)) - 0.5) * 0.4) * vec2(1.0, 1.25));
+		float kr = 0.14 + kh * 0.14;
+		if (kh > 0.45) {
+			vec3 st = kh > 0.8 ? vec3(0.82, 0.68, 0.50) : vec3(0.50, 0.35, 0.24);
+			z = mix(z, st * (1.0 + 0.16 * smoothstep(kr, 0.0, kd)), smoothstep(kr, kr - 0.04, kd));
+		} else if (kh < 0.2) {   // Kleeblatt
+			vec2 c = kf - (vec2(hash(kc + 1.3), hash(kc + 5.9)) - 0.5) * 0.3;
+			float cl = min(min(length(c - vec2(0.0, 0.11)), length(c - vec2(0.105, -0.06))), length(c - vec2(-0.105, -0.06)));
+			z = mix(z, vec3(0.42, 0.74, 0.32), smoothstep(0.115, 0.095, cl));
+			z = mix(z, vec3(0.66, 0.88, 0.50), smoothstep(0.02, 0.0, abs(cl - 0.062)) * 0.6);
+		}
+		z = mix(z, vec3(0.46, 0.76, 0.36), smoothstep(0.52, 0.66, n1) * 0.75);
+		col = mix(col, z + (n3 - 0.5) * 0.06, zq.g);
+	}
+	if (zq.b > 0.0) {   // Meeresboden, darüber tanzt das Licht
+		float wave = sin(p.x * 1.1 + p.y * 2.9 + n1 * 8.0) * 0.5 + 0.5;
+		vec3 z = mix(vec3(0.42, 0.72, 0.80), vec3(0.62, 0.86, 0.86), wave * 0.5 + n2 * 0.5);
+		if (h > 0.95) { z = mix(z, h > 0.975 ? vec3(1.0, 0.72, 0.66) : vec3(1.0, 0.95, 0.85), smoothstep(0.13, 0.09, d)); }
+		vec2 w = p * 0.75;
+		float la = abs(sin(w.x + sin(w.y * 1.3 + TIME * 0.5) + TIME * 0.35)) * abs(sin(w.y * 1.1 + sin(w.x * 1.2 - TIME * 0.45)));
+		z += vec3(0.20, 0.26, 0.24) * smoothstep(0.16, 0.0, la) * (1.0 - night * 0.6);
+		col = mix(col, z + (n3 - 0.5) * 0.03, zq.b);
+	}
+	col = mix(col, snc, max(zq.g, max(max(zo.r, zo.g), max(zo.b, zo.a))) * snow * 0.72 * smoothstep(0.25, 0.6, n2 + 0.12));
 
 	// Wege
 	vec2 pl = texture(paths, uv).rg * inside;

@@ -1791,3 +1791,36 @@ func lehreplatz() -> void:
 	print("schlecht ", main.tools.coaster.track.bad_count)
 	main.tools.track_heal(); print("nach Hilfe ", main.tools.coaster.track.bad_count, " gültig ", main.tools.coaster.valid())
 	main.tools.track_magic(); print("nach Zauberstab ", main.tools.coaster.track.bad_count); main.tools.finish_track(); print("Werkzeug ", main.tools.tool)
+
+func eigene() -> void:
+	# die drei eigenen Welten in den fertigen Park setzen
+	var pk: Park = main.park
+	for b in pk.buildings.duplicate():
+		if b.def.cat == "deco" and b.id != "bin": pk.remove(b, false)
+	pk.season.shift = 0; Game.day = 0.35
+	print("Jahreszeit ", pk.season.kind() if pk.season.has_method("kind") else "?")
+	pk.season.update(true)
+	seed(8)
+	for e in [["room", 12, 26], ["garden", 27, 11], ["sea", 28, 26]]:
+		var best := Vector2i(-99, 0); var bd := 99.0
+		for y in range(2, 37):
+			for x in range(2, 37):
+				if pk.can_place("mark_" + e[0], Vector2i(x, y), 0) == "":
+					var d := Vector2(x + 1.5, y + 1.5).distance_to(Vector2(e[1], e[2]))
+					if d < bd: bd = d; best = Vector2i(x, y)
+		if best.x < 0: print("kein Platz ", e); continue
+		var m: Landmark = pk.place("mark_" + e[0], best, 0, true); var n := 0
+		for k in 900:
+			var c := best + Vector2i(randi_range(-7, 9), randi_range(-7, 9)); var id: String = Themes.T[e[0]].deco[n % 6]
+			var near := false
+			for d in Park.DIRS: near = near or pk.is_path(c + d)
+			if n < 26 and (near or k > 500) and pk.can_place(id, c, 0) == "" and pk.themes.near(Vector2(c) + Vector2(0.5, 0.5)) == m: pk.place(id, c, randi() % 4, true); n += 1
+	sim(30)
+	pk.themes.count()
+	for m in pk.themes.marks: print(m.theme, " ", m.stars, " Sterne ", m.have, " bei ", m.position)
+	main.hud._bommel.visible = false
+	for m in pk.themes.marks:
+		main.rig.jump(m.position + Vector3(0, 1, 2), 0.5, 0.52, 34); await shot("e_" + m.theme, 6)
+		main.rig.jump(m.position + Vector3(0, 2, 2), -0.4, 0.3, 17); await shot("e_%s2" % m.theme, 6)
+	main.hud._groups["deco"] = "garden"; main.hud.open_tray("deco"); await get_tree().create_timer(0.5).timeout; await shot("e_menu", 6); main.hud.close_tray()
+	main.hud.show_building(pk.themes.marks[1]); await shot("e_info", 6)

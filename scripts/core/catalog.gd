@@ -183,35 +183,57 @@ const ITEMS := {
 	"mill": {"name": "Windmühle", "cat": "deco", "w": 1, "d": 1, "h": 3.1, "cost": 180, "beauty": 13, "stars": 10},
 	"rainbow": {"name": "Regenbogentor", "cat": "deco", "w": 2, "d": 1, "h": 2.6, "cost": 260, "beauty": 17, "stars": 12},
 	"dino": {"name": "Dino", "cat": "deco", "w": 1, "d": 2, "h": 2.9, "cost": 350, "beauty": 22, "stars": 14},
-	# Themenwelten: je ein Wahrzeichen und sechs Deko-Teile, siehe Themes
-	"mark_pirate": {"name": "Piratenschiff", "cat": "deco", "group": "pirate", "mark": true, "w": 4, "d": 4, "h": 10.0, "cost": 4000, "beauty": 40, "stars": 4, "text": "Rundherum wird alles zur Piratenbucht: Sand, Planken und Fässer."},
-	"barrels": {"name": "Fässer", "cat": "deco", "group": "pirate", "w": 1, "d": 1, "h": 1.2, "cost": 80, "beauty": 9, "stars": 4},
-	"chest": {"name": "Schatzkiste", "cat": "deco", "group": "pirate", "w": 1, "d": 1, "h": 1.0, "cost": 160, "beauty": 12, "stars": 4},
-	"cannon": {"name": "Kanone", "cat": "deco", "group": "pirate", "w": 1, "d": 1, "h": 1.0, "cost": 140, "beauty": 11, "stars": 4},
-	"parrot": {"name": "Papagei", "cat": "deco", "group": "pirate", "w": 1, "d": 1, "h": 2.4, "cost": 150, "beauty": 12, "stars": 4},
-	"anchor": {"name": "Anker", "cat": "deco", "group": "pirate", "w": 1, "d": 1, "h": 2.0, "cost": 110, "beauty": 10, "stars": 4},
-	"skullflag": {"name": "Piratenflagge", "cat": "deco", "group": "pirate", "w": 1, "d": 1, "h": 3.3, "cost": 90, "beauty": 9, "stars": 4},
-	"mark_jungle": {"name": "Dschungeltempel", "cat": "deco", "group": "jungle", "mark": true, "w": 4, "d": 4, "h": 8.6, "cost": 6000, "beauty": 40, "stars": 9, "text": "Rundherum wächst ein Dschungel mit Moos, Fackeln und Lianen."},
-	"torch": {"name": "Tikifackel", "cat": "deco", "group": "jungle", "w": 1, "d": 1, "h": 2.4, "cost": 90, "beauty": 9, "stars": 9},
-	"idol": {"name": "Steingesicht", "cat": "deco", "group": "jungle", "w": 1, "d": 1, "h": 2.1, "cost": 170, "beauty": 12, "stars": 9},
-	"bloom": {"name": "Riesenblüte", "cat": "deco", "group": "jungle", "w": 1, "d": 1, "h": 1.8, "cost": 110, "beauty": 10, "stars": 9},
-	"fern": {"name": "Farnbusch", "cat": "deco", "group": "jungle", "w": 1, "d": 1, "h": 1.0, "cost": 70, "beauty": 8, "stars": 9},
-	"monkey": {"name": "Affe am Baum", "cat": "deco", "group": "jungle", "w": 1, "d": 1, "h": 2.8, "cost": 160, "beauty": 12, "stars": 9},
-	"bamboo": {"name": "Bambus", "cat": "deco", "group": "jungle", "w": 1, "d": 1, "h": 2.8, "cost": 80, "beauty": 9, "stars": 9},
-	"mark_space": {"name": "Raketenrampe", "cat": "deco", "group": "space", "mark": true, "w": 4, "d": 4, "h": 9.5, "cost": 9000, "beauty": 40, "stars": 14, "text": "Rundherum liegt Mondstaub, und die Wege leuchten."},
-	"rocket": {"name": "Kleine Rakete", "cat": "deco", "group": "space", "w": 1, "d": 1, "h": 2.3, "cost": 170, "beauty": 12, "stars": 14},
-	"ufo": {"name": "Ufo", "cat": "deco", "group": "space", "w": 1, "d": 1, "h": 2.2, "cost": 190, "beauty": 13, "stars": 14},
-	"alien": {"name": "Grüner Freund", "cat": "deco", "group": "space", "w": 1, "d": 1, "h": 1.8, "cost": 140, "beauty": 11, "stars": 14},
-	"planet": {"name": "Ringplanet", "cat": "deco", "group": "space", "w": 1, "d": 1, "h": 2.5, "cost": 150, "beauty": 12, "stars": 14},
-	"dish": {"name": "Funkschüssel", "cat": "deco", "group": "space", "w": 1, "d": 1, "h": 1.8, "cost": 120, "beauty": 10, "stars": 14},
-	"crystal": {"name": "Leuchtkristall", "cat": "deco", "group": "space", "w": 1, "d": 1, "h": 1.6, "cost": 130, "beauty": 11, "stars": 14},
-	"mark_fairy": {"name": "Wolkenschloss", "cat": "deco", "group": "fairy", "mark": true, "w": 4, "d": 4, "h": 12.7, "cost": 12000, "beauty": 40, "stars": 19, "text": "Rundherum blüht ein Märchenwald in Rosa und Lila."},
-	"shroomhouse": {"name": "Pilzhäuschen", "cat": "deco", "group": "fairy", "w": 1, "d": 1, "h": 1.9, "cost": 170, "beauty": 12, "stars": 19},
-	"glowflower": {"name": "Leuchtblume", "cat": "deco", "group": "fairy", "w": 1, "d": 1, "h": 1.8, "cost": 100, "beauty": 10, "stars": 19},
-	"unicorn": {"name": "Einhorn", "cat": "deco", "group": "fairy", "w": 1, "d": 1, "h": 2.1, "cost": 200, "beauty": 14, "stars": 19},
-	"well": {"name": "Zauberbrunnen", "cat": "deco", "group": "fairy", "w": 1, "d": 1, "h": 2.4, "cost": 180, "beauty": 13, "stars": 19},
-	"heart": {"name": "Herzkristall", "cat": "deco", "group": "fairy", "w": 1, "d": 1, "h": 1.7, "cost": 140, "beauty": 11, "stars": 19},
-	"dragon": {"name": "Kleiner Drache", "cat": "deco", "group": "fairy", "w": 1, "d": 1, "h": 1.8, "cost": 190, "beauty": 13, "stars": 19},
+	# Themenwelten: je ein Wahrzeichen und sechs Deko-Teile, siehe Themes. Zuerst die drei eigenen Welten, in denen alles riesig ist
+	"mark_room": {"name": "Spielzeugkiste", "cat": "deco", "group": "room", "mark": true, "w": 4, "d": 4, "h": 8.4, "cost": 3500, "beauty": 40, "stars": 3, "text": "Rundherum wird alles zum Riesen-Kinderzimmer. Deine Gäste sind so klein wie Spielfiguren!"},
+	"blocks": {"name": "Bauklötze", "cat": "deco", "group": "room", "w": 1, "d": 1, "h": 2.1, "cost": 80, "beauty": 9, "stars": 3},
+	"pencils": {"name": "Riesenstifte", "cat": "deco", "group": "room", "w": 1, "d": 1, "h": 3.0, "cost": 90, "beauty": 9, "stars": 3},
+	"teddy": {"name": "Riesenteddy", "cat": "deco", "group": "room", "w": 1, "d": 1, "h": 2.3, "cost": 170, "beauty": 13, "stars": 3},
+	"spintop": {"name": "Brummkreisel", "cat": "deco", "group": "room", "w": 1, "d": 1, "h": 2.0, "cost": 120, "beauty": 10, "stars": 3},
+	"dicetower": {"name": "Würfelturm", "cat": "deco", "group": "room", "w": 1, "d": 1, "h": 1.7, "cost": 100, "beauty": 10, "stars": 3},
+	"toybot": {"name": "Aufziehroboter", "cat": "deco", "group": "room", "w": 1, "d": 1, "h": 2.3, "cost": 160, "beauty": 12, "stars": 3},
+	"mark_garden": {"name": "Ameisenburg", "cat": "deco", "group": "garden", "mark": true, "w": 4, "d": 4, "h": 8.8, "cost": 5500, "beauty": 40, "stars": 7, "text": "Willkommen im Garten, so wie ihn eine Ameise sieht! Gänseblümchen werden zu Bäumen."},
+	"daisy": {"name": "Gänseblümchen", "cat": "deco", "group": "garden", "w": 1, "d": 1, "h": 2.8, "cost": 90, "beauty": 10, "stars": 7},
+	"grass": {"name": "Grashalme", "cat": "deco", "group": "garden", "w": 1, "d": 1, "h": 2.6, "cost": 70, "beauty": 8, "stars": 7},
+	"ladybug": {"name": "Marienkäfer", "cat": "deco", "group": "garden", "w": 1, "d": 1, "h": 1.1, "cost": 150, "beauty": 12, "stars": 7},
+	"bigsnail": {"name": "Schnecke", "cat": "deco", "group": "garden", "w": 1, "d": 1, "h": 1.5, "cost": 160, "beauty": 12, "stars": 7},
+	"berry": {"name": "Erdbeere", "cat": "deco", "group": "garden", "w": 1, "d": 1, "h": 1.9, "cost": 110, "beauty": 10, "stars": 7},
+	"dewleaf": {"name": "Tautropfen", "cat": "deco", "group": "garden", "w": 1, "d": 1, "h": 1.7, "cost": 130, "beauty": 11, "stars": 7},
+	"mark_sea": {"name": "Muschelstadt", "cat": "deco", "group": "sea", "mark": true, "w": 4, "d": 4, "h": 8.0, "cost": 8000, "beauty": 40, "stars": 12, "text": "Rundherum liegt der Meeresboden. Fische schwimmen über die Köpfe deiner Gäste!"},
+	"coral": {"name": "Koralle", "cat": "deco", "group": "sea", "w": 1, "d": 1, "h": 2.1, "cost": 110, "beauty": 10, "stars": 12},
+	"seaweed": {"name": "Seegras", "cat": "deco", "group": "sea", "w": 1, "d": 1, "h": 2.7, "cost": 80, "beauty": 9, "stars": 12},
+	"pearl": {"name": "Perlmuschel", "cat": "deco", "group": "sea", "w": 1, "d": 1, "h": 1.2, "cost": 170, "beauty": 13, "stars": 12},
+	"krakel": {"name": "Krake mit Hut", "cat": "deco", "group": "sea", "w": 1, "d": 1, "h": 2.0, "cost": 190, "beauty": 13, "stars": 12},
+	"diver": {"name": "Taucherhelm", "cat": "deco", "group": "sea", "w": 1, "d": 1, "h": 1.8, "cost": 140, "beauty": 11, "stars": 12},
+	"bubbler": {"name": "Blubberquelle", "cat": "deco", "group": "sea", "w": 1, "d": 1, "h": 2.5, "cost": 120, "beauty": 10, "stars": 12},
+	# Die vier bekannten Welten kommen später
+	"mark_pirate": {"name": "Piratenschiff", "cat": "deco", "group": "pirate", "mark": true, "w": 4, "d": 4, "h": 10.0, "cost": 4000, "beauty": 40, "stars": 16, "text": "Rundherum wird alles zur Piratenbucht: Sand, Planken und Fässer."},
+	"barrels": {"name": "Fässer", "cat": "deco", "group": "pirate", "w": 1, "d": 1, "h": 1.2, "cost": 80, "beauty": 9, "stars": 16},
+	"chest": {"name": "Schatzkiste", "cat": "deco", "group": "pirate", "w": 1, "d": 1, "h": 1.0, "cost": 160, "beauty": 12, "stars": 16},
+	"cannon": {"name": "Kanone", "cat": "deco", "group": "pirate", "w": 1, "d": 1, "h": 1.0, "cost": 140, "beauty": 11, "stars": 16},
+	"parrot": {"name": "Papagei", "cat": "deco", "group": "pirate", "w": 1, "d": 1, "h": 2.4, "cost": 150, "beauty": 12, "stars": 16},
+	"anchor": {"name": "Anker", "cat": "deco", "group": "pirate", "w": 1, "d": 1, "h": 2.0, "cost": 110, "beauty": 10, "stars": 16},
+	"skullflag": {"name": "Piratenflagge", "cat": "deco", "group": "pirate", "w": 1, "d": 1, "h": 3.3, "cost": 90, "beauty": 9, "stars": 16},
+	"mark_jungle": {"name": "Dschungeltempel", "cat": "deco", "group": "jungle", "mark": true, "w": 4, "d": 4, "h": 8.6, "cost": 6000, "beauty": 40, "stars": 20, "text": "Rundherum wächst ein Dschungel mit Moos, Fackeln und Lianen."},
+	"torch": {"name": "Tikifackel", "cat": "deco", "group": "jungle", "w": 1, "d": 1, "h": 2.4, "cost": 90, "beauty": 9, "stars": 20},
+	"idol": {"name": "Steingesicht", "cat": "deco", "group": "jungle", "w": 1, "d": 1, "h": 2.1, "cost": 170, "beauty": 12, "stars": 20},
+	"bloom": {"name": "Riesenblüte", "cat": "deco", "group": "jungle", "w": 1, "d": 1, "h": 1.8, "cost": 110, "beauty": 10, "stars": 20},
+	"fern": {"name": "Farnbusch", "cat": "deco", "group": "jungle", "w": 1, "d": 1, "h": 1.0, "cost": 70, "beauty": 8, "stars": 20},
+	"monkey": {"name": "Affe am Baum", "cat": "deco", "group": "jungle", "w": 1, "d": 1, "h": 2.8, "cost": 160, "beauty": 12, "stars": 20},
+	"bamboo": {"name": "Bambus", "cat": "deco", "group": "jungle", "w": 1, "d": 1, "h": 2.8, "cost": 80, "beauty": 9, "stars": 20},
+	"mark_space": {"name": "Raketenrampe", "cat": "deco", "group": "space", "mark": true, "w": 4, "d": 4, "h": 9.5, "cost": 9000, "beauty": 40, "stars": 24, "text": "Rundherum liegt Mondstaub, und die Wege leuchten."},
+	"rocket": {"name": "Kleine Rakete", "cat": "deco", "group": "space", "w": 1, "d": 1, "h": 2.3, "cost": 170, "beauty": 12, "stars": 24},
+	"ufo": {"name": "Ufo", "cat": "deco", "group": "space", "w": 1, "d": 1, "h": 2.2, "cost": 190, "beauty": 13, "stars": 24},
+	"alien": {"name": "Grüner Freund", "cat": "deco", "group": "space", "w": 1, "d": 1, "h": 1.8, "cost": 140, "beauty": 11, "stars": 24},
+	"planet": {"name": "Ringplanet", "cat": "deco", "group": "space", "w": 1, "d": 1, "h": 2.5, "cost": 150, "beauty": 12, "stars": 24},
+	"dish": {"name": "Funkschüssel", "cat": "deco", "group": "space", "w": 1, "d": 1, "h": 1.8, "cost": 120, "beauty": 10, "stars": 24},
+	"crystal": {"name": "Leuchtkristall", "cat": "deco", "group": "space", "w": 1, "d": 1, "h": 1.6, "cost": 130, "beauty": 11, "stars": 24},
+	"mark_fairy": {"name": "Wolkenschloss", "cat": "deco", "group": "fairy", "mark": true, "w": 4, "d": 4, "h": 12.7, "cost": 12000, "beauty": 40, "stars": 28, "text": "Rundherum blüht ein Märchenwald in Rosa und Lila."},
+	"shroomhouse": {"name": "Pilzhäuschen", "cat": "deco", "group": "fairy", "w": 1, "d": 1, "h": 1.9, "cost": 170, "beauty": 12, "stars": 28},
+	"glowflower": {"name": "Leuchtblume", "cat": "deco", "group": "fairy", "w": 1, "d": 1, "h": 1.8, "cost": 100, "beauty": 10, "stars": 28},
+	"unicorn": {"name": "Einhorn", "cat": "deco", "group": "fairy", "w": 1, "d": 1, "h": 2.1, "cost": 200, "beauty": 14, "stars": 28},
+	"well": {"name": "Zauberbrunnen", "cat": "deco", "group": "fairy", "w": 1, "d": 1, "h": 2.4, "cost": 180, "beauty": 13, "stars": 28},
+	"heart": {"name": "Herzkristall", "cat": "deco", "group": "fairy", "w": 1, "d": 1, "h": 1.7, "cost": 140, "beauty": 11, "stars": 28},
+	"dragon": {"name": "Kleiner Drache", "cat": "deco", "group": "fairy", "w": 1, "d": 1, "h": 1.8, "cost": 190, "beauty": 13, "stars": 28},
 	"lab": {"name": "Erfinderwerkstatt", "cat": "lab", "w": 3, "d": 3, "h": 6.2, "cost": 2500, "draw": 3, "stars": 2,
 		"text": "Professor Uhu erfindet Neues. Du suchst aus, was!"},
 	"crew": {"name": "Pausenhaus", "cat": "crew", "w": 3, "d": 3, "h": 4.4, "cost": 1800, "draw": 0, "stars": 0,
@@ -317,7 +339,7 @@ const MENU := {
 
 const PATH_COST := 5
 const RIDE_GROUPS := {"spin": "Rundherum", "high": "Hoch hinaus", "track": "Schienen", "water": "Wasser", "fun": "Quatsch", "show": "Shows"}
-const DECO_GROUPS := {"way": "Am Weg", "park": "Park", "pirate": "Piraten", "jungle": "Dschungel", "space": "Weltall", "fairy": "Märchen"}
+const DECO_GROUPS := {"way": "Am Weg", "park": "Park", "room": "Kinderzimmer", "garden": "Ameisengarten", "sea": "Unterwasser", "pirate": "Piraten", "jungle": "Dschungel", "space": "Weltall", "fairy": "Märchen"}
 const GROUPS := {"food": "Essen", "drink": "Trinken", "fun": "Andenken", "service": "Service"}
 const MAX_LEVEL := 3
 
@@ -328,7 +350,7 @@ static func item(id: String) -> Dictionary:
 
 ## Diese Dinge dürfen auch direkt auf einem Weg stehen, dann rücken sie an den Rand.
 const STREET := ["bench", "planter", "drinkwell", "signpost", "lounger", "swingseat", "bin", "lamp", "flag", "speaker", "cane", "gnome", "barrels", "chest", "cannon", "parrot", "anchor", "skullflag",
-	"torch", "idol", "rocket", "ufo", "alien", "dish", "crystal", "shroomhouse", "glowflower", "heart", "dragon"]
+	"torch", "idol", "rocket", "ufo", "alien", "dish", "crystal", "shroomhouse", "glowflower", "heart", "dragon", "blocks", "spintop", "dicetower", "toybot", "daisy", "berry", "dewleaf", "coral", "pearl", "krakel", "diver"]
 
 
 static func ids(cat: String) -> Array:

@@ -310,7 +310,7 @@ func open_parade() -> void:
 		c.offset_bottom = -9
 		c.alignment = BoxContainer.ALIGNMENT_CENTER
 		b.add_child(c)
-		var p := UiKit.icon({"bommel": "party", "band": "music", "cake": "present", "swan": "heart", "pirate": "pirate", "jungle": "jungle", "space": "rocket", "fairy": "fairy"}[k], 58)
+		var p := UiKit.icon({"bommel": "party", "band": "music", "cake": "present", "swan": "heart", "room": "bear", "garden": "ladybug", "sea": "fish", "pirate": "pirate", "jungle": "jungle", "space": "rocket", "fairy": "fairy"}[k], 58)
 		p.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 		p.modulate = Color.WHITE if ok else Color(0.3, 0.25, 0.45, 0.4)
 		c.add_child(p)

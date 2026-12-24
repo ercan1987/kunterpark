@@ -524,6 +524,9 @@ func open_tray(c: String) -> void:
 	var groups: Dictionary = {"shop": Catalog.GROUPS, "ride": Catalog.RIDE_GROUPS, "deco": Catalog.DECO_GROUPS}.get(c, {})
 	_chips.visible = not groups.is_empty()
 	for g: String in groups:
+		if c == "deco" and Themes.T.has(g):
+			_chips.add_child(_world_chip(g, wide))
+			continue
 		var chip := UiKit.button(groups[g], "", UiKit.YELLOW if g == _groups[c] else UiKit.PAPER, func() -> void:
 			_groups[c] = g
 			open_tray(c), Vector2(112, 42) if wide else Vector2(96, 42), 18 if wide else 15)
@@ -555,6 +558,19 @@ func open_tray(c: String) -> void:
 	_tray_scroll.scroll_horizontal = 0
 	_tray_size()
 	UiKit.bounce.call_deferred(_tray)
+
+
+## Themenwelten als Bildknopf, nur die gewählte zeigt ihren Namen. Gesperrte sieht man erst, wenn sie nahe sind.
+func _world_chip(g: String, wide: bool) -> Control:
+	var on: bool = g == _groups["deco"]
+	var far := int(Catalog.item("mark_" + g).stars) > Game.stars + 6 and not Game.free_mode() and not on
+	var text: String = Catalog.DECO_GROUPS[g] if on and wide else ""
+	var b := UiKit.button(text, Themes.T[g].icon, UiKit.YELLOW if on else UiKit.PAPER, func() -> void:
+		_groups["deco"] = g
+		open_tray("deco"), Vector2(UiKit.bold.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 17).x + 62.0 if text != "" else 54.0, 42), 17, Themes.T[g].name)
+	b.set_meta("group", g)
+	b.visible = not far
+	return b
 
 
 func _tray_size() -> void:

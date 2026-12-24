@@ -7,7 +7,7 @@ const SPEED := 1.5
 const GAP := 4.6
 const MOST := 6
 ## Name und ab welcher Bedingung es den Wagen gibt
-const WAGONS := {"bommel": "Bommels Wagen", "band": "Musikwagen", "cake": "Tortenwagen", "swan": "Schwanenwagen", "pirate": "Piratenschiff", "jungle": "Dschungelwagen", "space": "Raketenwagen", "fairy": "Märchenwagen"}
+const WAGONS := {"bommel": "Bommels Wagen", "band": "Musikwagen", "cake": "Tortenwagen", "swan": "Schwanenwagen", "room": "Teddywagen", "garden": "Käferwagen", "sea": "U-Boot-Wagen", "pirate": "Piratenschiff", "jungle": "Dschungelwagen", "space": "Raketenwagen", "fairy": "Märchenwagen"}
 
 var park: Park
 var daily := false                 ## jeden Abend von allein
