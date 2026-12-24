@@ -72,6 +72,9 @@ Was zuletzt gebaut wurde, was geprüft ist und was noch fehlt, steht in [STAND.m
 | `scripts/world/outside.gd`, `scripts/ui/town_ui.gd` | Alles vor dem Tor |
 | `scripts/people/staff.gd`, `scripts/world/crew_house.gd`, `scripts/ui/team_ui.gd` | Helfer, Pausenhaus, Bewerber |
 | `scripts/core/bank.gd` | Kredit |
+| `scripts/core/net.gd`, `meet.gd`, `platz.gd`, `gifts.gd`, `scripts/people/buddy.gd`, `scripts/ui/meet_ui.gd` | Freunde treffen und Geschenke |
+| `scripts/gfx/models_worlds.gd` | Modelle der drei eigenen Welten |
+| `backend/kunterpark_online.sql` | Datenbank für den Briefkasten (noch nicht eingespielt) |
 | `scripts/core/trouble.gd`, `scripts/ui/trouble_ui.gd` | Aufregungen mit Entscheidungen |
 | `scripts/core/look.gd` | Grafikstufen, passt sich dem Gerät an |
 | `scripts/ui/lessons.gd` | Kurze Einführungen für neue Funktionen |

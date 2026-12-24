@@ -46,7 +46,7 @@ canvas{display:block;outline:none}
 <script>
 // Hilfen, die das Spiel aus Godot heraus aufruft (scripts/core/web.gd)
 let installer = null;
-addEventListener('hashchange', () => { if (location.hash.startsWith('#p=')) location.reload(); });
+addEventListener('hashchange', () => { if (/^#[pg]=/.test(location.hash)) location.reload(); });
 addEventListener('beforeinstallprompt', e => { e.preventDefault(); installer = e; });
 const dl = window.claude?.use ? window.claude.use('downloads').catch(() => null) : null;
 window.KP = {
@@ -106,8 +106,8 @@ window.KP = {
 </script>
 <script>
 {
-const cfg = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":57304280,"index.wasm":32012415},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
-const ALL = 24088906;
+const cfg = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":62559068,"index.wasm":32012415},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
+const ALL = 25212673;
 const $ = q => document.querySelector(q);
 const fail = m => { $('#t').textContent = m; $('#b').style.display = 'none'; };
 // Spiel und Daten liegen gepackt auf dem Server (tools/pack.py) und werden hier ausgepackt.

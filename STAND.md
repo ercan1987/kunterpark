@@ -13,6 +13,7 @@ Zum Weiterarbeiten zuerst hier lesen, dann `README.md` (Aufbau, Dateien). Zuletz
 8. Langzeit-Spielspaß: drei Spielstände mit Sicherung und App-Symbol, vier neue Inseln mit acht Bahnen, Medaillen-Ziele, Besucherwünsche, Parkliga, Stammgäste mit Postkarten, Album mit 20 seltenen Besuchern, eigene Namen, eigene Parade, Haustier, Park per Link zeigen
 9. Viel mehr Geräusche, Möbel auf Wegen, Müdigkeit; Helfer mit Namen, Werten, Kursen und Pausenhaus; Umbauten dauern und sperren; Sparschwein-Bank; Gelände vor dem Tor (Straße bis Autobahn, Parkhaus, Bus, Hafen, Hangar, Bahnhof); Bahn-Baukasten mit drei Bahnarten; Oberfläche neu geordnet
 10. Download fast halbiert (rund 24 MB), Grafik passt sich dem Gerät an; kurze Einführungen für neue Funktionen; Aufregungen mit Entscheidungen (Stromausfall, Sturm, Rohrbruch, Möwen, Streik, Werbeballon), Kosten wachsen mit dem Park. `scripts/build/` war bis hierher versehentlich von `.gitignore` ausgeschlossen und ist jetzt im Repo.
+11. Eigenständiger als das Vorbild: drei eigene Welten (Riesen-Kinderzimmer, Ameisengarten, Unterwasserstadt) kommen zuerst, die vier bekannten später (ab 16 Sternen). Freunde treffen im Internet: Treffpunkt, eigener Park mit vier Bildern als Schlüssel, gemeinsame Sternensuche, Geschenke live oder als Link. Vorschlag „lebendige Bahnen und Nacht“ wollte der Auftraggeber **nicht**.
 
 ## Vorgaben des Auftraggebers
 - Für Kinder: bunt, einfach, wenig Text. Vorlage ist Theme Park World.
@@ -45,6 +46,10 @@ Zum Weiterarbeiten zuerst hier lesen, dann `README.md` (Aufbau, Dateien). Zuletz
 - Grafikstufen: `Look` (0 bis 3, misst die Bildrate); Schatten und Helligkeit in `World.plain`
 - Kurze Einführungen: `Lessons.due()` (wann) und `steps()` (was); gemerkt je Gerät in `Look.learned`
 - Download: `tools/pack.py` packt `docs/index.pck.z` und `index.wasm.z`, `web/shell.html` entpackt; braucht `pip install numpy deflate`
+- Eigene Welten: Modelle in `ModelsWorlds`, Bewohner (Eisenbahn, Ameisen, Fische) in `Themes.LIFE`, Boden über die zweite Karte `zones2` in `ground.gdshader`
+- Treffen: `Net` (Autoload, Realtime-Protokoll von Supabase, Projekt „games“), `Meet` (Regeln), `Buddy` (fremde Figur), `MeetUi` (Fenster). Es gehen nur Zahlen, Gesten und Park-Codes über die Leitung, alles Ankommende wird geprüft. Kein Chat, keine freien Texte
+- Treffpunkt: `Platz.CODE`, gebaut mit `free platzbau`; danach `Platz.VERSION` erhöhen. Höchstens `Net.MOST` Leute je Raum, je voller, desto seltener wird gesendet (freie Stufe: 100 Nachrichten je Sekunde für alle Spiele zusammen)
+- Geschenke: `Gifts` (Kiste auf dem Gerät, Prüfung, Link `#g=`). Briefkasten auf dem Server für Freunde, die gerade nicht spielen: SQL liegt in `backend/kunterpark_online.sql`, ist aber **noch nicht eingespielt**; `Gifts.MAIL` steht deshalb auf aus und das Abholen ist noch nicht programmiert
 - Töne: Tabellen `WAIT`, `FAR` und `TAKES` in `sfx.gd`
 
 ## Messwerte (Testläufe ohne Bild, Schwierigkeit Normal)
@@ -62,6 +67,7 @@ Zum Weiterarbeiten zuerst hier lesen, dann `README.md` (Aufbau, Dateien). Zuletz
 ## Prüfen und veröffentlichen
 - Tests: `godot --headless --path . res://tests/shot.tscn -- demo <name>`, zum Beispiel `story 20`, `tarif 1`, `preis 1.3`, `toene`, `kasse`, `buch`, `till`, `pruef`, `alt`, `fuehrung`, `welten`, `shows`, `star`, `forschung`, `familien`, `verlaufen`, `jahr`, `suchen`, `klein` und `handy2` (Handygrößen), `plaetze`, `karte`, `inselspiel desert 7`, `tagui`, `freunde`, `teilen`, `team`, `vortor`, `nahtor`, `flaeche <vorsilbe>` (alle neuen Tafeln), `baukasten coaster|mono|river`, `ziehen` (Baukasten mit der Maus), `moebel`
 - Neu in Runde 10: `aufregung` (jeder Ausweg), `aufbild`, `aufklein` (Bilder), `lehreplatz`, `last` (Zeichenlast je Grafikstufe); `lehre <track|works|outside|crew|school|bench>` nur mit Bild (xvfb) und im Modus `free`, nicht `demo`. `story 15` mit den Umgebungswerten `DIFF=easy|normal|hard` und `WAHL=0|1|2`
+- Neu in Runde 11: `eigene` (Bilder der Welten), `treffklein` (alle Fenster). Treffen zu zweit ohne Internet: `node tools/treffen_server.js 8791`, dann zwei Spiele mit `demo wirt` und `menu kommt` (oder zweimal `menu platz`) und `--relay=ws://127.0.0.1:8791/`, je mit eigenem `HOME`
 - Export: `tools/build.sh` baut `docs/` und `build/web` (Artefakt, 3 Datendateien)
 - Online über GitHub Pages aus `main`, Ordner `docs/`
 
