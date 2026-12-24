@@ -36,7 +36,7 @@ Ein 3D-Freizeitpark-Aufbauspiel für Kinder, gebaut mit Godot 4.8 (Compatibility
 - **Rucksack:** Gekauftes und Gewonnenes einpacken, essen, aufsetzen, verschenken oder mit nach Hause nehmen. Dort steht es in „Mein Zimmer“.
 - **Besuchermodus:** selbst durch den Park laufen, anstellen, mitfahren, einkaufen, essen, aufs Klo, auf Bänke setzen, tanzen, winken, mit Gästen reden, Müll aufheben, reparieren, Fotos machen, an Spielbuden spielen und Stempel sammeln.
 - **Parktage:** Tagesziel, Trend des Tages, Regen, Hitze und Schnee, Schulklassen, Prüfung durch Frau Penibel, Tagesbericht. Ab Tag 3 steigt die Schwierigkeit jeden Tag (Unterhalt, Ansprüche, Pannen, Geduld, Preise).
-- Abenteuer mit 53 Aufgaben in drei Schwierigkeitsstufen, Freies Bauen oder fertiger Musterpark.
+- Abenteuer mit 54 Aufgaben in drei Schwierigkeitsstufen, Freies Bauen oder fertiger Musterpark.
 - Vorlesen lassen, Lautstärke für Musik und Geräusche getrennt in vier Stufen, automatisches Speichern im Browser.
 
 ## Steuerung
@@ -72,6 +72,10 @@ Was zuletzt gebaut wurde, was geprüft ist und was noch fehlt, steht in [STAND.m
 | `scripts/world/outside.gd`, `scripts/ui/town_ui.gd` | Alles vor dem Tor |
 | `scripts/people/staff.gd`, `scripts/world/crew_house.gd`, `scripts/ui/team_ui.gd` | Helfer, Pausenhaus, Bewerber |
 | `scripts/core/bank.gd` | Kredit |
+| `scripts/core/trouble.gd`, `scripts/ui/trouble_ui.gd` | Aufregungen mit Entscheidungen |
+| `scripts/core/look.gd` | Grafikstufen, passt sich dem Gerät an |
+| `scripts/ui/lessons.gd` | Kurze Einführungen für neue Funktionen |
+| `tools/pack.py`, `parts.gd` | Packt den Download klein |
 | `scripts/rides/coaster.gd`, `coaster_track.gd`, `scripts/build/build_tools.gd`, `scripts/ui/track_ui.gd` | Bahn-Baukasten |
 | `scripts/world/desk.gd` | Kasse: Karten, Preise, fairer Eintritt, Schlange |
 | `scripts/world/themes.gd`, `landmark.gd` | Themenwelten, Sterne, Wahrzeichen |

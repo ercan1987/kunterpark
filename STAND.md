@@ -12,6 +12,7 @@ Zum Weiterarbeiten zuerst hier lesen, dann `README.md` (Aufbau, Dateien). Zuletz
 7. Geführter Einstieg, Themenwelten, Paraden und Shows, Erfinderwerkstatt, Familien mit verlorenem Kind, Jahreszeiten mit Festen, sechs neue Aufgaben
 8. Langzeit-Spielspaß: drei Spielstände mit Sicherung und App-Symbol, vier neue Inseln mit acht Bahnen, Medaillen-Ziele, Besucherwünsche, Parkliga, Stammgäste mit Postkarten, Album mit 20 seltenen Besuchern, eigene Namen, eigene Parade, Haustier, Park per Link zeigen
 9. Viel mehr Geräusche, Möbel auf Wegen, Müdigkeit; Helfer mit Namen, Werten, Kursen und Pausenhaus; Umbauten dauern und sperren; Sparschwein-Bank; Gelände vor dem Tor (Straße bis Autobahn, Parkhaus, Bus, Hafen, Hangar, Bahnhof); Bahn-Baukasten mit drei Bahnarten; Oberfläche neu geordnet
+10. Download fast halbiert (rund 24 MB), Grafik passt sich dem Gerät an; kurze Einführungen für neue Funktionen; Aufregungen mit Entscheidungen (Stromausfall, Sturm, Rohrbruch, Möwen, Streik, Werbeballon), Kosten wachsen mit dem Park. `scripts/build/` war bis hierher versehentlich von `.gitignore` ausgeschlossen und ist jetzt im Repo.
 
 ## Vorgaben des Auftraggebers
 - Für Kinder: bunt, einfach, wenig Text. Vorlage ist Theme Park World.
@@ -39,9 +40,15 @@ Zum Weiterarbeiten zuerst hier lesen, dann `README.md` (Aufbau, Dateien). Zuletz
 - Kredit: `Bank.OFFERS` und `DAYS`; Tante Trudel hilft weiterhin, wenn das Konto unter null rutscht (`Director.bail_out()`)
 - Vor dem Tor: Tabelle `Outside.T` (Preise, Sterne, Leute je Fahrt), Bauplätze `PLOTS`, Fahrplan `_drive()`, Autos `_new_car()`
 - Baukasten: Bahnarten in `Coaster.SKIN`, Tempo und Spaß in `CoasterTrack._speeds()`, Teile in `BuildTools.track_piece()`; neue Bahnart = Eintrag im Katalog mit `style`, Modelle `<style>_station`, Wagen, `<style>_pillar`
+- Aufregungen: `Trouble.LIST` (Texte, Auswege, Preise in Einheiten), `_fits()` (wann passend), Häufigkeit in `Director` (`plan`, Art `trouble`); Fenster in `TroubleUi`
+- Kostenkurve: `Director.hardness()`, Obergrenze als Anteil der Einnahmen in `EAT` (leicht 42 %, normal 60 %, schwer 72 %)
+- Grafikstufen: `Look` (0 bis 3, misst die Bildrate); Schatten und Helligkeit in `World.plain`
+- Kurze Einführungen: `Lessons.due()` (wann) und `steps()` (was); gemerkt je Gerät in `Look.learned`
+- Download: `tools/pack.py` packt `docs/index.pck.z` und `index.wasm.z`, `web/shell.html` entpackt; braucht `pip install numpy deflate`
 - Töne: Tabellen `WAIT`, `FAR` und `TAKES` in `sfx.gd`
 
 ## Messwerte (Testläufe ohne Bild, Schwierigkeit Normal)
+- Seit Runde 10, Roboter, Tag 8 bis 14: Kosten 7.000 bis 11.000 bei 17.000 bis 24.000 Einnahmen, Laune sinkt von 83 auf 72 %. Leicht: Kosten ein Viertel bis ein Drittel, Laune um 87 %. Schwer mit lauter schlechten Entscheidungen: Kosten gut die Hälfte, Laune 63 % an Tag 13, aber nie pleite
 - Sparsamer Spiel-Roboter: Einnahmen 10.000 am ersten Tag, 15.000 bis 25.000 ab Tag 4. Unterhalt und Löhne 500 bis 10.000. Übrig bleiben rund 10.000 am Tag zum Bauen.
 - Herkunft ungefähr: Eintritt ein Drittel, Bahnen ein Drittel, Rest Buden, Hotels, Belohnungen
 - Eintritt beim 1- bis 1,3-Fachen des Vorschlags bringt am meisten, beim 2,5-Fachen kommt niemand mehr
@@ -54,6 +61,7 @@ Zum Weiterarbeiten zuerst hier lesen, dann `README.md` (Aufbau, Dateien). Zuletz
 
 ## Prüfen und veröffentlichen
 - Tests: `godot --headless --path . res://tests/shot.tscn -- demo <name>`, zum Beispiel `story 20`, `tarif 1`, `preis 1.3`, `toene`, `kasse`, `buch`, `till`, `pruef`, `alt`, `fuehrung`, `welten`, `shows`, `star`, `forschung`, `familien`, `verlaufen`, `jahr`, `suchen`, `klein` und `handy2` (Handygrößen), `plaetze`, `karte`, `inselspiel desert 7`, `tagui`, `freunde`, `teilen`, `team`, `vortor`, `nahtor`, `flaeche <vorsilbe>` (alle neuen Tafeln), `baukasten coaster|mono|river`, `ziehen` (Baukasten mit der Maus), `moebel`
+- Neu in Runde 10: `aufregung` (jeder Ausweg), `aufbild`, `aufklein` (Bilder), `lehreplatz`, `last` (Zeichenlast je Grafikstufe); `lehre <track|works|outside|crew|school|bench>` nur mit Bild (xvfb) und im Modus `free`, nicht `demo`. `story 15` mit den Umgebungswerten `DIFF=easy|normal|hard` und `WAHL=0|1|2`
 - Export: `tools/build.sh` baut `docs/` und `build/web` (Artefakt, 3 Datendateien)
 - Online über GitHub Pages aus `main`, Ordner `docs/`
 
