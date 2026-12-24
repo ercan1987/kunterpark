@@ -30,6 +30,7 @@ func setup(p: Park, c: Crowd) -> void:
 	thirst = 25.0
 	toilet = 10.0
 	happy = 80.0
+	tired = 10.0
 	brave = 0.7
 	hat = -1
 	state = FREE
@@ -67,6 +68,8 @@ func tick(dt: float) -> void:
 		hunger = minf(100.0, hunger + dt * 0.3)
 		thirst = minf(100.0, thirst + dt * 0.4 * (2.0 if park.director.weather == "heat" else 1.0))
 		toilet = minf(100.0, toilet + dt * 0.12)
+		if state != SIT:
+			tired = minf(100.0, tired + dt * (0.32 if move.length() > 0.1 else 0.08))
 		if icon_t > 0.0:
 			icon_t -= dt
 		_free(dt)
@@ -101,8 +104,10 @@ func _free(dt: float) -> void:
 	if state == SIT:
 		pose = 2
 		feel(dt * 0.8)
+		tired = maxf(0.0, tired - dt * (9.0 if _bench and is_instance_valid(_bench) and _bench.id == "lounger" else 6.5))
 		return
-	var sp := 4.4 * dt
+	# müde Beine laufen langsamer
+	var sp := 4.4 * dt * lerpf(1.0, 0.62, smoothstep(75.0, 100.0, tired))
 	pose = 0
 	if v.length() > 0.1:
 		pose = 1
@@ -282,7 +287,7 @@ func actions() -> Array:
 				_building_actions(b, o)
 		elif b.def.cat == "deco" and Vector2(b.position.x - pos.x, b.position.z - pos.z).length() < 1.5 + b.size.x * 0.6:
 			match b.id:
-				"bench", "picnic":
+				"bench", "picnic", "lounger", "swingseat":
 					if state != SIT:
 						o.push_back({"text": "Hinsetzen", "icon": "seat", "do": _sit.bind(b)})
 				"bin":
@@ -290,6 +295,12 @@ func actions() -> Array:
 						o.push_front({"text": "Müll füttern", "icon": "trash", "do": _feed_bin.bind(b)})
 				"fountain", "pond":
 					o.push_back({"text": "Wünsch dir was (1)", "icon": "wish", "do": _wish.bind(b)})
+				"drinkwell":
+					o.push_back({"text": "Trinken", "icon": "droplet", "do": func() -> void:
+						do_emote(5, 0.8)
+						thirst = maxf(0.0, thirst - 45.0)
+						toilet = minf(100.0, toilet + 5.0)
+						Sfx.own("tap", b.position, 0.7)})
 				"speaker":
 					o.push_back({"text": "Party!", "icon": "dance", "do": do_emote.bind(8)})
 	for c: Vector2i in park.litter:
@@ -499,11 +510,8 @@ func _jump_off() -> void:
 func _sit(b: Building) -> void:
 	state = SIT
 	_bench = b
-	yaw = b.rotation.y
-	var off_ := Vector3(-0.35, 0.12, 0.12) if b.id == "bench" else Vector3(0.2, 0.08, 0.7)
-	if b.id == "picnic":
-		yaw += PI
-	pos = b.transform * off_
+	yaw = b.rotation.y + (PI if b.id == "picnic" else 0.0)
+	pos = Guest.seat_on(b, 0)
 	Sfx.ui("pop")
 
 
@@ -568,7 +576,7 @@ func _bite() -> void:
 		thirst = clampf(thirst + (float(Catalog.item(held).get("dry", 4)) if Catalog.ITEMS.has(held) else 4.0) * 0.3, 0.0, 100.0)
 		toilet = minf(100.0, toilet + 3.0)
 	feel(3.0, "heart")
-	Sfx.ui("pop", 0.6)
+	Sfx.own("pour" if held == "cup" else "eat", pos, 0.7)
 	if bites <= 0:
 		_finish_snack()
 

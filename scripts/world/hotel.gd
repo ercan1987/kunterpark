@@ -42,6 +42,8 @@ func tick(dt: float) -> void:
 	_t += dt
 	_z.visible = not sleepers.is_empty()
 	if _z.visible:
+		if randf() < dt * 0.4:
+			Sfx.at("snore", global_position, 0.6)
 		_z.text = "Zzz"
 		var k := fmod(_t * 0.35, 1.0)
 		_z.position = Vector3(sin(_t * 1.1) * 0.5 + 0.6, float(def.h) + 0.4 + k * 1.6, 0.4)

@@ -3,12 +3,14 @@ extends Node
 ##
 ## Drei Regeln, damit es nicht nervt:
 ## 1. Ortsgebunden: at() ist nur in der Nähe zu hören, mit Seite links/rechts. Ab hear() Metern ist Schluss.
-## 2. Nichts läuft im Kreis: von jedem Ton gibt es Fassungen, nie zweimal dieselbe hintereinander, und Pausen (WAIT).
+## 2. Viel los, aber nichts läuft im Kreis: von jedem Ton gibt es Fassungen, nie zweimal dieselbe hintereinander, und Pausen (WAIT).
 ## 3. Aus der Vogelperspektive hört man vor allem Natur. Je näher man herangeht, desto mehr hört man die Leute.
 
 ## Name -> wie viele Fassungen es gibt
 const TAKES := {
-	"giggle": 9, "cheer": 4, "whee": 5, "ooh": 2, "clap": 3, "sick": 3, "flush": 2, "splash": 3, "hammer": 4, "clank": 3, "clack": 4,
+	"yay": 4, "sneeze": 3, "eat": 4, "pour": 3, "snore": 4, "cry": 3, "sigh": 2, "applause": 3, "tap": 2, "knock": 1, "bark": 3, "meow": 3, "croak": 2, "rooster": 1,
+	"honk": 3, "car": 3, "plane": 1, "saw": 3, "drill": 3, "chime": 3, "zip": 2, "whoosh": 3, "robot": 1,
+	"giggle": 10, "cheer": 4, "whee": 5, "ooh": 2, "clap": 3, "sick": 5, "flush": 5, "splash": 3, "hammer": 4, "clank": 3, "clack": 4,
 	"break": 2, "bell": 2, "horn": 2, "bus": 1, "coin": 3, "paper": 3, "camera": 1, "door": 2, "bin": 2, "bump": 3, "boom": 4, "step": 5,
 	"grass": 4, "cash": 1, "drawer": 1, "printer": 1, "key": 3, "click": 3, "pop": 2, "place": 3, "error": 1, "page": 2, "swish": 2,
 	"star": 3, "fixed": 2, "fanfare": 2, "sweep": 3, "boo": 2, "hello": 1,
@@ -16,14 +18,16 @@ const TAKES := {
 }
 ## So viele Sekunden bleibt ein Ton danach mindestens still.
 const WAIT := {
-	"giggle": 8.0, "cheer": 14.0, "whee": 8.0, "ooh": 7.0, "clap": 10.0, "sick": 6.0, "flush": 5.0, "splash": 3.0, "hammer": 0.45, "clank": 1.5,
-	"clack": 0.5, "break": 3.0, "bell": 14.0, "horn": 25.0, "bus": 8.0, "coin": 6.0, "paper": 2.5, "camera": 14.0, "door": 4.0, "bin": 8.0,
-	"bump": 2.6, "boom": 0.35, "step": 0.2, "grass": 0.2, "boo": 12.0, "sweep": 1.4, "pop": 1.5, "place": 1.5, "fixed": 3.0, "cash": 14.0, "drawer": 4.0, "printer": 6.0,
+	"giggle": 2.4, "cheer": 7.0, "whee": 3.5, "ooh": 5.0, "clap": 7.0, "applause": 6.0, "yay": 3.0, "sick": 1.5, "flush": 1.2, "splash": 1.5, "hammer": 0.45, "clank": 1.5,
+	"clack": 0.5, "break": 3.0, "bell": 9.0, "horn": 20.0, "bus": 8.0, "coin": 2.2, "paper": 2.0, "camera": 4.0, "door": 1.0, "bin": 2.0,
+	"bump": 1.4, "boom": 0.35, "step": 0.2, "grass": 0.2, "boo": 8.0, "sweep": 1.2, "pop": 1.5, "place": 1.5, "fixed": 3.0, "cash": 6.0, "drawer": 4.0, "printer": 6.0,
+	"sneeze": 6.0, "eat": 2.0, "pour": 2.5, "snore": 3.5, "cry": 3.5, "sigh": 5.0, "tap": 3.0, "knock": 4.0, "bark": 2.5, "meow": 2.5, "croak": 5.0, "rooster": 60.0,
+	"honk": 6.0, "car": 5.0, "plane": 12.0, "saw": 2.2, "drill": 2.4, "chime": 9.0, "zip": 1.0, "whoosh": 1.8, "robot": 3.0,
 }
-## Stimmen teilen sich eine Pause, sonst redet alles durcheinander.
-const VOICES := ["giggle", "cheer", "whee", "ooh", "clap", "sick"]
+## Stimmen lassen sich gegenseitig kurz ausreden, sonst redet alles durcheinander.
+const VOICES := ["giggle", "cheer", "whee", "ooh", "clap", "sick", "yay", "cry", "sigh", "sneeze"]
 ## Wie weit ein Ton im Vergleich zu normalen Tönen trägt.
-const FAR := {"whee": 1.25, "cheer": 1.2, "horn": 1.8, "boom": 5.0, "break": 1.4, "bell": 1.1, "step": 0.6, "coin": 0.6, "paper": 0.6, "door": 0.7, "pop": 0.6}
+const FAR := {"whee": 1.25, "cheer": 1.2, "horn": 1.8, "boom": 5.0, "break": 1.4, "bell": 1.1, "step": 0.6, "coin": 0.6, "paper": 0.6, "door": 0.7, "pop": 0.6, "eat": 0.55, "sigh": 0.6, "snore": 0.6, "sneeze": 0.7, "pour": 0.65, "tap": 0.6, "zip": 0.5, "knock": 0.8, "flush": 0.75, "plane": 2.6, "car": 1.6, "honk": 1.6, "rooster": 1.6, "applause": 1.2}
 const CFG := "user://ton.cfg"
 const LEVELS := [0.0, 0.35, 0.65, 1.0]
 
@@ -57,7 +61,7 @@ var _started := false
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
-	for i in 10:
+	for i in 18:
 		_pool.push_back(_space(AudioStreamPlayer3D.new()))
 	for i in 6:
 		var p := AudioStreamPlayer.new()
@@ -105,7 +109,7 @@ func remember() -> void:
 
 ## So weit hört man, in Metern um die Bildmitte oder um die eigene Figur.
 func hear() -> float:
-	return clampf(8.0 + reach * 0.42, 14.0, 25.0)
+	return clampf(6.0 + reach * 0.36, 10.0, 20.0)
 
 
 ## Lautstärke eines Tons an diesem Ort: in der Nähe 1, am Rand der Hörweite 0, dahinter nichts.
@@ -158,14 +162,15 @@ func at(name: String, pos: Vector3, vol := 1.0, far := 0.0) -> void:
 		return
 	var l: Array = _last.get(name, [-99.0, 0.0])
 	var gone: float = _now - float(l[0])
-	# ein deutlich näherer Ton darf etwas früher
-	if gone < float(WAIT.get(name, 1.0)) * (0.5 if v > float(l[1]) * 2.5 else 1.0):
+	# ein deutlich näherer Ton oder einer von ganz woanders darf früher
+	var other: bool = l.size() > 2 and (l[2] as Vector3).distance_to(pos) > 5.0
+	if gone < float(WAIT.get(name, 1.0)) * (0.4 if other or v > float(l[1]) * 2.5 else 1.0):
 		return
 	if name in VOICES:
-		if _now - _voice_t < 1.6:
+		if _now - _voice_t < 0.55:
 			return
 		_voice_t = _now
-	_last[name] = [_now, v]
+	_last[name] = [_now, v, pos]
 	_place(name, pos, v)
 
 

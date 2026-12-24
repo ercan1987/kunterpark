@@ -145,10 +145,14 @@ func _voices(dt: float) -> void:
 	if rider_count() == 0:
 		return
 	var p := global_position + Vector3.UP * minf(4.0, float(def.h) * 0.5)
-	if arms_up and thrill > 0.25 and randf() < dt * 0.35:
+	if id in ["frog", "lily"] and randf() < dt * 0.25:
+		Sfx.at("croak", p, 0.45)
+	elif def.get("group", "") == "high" and randf() < dt * 0.3:
+		Sfx.at("whoosh", p, 0.4)
+	if arms_up and thrill > 0.25 and randf() < dt * 0.7:
 		Sfx.at("whee", p, 0.35 + thrill * 0.35)
-	elif randf() < dt * 0.09:
-		Sfx.at("giggle", p, 0.5)
+	elif randf() < dt * 0.22:
+		Sfx.at("giggle", p, 0.55)
 
 
 # --- Umbauten ---------------------------------------------------------------------------
@@ -280,8 +284,8 @@ func _unloading() -> void:
 				riders[i] = null
 				g.unboard(self)
 				_cool = 0.1
-				if randf() < 0.12:
-					Sfx.at("giggle" if thrill < 0.6 else ["giggle", "cheer"].pick_random(), g.pos, 0.55)
+				if randf() < 0.3:
+					Sfx.at(["giggle", "yay"].pick_random() if thrill < 0.6 else ["giggle", "cheer", "yay"].pick_random(), g.pos, 0.6)
 			return
 	# leer: neue Runde oder Panne
 	timer = 0.0

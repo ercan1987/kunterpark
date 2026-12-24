@@ -414,6 +414,8 @@ func _ride_lines(dt: float) -> void:
 				else:
 					crowd.arrived(18, Vector3(-17.0, 1.24, 48.0), [Vector3(-12.9, 1.24, 47.95), Vector3(-8.8, 0.02, 47.95)], Park.GATE_CELLS[0], 5.5)
 			Sfx.at("bus" if id == "travel_bus" else "horn", n.position, 0.5)
+			if id == "travel_bus":
+				Sfx.at("honk", n.position, 0.5)
 
 
 ## Kann man gerade einsteigen?

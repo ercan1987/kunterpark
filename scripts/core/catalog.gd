@@ -165,19 +165,24 @@ const ITEMS := {
 	"tree": {"name": "Apfelbaum", "cat": "deco", "w": 1, "d": 1, "h": 2.9, "cost": 40, "beauty": 5, "stars": 0},
 	"pine": {"name": "Sternentanne", "cat": "deco", "w": 1, "d": 1, "h": 3.2, "cost": 45, "beauty": 5, "stars": 0},
 	"flowers": {"name": "Blumenbeet", "cat": "deco", "w": 1, "d": 1, "h": 0.7, "cost": 35, "beauty": 6, "stars": 0},
-	"bin": {"name": "Müllmonster", "cat": "deco", "w": 1, "d": 1, "h": 1.4, "cost": 40, "beauty": 1, "stars": 0},
-	"bench": {"name": "Bunte Bank", "cat": "deco", "w": 1, "d": 1, "h": 1.0, "cost": 50, "beauty": 3, "stars": 0},
-	"lamp": {"name": "Laterne", "cat": "deco", "w": 1, "d": 1, "h": 2.6, "cost": 50, "beauty": 4, "stars": 0},
+	"bin": {"name": "Müllmonster", "cat": "deco", "group": "way", "w": 1, "d": 1, "h": 1.4, "cost": 40, "beauty": 1, "stars": 0},
+	"bench": {"name": "Bunte Bank", "cat": "deco", "group": "way", "w": 1, "d": 1, "h": 1.0, "cost": 50, "beauty": 3, "stars": 0, "text": "Müde Gäste ruhen sich hier aus. Passt auf die Wiese und auf den Weg."},
+	"planter": {"name": "Blumenkübel", "cat": "deco", "group": "way", "w": 1, "d": 1, "h": 1.0, "cost": 45, "beauty": 5, "stars": 0},
+	"drinkwell": {"name": "Trinkfrosch", "cat": "deco", "group": "way", "w": 1, "d": 1, "h": 1.3, "cost": 180, "beauty": 6, "stars": 2, "text": "Ein Schluck Wasser für alle, ganz umsonst."},
+	"signpost": {"name": "Wegweiser", "cat": "deco", "group": "way", "w": 1, "d": 1, "h": 2.2, "cost": 90, "beauty": 5, "stars": 2},
+	"lounger": {"name": "Liegestuhl", "cat": "deco", "group": "way", "w": 1, "d": 1, "h": 1.0, "cost": 120, "beauty": 6, "stars": 4, "text": "Hier werden müde Beine am schnellsten wieder munter."},
+	"swingseat": {"name": "Schaukelbank", "cat": "deco", "group": "way", "w": 1, "d": 1, "h": 1.9, "cost": 200, "beauty": 10, "stars": 6, "text": "Schaukeln und ausruhen für zwei."},
+	"lamp": {"name": "Laterne", "cat": "deco", "group": "way", "w": 1, "d": 1, "h": 2.6, "cost": 50, "beauty": 4, "stars": 0},
 	"hedge": {"name": "Heckenhase", "cat": "deco", "w": 1, "d": 1, "h": 2.4, "cost": 90, "beauty": 9, "stars": 1},
-	"flag": {"name": "Wimpel", "cat": "deco", "w": 1, "d": 1, "h": 3.5, "cost": 45, "beauty": 4, "stars": 1},
+	"flag": {"name": "Wimpel", "cat": "deco", "group": "way", "w": 1, "d": 1, "h": 3.5, "cost": 45, "beauty": 4, "stars": 1},
 	"mushroom": {"name": "Riesenpilz", "cat": "deco", "w": 1, "d": 1, "h": 2.1, "cost": 110, "beauty": 10, "stars": 2},
 	"fountain": {"name": "Fischbrunnen", "cat": "deco", "w": 2, "d": 2, "h": 2.6, "cost": 320, "beauty": 20, "stars": 1},
 	"picnic": {"name": "Picknicktisch", "cat": "deco", "w": 1, "d": 1, "h": 1.0, "cost": 70, "beauty": 5, "stars": 2},
-	"cane": {"name": "Zuckerstange", "cat": "deco", "w": 1, "d": 1, "h": 2.5, "cost": 60, "beauty": 6, "stars": 3},
+	"cane": {"name": "Zuckerstange", "cat": "deco", "group": "way", "w": 1, "d": 1, "h": 2.5, "cost": 60, "beauty": 6, "stars": 3},
 	"gnome": {"name": "Gartenzwerg", "cat": "deco", "w": 1, "d": 1, "h": 2.0, "cost": 75, "beauty": 7, "stars": 4},
 	"palm": {"name": "Palme", "cat": "deco", "w": 1, "d": 1, "h": 3.0, "cost": 70, "beauty": 7, "stars": 5},
 	"pond": {"name": "Ententeich", "cat": "deco", "w": 2, "d": 2, "h": 0.8, "cost": 280, "beauty": 18, "stars": 6},
-	"speaker": {"name": "Musikbox", "cat": "deco", "w": 1, "d": 1, "h": 2.4, "cost": 160, "beauty": 11, "stars": 7},
+	"speaker": {"name": "Musikbox", "cat": "deco", "group": "way", "w": 1, "d": 1, "h": 2.4, "cost": 160, "beauty": 11, "stars": 7},
 	"snowman": {"name": "Schneemann", "cat": "deco", "w": 1, "d": 1, "h": 2.2, "cost": 95, "beauty": 9, "stars": 8},
 	"mill": {"name": "Windmühle", "cat": "deco", "w": 1, "d": 1, "h": 3.1, "cost": 180, "beauty": 13, "stars": 10},
 	"rainbow": {"name": "Regenbogentor", "cat": "deco", "w": 2, "d": 1, "h": 2.6, "cost": 260, "beauty": 17, "stars": 12},
@@ -313,13 +318,18 @@ const MENU := {
 
 const PATH_COST := 5
 const RIDE_GROUPS := {"spin": "Rundherum", "high": "Hoch hinaus", "track": "Schienen", "water": "Wasser", "fun": "Quatsch", "show": "Shows"}
-const DECO_GROUPS := {"park": "Park", "pirate": "Piraten", "jungle": "Dschungel", "space": "Weltall", "fairy": "Märchen"}
+const DECO_GROUPS := {"way": "Am Weg", "park": "Park", "pirate": "Piraten", "jungle": "Dschungel", "space": "Weltall", "fairy": "Märchen"}
 const GROUPS := {"food": "Essen", "drink": "Trinken", "fun": "Andenken", "service": "Service"}
 const MAX_LEVEL := 3
 
 
 static func item(id: String) -> Dictionary:
 	return ITEMS[id]
+
+
+## Diese Dinge dürfen auch direkt auf einem Weg stehen, dann rücken sie an den Rand.
+const STREET := ["bench", "planter", "drinkwell", "signpost", "lounger", "swingseat", "bin", "lamp", "flag", "speaker", "cane", "gnome", "barrels", "chest", "cannon", "parrot", "anchor", "skullflag",
+	"torch", "idol", "rocket", "ufo", "alien", "dish", "crystal", "shroomhouse", "glowflower", "heart", "dragon"]
 
 
 static func ids(cat: String) -> Array:

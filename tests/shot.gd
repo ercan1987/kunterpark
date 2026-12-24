@@ -1539,3 +1539,26 @@ func schilder() -> void:
 	for b in pk.buildings:
 		if b.id in ["ferris", "ice", "octo", "carousel"]: b.set_nick({"ferris": "Omas Riesenrad", "ice": "Schleckerladen", "octo": "Ööö", "carousel": "Theos Wirbelwind"}[b.id]); c = b if b.id == "ferris" else c
 	main.rig.jump(c.position, 0.2, 0.5, 34.0); await shot("f_name3", 6)
+
+
+func moebel() -> void:
+	var pk: Park = main.park; main.hud._close_day(); var n := 0
+	for x in range(8, 32):
+		var c := Vector2i(x, 30)
+		if pk.is_path(c) and n < 9:
+			var id: String = ["bench", "lamp", "bin", "swingseat", "planter", "lounger", "drinkwell", "signpost", "bench"][n]
+			print(id, " ", c, " ", pk.can_place(id, c, 2)); 
+			if pk.can_place(id, c, 2) == "": pk.place(id, c, 2, true); n += 1
+	for g in pk.crowd.list: g.tired = 80.0
+	for i in 5: pk.add_litter(Vector2i(19, 32 + i % 3), Park.pos_of(Vector2i(19, 32 + i % 3)) + Vector3(0.3 * i - 0.5, 0, 0.2), ["cup", "paper", "sick", "peel", "pee"][i])
+	sim(25)
+	for g in pk.crowd.list: if g.state == Guest.SPOT: print(g.spot.kind, " ", g.spot.b.id, " müde ", int(g.tired))
+	var f := Park.pos_of(Vector2i(15, 31))
+	main.rig.jump(f, 0.15, 0.6, 17); await shot("s_nah", 6)
+	for g in pk.crowd.list: g.show(["heart", "sleepy", "burger", "sick", "toilet", "seat"].pick_random(), 9.0)
+	main.rig.jump(f, 0.15, 0.5, 11); await shot("s_blase", 4)
+	main.rig.jump(f + Vector3(6, 0, 3), 0.15, 0.9, 30); await shot("s_mittel", 4)
+	main.rig.jump(f + Vector3(6, 0, 3), 0.15, 0.9, 80); await shot("s_weit", 4)
+	sim(120); print("im Schnitt müde ", pk.crowd.list.reduce(func(a, g): return a + g.tired, 0.0) / pk.crowd.list.size(), " sitzen ", pk.crowd.list.filter(func(g): return g.state == Guest.SPOT and g.spot.get("kind", "") == "sit").size())
+	var d = JSON.parse_string(JSON.stringify(pk.to_dict())); print("Straße ", pk.street.size())
+	pk.set_path(Vector2i(pk.street.keys()[0]), false); pk.paths_changed(); print("nach Wegabriss ", pk.street.size())

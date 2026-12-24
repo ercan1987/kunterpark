@@ -17,6 +17,7 @@ var _sign: Label3D
 var hue := 0.0
 var closed := false
 var level := 1                   ## 1 bis 3, kauft man mit „Verbessern“
+var on_way := false                 ## steht als Wegmöbel am Rand einer Wegkachel
 var park: Park
 var mat: ShaderMaterial
 var _mark: Sprite3D
@@ -38,6 +39,12 @@ static func rotated_size(d: Dictionary, r: int) -> Vector2i:
 
 static func center_of(o: Vector2i, s: Vector2i) -> Vector3:
 	return Vector3((o.x + s.x * 0.5) * 2.0 - 40.0, 0, (o.y + s.y * 0.5) * 2.0 - 40.0)
+
+
+## Auf dem Weg: an den Rand gerückt und etwas kleiner, damit die Leute vorbeikommen.
+static func way_spot(o: Vector2i, r: int) -> Transform3D:
+	var b := Basis(Vector3.UP, r * PI * 0.5)
+	return Transform3D(b.scaled(Vector3.ONE * 0.8), Park.pos_of(o) - b.z * 0.62)
 
 
 static func gate_of(d: Dictionary, o: Vector2i, r: int) -> Vector2i:
@@ -97,7 +104,7 @@ func tick_works(dt: float) -> void:
 	if int(before * 1.6) != int(works * 1.6):
 		var s := maxf(size.x, size.y)
 		Fx.burst(park, position + Vector3(randf_range(-1, 1) * s * 0.7, randf_range(0.3, 2.5), randf_range(-1, 1) * s * 0.7), "dust", 1.4)
-		Sfx.at("hammer" if randf() < 0.6 else "clank", position, 0.7)
+		Sfx.at(["hammer", "hammer", "saw", "drill", "clank"].pick_random(), position, 0.7)
 	if works <= 0.0:
 		works = 0.0
 		if works_done.is_valid():

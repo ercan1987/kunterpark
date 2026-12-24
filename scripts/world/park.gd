@@ -17,6 +17,8 @@ static var land := 0               ## Inselstufe 0 bis 3
 var path := PackedByteArray()
 var occ: Array[Building] = []
 var low := {}                     ## Kachel -> Coaster mit niedriger Strecke
+var street := {}                  ## Wegkachel -> Bank, Laterne … am Rand
+var benches: Array[Building] = [] ## alles, worauf man sitzen kann
 var beauty := PackedFloat32Array()
 var buildings: Array[Building] = []
 var litter := {}                  ## Kachel -> Array[{p, kind, r}]
@@ -46,7 +48,6 @@ var _deco_dirty := true
 var _litter_dirty := true
 var _glow_dirty := true
 var _mission_t := 0.0
-var _zoom := 1.0
 
 
 func _init() -> void:
@@ -171,7 +172,15 @@ func set_path(c: Vector2i, on: bool) -> void:
 	_path_raw(c, on)
 
 
+## Was steht hier, egal ob auf der Wiese oder am Wegrand?
+func thing_at(c: Vector2i) -> Building:
+	return street[c] if street.has(c) else building_at(c)
+
+
 func paths_changed() -> void:
+	for k: Vector2i in street.keys():
+		if not is_path(k):
+			remove(street[k])
 	_dist.clear()
 	_paint_map()
 	for k: Vector2i in litter.keys():
@@ -257,6 +266,15 @@ func can_place(id: String, o: Vector2i, rot: int) -> String:
 	var s := Building.rotated_size(d, rot)
 	if Isles.forbids(id) != "":
 		return Isles.forbids(id)
+	if id in Catalog.STREET and is_path(o):
+		if street.has(o):
+			return "Hier steht schon etwas!"
+		if o in GATE_CELLS:
+			return "Das Tor muss frei bleiben!"
+		for b in buildings:
+			if b.def.cat != "deco" and b.gate() == o:
+				return "Vor dem Eingang muss Platz bleiben!"
+		return ""
 	for y in s.y:
 		for x in s.x:
 			var c := o + Vector2i(x, y)
@@ -339,6 +357,10 @@ func place(id: String, o: Vector2i, rot: int, free := false) -> Building:
 		Game.pay(d.cost)
 	var b := make(id)
 	b.setup(self, id, o, rot)
+	if id in Catalog.STREET and is_path(o):
+		b.on_way = true
+		b.transform = Building.way_spot(o, rot)
+		street[o] = b
 	for c in b.cells():
 		clear_wild(c)
 	if d.cat != "deco":
@@ -346,8 +368,11 @@ func place(id: String, o: Vector2i, rot: int, free := false) -> Building:
 	add_child(b)
 	buildings.push_back(b)
 	_glow_dirty = true
-	for c in b.cells():
-		occ[ix(c)] = b
+	if not b.on_way:
+		for c in b.cells():
+			occ[ix(c)] = b
+	if Guest.SEATS.has(id):
+		benches.push_back(b)
 	if id == "bin":
 		bins[b] = 0
 		_litter_dirty = true
@@ -375,8 +400,12 @@ func remove(b: Building, refund := true) -> void:
 			if low[c] == b:
 				low.erase(c)
 	crowd.forget(b)
-	for c in b.cells():
-		occ[ix(c)] = null
+	if b.on_way:
+		street.erase(b.origin)
+	else:
+		for c in b.cells():
+			occ[ix(c)] = null
+	benches.erase(b)
 	buildings.erase(b)
 	if bins.erase(b):
 		_litter_dirty = true
@@ -562,6 +591,8 @@ func find_bin(c: Vector2i, reach := 7) -> Dictionary:
 
 ## Wegkachel neben einem Gebäude, die am nächsten zu c liegt.
 func path_beside(b: Building, c: Vector2i) -> Vector2i:
+	if b.on_way:
+		return b.origin if dist(b.origin)[ix(c)] >= 0 else Vector2i(-999, 0)
 	var best := Vector2i(-999, 0)
 	var bd := 9999
 	for y in range(-1, b.size.y + 1):
@@ -643,13 +674,6 @@ func _process(dt: float) -> void:
 	if _litter_dirty:
 		_litter_dirty = false
 		_draw_litter()
-	# aus der Ferne größer zeichnen, damit man den Schmutz auch von oben sieht
-	var cam := get_viewport().get_camera_3d()
-	if cam and not litter.is_empty():
-		var z := clampf(cam.global_position.y / 11.0, 1.0, 3.0)
-		if absf(z - _zoom) > 0.12:
-			_zoom = z
-			_litter_dirty = true
 	_wiggle(dt)
 	_mission_t -= dt
 	if _mission_t <= 0.0:
@@ -727,7 +751,7 @@ func _draw_litter() -> void:
 	for c: Vector2i in litter:
 		var smelly: bool = litter[c].size() >= 3
 		for l: Dictionary in litter[c]:
-			by["litter_" + l.kind].push_back(Transform3D(Basis(Vector3.UP, l.r).scaled(Vector3.ONE * _zoom), l.p))
+			by["litter_" + l.kind].push_back(Transform3D(Basis(Vector3.UP, l.r).scaled(Vector3.ONE * 1.25), l.p))
 			if l.kind == "sick" or smelly:
 				smelly = false
 				by.litter_stink.push_back(Transform3D(Basis.IDENTITY, l.p))
@@ -737,7 +761,7 @@ func _draw_litter() -> void:
 	for b: Building in bins:
 		if bins[b] >= 3:
 			var f := float(bins[b]) / bin_max()
-			by.bin_pile.push_back(Transform3D(Basis(Vector3.UP, 0.4).scaled(Vector3(0.6 + f * 0.7, 0.75 + f * 0.4, 0.6 + f * 0.7)), b.position))
+			by.bin_pile.push_back(Transform3D(Basis(Vector3.UP, 0.4).scaled(Vector3(0.6 + f * 0.7, 0.75 + f * 0.4, 0.6 + f * 0.7) * (0.8 if b.on_way else 1.0)), b.position))
 	for m: String in by:
 		if not _litter_mm.has(m):
 			if by[m].is_empty():
@@ -757,7 +781,7 @@ func _wiggle(_dt: float) -> void:
 	for i in mm.instance_count:
 		var o := mm.get_instance_transform(i).origin
 		var a := Game.gtime * 1.6 + i
-		mm.set_instance_transform(i, Transform3D(Basis(Vector3.UP, a * 0.5).scaled(Vector3(1.0, 1.0 + sin(a * 1.7) * 0.16, 1.0) * _zoom), Vector3(o.x, 0.02 + sin(a) * 0.05, o.z)))
+		mm.set_instance_transform(i, Transform3D(Basis(Vector3.UP, a * 0.5).scaled(Vector3(1.0, 1.0 + sin(a * 1.7) * 0.16, 1.0)), Vector3(o.x, 0.02 + sin(a) * 0.05, o.z)))
 
 
 # --- Speichern -----------------------------------------------------------------

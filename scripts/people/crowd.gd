@@ -6,7 +6,7 @@ const MAX := 220
 const HATS := 21
 const HELD := ["ice", "fries", "cup", "pizza", "burger", "donut", "floss", "popcorn", "pretzel", "fruit", "plush", "umbrella", "duck", "pinwheel", "lolly", "pokal", "trash", "map", "camera"]
 const FOOD := ["ice", "fries", "cup", "pizza", "burger", "donut", "floss", "popcorn", "pretzel", "fruit", "lolly"]
-const ICONS := ["heart", "burger", "drink", "toilet", "sad", "smile", "money", "sick", "ticket", "trash", "clock", "sleepy", "hand", "question", "star", "party", "sun", "photo", "bubbles", "search", "cry", "butterfly", "gift", "spark"]
+const ICONS := ["heart", "burger", "drink", "toilet", "sad", "smile", "money", "sick", "ticket", "trash", "clock", "sleepy", "hand", "question", "star", "party", "sun", "photo", "bubbles", "search", "cry", "butterfly", "gift", "spark", "seat", "bed", "droplet"]
 
 var park: Park
 var list: Array[Guest] = []
@@ -58,13 +58,14 @@ func _ready() -> void:
 	for h in HATS:
 		_hats.push_back(_mm("hat%d" % h, m, false))
 	# Gedankenblasen
-	var img := Image.create(128 * 8, 128 * 3, true, Image.FORMAT_RGBA8)
+	var img := Image.create(128 * 8, 128 * 4, true, Image.FORMAT_RGBA8)
 	for i in ICONS.size():
 		var s := Catalog.icon(ICONS[i]).get_image()
 		if s.is_compressed():
 			s.decompress()
 		s.convert(Image.FORMAT_RGBA8)
 		s.clear_mipmaps()
+		s.fix_alpha_edges()
 		img.blit_rect(s, Rect2i(0, 0, 128, 128), Vector2i(i % 8 * 128, i / 8 * 128))
 	img.generate_mipmaps()
 	var bm := ShaderMaterial.new()
@@ -504,6 +505,7 @@ func _hints() -> void:
 		Game.say.emit("Iih, hier liegt viel Müll! Stell einen Putzi ein oder bau Müllmonster auf.")
 		return
 	match best:
+		"tired": Game.say.emit("Viele Beine sind müde! Stell Bänke an die Wege. Sie passen jetzt auch direkt auf den Weg.")
 		"toilet": Game.say.emit("Oje, die Besucher zappeln schon! Es fehlt ein offenes Klohäuschen in der Nähe, sonst gibt es Pfützen.")
 		"thirst": Game.say.emit("Viele Besucher haben Durst. Bau %s Limobude!" % ("noch eine" if park.count("drink") else "doch eine"))
 		"hunger": Game.say.emit("Die Bäuche knurren! Eine Eis- oder Pommesbude hilft.")

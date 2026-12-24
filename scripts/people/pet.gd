@@ -61,6 +61,11 @@ func place() -> void:
 	_to = position
 
 
+## Das Tier meldet sich.
+func voice(v := 0.7) -> void:
+	Sfx.at({"dog": "bark", "cat": "meow", "dragon": "croak", "penguin": "giggle"}[Game.pet.kind], position, v)
+
+
 func show_icon(i: String) -> void:
 	_bubble.texture = Catalog.icon(i)
 	_mood = 2.2
@@ -76,6 +81,8 @@ func _process(dt: float) -> void:
 	if _egg:
 		_mesh.rotation.z = sin(Time.get_ticks_msec() * 0.012) * 0.12 * float(fmod(Time.get_ticks_msec() * 0.001, 3.0) < 0.9)
 		return
+	if randf() < dt * 0.05:
+		voice(0.5)
 	var p := park.crowd.player if Game.mode != "visit" else null
 	var speed := 1.7
 	if p:
@@ -129,6 +136,7 @@ func care(food: bool) -> String:
 	var before := grown()
 	g["care"] = int(g.get("care", 0)) + (2 if food else 1)
 	show_icon("heart")
+	voice()
 	Fx.burst(park, position + Vector3.UP * 0.8, "hearts", 0.7)
 	Game.count_stat("pet")
 	if grown() > before:

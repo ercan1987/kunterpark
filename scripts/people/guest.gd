@@ -26,6 +26,7 @@ var money := 60
 var hunger := 0.0
 var thirst := 0.0
 var toilet := 0.0
+var tired := 0.0                   ## wächst beim Laufen, sinkt auf Bänken und im Hotel
 var happy := 75.0
 var brave := 0.5
 var age := 0.0
@@ -72,6 +73,7 @@ var place := -1                    ## Kabine, Stand oder Sitzplatz
 var spot := {}                     ## {b, cell, kind} Bank, Müllmonster, Brunnen ...
 var snack := ""                    ## woraus der Müll in der Hand mal war
 var carry := 0                     ## so viele Kacheln trägt er den Müll noch
+var _bench_look := -1
 var stubborn := false              ## „Ich muss gar nicht!“
 var exit_by := "ferry"
 var nights := 0
@@ -105,6 +107,7 @@ func setup(p: Park, c: Crowd) -> void:
 	hunger = randf_range(0, 40)
 	thirst = randf_range(5, 45)
 	toilet = randf_range(0, 35)
+	tired = randf_range(0, 30)
 	stay = randf_range(200, 380) * (1.15 if park.research.has("glow") else 1.0)
 	fav = Catalog.ids("shop").filter(func(k: String) -> bool: return Catalog.item(k).group == "food").pick_random()
 	off = Vector2(randf_range(-0.62, 0.62), randf_range(-0.62, 0.62))
@@ -119,8 +122,10 @@ func feel(d: float, i := "") -> void:
 	happy = clampf(happy + d, 0.0, 100.0)
 	if i != "":
 		show(i)
-		if d > 0.0 and i in ["heart", "smile", "star", "party", "cool"] and randf() < 0.25:
-			Sfx.at("giggle", pos, 0.45)
+		if d > 0.0 and i in ["heart", "smile", "star", "party", "cool"] and randf() < 0.55:
+			Sfx.at("giggle", pos, 0.5)
+		elif d < -8.0 and i == "sad" and scale < 0.95:
+			Sfx.at("cry", pos, 0.35)
 
 
 func thought() -> String:
@@ -150,6 +155,8 @@ func thought() -> String:
 		return "Wo ist denn hier ein Mülleimer?"
 	if stubborn and toilet > 70.0:
 		return "Ich muss gar nicht! Wirklich nicht!"
+	if tired > 78.0:
+		return "Puh, bin ich müde. Gibt es hier eine Bank?"
 	if toilet > 70.0:
 		return "Ich muss dringend mal aufs Klo!"
 	if thirst > 70.0:
@@ -193,6 +200,11 @@ func tick(dt: float) -> void:
 	hunger = minf(100.0, hunger + dt * 0.26 * need * Isles.need("hunger"))
 	thirst = minf(100.0, thirst + dt * 0.33 * need * (2.0 if w == "heat" and not park.research.has("weather") else 1.0) * Isles.need("thirst"))
 	toilet = minf(100.0, toilet + dt * 0.12 * Isles.need("toilet"))
+	if state in [WALK, LEAVE, TICKET, QUEUE, LINE]:
+		tired = minf(100.0, tired + dt * (0.34 if state == WALK else 0.14) * need * (1.25 if w == "heat" else 1.0))
+	elif state == RIDE:
+		tired = maxf(0.0, tired - dt * 0.35)
+	_noises(dt)
 	if held_t > 0.0:
 		held_t -= dt
 		if held_t <= 0.0:
@@ -200,7 +212,7 @@ func tick(dt: float) -> void:
 	ate = maxf(0.0, ate - dt)
 	if icon_t > 0.0:
 		icon_t -= dt
-	var bad := maxf(0.0, hunger - 75.0) + maxf(0.0, thirst - 75.0) + maxf(0.0, toilet - 75.0)
+	var bad := maxf(0.0, hunger - 75.0) + maxf(0.0, thirst - 75.0) + maxf(0.0, toilet - 75.0) + maxf(0.0, tired - 80.0) * 0.8
 	happy = clampf(happy - dt * (0.07 * l + bad * 0.012 + ((0.05 if park.research.has("weather") else 0.16) if w == "rain" and not umbrella and state != RIDE else 0.0)), 0.0, 100.0)
 	happy = clampf(happy + dt * park.director.fx("happy") * 0.05, 0.0, 100.0)
 	if w == "snow":
@@ -302,7 +314,7 @@ func tick(dt: float) -> void:
 			if step == 0 and t > 1.1:
 				step = 1
 				park.add_litter(cell, Vector3(pos.x, 0.012, pos.z), "pee")
-				Sfx.at("splash", pos, 0.25)
+				Sfx.at("splash", pos, 0.45)
 				Fx.burst(park, pos + Vector3.UP * 0.3, "pee", 0.5)
 				toilet = 12.0
 				stubborn = false
@@ -311,6 +323,8 @@ func tick(dt: float) -> void:
 				state = WALK
 		CHEER:
 			pose = dance
+			if t > 0.6 and randf() < dt * 0.8:
+				Sfx.at("yay" if dance == 4 else "giggle", pos, 0.5)
 			t -= dt
 			if t <= 0.0:
 				state = WALK
@@ -332,10 +346,25 @@ func tick(dt: float) -> void:
 					goal = _find_shop("sick")
 
 
+## Kleine Geräusche nebenbei: kauen, niesen, seufzen. Zu hören nur ganz in der Nähe.
+func _noises(dt: float) -> void:
+	if hidden or pos.distance_squared_to(Sfx.listener) > 200.0:
+		return
+	var r := randf() / dt
+	if held in Crowd.FOOD and r < 0.12:
+		Sfx.at("eat" if held != "cup" else "pour", pos, 0.45)
+	elif r < 0.0025 * (3.0 if park.director.weather in ["rain", "snow"] else 1.0):
+		Sfx.at("sneeze", pos, 0.6)
+	elif tired > 75.0 and r < 0.05:
+		Sfx.at("sigh", pos, 0.5)
+	elif happy > 70.0 and state == WALK and r < 0.012:
+		Sfx.at("giggle", pos, 0.45)
+
+
 func _go(p: Vector3, dt: float, f := 1.0) -> bool:
 	var d := Vector2(p.x - pos.x, p.z - pos.z)
 	var l := d.length()
-	var s := pace * f * dt
+	var s := pace * f * dt * (0.72 if tired > 85.0 and not is_player and state == WALK else 1.0)
 	pos.y = lerpf(pos.y, p.y, minf(1.0, s / maxf(l, 0.05)))
 	if l <= s or l < 0.02:
 		pos.x = p.x
@@ -350,6 +379,12 @@ func _go(p: Vector3, dt: float, f := 1.0) -> bool:
 
 func _spot(c: Vector2i) -> Vector3:
 	var p := Park.pos_of(c)
+	if park.street.has(c):
+		# um Bank oder Laterne einen Bogen machen
+		var z: Vector3 = (park.street[c] as Building).basis.z.normalized()
+		var o := Vector3(off.x, 0, off.y)
+		o += z * (maxf(0.0, 0.12 - o.dot(z)) + 0.06)
+		return p + o
 	return Vector3(p.x + off.x, 0, p.z + off.y)
 
 
@@ -414,11 +449,11 @@ func _grid_walk(dt: float) -> void:
 	if fam and fam.lost and fam.lead == self and state == WALK:
 		_search()
 		return
-	if age > stay * 0.85 and happy > 45.0 and nights < 2 and state == WALK and not goal is Hotel and not inspector:
+	if (age > stay * 0.85 or tired > 88.0 and age > 60.0) and happy > 40.0 and nights < 2 and state == WALK and not goal is Hotel and not inspector:
 		var h := _find_hotel()
 		if h:
 			goal = h
-			age = stay * 0.85
+			age = maxf(age, stay * 0.5)
 	if (age > stay or happy < 12.0 or money < 3) and state == WALK and (fam == null or fam.lead == self):
 		state = LEAVE
 		goal = null
@@ -444,6 +479,18 @@ func _grid_walk(dt: float) -> void:
 			else:
 				_to(n)
 				return
+	# müde Beine suchen zuerst eine Bank
+	if tired > 62.0 and toilet < 70.0 and not inspector and spot.is_empty() and int(age) != _bench_look:
+		_bench_look = int(age)
+		var bench := _find_bench()
+		if not bench.is_empty():
+			spot = bench
+			goal = null
+			target = pos
+			return
+		if randf() < 0.12:
+			show("sleepy")
+			crowd.wish("tired")
 	think_t -= 1.0
 	if think_t <= 0.0:
 		think_t = randf_range(1.0, 4.0)
@@ -907,6 +954,8 @@ func _line(dt: float) -> void:
 	var there := _go(s.line_pos(i), dt, 1.2)
 	var must := s.id == "toilet" and toilet > 78.0
 	pose = (11 if must else 0) if there else (12 if must else 1)
+	if must and there and i == 0 and randf() < dt * 0.5:
+		Sfx.at("knock", s.global_position, 0.6)
 	if there:
 		_face(s, dt)
 	t += dt
@@ -955,6 +1004,10 @@ func _serve(dt: float) -> void:
 			if t > 0.95:
 				step = 2
 				s._bounce = 1.0
+				if s.def.get("group", "") == "drink":
+					Sfx.at("pour", s.global_position, 0.6)
+				elif s.def.need == "treat":
+					Sfx.at("paper", s.global_position, 0.6)
 				var th := thing_of(s)
 				if th != "":
 					crowd.toss(th, s.counter(), hand_pos(), 0.45, 0.45)
@@ -997,11 +1050,13 @@ func _inside(dt: float) -> void:
 			hidden = s.door_state(place) < 0.05
 			if t > 2.4:
 				step = 3
-				Sfx.at("flush", s.global_position, 0.6)
+				Sfx.at("flush", s.global_position, 0.8)
 				s._bounce = 1.0
 				t = 0.0
 		3:
-			if t > 0.7:
+			if t > 0.35 and t < 0.6:
+				Sfx.at("tap", s.global_position, 0.45)
+			if t > 1.5:
 				s.door(place, true)
 				hidden = false
 			if s.door_state(place) > 0.8 and _go(s.cabin_pos(place, 1.45), dt):
@@ -1056,6 +1111,25 @@ func _playing(dt: float) -> void:
 			show("sad", 1.6)
 
 
+const SEATS := {"bench": 2, "picnic": 2, "lounger": 1, "swingseat": 2}
+
+## Nächster freier Sitzplatz, höchstens 14 Kacheln weit.
+func _find_bench() -> Dictionary:
+	var best := {}
+	var bd := 15
+	for b in park.benches:
+		var m: Dictionary = b.get_meta("sit", {})
+		if m.size() >= int(SEATS[b.id]):
+			continue
+		var d := absi(b.origin.x - cell.x) + absi(b.origin.y - cell.y)
+		if d < bd:
+			var q := park.path_beside(b, cell)
+			if q.x > -900:
+				bd = d
+				best = {"b": b, "cell": q, "kind": "sit"}
+	return best
+
+
 const LOOK := ["dino", "snowman", "gnome", "hedge", "rainbow", "mushroom", "mill"]
 
 ## Bank, Brunnen, Musikbox oder etwas Schönes zum Fotografieren in der Nähe.
@@ -1063,18 +1137,21 @@ func _find_spot() -> Dictionary:
 	var c := cell + Vector2i(randi_range(-2, 2), randi_range(-2, 2))
 	for y in range(-3, 4):
 		for x in range(-3, 4):
-			var b := park.building_at(c + Vector2i(x, y))
+			var b := park.thing_at(c + Vector2i(x, y))
 			if b == null or b.def.cat != "deco":
 				continue
 			var kind := ""
 			match b.id:
-				"bench", "picnic":
+				"bench", "picnic", "lounger", "swingseat":
 					var m: Dictionary = b.get_meta("sit", {})
-					if m.size() < 2 and (age > 60.0 or held != ""):
+					if m.size() < int(SEATS[b.id]) and (tired > 30.0 or held != ""):
 						kind = "sit"
 				"fountain", "pond":
 					if money > 8:
 						kind = "wish"
+				"drinkwell":
+					if thirst > 30.0:
+						kind = "sip"
 				"speaker": kind = "dance"
 				_:
 					if b.id in LOOK:
@@ -1127,7 +1204,7 @@ func _at_spot(dt: float) -> void:
 						b.set_meta("sit", {})
 					var m: Dictionary = b.get_meta("sit")
 					place = 0 if not m.has(0) else 1
-					if m.has(place):
+					if m.has(place) or place >= int(SEATS[b.id]):
 						_end_spot()
 						return
 					m[place] = self
@@ -1135,15 +1212,17 @@ func _at_spot(dt: float) -> void:
 					t = 0.0
 					from = pos
 			elif step == 1:
-				var side := -0.38 if place == 0 else 0.38
-				var seat_at := b.transform * (Vector3(side, 0.12, 0.12) if b.id == "bench" else Vector3(side, 0.08, 0.72))
+				var seat_at := Guest.seat_on(b, place)
 				var k := minf(1.0, t / 0.4)
 				pos = from.lerp(seat_at, k) + Vector3.UP * sin(k * PI) * 0.25
 				yaw = lerp_angle(yaw, b.rotation.y + (PI if b.id == "picnic" else 0.0), k)
 				pose = 2
 				feel(dt * 0.9)
 				age -= dt * 0.5
-				if t > 7.0 + phase * 8.0:
+				tired = maxf(0.0, tired - dt * (7.0 if b.id == "lounger" else 5.0))
+				if tired > 45.0 and icon_t <= 0.0 and randf() < dt * 0.3:
+					show("sleepy", 1.8)
+				if t > 6.0 + phase * 6.0 and tired < 18.0 or t > 24.0:
 					(b.get_meta("sit") as Dictionary).erase(place)
 					pos.y = 0.0
 					_end_spot()
@@ -1165,6 +1244,23 @@ func _at_spot(dt: float) -> void:
 					Fx.burst(park, b.position + Vector3.UP * 0.5, "splash", 0.35)
 					feel(5.0, "star")
 				if t > 2.0:
+					_end_spot()
+		"sip":
+			if step == 0:
+				pose = 1
+				if _go(there.lerp(here, 0.35), dt):
+					step = 1
+					t = 0.0
+			else:
+				yaw = lerp_angle(yaw, face, minf(1.0, dt * 9.0))
+				pose = 5
+				if step == 1 and t > 0.7:
+					step = 2
+					Sfx.at("tap", b.position, 0.5)
+					thirst = maxf(0.0, thirst - 45.0)
+					toilet = minf(100.0, toilet + 6.0)
+					feel(2.0, "drink")
+				if t > 1.8:
 					_end_spot()
 		"dance":
 			yaw = lerp_angle(yaw, face, minf(1.0, dt * 6.0))
@@ -1189,6 +1285,17 @@ func _at_spot(dt: float) -> void:
 				if held == "camera":
 					held = ""
 				_end_spot()
+
+
+## Wo sitzt man? Auf Wegen steht die Bank am Rand der Kachel.
+static func seat_on(b: Building, i: int) -> Vector3:
+	var side := -0.38 if i == 0 else 0.38
+	var p := Vector3(side, 0.12, 0.12)
+	match b.id:
+		"picnic": p = Vector3(side, 0.08, 0.72)
+		"lounger": p = Vector3(0.0, 0.1, 0.1)
+		"swingseat": p = Vector3(side * 0.9, 0.2, 0.05)
+	return b.transform * p
 
 
 func _end_spot() -> void:
@@ -1236,6 +1343,7 @@ func _sleeping(dt: float) -> void:
 				hunger = 45.0
 				thirst = 35.0
 				toilet = 20.0
+				tired = 0.0
 				stubborn = false
 				sick = false
 				feel(float(h.def.fun) * (1.0 + 0.3 * (h.level - 1)), "sun")
@@ -1272,7 +1380,6 @@ func apply_shop(s: Shop) -> void:
 			eaten[s.id] = int(eaten.get(s.id, 0)) + 1
 		"toilet":
 			toilet = 0.0
-			Sfx.at("flush", s.global_position, 0.5)
 		"treat":
 			bought[s.id] = true
 			match s.id:

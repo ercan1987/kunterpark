@@ -82,7 +82,7 @@ func _run(dt: float) -> void:
 
 func _finished() -> bool:
 	if run_t >= duration:
-		Sfx.at("clap", global_position, 0.7)
+		Sfx.at("applause", global_position, 0.8)
 		return true
 	return false
 
