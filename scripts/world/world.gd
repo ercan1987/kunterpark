@@ -29,9 +29,8 @@ var weather := "sun"
 var _signs: Array[Label3D] = []
 var park_snow := 0.0
 var crowd: Crowd
-var _lines := {}                  ## Bus und Bahn: {node, t, period, stop, from, down}
+var outside: Outside
 var _ferry_mesh: MeshInstance3D
-var _side := Vector2.ZERO
 
 
 func _ready() -> void:
@@ -306,7 +305,6 @@ func _process(dt: float) -> void:
 		_air[i].position.y += sin(Game.gtime * 0.4 + i * 2.0) * dt * 0.5
 		_air[i].rotation.y += dt * 0.05
 	_ferry(dt)
-	_ride_lines(dt)
 	_wet = move_toward(_wet, 1.0 if weather == "rain" else 0.0, dt * 0.5)
 	_hot = move_toward(_hot, 1.0 if weather == "heat" else 0.0, dt * 0.4)
 	_update_day()
@@ -319,8 +317,10 @@ func _ferry(dt: float) -> void:
 		ferry_t -= 24.0
 		_docked = false
 	var x := 0.0
+	# kommt von rechts und wendet beim Abfahren, links ist Platz für Hafen und Bahn
+	var turn := 1.0 - smoothstep(12.6, 16.0, ferry_t) if ferry_t < 19.5 else 1.0
 	if ferry_t < 6.0:
-		x = -95.0 * pow(1.0 - ferry_t / 6.0, 2.0)
+		x = 95.0 * pow(1.0 - ferry_t / 6.0, 2.0)
 	elif ferry_t < 13.0:
 		if not _docked:
 			_docked = true
@@ -331,114 +331,32 @@ func _ferry(dt: float) -> void:
 	else:
 		x = 200.0
 	ferry.visible = x < 150.0
-	ferry.position = Vector3(x, SEA + 0.15 + sin(Game.gtime * 1.6) * 0.08, 74.6 + absf(x) * 0.12)
-	ferry.rotation = Vector3(sin(Game.gtime * 1.3) * 0.03, 0, sin(Game.gtime * 1.1) * 0.025)
+	ferry.position = Vector3(x, SEA + 0.15 + sin(Game.gtime * 1.6) * 0.08, 74.6 + absf(x) * 0.12 + sin(turn * PI) * 2.5)
+	ferry.rotation = Vector3(sin(Game.gtime * 1.3) * 0.03, turn * PI, sin(Game.gtime * 1.1) * 0.025)
 
 
 func docked() -> bool:
 	return _docked and ferry_t < 13.0
 
 
-# --- Bus, Schwebebahn und Traumschiff ----------------------------------------------------
-
-func build_travel(id: String, show := true) -> void:
-	var made: Array[Node3D] = []
-	match id:
-		"travel_ship":
-			_ferry_mesh.mesh = Catalog.mesh("world_ship")
-			made.push_back(ferry)
-		"travel_bus":
-			var road := []
-			var piles := []
-			for i in 42:
-				road.push_back(Transform3D(Basis.IDENTITY, Vector3(12.0 + i * 4.0, 0.02, 50.0)))
-				if i > 7 and i % 2 == 0:
-					piles.push_back(Transform3D(Basis.IDENTITY, Vector3(12.0 + i * 4.0, 0.0, 50.0)))
-			made.push_back(multi(Catalog.mesh("travel_road"), road))
-			made.push_back(multi(Catalog.mesh("travel_pile"), piles))
-			_side.y = 1.0
-			made.push_back(prop("travel_stop", Vector3(15.5, 0, 47.1)))
-			_lines[id] = {"node": prop("travel_bus_car", Vector3(200, 0.13, 50)), "t": 14.0, "period": 27.0, "stop": 13.4, "from": 175.0, "down": false}
-		"travel_train":
-			var rail := []
-			var py := []
-			for i in 42:
-				rail.push_back(Transform3D(Basis.IDENTITY, Vector3(-13.0 - i * 4.0, 1.18, 50.0)))
-				if i % 2 == 0:
-					py.push_back(Transform3D(Basis.IDENTITY, Vector3(-13.0 - i * 4.0, 1.18, 50.0)))
-			made.push_back(multi(Catalog.mesh("travel_rail"), rail))
-			made.push_back(multi(Catalog.mesh("travel_pylon"), py))
-			_side.x = 1.0
-			made.push_back(prop("travel_station", Vector3(-17.0, 0, 47.95)))
-			_lines[id] = {"node": prop("travel_train_car", Vector3(-200, 1.07, 50)), "t": 16.0, "period": 31.0, "stop": -17.0, "from": -185.0, "down": false}
-	ground_mat.set_shader_parameter("side", _side)
-	if not show:
-		return
-	for n in made:
-		if n == ferry:
-			ferry_t = 0.0
-			continue
-		var y := n.position.y
-		n.position.y = y - 8.0
-		var tw := n.create_tween()
-		tw.tween_property(n, "position:y", y, 1.6).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-
-
-## 0-7 s Ankunft, 7-13 s Halt, 13-20 s Abfahrt. Der Bus dreht am Ende um.
-func _ride_lines(dt: float) -> void:
-	for id: String in _lines:
-		var l: Dictionary = _lines[id]
-		l.t += dt
-		if l.t >= l.period:
-			l.t -= l.period
-			l.down = false
-		var t: float = l.t
-		var k := 1.0
-		if t < 7.0:
-			k = pow(1.0 - t / 7.0, 1.9)
-		elif t < 13.0:
-			k = 0.0
-		elif t < 20.0:
-			k = pow((t - 13.0) / 7.0, 1.9)
-		var n: Node3D = l.node
-		n.visible = k < 0.98
-		n.position.x = lerpf(l.stop, l.from, k)
-		if id == "travel_bus":
-			n.rotation.y = PI * smoothstep(11.6, 13.0, t) if t < 20.0 else 0.0
-			n.position.y = 0.13 + absf(sin(Game.gtime * 9.0)) * 0.03 * minf(1.0, k * 20.0)
-		if not l.down and t >= 7.0 and t < 13.0:
-			l.down = true
-			if crowd:
-				if id == "travel_bus":
-					crowd.arrived(12, Vector3(12.0, 0.1, 47.6), [Vector3(8.5, 0, 46.2)], Park.GATE_CELLS[1], 4.5)
-				else:
-					crowd.arrived(18, Vector3(-17.0, 1.24, 48.0), [Vector3(-12.9, 1.24, 47.95), Vector3(-8.8, 0.02, 47.95)], Park.GATE_CELLS[0], 5.5)
-			Sfx.at("bus" if id == "travel_bus" else "horn", n.position, 0.5)
-			if id == "travel_bus":
-				Sfx.at("honk", n.position, 0.5)
-
+# --- Heimweg -----------------------------------------------------------------------------
 
 ## Kann man gerade einsteigen?
 func boarding(how: String) -> bool:
-	if how == "ferry":
-		return docked()
-	var l: Dictionary = _lines.get(how, {})
-	return l.is_empty() or (l.t > 7.0 and l.t < 11.4)
+	return docked() if how == "ferry" else outside.boarding(how)
 
 
 ## Womit fährt jemand nach Hause? Alle Wege werden etwa gleich genutzt.
 func way_out(_side: float) -> String:
-	var o: Array = _lines.keys()
-	o.push_back("ferry")
-	return o.pick_random()
+	return (outside.lines() + ["ferry"]).pick_random()
 
 
 func home_way(how: String, off: Vector2) -> Array[Vector3]:
 	var a: Array[Vector3] = [Vector3(off.x * 0.7, 0, 43.5)]
-	match how:
-		"travel_bus": a.append_array([Vector3(off.x * 0.7, 0, 45.9), Vector3(8.5 + off.x, 0, 46.2 + off.y * 0.6), Vector3(12.2 + off.x * 2.4, 0.05, 47.4 + off.y * 0.4), Vector3(12.6 + off.x, 0.4, 49.6)])
-		"travel_train": a.append_array([Vector3(off.x * 0.7, 0, 47.4), Vector3(-8.8, 0.02, 47.95 + off.y * 0.5), Vector3(-12.9, 1.22, 47.95 + off.y * 0.5), Vector3(-17.0 + off.x * 5.0, 1.22, 47.9 + off.y * 0.7), Vector3(-17.0 + off.x * 5.0, 1.22, 49.7)])
-		_: a.append_array([Vector3(off.x * 0.7, 0.0, 56.0), Vector3(off.x * 0.7, 0.29, 58.0), Vector3(off.x * 2.6, 0.29, 69.0 + off.y * 2.6), Vector3(off.x * 2.0, 0.29, 72.4)])
+	if how != "ferry":
+		a.assign(outside.home_way(how, off))
+		return a
+	a.append_array([Vector3(off.x * 0.7, 0.0, 56.0), Vector3(off.x * 0.7, 0.29, 58.0), Vector3(off.x * 2.6, 0.29, 69.0 + off.y * 2.6), Vector3(off.x * 2.0, 0.29, 72.4)])
 	return a
 
 

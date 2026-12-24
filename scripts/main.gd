@@ -188,9 +188,7 @@ func demo_park() -> void:
 					r = k
 		if r >= 0:
 			put.call(e[0], e[1], e[2], r)
-	for id: String in Park.TRAVEL:
-		if id != "travel_ship":
-			park.add_extra(id, false)
+	park.outside.from_dict({"road": 2, "plots": {"R1": {"k": "bus", "l": 2}, "R2": {"k": "park", "l": 3, "g": true}, "R3": {"k": "park", "l": 1}, "L1": {"k": "harbor", "l": 2}, "L2": {"k": "hangar", "l": 1}, "L3": {"k": "station", "l": 2}}})
 	# so viele weitere Bahnen, wie noch an einen Weg passen
 	for id: String in ["flume", "raft", "mouse", "cycle", "fun", "octo", "bees", "giraffe", "volcano", "bus", "sled", "washer", "prop", "balloons", "panda", "disco", "space", "splash"]:
 		_squeeze(id)

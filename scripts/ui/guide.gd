@@ -27,10 +27,10 @@ func setup(h: Hud) -> void:
 		{"text": "Dein Park braucht ein Fahrgeschäft! Bau das Tierkarussell an den Weg.", "build": "carousel", "done": func() -> bool: return hud.park.count_cat("ride") > 0},
 		{"text": "Prima! Fahren macht durstig. Bau eine Limobude.", "build": "drink", "done": func() -> bool: return hud.park.count("drink") > 0},
 		{"text": "Wer trinkt, muss auch mal. Schnell, ein Klohäuschen!", "build": "toilet", "done": func() -> bool: return hud.park.count("toilet") > 0},
-		{"text": "Damit alles sauber bleibt, stell Putzi ein.", "build": "cleaner", "done": func() -> bool: return hud.park.staff.count("cleaner") > 0},
+		{"text": "Damit alles sauber bleibt, stell einen Putzi ein. Such dir jemanden aus!", "build": "cleaner", "done": func() -> bool: return hud.park.staff.count("cleaner") > 0},
 		{"text": "Am Tor bezahlen deine Besucher. Tippe das Kassenhäuschen an!", "look": Vector3(0, 0, 41), "aim": _aim_desk, "done": func() -> bool: return hud._ledger != null and hud._pages.tab == "desk"},
 		{"text": "Hier stellst du die Preise ein. Lacht das Gesicht, passt der Preis. Mach das Buch dann wieder zu.", "aim": func() -> Vector2: return _mid(hud._book_close), "done": func() -> bool: return hud._ledger == null},
-		{"text": "Jetzt das Beste: Geh selbst in deinen Park! Tippe auf das Männchen.", "aim": func() -> Vector2: return _mid(hud._btn_walk), "done": func() -> bool: return hud.rig.mode == CamRig.WALK},
+		{"text": "Jetzt das Beste: Geh selbst in deinen Park! Tippe auf „Besuchen“.", "aim": func() -> Vector2: return _mid(hud._main.walk), "done": func() -> bool: return hud.rig.mode == CamRig.WALK},
 		{"text": "Lauf ein Stück! Hier kannst du alles, was deine Gäste auch können: fahren, essen, spielen.", "aim": _aim_walk, "done": _walked},
 		{"text": "Zurück zum Bauen geht es mit „Parkchef“.", "aim": func() -> Vector2: return _mid(hud._guest_ui.get("chef")), "done": func() -> bool: return hud.rig.mode == CamRig.ORBIT},
 		{"text": "Du kannst es! Oben links steht immer deine nächste Aufgabe. Zum Start schenke ich dir 500 Münzen.", "next": "Juhu!"},
@@ -151,8 +151,10 @@ func _aim_build(id: String) -> Vector2:
 		return _screen(Building.center_of(c, Vector2i(d.w, d.d)))
 	if hud.tools.tool != BuildTools.NONE:
 		return _mid(hud._bar_done)
+	if hud.team.pick_btn and is_instance_valid(hud.team.pick_btn):
+		return _mid(hud.team.pick_btn)
 	if not hud._tray.visible or hud._cat != d.cat:
-		return _mid(hud._cat_buttons[d.cat])
+		return _mid(hud.aim_for(d.cat))
 	if hud._groups.has(d.cat) and hud._groups[d.cat] != d.get("group", "park"):
 		for b in hud._chips.get_children():
 			if b.get_meta("group", "") == d.get("group", "park"):

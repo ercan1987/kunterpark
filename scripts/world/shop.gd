@@ -119,6 +119,10 @@ func _shut() -> void:
 			(g as Guest).sent_away()
 
 
+func clear_out() -> void:
+	_shut()
+
+
 func is_open() -> bool:
 	return super() and not broken and dirt < DIRTY
 

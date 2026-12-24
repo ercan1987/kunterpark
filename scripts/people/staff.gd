@@ -1,9 +1,24 @@
 class_name Staff
 extends Node3D
-## Putzi (Müll), Schraubi (Reparaturen) und Flausch (Stimmung).
+## Das Team: Putzi (Müll), Schraubi (Reparaturen), Flausch (Stimmung) und Winki (Schranke vor dem Tor).
+## Jeder hat einen Namen, drei Werte von 1 bis 5 und Energie. Müde Helfer gehen ins Pausenhaus.
 
 class Helper:
+	var id := 0
 	var type := ""
+	var name := ""
+	var speed := 2                  ## wie schnell er läuft
+	var skill := 2                  ## wie gut er arbeitet
+	var stamina := 2                ## wie lange er durchhält
+	var energy := 100.0
+	var jobs := 0                   ## schon erledigt
+	var stage := ""                 ## "", go, rest, school, nap
+	var learn := ""                 ## lernt gerade: speed, skill oder stamina
+	var t := 0.0
+	var home: CrewHouse
+	var place := -1
+	var icon := ""
+	var icon_t := 0.0
 	var pos := Vector3.ZERO
 	var yaw := 0.0
 	var cell := Vector2i.ZERO
@@ -14,18 +29,49 @@ class Helper:
 	var work := 0.0
 	var total := 1.0
 	var job: Building               ## Bude, Klo oder Müllmonster
+	var site := false               ## hilft auf einer Baustelle mit
 	var way: Array[Vector3] = []    ## Arbeitsplätze auf dem Grundstück, dann zurück
 	var hits := 0.0
 	var back := false
 	var pose := 1
+	var hidden := false
 	var phase := randf()
 
-const TYPES := ["cleaner", "mechanic", "mascot"]
-const SHIRT := {"cleaner": Color("3fc9a6"), "mechanic": Color("ff9838"), "mascot": Color("f2b35e")}
+	func pace() -> float:
+		return 2.3 * (0.8 + 0.1 * speed) * (0.7 if energy < 20.0 else 1.0)
+
+	func power() -> float:
+		return (0.7 + 0.15 * skill) * (0.6 if energy < 20.0 else 1.0)
+
+	func sum() -> int:
+		return speed + skill + stamina
+
+	func wage() -> int:
+		return int(round(float(Catalog.item(type).wage) * (0.58 + 0.07 * sum())))
+
+	func show(i: String, secs := 2.5) -> void:
+		icon = i
+		icon_t = secs
+
+
+const TYPES := ["cleaner", "mechanic", "mascot", "guard"]
+const SHIRT := {"cleaner": Color("3fc9a6"), "mechanic": Color("ff9838"), "mascot": Color("f2b35e"), "guard": Color("4a86e8")}
+const NAMES := {
+	"cleaner": ["Fegi", "Wischa", "Blitz", "Schrubbel", "Susi Sauber", "Glanzi", "Bürste", "Seifi", "Lappo", "Polli", "Schaumi", "Rubbel"],
+	"mechanic": ["Mutter Müller", "Zange", "Hämmerlein", "Klopf", "Ölaf", "Bolzi", "Nagelbert", "Feile", "Muffe", "Werkel", "Drehmoment-Dora", "Schweißi"],
+	"mascot": ["Knuffel", "Wuschel", "Hopsi", "Bärbel", "Kicher", "Tapsi", "Puschel", "Zausel", "Brummi", "Schnuff"],
+	"guard": ["Winfried", "Stoppi", "Halt-Hanna", "Parker", "Kelle", "Schranki", "Vorfahrt-Vera", "Lotse Lars"],
+}
+const STAT := {"speed": ["Tempo", "speed"], "skill": ["Können", "wrench"], "stamina": ["Ausdauer", "muscle"]}
+const SCHOOL := 45.0               ## so lange dauert ein Kurs
+const MOST := 5
 
 var park: Park
 var list: Array[Helper] = []
+var picks := {}                    ## Bewerber je Beruf, bleiben einen Tag gleich
+var _next := 1
 var _mm := {}
+var _moan := 60.0
 
 
 func _ready() -> void:
@@ -58,32 +104,101 @@ func count(type: String) -> int:
 func wages() -> int:
 	var s := 0
 	for h in list:
-		s += int(Catalog.item(h.type).wage)
+		s += h.wage()
 	return s
 
 
-func hire(type: String, free := false) -> void:
+# --- Einstellen und ausbilden --------------------------------------------------------------------
+
+static func _roll(type: String, good: int) -> Dictionary:
+	var v := {"speed": 1, "skill": 1, "stamina": 1}
+	for i in good:
+		var k: String = v.keys().pick_random()
+		if v[k] < 4:
+			v[k] += 1
+	return {"type": type, "name": (NAMES[type] as Array).pick_random(), "speed": v.speed, "skill": v.skill, "stamina": v.stamina, "phase": randf()}
+
+
+## Drei Bewerber: ein Anfänger, ein Guter, ein Könner. Der kostet auch mehr.
+func applicants(type: String) -> Array:
+	if not picks.has(type):
+		var o := []
+		var used := list.map(func(h: Helper) -> String: return h.name)
+		for good: int in [2, 4, 7]:
+			var a := _roll(type, good)
+			for i in 12:
+				if not a.name in used:
+					break
+				a.name = (NAMES[type] as Array).pick_random()
+			used.push_back(a.name)
+			o.push_back(a)
+		picks[type] = o
+	return picks[type]
+
+
+static func fee(a: Dictionary) -> int:
+	return int(snappedf(float(Catalog.item(a.type).cost) * (0.4 + 0.16 * (int(a.speed) + int(a.skill) + int(a.stamina))), 10))
+
+
+func hire(type: String, free := false, who := {}) -> Helper:
 	if not free:
-		Game.pay(Catalog.item(type).cost, "wages")
+		Game.pay(fee(who) if not who.is_empty() else int(Catalog.item(type).cost), "wages")
+	if who.is_empty():
+		who = _roll(type, 3)
 	var h := Helper.new()
+	h.id = _next
+	_next += 1
 	h.type = type
+	h.name = str(who.name)
+	h.speed = clampi(int(who.speed), 1, MOST)
+	h.skill = clampi(int(who.skill), 1, MOST)
+	h.stamina = clampi(int(who.stamina), 1, MOST)
+	h.energy = randf_range(75.0, 100.0)
 	h.cell = Park.GATE_CELLS[randi() % 2]
 	h.prev = h.cell
 	h.pos = Park.pos_of(h.cell)
 	h.target = h.pos
 	list.push_back(h)
+	picks.erase(type)
+	_resize()
+	return h
+
+
+## Einen Bestimmten verabschieden.
+func dismiss(h: Helper) -> void:
+	_kit(h, false)
+	_kits.erase(h)
+	if h.job and is_instance_valid(h.job):
+		h.job.fix = 0.0
+	_leave_home(h)
+	list.erase(h)
 	_resize()
 
 
 func fire(type: String) -> void:
 	for i in range(list.size() - 1, -1, -1):
 		if list[i].type == type:
-			_kit(list[i], false)
-			if list[i].job and is_instance_valid(list[i].job):
-				list[i].job.fix = 0.0
-			list.remove_at(i)
-			break
-	_resize()
+			dismiss(list[i])
+			return
+
+
+func school_cost(h: Helper, what: String) -> int:
+	return int(h.get(what)) * 250 + 150
+
+
+func train(h: Helper, what: String) -> String:
+	if int(h.get(what)) >= MOST:
+		return "%s ist darin schon Meister!" % h.name
+	if h.learn != "":
+		return "%s lernt gerade schon." % h.name
+	if park.count("crew") == 0:
+		return "Dafür brauchst du ein Pausenhaus. Dort ist auch die Schule."
+	if not Game.can_pay(school_cost(h, what)):
+		return "Dafür reicht das Geld noch nicht!"
+	Game.pay(school_cost(h, what), "wages")
+	h.learn = what
+	h.show("idea")
+	return ""
 
 
 func _resize() -> void:
@@ -92,13 +207,25 @@ func _resize() -> void:
 	park.changed.emit()
 
 
+# --- Ablauf ----------------------------------------------------------------------------------------
+
 func tick(dt: float) -> void:
+	_moan -= dt
 	for h in list:
+		if h.icon_t > 0.0:
+			h.icon_t -= dt
+		if h.type == "guard":
+			_guard(h, dt)
+			continue
+		if h.stage in ["rest", "school", "nap"]:
+			_break(h, dt)
+			continue
+		h.energy = maxf(0.0, h.energy - dt * 0.62 / (0.62 + 0.19 * h.stamina))
 		if h.type == "mechanic" and (h.job != null or not h.way.is_empty()):
 			_mend(h, dt)
 			continue
 		if h.work > 0.0:
-			h.work -= dt * park.director.fx("team") * (1.5 if h.type == "cleaner" and park.research.has("broom") else 1.6 if h.type == "mechanic" and park.research.has("tool") else 1.0)
+			h.work -= dt * h.power() * park.director.fx("team") * (1.5 if h.type == "cleaner" and park.research.has("broom") else 1.6 if h.type == "mechanic" and park.research.has("tool") else 1.0)
 			if h.type == "cleaner":
 				_scrub(h, dt)
 			h.pose = 4 if h.type == "mascot" else 5
@@ -106,7 +233,7 @@ func tick(dt: float) -> void:
 				_done(h)
 			elif h.type == "mascot" and h.ride and is_instance_valid(h.ride):
 				for g in h.ride.queue:
-					g.feel(dt * 0.9)
+					g.feel(dt * 0.9 * h.power())
 			continue
 		h.pose = 1
 		if not _go(h, dt):
@@ -116,21 +243,163 @@ func tick(dt: float) -> void:
 			h.pos = Park.pos_of(h.cell)
 			h.target = h.pos
 			continue
+		if _wants_break(h):
+			continue
 		_decide(h)
 
 
 func _go(h: Helper, dt: float) -> bool:
 	var d := Vector2(h.target.x - h.pos.x, h.target.z - h.pos.z)
 	var l := d.length()
-	var s := 2.3 * dt
+	var s := h.pace() * dt
 	if l <= s:
 		h.pos = h.target
 		return true
 	d /= l
 	h.pos += Vector3(d.x, 0, d.y) * s
-	h.pos.y = 0.0
+	h.pos.y = move_toward(h.pos.y, h.target.y, dt * 2.0)
 	h.yaw = lerp_angle(h.yaw, atan2(d.x, d.y), minf(1.0, dt * 9.0))
 	return false
+
+
+# --- Pause und Schule --------------------------------------------------------------------------------
+
+## Müde oder zum Kurs angemeldet? Dann ab ins Pausenhaus. true heißt: er ist schon beschäftigt.
+func _wants_break(h: Helper) -> bool:
+	if h.learn == "" and h.energy > 24.0:
+		h.home = null
+		return false
+	if h.home == null or not is_instance_valid(h.home) or not h.home.is_open():
+		h.home = null
+		var bd := 9999
+		for b in park.buildings:
+			if b is CrewHouse and b.is_open() and ((b as CrewHouse).room() or h.learn != ""):
+				var d := park.dist(b.gate())[Park.ix(h.cell)]
+				if d >= 0 and d < bd:
+					bd = d
+					h.home = b as CrewHouse
+	if h.home == null:
+		if h.energy < 4.0:
+			# kein Pausenhaus: Nickerchen mitten im Park
+			h.stage = "nap"
+			h.t = 0.0
+			h.show("sleepy", 4.0)
+			if _moan <= 0.0:
+				_moan = 90.0
+				Game.say.emit("%s ist so müde und schläft mitten im Park ein! Ein Pausenhaus für die Helfer wäre toll." % h.name)
+			return true
+		return false
+	if h.cell == h.home.gate():
+		if h.learn != "":
+			h.stage = "school"
+			h.hidden = false
+			h.t = 0.0
+			return true
+		h.place = h.home.take(h)
+		if h.place < 0:
+			h.home = null
+			return false
+		h.stage = "rest"
+		h.t = 0.0
+		return true
+	var n := park.step_toward(h.cell, h.home.gate())
+	if n == h.cell:
+		h.home = null
+		return false
+	_to(h, n)
+	return true
+
+
+func _break(h: Helper, dt: float) -> void:
+	h.t += dt
+	if h.stage == "nap":
+		h.pose = 2
+		h.pos.y = 0.0
+		h.energy = minf(100.0, h.energy + dt * 2.2)
+		if fmod(h.t, 5.0) < dt:
+			h.show("sleepy", 2.0)
+			Sfx.at("snore", h.pos, 0.6)
+		if h.energy > 55.0:
+			h.stage = ""
+		return
+	if h.home == null or not is_instance_valid(h.home):
+		h.stage = ""
+		h.hidden = false
+		h.home = null
+		h.target = Park.pos_of(h.cell)
+		return
+	if h.stage == "school":
+		var door := h.home.door_pos()
+		h.target = door
+		if not h.hidden and _go(h, dt):
+			h.hidden = true
+			h.t = 0.0
+		if h.hidden:
+			h.home.lesson = 1.0 - h.t / SCHOOL
+			if h.t > SCHOOL / (1.0 + 0.35 * (h.home.level - 1)):
+				h.hidden = false
+				h.set(h.learn, mini(MOST, int(h.get(h.learn)) + 1))
+				Game.toast.emit("%s kann jetzt mehr: %s %d!" % [h.name, STAT[h.learn][0], int(h.get(h.learn))], "medal")
+				Fx.burst(park, h.pos + Vector3.UP, "stars", 0.8)
+				Sfx.at("yay", h.pos, 0.7)
+				h.learn = ""
+				h.home.lesson = 0.0
+				h.show("star", 3.0)
+				h.stage = ""
+				h.energy = minf(100.0, h.energy + 35.0)
+				h.target = Park.pos_of(h.cell)
+				h.home = null
+		return
+	var seat := h.home.spot(h.place)
+	h.target = seat.origin
+	if h.pos.distance_to(seat.origin) > 0.05:
+		h.pose = 1
+		if _go(h, dt):
+			h.pos = seat.origin
+		return
+	h.pose = 2
+	h.yaw = lerp_angle(h.yaw, seat.basis.get_euler().y, minf(1.0, dt * 6.0))
+	h.energy = minf(100.0, h.energy + dt * (5.0 + 2.0 * h.home.level))
+	if fmod(h.t, 6.0) < dt:
+		h.show(["sleepy", "drink", "smile", "music"].pick_random() if h.energy < 90.0 else "smile", 1.8)
+		Sfx.at("snore" if h.place == 3 else "pour", h.pos, 0.4)
+	if h.energy >= 99.0:
+		_leave_home(h)
+		h.target = Park.pos_of(h.cell)
+
+
+func _leave_home(h: Helper) -> void:
+	if h.home and is_instance_valid(h.home):
+		h.home.leave(h)
+	h.home = null
+	h.stage = ""
+	h.hidden = false
+	h.pos.y = 0.0
+
+
+## Das Pausenhaus wird abgerissen oder umgebaut.
+func send_out(c: CrewHouse) -> void:
+	for h in list:
+		if h.home == c:
+			_leave_home(h)
+			h.target = Park.pos_of(h.cell)
+
+
+## Winki steht vor dem Tor an der Schranke. Ohne Schranke winkt er am Eingang.
+func _guard(h: Helper, dt: float) -> void:
+	var n := 0
+	for o in list:
+		if o == h:
+			break
+		n += int(o.type == "guard")
+	var p := park.outside.guard_spot(n) if park.outside else Transform3D(Basis.IDENTITY, Vector3(3.0 + n, 0, 43.0))
+	h.target = p.origin
+	if h.pos.distance_to(p.origin) > 0.1:
+		h.pose = 1
+		_go(h, dt)
+		return
+	h.yaw = lerp_angle(h.yaw, p.basis.get_euler().y, minf(1.0, dt * 5.0))
+	h.pose = 9 if fmod(Game.gtime + h.phase * 9.0, 7.0) < 2.6 else 0
 
 
 func _taken(h: Helper, c: Vector2i) -> bool:
@@ -186,13 +455,15 @@ func _decide(h: Helper) -> void:
 			var want: Building = null
 			var bs := 0.42
 			for b in park.buildings:
-				if (b is Ride or b is Shop) and not _taken(h, b.gate()):
+				if b.def.cat != "deco" and not _taken(h, b.gate()):
 					var s := -1.0
-					if b is Ride:
+					if b.works > 6.0:
+						s = 2.0        # auf der Baustelle mit anpacken
+					elif b is Ride:
 						s = (b as Ride).wear + (5.0 if (b as Ride).state == Ride.BROKEN else 0.0)
-					else:
+					elif b is Shop:
 						s = (b as Shop).wear * 0.9 + (4.0 if (b as Shop).broken else 0.0)
-					if s > bs:
+					if s > bs and park.connected(b):
 						bs = s
 						want = b
 			h.goal = want.gate() if want else Vector2i(-1000, -1)
@@ -236,6 +507,7 @@ func _to(h: Helper, c: Vector2i) -> void:
 
 
 func _done(h: Helper) -> void:
+	h.jobs += 1
 	if h.type == "cleaner":
 		if h.job and is_instance_valid(h.job):
 			if h.job is Shop:
@@ -269,13 +541,16 @@ func _scrub(h: Helper, dt: float) -> void:
 
 func _start_mend(h: Helper, b: Building) -> void:
 	h.job = b
+	h.site = b.works > 0.0
 	h.hits = 0.0
 	h.back = false
 	var w: float = b.def.w
 	var d: float = b.def.d
 	var broken := b.shut_reason() == "broken"
 	var spots: Array[Vector3] = []
-	if w > 1.0:
+	if h.site:
+		spots = [Vector3(-w + 0.75, 0, d - 0.3)] if w > 1.0 else [Vector3(0.75, 0, 1.25)]
+	elif w > 1.0:
 		spots = [Vector3(-w + 0.75, 0, d - 2.2), Vector3(w - 0.75, 0, d - 2.2), Vector3(0.9, 0, d - 1.7)]
 		if not broken:
 			# nur nachschauen, die Bahn läuft weiter
@@ -317,12 +592,23 @@ func _mend(h: Helper, dt: float) -> void:
 	h.pose = 5
 	var c := b.global_position
 	h.yaw = lerp_angle(h.yaw, atan2(c.x - h.pos.x, c.z - h.pos.z), minf(1.0, dt * 8.0))
-	h.work -= dt
 	h.hits -= dt
 	if h.hits <= 0.0:
 		h.hits = 0.5
-		Sfx.at("hammer", h.pos, 0.7)
+		Sfx.at(["hammer", "saw", "drill"].pick_random() if h.site else "hammer", h.pos, 0.7)
 		Fx.burst(park, h.pos + Vector3(sin(h.yaw) * 0.6, 0.7, cos(h.yaw) * 0.6), "sparks")
+	if h.site:
+		# jeder Helfer macht den Umbau schneller fertig
+		b.hurry(dt * h.power())
+		if b.works <= 0.0 or h.energy < 8.0:
+			h.site = false
+			h.jobs += 1
+			h.job = null
+			h.back = false
+			_kit(h, false)
+			h.way.assign([h.pos])
+		return
+	h.work -= dt * h.power()
 	b.fix = clampf(1.0 - h.work / h.total, 0.02, 1.0)
 	if h.work <= float(h.way.size() - 1) * each:
 		h.way.pop_front()
@@ -330,9 +616,10 @@ func _mend(h: Helper, dt: float) -> void:
 		_kit(h, false)
 		if h.way.is_empty():
 			b.fix = 0.0
+			h.jobs += 1
 			if b is Ride:
 				(b as Ride).repair()
-			else:
+			elif b is Shop:
 				(b as Shop).repair()
 			h.job = null
 			h.way.push_back(h.pos)      # damit er noch zurückläuft
@@ -351,23 +638,47 @@ func _kit(h: Helper, on: bool) -> void:
 		k.rotation.y = h.yaw
 
 
+func pick(cam: Camera3D, screen: Vector2) -> Helper:
+	var best: Helper = null
+	var bd := 28.0
+	for h in list:
+		var p := h.pos + Vector3.UP * 0.6
+		if h.hidden or cam.is_position_behind(p):
+			continue
+		var d := cam.unproject_position(p).distance_to(screen)
+		if d < bd:
+			bd = d
+			best = h
+	return best
+
+
 func draw() -> void:
-	var n := {"cleaner": 0, "mechanic": 0, "mascot": 0}
+	var n := {}
+	for t: String in TYPES:
+		n[t] = 0
 	for h in list:
 		var i: int = n[h.type]
 		n[h.type] += 1
-		var s := 1.45 if h.type == "mascot" else 1.1
+		var s := 0.001 if h.hidden else 1.45 if h.type == "mascot" else 1.1
 		var mm: MultiMesh = _mm[h.type]
 		mm.set_instance_transform(i, Transform3D(Basis(Vector3.UP, h.yaw).scaled(Vector3.ONE * s), h.pos))
 		mm.set_instance_color(i, Color.WHITE)
-		mm.set_instance_custom_data(i, Color(h.phase, h.pose, 0.15, {"cleaner": 0.35, "mechanic": 0.62, "mascot": 0.05}[h.type]))
+		mm.set_instance_custom_data(i, Color(h.phase, h.pose, 0.15, {"cleaner": 0.35, "mechanic": 0.62, "mascot": 0.05, "guard": 0.6}[h.type]))
 
 
 func to_dict() -> Dictionary:
-	return {"cleaner": count("cleaner"), "mechanic": count("mechanic"), "mascot": count("mascot")}
+	return {"team": list.map(func(h: Helper) -> Dictionary: return {"t": h.type, "n": h.name, "s": h.speed, "k": h.skill, "a": h.stamina, "e": int(h.energy), "j": h.jobs, "l": h.learn})}
 
 
 func from_dict(d: Dictionary) -> void:
+	for e: Dictionary in d.get("team", []):
+		if not str(e.get("t", "")) in TYPES:
+			continue
+		var h := hire(e.t, true, {"name": Saves.clean(str(e.get("n", "Helfer"))), "speed": e.get("s", 2), "skill": e.get("k", 2), "stamina": e.get("a", 2)})
+		h.energy = clampf(float(e.get("e", 100)), 0.0, 100.0)
+		h.jobs = int(e.get("j", 0))
+		h.learn = str(e.get("l", "")) if STAT.has(str(e.get("l", ""))) else ""
+	# alte Spielstände kannten nur die Anzahl
 	for t: String in TYPES:
 		for i in int(d.get(t, 0)):
 			hire(t, true)

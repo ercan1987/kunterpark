@@ -3,8 +3,8 @@ extends RefCounted
 ## Das Parkbuch: Heute, Kasse, Geld, Hitliste und Stimmung, mit Bildern statt Zahlenwüste.
 
 const TABS := [["today", "Heute", "sun"], ["desk", "Kasse", "ticket"], ["money", "Geld", "coin"], ["lab", "Erfinden", "idea"], ["league", "Parkliga", "medal"], ["friends", "Freunde", "letter"], ["album", "Album", "album"], ["top", "Hitliste", "trophy"], ["mood", "Stimmung", "smile"]]
-const IN := [["gate", "Eintritt", "ticket"], ["ride", "Bahnen", "ride"], ["food", "Buden", "burger"], ["game", "Spielbuden", "target"], ["hotel", "Hotels", "bed"], ["prize", "Belohnungen", "medal"], ["post", "Inselpost", "mail"]]
-const OUT := [["build", "Bauen", "hammer"], ["wages", "Löhne", "staff"], ["upkeep", "Unterhalt", "wrench"], ["lab", "Erfindungen", "idea"], ["other", "Feiern", "party"]]
+const IN := [["gate", "Eintritt", "ticket"], ["ride", "Bahnen", "ride"], ["food", "Buden", "burger"], ["game", "Spielbuden", "target"], ["hotel", "Hotels", "bed"], ["prize", "Belohnungen", "medal"], ["travel", "Parken", "ticket"], ["loan", "Geliehen", "pig"], ["post", "Inselpost", "mail"]]
+const OUT := [["build", "Bauen", "hammer"], ["wages", "Löhne", "staff"], ["upkeep", "Unterhalt", "wrench"], ["lab", "Erfindungen", "idea"], ["loan", "Kreditrate", "pig"], ["other", "Feiern", "party"]]
 const WISH := {
 	"toilet": ["toilet", "müssen mal und finden kein Klo", "Bau noch ein Klohäuschen."],
 	"thirst": ["drink", "haben Durst", "Bau eine Limobude oder den Saftladen."],
@@ -308,6 +308,7 @@ func _money(v: VBoxContainer, width: float) -> void:
 							big = maxf(big, dd[k])
 				var x := int((get_.call().get(side[0], {}) as Dictionary).get(e[0], 0))
 				b.value = x / big
+				r.visible = x > 0 or e in side[2].slice(0, 3)
 				n.text = UiKit.num(x))
 	var p := UiKit.panel(Color("e2f7e4"), 20, 8)
 	(p.get_theme_stylebox("panel") as StyleBoxFlat).shadow_size = 0
@@ -323,6 +324,7 @@ func _money(v: VBoxContainer, width: float) -> void:
 		var n := Director.total(get_.call().get("in")) - Director.total(get_.call().get("out"))
 		face.texture = Catalog.icon("smile" if n >= 0 else "meh")
 		left.text = ("Übrig geblieben: %s Münzen" if n >= 0 else "Mehr ausgegeben als eingenommen: %s Münzen") % UiKit.num(absi(n)))
+	hud.team.bank_page(v, wide)
 	v.add_child(UiKit.label("Was an den letzten Tagen übrig blieb", 19, UiKit.INK, UiKit.bold))
 	var ch := Chart.new("cols", Vector2(0, 150))
 	for h: Dictionary in d.history.slice(-10):
@@ -342,7 +344,7 @@ func _lab(v: VBoxContainer, width: float) -> void:
 		var p := UiKit.pic(load("res://assets/thumbs/lab.png"), 190)
 		p.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 		c.add_child(p)
-		var l := UiKit.label("Professor Uhu braucht zuerst eine Werkstatt.\nDu findest sie unten bei den Helfern%s." % ("" if Game.is_unlocked("lab") else ", ab 2 Sternen"), 21)
+		var l := UiKit.label("Professor Uhu braucht zuerst eine Werkstatt.\nDu findest sie bei den Helfern%s." % ("" if Game.is_unlocked("lab") else ", ab 2 Sternen"), 21)
 		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		c.add_child(l)
 		if Game.is_unlocked("lab"):

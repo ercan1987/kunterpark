@@ -76,6 +76,8 @@ var carry := 0                     ## so viele Kacheln trägt er den Müll noch
 var _bench_look := -1
 var stubborn := false              ## „Ich muss gar nicht!“
 var exit_by := "ferry"
+var came := ""                     ## Bauplatz vor dem Tor, falls er mit dem Auto kam
+var car := 0
 var nights := 0
 var ticket := ""                   ## Karte von der Kasse: day, eve, fam, band
 var purse := 1.0                   ## wie viel ihm der Eintritt im Vergleich zu Desk.fair() wert ist
@@ -815,7 +817,7 @@ func _go_away() -> void:
 	state = LEAVE
 	place = -1
 	t = 0.0
-	exit_by = park.world.way_out(off.x) if fam == null or fam.exit_by == "" else fam.exit_by
+	exit_by = _way_out()
 	if fam:
 		fam.exit_by = exit_by
 	way = park.world.home_way(exit_by, off)
@@ -1448,7 +1450,16 @@ func in_hand() -> String:
 	return "plush" if plush else ""
 
 
+## Wer mit dem Auto kam, fährt auch damit nach Hause.
+func _way_out() -> String:
+	if car > 0 and park.outside.sites.has(came):
+		return came
+	if fam and fam.exit_by != "" and (fam.exit_by == "ferry" or park.outside.sites.has(fam.exit_by)):
+		return fam.exit_by
+	return park.world.way_out(off.x)
+
+
 func _walk_home() -> void:
 	t = 0.0
-	exit_by = fam.exit_by if fam and fam.exit_by != "" else park.world.way_out(off.x)
+	exit_by = _way_out()
 	way = park.world.home_way(exit_by, off)

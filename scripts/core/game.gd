@@ -41,6 +41,7 @@ var friend_day := 0
 var post: Array = []           ## Postkarten, neueste zuerst
 var album := {}                ## seltene Besucher: Name -> wie oft getroffen
 var pet := {}                  ## Haustier: {kind, name, care, ...} oder {egg}
+var loan := {}                 ## offener Kredit, siehe Bank
 var floats: Array = []         ## selbst zusammengestellte Parade
 var away := {}                 ## Inseln, die gerade warten: Insel -> {park, director, money, mission, income}
 
@@ -49,28 +50,28 @@ var _voice_id := ""
 
 ## Aufgaben im Abenteuer. "k" ist die Art, siehe progress().
 const HOME_MISSIONS := [
-	{"k": "rides", "need": 1, "reward": 500, "text": "Baue dein erstes Fahrgeschäft!", "tip": "Tippe unten auf „Fahrgeschäfte“ und such dir eins aus. Der Eingang soll am Weg stehen."},
+	{"k": "rides", "need": 1, "reward": 500, "text": "Baue dein erstes Fahrgeschäft!", "tip": "Tippe unten auf „Bauen“ und such dir eine Bahn aus. Der Eingang soll am Weg stehen."},
 	{"k": "basics", "need": 3, "reward": 800, "text": "Baue eine Limobude, eine Eisbude und ein Klohäuschen", "tip": "Besucher bekommen Durst und Hunger, und dann müssen sie aufs Klo!"},
 	{"k": "deco", "need": 10, "reward": 900, "text": "Pflanze 10-mal Deko", "tip": "In einem schönen Park haben alle bessere Laune."},
-	{"k": "staff", "need": 2, "reward": 1500, "text": "Stelle Putzi und Schraubi ein", "tip": "Putzi macht sauber, Schraubi repariert."},
-	{"k": "build", "id": "coaster", "need": 1, "reward": 1200, "text": "Baue die Rasende Raupe!", "tip": "Deine erste Achterbahn! Tippe Punkte auf die Wiese, oder nimm den Zauberstab."},
-	{"k": "stat", "id": "snacks", "need": 1, "reward": 500, "text": "Geh selbst in den Park und kauf dir etwas", "tip": "Tippe oben auf das Männchen. Dann läufst du als Besucher durch deinen Park!"},
+	{"k": "staff", "need": 2, "reward": 1500, "text": "Stelle Putzi und Schraubi ein", "tip": "Tippe unten auf „Helfer“. Putzi macht sauber, Schraubi repariert."},
+	{"k": "build", "id": "coaster", "need": 1, "reward": 1200, "text": "Baue die Rasende Raupe!", "tip": "Deine erste Achterbahn! Setze Stück für Stück an, oder nimm den Zauberstab."},
+	{"k": "stat", "id": "snacks", "need": 1, "reward": 500, "text": "Geh selbst in den Park und kauf dir etwas", "tip": "Tippe unten auf „Besuchen“. Dann läufst du als Besucher durch deinen Park!"},
 	{"k": "stat", "id": "rides", "need": 1, "reward": 600, "text": "Stell dich an und fahre selbst mit!", "tip": "Lauf als Besucher zum Eingang einer Bahn und drücke „Anstellen“."},
 	{"k": "guests", "need": 60, "reward": 1500, "text": "Hab 60 Besucher auf einmal im Park", "tip": "Mehr Fahrgeschäfte und mehr verschiedene Buden locken mehr Besucher an."},
-	{"k": "hotels", "need": 1, "reward": 2000, "text": "Baue eine Unterkunft für müde Besucher", "tip": "Im Menü „Hotel & Reise“ gibt es Zeltplatz, Pilzpension und Schlosshotel."},
+	{"k": "hotels", "need": 1, "reward": 2000, "text": "Baue eine Unterkunft für müde Besucher", "tip": "Bei „Bauen“ und „Hotels“ gibt es Zeltplatz, Pilzpension und Schlosshotel."},
 	{"k": "stat", "id": "cashed", "need": 3, "reward": 900, "text": "Kassiere selbst 3 Gäste am Tor", "tip": "Tippe das Kassenhäuschen am Tor an und drücke „Selbst kassieren“. Vergiss das Wechselgeld nicht!"},
 	{"k": "games", "need": 1, "reward": 700, "text": "Baue eine Spielbude", "tip": "Entenangeln macht auch dir Spaß. Du kannst nämlich selbst mitspielen!"},
 	{"k": "stat", "id": "wins", "need": 1, "reward": 700, "text": "Gewinne selbst an einer Spielbude", "tip": "Lauf als Besucher zu einer Spielbude und spiel eine Runde."},
-	{"k": "loops", "need": 1, "reward": 1500, "text": "Baue eine Achterbahn mit Looping", "tip": "Beim Bauen gibt es einen Looping-Knopf. Drück ihn und tippe auf die Wiese."},
+	{"k": "loops", "need": 1, "reward": 1500, "text": "Baue eine Achterbahn mit Looping", "tip": "Beim Bauen gibt es ein Looping-Stück. Setz es einfach an."},
 	{"k": "shopkinds", "need": 6, "reward": 1200, "text": "Hab 6 verschiedene Buden", "tip": "Die Besucher mögen Abwechslung. Nicht alle wollen immer Eis."},
 	{"k": "stat", "id": "upgrades", "need": 1, "reward": 900, "text": "Verbessere eine Bahn oder Bude", "tip": "Tippe ein Gebäude an und drücke „Super-Umbau“. Buden sind billiger als Bahnen."},
 	{"k": "ridekinds", "need": 5, "reward": 2000, "text": "Hab 5 verschiedene Fahrgeschäfte", "tip": "Jede neue Bahn lockt andere Besucher an."},
 	{"k": "stat", "id": "inventions", "need": 1, "reward": 1500, "text": "Lass Professor Uhu etwas erfinden", "tip": "Die Erfinderwerkstatt steht bei den Helfern. Du suchst aus, was er bastelt!"},
 	{"k": "stat", "id": "photos", "need": 3, "reward": 700, "text": "Mach 3 Fotos im Park", "tip": "Im Besuchermodus gibt es einen Foto-Knopf."},
 	{"k": "stat", "id": "goals", "need": 3, "reward": 1500, "text": "Schaffe 3 Tagesziele", "tip": "Das Tagesziel siehst du oben, wenn du auf den Kalender tippst."},
-	{"k": "stat", "id": "parades", "need": 1, "reward": 1500, "text": "Lass eine Parade durch den Park ziehen", "tip": "Tippe oben auf das Knallbonbon und dann auf „Parade“."},
+	{"k": "stat", "id": "parades", "need": 1, "reward": 1500, "text": "Lass eine Parade durch den Park ziehen", "tip": "Tippe oben rechts auf das Menü, dann auf „Feiern“."},
 	{"k": "guests", "need": 100, "reward": 2000, "text": "Hab 100 Besucher auf einmal im Park", "tip": "Bau neue Bahnen und halte alle bei guter Laune."},
-	{"k": "travel", "need": 1, "reward": 3000, "text": "Schaffe einen neuen Anreiseweg", "tip": "Inselbus, Luftschiff, Traumschiff oder Schwebebahn bringen mehr Leute in den Park."},
+	{"k": "travel", "need": 1, "reward": 3000, "text": "Schaffe einen neuen Anreiseweg", "tip": "Tippe auf Bauen und dann auf „Vor dem Tor“: Parkplatz, Bus, Hafen und mehr."},
 	{"k": "stat", "id": "trash", "need": 10, "reward": 900, "text": "Heb selbst 10-mal Müll auf", "tip": "Lauf durch den Park und hilf Putzi beim Saubermachen."},
 	{"k": "stat", "id": "lost_kids", "need": 1, "reward": 1800, "text": "Bring ein verlorenes Kind zu seinen Eltern", "tip": "Ab und zu läuft ein Kind einem Schmetterling nach. Dann erscheint unten ein gelber Knopf."},
 	{"k": "shopkinds", "need": 12, "reward": 2500, "text": "Hab 12 verschiedene Buden", "tip": "Essen, Trinken, Andenken und Service: Von allem etwas!"},
@@ -92,7 +93,7 @@ const HOME_MISSIONS := [
 	{"k": "group", "id": "water", "need": 2, "reward": 6000, "text": "Baue 2 verschiedene Wasserbahnen", "tip": "Biberbahn, Strudel-Rafting oder Piratenspritzer. Hauptsache nass!"},
 	{"k": "stat", "id": "targets", "need": 5, "reward": 4000, "text": "Triff 5 Zielscheiben beim Piratenspritzer", "tip": "Fahre selbst mit und drücke nach vorne, dann spritzt du."},
 	{"k": "ridekinds", "need": 15, "reward": 8000, "text": "Hab 15 verschiedene Fahrgeschäfte", "tip": "Ab der neunten Bahn ist der Unterhalt viel billiger. Große Parks lohnen sich!"},
-	{"k": "land", "need": 1, "reward": 25000, "text": "Vergrößere die Insel", "tip": "Das ist sehr teuer! Spare darauf und schau unter „Hotel & Reise“."},
+	{"k": "land", "need": 1, "reward": 25000, "text": "Vergrößere die Insel", "tip": "Das ist sehr teuer! Spare darauf und schau oben rechts im Menü."},
 	{"k": "group", "id": "high", "need": 5, "reward": 8000, "text": "Baue 5 Bahnen, die hoch hinausgehen", "tip": "Schau im Baumenü unter „Hoch hinaus“."},
 	{"k": "ridekinds", "need": 20, "reward": 12000, "text": "Hab 20 verschiedene Fahrgeschäfte", "tip": "So viele hat kaum ein Park auf der Welt!"},
 	{"k": "stamps", "need": 56, "reward": 20000, "text": "Mach die Stempelkarte voll", "tip": "Besuche selbst jede Bahn und jede Bude. Zum Platzsparen darfst du auch mal umbauen."},
@@ -287,7 +288,7 @@ func to_dict() -> Dictionary:
 	return {
 		"v": 6, "name": park_name, "when": int(Time.get_unix_time_from_system()), "mode": mode, "money": money, "stars": stars, "mission": mission, "difficulty": difficulty,
 		"earned": earned, "stats": stats, "stamps": stamps, "pocket": pocket, "look": look, "bag": bag, "home": home,
-		"isle": isle, "away": away, "friends": friends, "friend_day": friend_day, "post": post, "album": album, "pet": pet, "floats": floats,
+		"isle": isle, "away": away, "friends": friends, "friend_day": friend_day, "post": post, "album": album, "pet": pet, "floats": floats, "loan": loan,
 		"director": park.director.to_dict(), "park": park.to_dict(),
 	}
 
@@ -337,6 +338,7 @@ func reset(new_mode: String) -> void:
 	post = []
 	album = {}
 	pet = {}
+	loan = {}
 	floats = []
 
 
@@ -369,6 +371,9 @@ func apply(d: Dictionary) -> void:
 	pet = d.get("pet", {})
 	if not Pet.KINDS.has(pet.get("kind", "")) and not pet.has("egg"):
 		pet = {}
+	loan = d.get("loan", {})
+	if not (loan.has("left") and loan.has("rate")):
+		loan = {}
 	floats = d.get("floats", []).filter(func(k: String) -> bool: return Parade.WAGONS.has(k))
 	earned = int(d.get("earned", 0))
 	difficulty = str(d.get("difficulty", "normal"))

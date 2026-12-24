@@ -158,7 +158,7 @@ func arrive() -> void:
 	v.add_child(i)
 	hud.saves.note(v, t.rule, 23)
 	if not Game.away.is_empty():
-		hud.saves.note(v, "Dein alter Park wartet auf dich und schickt jeden Tag Münzen. Über die Weltkarte bei „Hotel & Reise“ kommst du immer zurück.", 19)
+		hud.saves.note(v, "Dein alter Park wartet auf dich und schickt jeden Tag Münzen. Über die Weltkarte im Menü kommst du immer zurück.", 19)
 	v.add_child(UiKit.button("Los geht's!", "play", UiKit.GREEN, func() -> void:
 		hud.saves.close()
 		if not Game.free_mode():

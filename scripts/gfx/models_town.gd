@@ -288,17 +288,18 @@ static func _cars(o: Dictionary) -> void:
 		var k := MeshKit.new()
 		var c: Color = [M.CORAL, M.SKY, M.SUN][v]
 		k.paint(c, 0.7)
-		_box(k, Vector3(0, 0.42, 0), Vector3(1.02, 0.42, 2.0), 0.2, 3)
-		_box(k, Vector3(0, 0.78, -0.12 if v < 2 else -0.24), Vector3(0.9, 0.5, 1.05 if v < 2 else 1.4), 0.2, 3)
+		_box(k, Vector3(0, 0.42, 0), Vector3(1.02, 0.42, 2.0), 0.18, 2)
+		_box(k, Vector3(0, 0.78, -0.12 if v < 2 else -0.24), Vector3(0.9, 0.5, 1.05 if v < 2 else 1.4), 0.18, 2)
 		k.paint(PANE, 1.0, 0.25)
-		_box(k, Vector3(0, 0.79, -0.12 if v < 2 else -0.24), Vector3(0.94, 0.3, 0.78 if v < 2 else 1.1), 0.08, 2)
-		k.push(Vector3(0, 0.79, 0.37 if v < 2 else 0.42), Vector3(-14, 0, 0)).rbox(Vector3(0.7, 0.3, 0.1), 0.05, 2).pop()
+		_box(k, Vector3(0, 0.79, -0.12 if v < 2 else -0.24), Vector3(0.94, 0.3, 0.78 if v < 2 else 1.1), 0.05, 1)
+		k.push(Vector3(0, 0.79, 0.37 if v < 2 else 0.42), Vector3(-14, 0, 0)).rbox(Vector3(0.7, 0.3, 0.1), 0.03, 1).pop()
 		for z: float in [-0.6, 0.62]:
 			for s: float in [-1.0, 1.0]:
-				k.paint(M.DARK, 0.3).push(Vector3(s * 0.44, 0.22, z), Vector3(0, 0, 90)).cyl(0.22, 0.14, 0.04, 12).pop()
-				k.paint(M.WHITE, 0.5).push(Vector3(s * 0.52, 0.22, z), Vector3(0, 0, 90)).cyl(0.1, 0.05, 0.01, 9).pop()
+				k.paint(M.DARK, 0.3).push(Vector3(s * 0.44, 0.22, z), Vector3(0, 0, 90)).cyl(0.22, 0.14, 0.03, 8).pop()
+				k.paint(M.WHITE, 0.5).push(Vector3(s * 0.52, 0.22, z), Vector3(0, 0, 90)).cyl(0.1, 0.05, 0.01, 6).pop()
 		for s: float in [-1.0, 1.0]:
-			M.eye(k, Vector3(s * 0.28, 0.54, 0.96), 0.13)
+			k.paint(M.WHITE, 0.8).push(Vector3(s * 0.28, 0.54, 0.96)).ball(0.13, 8).pop()
+			k.paint(M.DARK, 0.9).push(Vector3(s * 0.28, 0.54, 1.04)).ball(0.08, 6).pop()
 		if v == 1:
 			k.paint(M.WOOD, 0.3)
 			_box(k, Vector3(0, 1.1, -0.15), Vector3(0.6, 0.18, 0.8), 0.06)
@@ -417,7 +418,7 @@ static func _harbor(o: Dictionary) -> void:
 		_box(k, Vector3(-2.9 + i * 0.44, 1.15, -0.8), Vector3(0.45, 2.1, 2.4), 0.04, 1)
 	k.paint(M.CORAL, 0.4).push(Vector3(-1.8, 2.5, -0.8), Vector3(0, 0, 0)).rbox(Vector3(3.1, 0.2, 3.0), 0.08, 2).pop()
 	k.paint(M.WHITE, 0.5).push(Vector3(-1.8, 1.4, 0.46), Vector3(90, 0, 0)).torus(0.4, 0.11, 18, 8, [M.RED, M.WHITE, M.WHITE, M.RED, M.RED, M.WHITE, M.WHITE, M.RED, M.RED, M.WHITE, M.WHITE, M.RED, M.RED, M.WHITE, M.WHITE, M.RED, M.RED, M.WHITE]).pop()
-	_jetty(k, 1.4, 2.6, 19.0, 2.4)
+	_jetty(k, 1.4, 2.6, 25.0, 2.4)
 	o["out_harbor1"] = k
 	# Stufe 2: Hafen mit Leuchtturm
 	k = MeshKit.new()
@@ -438,7 +439,7 @@ static func _harbor(o: Dictionary) -> void:
 	for i in 3:
 		k.paint(PANE, 0.9, 0.5).push(Vector3(0.4 + i * 1.2, 1.4, 0.12)).sph(Vector3(0.36, 0.36, 0.06), 14, 7).pop()
 		k.paint(M.GOLD, 0.7).push(Vector3(0.4 + i * 1.2, 1.4, 0.13), Vector3(90, 0, 0)).torus(0.38, 0.05, 18, 6).pop()
-	_jetty(k, 1.4, 2.6, 19.0, 3.2)
+	_jetty(k, 1.4, 2.6, 25.0, 3.2)
 	o["out_harbor2"] = k
 	# Stufe 3: Kreuzfahrthafen
 	k = MeshKit.new()
@@ -458,7 +459,7 @@ static func _harbor(o: Dictionary) -> void:
 	k.rod(Vector3(0, 0.4, 0), Vector3(0, 1.7, 0), 0.1, 8)
 	k.tube([Vector3(-0.8, 0.85, 0), Vector3(-0.5, 0.4, 0), Vector3(0, 0.25, 0), Vector3(0.5, 0.4, 0), Vector3(0.8, 0.85, 0)], [0.04, 0.1, 0.12, 0.1, 0.04], 8)
 	k.pop()
-	_jetty(k, 1.4, 2.6, 19.0, 4.2)
+	_jetty(k, 1.4, 2.6, 25.0, 4.2)
 	o["out_harbor3"] = k
 
 
@@ -489,10 +490,15 @@ static func _arcline(r: float) -> Array:
 
 
 static func _ramp(k: MeshKit, x: float, w: float) -> void:
-	k.paint(M.STONE.lerp(M.CREAM, 0.5), 0.15).lit(0.9).push(Vector3(x, -0.35, 8.6), Vector3(5.6, 0, 0)).rbox(Vector3(w, 0.3, 11.0), 0.05, 1).pop()
-	for i in 5:
-		k.paint(M.SUN, 0.3).lit(0.9).push(Vector3(x, -0.18 - (i - 2) * 0.195, 8.6 + (i - 2) * 2.0), Vector3(5.6, 0, 0)).rbox(Vector3(0.24, 0.03, 1.1), 0.01, 1).pop()
-
+	# folgt dem Strand bis unter die Wasserlinie
+	var sh := Island.shape(0)
+	for i in 17:
+		var z := 3.4 + i
+		var y0 := Island.height(0.0, 50.0 + z, 0, sh)
+		var y1 := Island.height(0.0, 51.0 + z, 0, sh)
+		k.paint(M.STONE.lerp(M.CREAM, 0.5), 0.15).lit(0.9).push(Vector3(x, (y0 + y1) * 0.5 - 0.03, z + 0.5), Vector3(rad_to_deg(atan2(y0 - y1, 1.0)), 0, 0)).rbox(Vector3(w, 0.24, 1.06), 0.04, 1).pop()
+		if i % 3 == 1:
+			k.paint(M.SUN, 0.3).lit(0.9).push(Vector3(x, (y0 + y1) * 0.5 + 0.095, z + 0.5), Vector3(rad_to_deg(atan2(y0 - y1, 1.0)), 0, 0)).rbox(Vector3(0.24, 0.03, 0.9), 0.01, 1).pop()
 
 static func _hangar(o: Dictionary) -> void:
 	var k := MeshKit.new()

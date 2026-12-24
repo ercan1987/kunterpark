@@ -50,6 +50,10 @@ void fragment() {
 		// Schnee bleibt oben liegen, auf Glattem und Leuchtendem nicht
 		float up = smoothstep(0.62, 0.86, normalize(wn).y + sin(wp.x * 5.1 + wp.z * 3.7) * 0.07);
 		float cap = up * snow * (1.0 - smoothstep(0.6, 0.85, gloss)) * mix(0.88, 1.0, leafy);
+		// graue Fahrbahnen sind geräumt
+		vec3 q = COLOR.rgb;
+		float qh = max(q.r, max(q.g, q.b));
+		cap *= 1.0 - 0.85 * step(qh, 0.52) * step(qh - min(q.r, min(q.g, q.b)), 0.2);
 		a = mix(a, vec3(0.86, 0.92, 1.0), cap);
 		gloss = mix(gloss, 0.15, cap);
 		if (leafy > 0.5) { a = mix(a, a * 0.75 + vec3(0.13, 0.17, 0.2), snow * 0.5 * (1.0 - cap)); }

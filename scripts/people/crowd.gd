@@ -6,7 +6,7 @@ const MAX := 220
 const HATS := 21
 const HELD := ["ice", "fries", "cup", "pizza", "burger", "donut", "floss", "popcorn", "pretzel", "fruit", "plush", "umbrella", "duck", "pinwheel", "lolly", "pokal", "trash", "map", "camera"]
 const FOOD := ["ice", "fries", "cup", "pizza", "burger", "donut", "floss", "popcorn", "pretzel", "fruit", "lolly"]
-const ICONS := ["heart", "burger", "drink", "toilet", "sad", "smile", "money", "sick", "ticket", "trash", "clock", "sleepy", "hand", "question", "star", "party", "sun", "photo", "bubbles", "search", "cry", "butterfly", "gift", "spark", "seat", "bed", "droplet"]
+const ICONS := ["heart", "burger", "drink", "toilet", "sad", "smile", "money", "sick", "ticket", "trash", "clock", "sleepy", "hand", "question", "star", "party", "sun", "photo", "bubbles", "search", "cry", "butterfly", "gift", "spark", "seat", "bed", "droplet", "idea", "music", "wrench"]
 
 var park: Park
 var list: Array[Guest] = []
@@ -127,8 +127,7 @@ func wanted() -> int:
 			w += b.def.draw * (0.4 if kinds.has(b.id) else 1.0)
 			kinds[b.id] = true
 	w += park.themes.stars() * 2.5
-	for e: String in park.extras:
-		w += float(Catalog.item(e).draw)
+	w += park.outside.draw_power()
 	if kinds.is_empty():
 		return 5
 	return mini(MAX - 10, int(w * park.desk.pull() * (1.08 if park.parade.done_today else 1.0) * (1.1 if park.research.has("post") else 1.0) * (1.1 if park.season.fest else 1.0) * park.director.fx("guests") * clampf(Game.happiness / 62.0, 0.45, 1.3)))
@@ -150,18 +149,21 @@ func near(p: Vector3, r: float) -> float:
 func ferry_arrived() -> void:
 	var missing := wanted() - list.size()
 	var rush := park.director.take_rush()
-	var big := park.extras.has("travel_ship")
 	if missing > 0 or rush > 0:
-		var n := (clampi(int(ceil(missing * (0.7 if big else 0.45))), 2, 48 if big else 26) if missing > 0 else 0) + mini(rush, MAX - 12 - list.size())
+		var n := (clampi(int(ceil(missing * 0.45)), 2, 26) if missing > 0 else 0) + mini(rush, MAX - 12 - list.size())
 		Sfx.at("horn", Vector3(0, 2, 74), 0.7)
 		_coming.push_back({"n": n, "t": 0.0, "from": Vector3(0, 0.29, 72.0), "way": [Vector3(0, 0.29, 58.0), Vector3(0, 0.0, 56.0)], "cell": Park.GATE_CELLS[0], "until": 8.0})
 
 
-## Bus, Bahn oder Luftschiff ist da: höchstens so viele, wie Platz ist und der Park anlockt.
-func arrived(cap: int, from: Vector3, way: Array, cell: Vector2i, secs: float) -> void:
-	var n := mini(cap, wanted() - list.size())
+## Bus, Bahn, Boot, Auto oder Luftschiff ist da: höchstens so viele, wie Platz ist und der Park anlockt.
+func arrived(cap: int, from: Vector3, way: Array, cell: Vector2i, secs: float, plot := "", car := 0) -> int:
+	var soon := 0
+	for a: Dictionary in _coming:
+		soon += int(a.n)
+	var n := clampi(wanted() - list.size() - soon, 0, cap)
 	if n > 0:
-		_coming.push_back({"n": n, "t": 0.0, "from": from, "way": way, "cell": cell, "until": secs})
+		_coming.push_back({"n": n, "t": 0.0, "from": from, "way": way, "cell": cell, "until": secs, "plot": plot, "car": car})
+	return n
 
 
 # --- Fliegende Dinge ------------------------------------------------------------------
@@ -449,15 +451,17 @@ func tick(dt: float) -> void:
 			if _rare_next != "" and g.fam == null and not g.inspector:
 				Rares.dress(g, _rare_next)
 				_rare_next = ""
+			g.came = str(a.get("plot", ""))
+			g.car = int(a.get("car", 0))
 			var side := Vector3(randf_range(-1.2, 1.2), 0, 0)
 			if g.fam:
 				side.x = clampf(g.fam.slot(g).x + g.fam.side * 2.0 - 0.3, -1.2, 1.2)
 				g.off = Vector2(side.x * 0.5, 0)
 				fam_done()
-			g.pos = a.from + side
+			g.pos = a.from + side * (1.0 if a.way.size() < 4 else 0.4)
 			g.cell = a.cell
 			for w: Vector3 in a.way:
-				g.way.push_back(w + side * (0.4 if a.cell not in Park.GATE_CELLS else 1.0))
+				g.way.push_back(w + side * (0.4 if a.cell not in Park.GATE_CELLS or a.way.size() > 3 else 1.0))
 			if a.cell in Park.GATE_CELLS:
 				var gx := signf(g.off.x if g.fam == null else g.fam.lead.off.x) + g.off.x
 				g.cell = Park.GATE_CELLS[0] if gx < 0.0 else Park.GATE_CELLS[1]
@@ -471,6 +475,8 @@ func tick(dt: float) -> void:
 		if g.state == Guest.GONE:
 			if g.fam:
 				g.fam.gone(g)
+			if g.car > 0:
+				park.outside.got_home(g.came, g.car)
 			list.remove_at(i)
 		i -= 1
 	_lose(dt)
@@ -594,6 +600,12 @@ func draw() -> void:
 			var a := minf(1.0, g.icon_t * 4.0)
 			_bubble.set_instance_transform(un, Transform3D(Basis.IDENTITY.scaled(Vector3.ONE * a), g.pos + Vector3.UP * (1.25 * g.scale + 0.55)))
 			_bubble.set_instance_custom_data(un, Color(ICONS.find(g.icon), a, 0, 0))
+			un += 1
+	for h in park.staff.list:
+		if h.icon_t > 0.0 and un < MAX and not h.hidden:
+			var a := minf(1.0, h.icon_t * 4.0)
+			_bubble.set_instance_transform(un, Transform3D(Basis.IDENTITY.scaled(Vector3.ONE * a), h.pos + Vector3.UP * 2.0))
+			_bubble.set_instance_custom_data(un, Color(maxi(0, ICONS.find(h.icon)), a, 0, 0))
 			un += 1
 	for h: String in HELD:
 		_held[h].visible_instance_count = hc[h]

@@ -343,6 +343,11 @@ func evacuate() -> void:
 			riders[i] = null
 
 
+func clear_out() -> void:
+	evacuate()
+	state = LOAD
+
+
 func seat_transform(i: int) -> Transform3D:
 	return seats[i].global_transform
 

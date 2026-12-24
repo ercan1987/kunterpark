@@ -54,7 +54,7 @@ const MISSIONS := {
 	"cloud": [
 		{"k": "build", "id": "comet", "need": 1, "reward": 9000, "text": "Baue die Sternschnuppe", "tip": "Wir sind im Himmel! Bau Wege über die Lücken, dort kann sonst nichts stehen."},
 		{"k": "group", "id": "high", "need": 4, "reward": 12000, "text": "Baue 4 Bahnen, die hoch hinausgehen", "tip": "Hier oben machen hohe Bahnen noch viel mehr Spaß."},
-		{"k": "travel", "need": 2, "reward": 12000, "text": "Schaffe 2 neue Anreisewege", "tip": "Zum Beispiel das Luftschiff."},
+		{"k": "travel", "need": 2, "reward": 12000, "text": "Schaffe 2 neue Anreisewege", "tip": "Zum Beispiel Hafen, Hangar oder Luftschiff."},
 		{"k": "ridekinds", "need": 10, "reward": 15000, "text": "Hab 10 verschiedene Fahrgeschäfte", "tip": "Danach tanzen die Wolken."},
 		{"k": "build", "id": "dream", "need": 1, "reward": 15000, "text": "Baue den Wolkenwalzer", "tip": "Du findest ihn bei „Rundherum“."},
 		{"k": "levels", "need": 5, "reward": 30000, "text": "Bring 5 Gebäude auf Mega", "tip": "Der Himmel soll leuchten!"},
@@ -87,7 +87,7 @@ static func hole(c: Vector2i) -> bool:
 static func forbids(id: String) -> String:
 	if Game.isle == "snow" and Catalog.item(id).get("group", "") == "water":
 		return "Hier friert das Wasser ein!"
-	if Game.isle == "cloud" and id in ["travel_bus"]:
+	if Game.isle == "cloud" and id in ["travel_bus_"]:
 		return "Bis zu den Wolken reicht keine Brücke!"
 	return ""
 

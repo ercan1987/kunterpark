@@ -19,6 +19,7 @@ var walk_pitch := -0.22
 var stick := Vector2.ZERO          ## Daumen-Steuerung, x rechts, y vorwärts
 var _cam_d := 3.4
 var follow: Guest
+var follow_helper: Staff.Helper
 var park: Park
 var auto_spin := 0.0
 var first_person := false
@@ -60,6 +61,7 @@ func ground(screen: Vector2, y := 0.0) -> Vector3:
 
 func pan(rel: Vector2) -> void:
 	follow = null
+	follow_helper = null
 	var k := _d * 0.00145
 	var r := Vector3(cos(_y), 0, -sin(_y))
 	var f := Vector3(sin(_y), 0, cos(_y))
@@ -141,6 +143,8 @@ func _process(dt: float) -> void:
 			yaw += q * dt * 1.6 + auto_spin * dt
 			if follow and follow.state != Guest.GONE:
 				focus = follow.pos
+			elif follow_helper:
+				focus = follow_helper.pos
 			var k := 1.0 - exp(-dt * 11.0)
 			_f = _f.lerp(focus, k)
 			_y = lerpf(_y, yaw, k)

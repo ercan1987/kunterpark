@@ -36,7 +36,7 @@ static func from_save(d: Dictionary) -> String:
 			more.pop_back()
 		b.push_back(r + more)
 	var pet: Dictionary = d.get("pet", {})
-	var o := {"n": d.get("name", ""), "i": d.get("isle", "home"), "l": int(p.get("land", 0)), "w": way, "k": kinds, "b": b, "e": p.get("extras", []), "s": int(d.get("stars", 0)), "g": clampi(int(p.get("guests", 40)), 20, 160)}
+	var o := {"n": d.get("name", ""), "i": d.get("isle", "home"), "l": int(p.get("land", 0)), "w": way, "k": kinds, "b": b, "o": _out(p.get("out", {})), "s": int(d.get("stars", 0)), "g": clampi(int(p.get("guests", 40)), 20, 160)}
 	if pet.has("kind"):
 		o["t"] = [pet.kind, pet.name, int(pet.get("care", 0))]
 	var raw := JSON.stringify(o).to_utf8_buffer()
@@ -87,9 +87,14 @@ static func build(park: Park, d: Dictionary) -> void:
 	park.set_land(_n(d.get("l"), 0, 3))
 	park.world.set_land(park.land)
 	if d.get("e") is Array:
-		for e: Variant in d.e:
-			if str(e) in Park.TRAVEL and not park.extras.has(str(e)):
-				park.add_extra(str(e), false)
+		for e: Variant in (d.e as Array).slice(0, 5):
+			park.outside.migrate(str(e))
+	if d.get("o") is Array and (d.o as Array).size() > 0:
+		var plots := {}
+		for e: Variant in (d.o as Array).slice(1, 10):
+			if e is Array and e.size() == 4 and Outside.T.has(str(e[1])):
+				plots[str(e[0])] = {"k": str(e[1]), "l": _n(e[2], 1, 3), "g": _n(e[3], 0, 1) == 1}
+		park.outside.from_dict({"road": _n(d.o[0], 0, 3), "plots": plots})
 	var w: Array = d.w
 	for i in mini(w.size() / 3, 4000):
 		var y := _n(w[i * 3], 0, Park.N - 1)
@@ -105,7 +110,7 @@ static func build(park: Park, d: Dictionary) -> void:
 			continue
 		var k := _n(e[0], 0, 100000)
 		var id := str(d.k[k]) if k < d.k.size() else ""
-		if not Catalog.ITEMS.has(id) or Catalog.item(id).has("fixed") or not Catalog.item(id).cat in ["ride", "shop", "game", "deco", "hotel", "lab"]:
+		if not Catalog.ITEMS.has(id) or Catalog.item(id).has("fixed") or not Catalog.item(id).cat in ["ride", "shop", "game", "deco", "hotel", "lab", "crew"]:
 			continue
 		var o := Vector2i(_n(e[1], 0, Park.N - 1), _n(e[2], 0, Park.N - 1))
 		var r := _n(e[3], 0, 3)
@@ -153,6 +158,14 @@ static func _over_path(park: Park, id: String, o: Vector2i, r: int) -> bool:
 				return false
 	var g := Building.gate_of(Catalog.item(id), o, r)
 	return park.inside(g) and park.building_at(g) == null
+
+
+static func _out(d: Dictionary) -> Array:
+	var a: Array = [int(d.get("road", 0))]
+	for p: String in d.get("plots", {}):
+		var e: Dictionary = d.plots[p]
+		a.push_back([p, e.k, int(e.l), int(bool(e.g))])
+	return a
 
 
 static func _track(c: Coaster, pts: Array) -> void:

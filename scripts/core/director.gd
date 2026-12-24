@@ -374,7 +374,7 @@ func bills() -> Dictionary:
 	rides.reverse()
 	for i in rides.size():
 		s += rides[i] * (1.0 if i < 8 else 0.25)
-	s += [2.0, 6.0, 14.0][park.desk.level - 1]
+	s += [2.0, 6.0, 14.0][park.desk.level - 1] + park.outside.upkeep()
 	var k := pow(level(), 0.9)
 	return {"upkeep": int(s * k * fx("upkeep")), "wages": int(park.staff.wages() * k)}
 
@@ -406,6 +406,11 @@ func _end_day() -> void:
 		history[-2].erase("curve")
 	if history.size() > 14:
 		history.pop_front()
+	var bank := Bank.day()
+	if bank != "":
+		Game.toast.emit(bank, "pig")
+	park.staff.picks.clear()
+	park.outside.brought = 0
 	day_no += 1
 	Game.stats["days"] = day_no
 	var d := day_no - EASY_DAYS

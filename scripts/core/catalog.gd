@@ -149,16 +149,8 @@ const ITEMS := {
 		"text": "Gemütliche Zimmer im Riesenpilz. 14 Betten."},
 	"hotel_castle": {"name": "Schlosshotel", "cat": "hotel", "w": 5, "d": 4, "h": 9.4, "cost": 38000, "price": 30, "beds": 30, "fun": 28, "draw": 16, "stars": 16,
 		"text": "Schlafen wie im Märchen. 30 Betten."},
-	"travel_bus": {"name": "Inselbus", "cat": "hotel", "fixed": true, "w": 5, "d": 3, "h": 3.0, "cost": 9000, "draw": 14, "cap": 12, "stars": 5,
-		"text": "Eine Brücke vom Festland. Der Bus bringt Familien bis vors Tor."},
 	"travel_zeppelin": {"name": "Luftschiff", "cat": "hotel", "w": 3, "d": 3, "h": 9.0, "cost": 15000, "draw": 14, "cap": 10, "stars": 9,
 		"text": "Landeplatz mitten im Park. Vom Himmel direkt zu den Bahnen."},
-	"travel_ship": {"name": "Traumschiff", "cat": "hotel", "fixed": true, "w": 5, "d": 3, "h": 6.0, "cost": 18000, "draw": 18, "cap": 0, "stars": 12,
-		"text": "Ersetzt die kleine Fähre. Doppelt so viele Leute pro Fahrt."},
-	"travel_train": {"name": "Schwebebahn", "cat": "hotel", "fixed": true, "w": 5, "d": 3, "h": 4.4, "cost": 26000, "draw": 22, "cap": 18, "stars": 15,
-		"text": "Eine Raupe saust auf der Schiene übers Meer."},
-	"worldmap": {"name": "Weltkarte", "cat": "hotel", "fixed": true, "w": 1, "d": 1, "h": 1.0, "cost": 0, "draw": 0, "stars": 0,
-		"text": "Neue Inseln entdecken und zwischen deinen Parks reisen."},
 	"land": {"name": "Insel vergrößern", "cat": "hotel", "fixed": true, "w": 1, "d": 1, "h": 1.0, "cost": 60000, "draw": 0, "stars": 0,
 		"text": "Mehr Platz zum Bauen! Sehr, sehr teuer."},
 	# Deko
@@ -218,21 +210,22 @@ const ITEMS := {
 	"dragon": {"name": "Kleiner Drache", "cat": "deco", "group": "fairy", "w": 1, "d": 1, "h": 1.8, "cost": 190, "beauty": 13, "stars": 19},
 	"lab": {"name": "Erfinderwerkstatt", "cat": "lab", "w": 3, "d": 3, "h": 6.2, "cost": 2500, "draw": 3, "stars": 2,
 		"text": "Professor Uhu erfindet Neues. Du suchst aus, was!"},
+	"crew": {"name": "Pausenhaus", "cat": "crew", "w": 3, "d": 3, "h": 4.4, "cost": 1800, "draw": 0, "stars": 0,
+		"text": "Kakao, Hängematte und Schule: Hier tanken Helfer Kraft und lernen Neues."},
 	# Personal
 	"cleaner": {"name": "Putzi", "cat": "staff", "cost": 200, "wage": 12, "stars": 0, "text": "Räumt Müll und Regenbogenflecken weg."},
 	"mechanic": {"name": "Schraubi", "cat": "staff", "cost": 300, "wage": 16, "stars": 0, "text": "Hält die Fahrgeschäfte in Schuss."},
 	"mascot": {"name": "Flausch", "cat": "staff", "cost": 250, "wage": 14, "stars": 1, "text": "Tanzt und macht wartende Besucher froh."},
+	"guard": {"name": "Winki", "cat": "staff", "cost": 250, "wage": 13, "stars": 4, "text": "Regelt den Verkehr vor dem Tor. Mit ihm kommen Autos und Busse schneller."},
 }
 
 const CATS := {
-	"ride": {"name": "Fahrgeschäfte", "icon": "ride", "color": Color("ff6b8b")},
-	"shop": {"name": "Buden", "icon": "burger", "color": Color("ffa53a")},
-	"game": {"name": "Spielbuden", "icon": "target", "color": Color("c07bf0")},
-	"hotel": {"name": "Hotel & Reise", "icon": "hotel", "color": Color("35c0b4")},
-	"path": {"name": "Wege", "icon": "path", "color": Color("d9a05f")},
-	"deco": {"name": "Deko", "icon": "deco", "color": Color("5cc46a")},
-	"staff": {"name": "Helfer", "icon": "staff", "color": Color("4aa8f0")},
-	"trash": {"name": "Abreißen", "icon": "trash", "color": Color("8f8aa8")},
+	"ride": {"name": "Bahnen", "icon": "ride", "color": Color("ff6b8b")},
+	"shop": {"name": "Buden", "icon": "burger", "color": Color("ff9a2e")},
+	"game": {"name": "Spiele", "icon": "target", "color": Color("c07bf0")},
+	"hotel": {"name": "Hotels", "icon": "bed", "color": Color("35b8ac")},
+	"deco": {"name": "Deko", "icon": "deco", "color": Color("4fba5e")},
+	"out": {"name": "Vor dem Tor", "icon": "bus", "color": Color("4aa8f0")},
 }
 
 ## Was die Umbauten bringen: [Super, Mega]
@@ -369,5 +362,6 @@ static func upkeep(id: String) -> float:
 		"ride": return d.cost * 0.007
 		"shop", "game": return 2.0 + d.cost * 0.003
 		"lab": return 14.0
-		"hotel": return 0.0 if id in ["land", "worldmap"] else d.cost * 0.004
+		"crew": return 9.0
+		"hotel": return 0.0 if id == "land" else d.cost * 0.004
 	return 0.0

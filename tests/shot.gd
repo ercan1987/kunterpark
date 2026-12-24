@@ -17,7 +17,7 @@ func sim(secs: float) -> void:
 		for b in main.park.buildings:
 			b.tick_works(H); b.tick(H)
 		main.park.crowd.tick(H)
-		main.park.staff.tick(H)
+		main.park.staff.tick(H); main.park.outside.tick(H)
 		main.world._ferry(H)
 		main.park.director.advance(H)
 		Game.gtime += H
@@ -146,7 +146,11 @@ func bot() -> void:
 			for d in Park.DIRS: near = near or pk.is_path(c + d)
 			if near and pk.can_place("bin", c, 0) == "" and pk.find_bin(c, 4).is_empty(): pk.place("bin", c, 0); break
 	if Game.is_unlocked("hotel_tent") and pk.count("hotel_tent") == 0 and Game.mission >= 8 and Game.money > 3600 and spot("hotel_tent"): return
-	if Game.mission >= 18 and pk.extras.is_empty() and Game.money > 9800: pk.add_extra("travel_bus"); return
+	if Game.mission >= 14 and pk.outside.road == 0 and pk.outside.road_works <= 0.0 and Game.stars >= 3 and Game.money > 5000: pk.outside.build_road(); return
+	if pk.outside.road > 0 and Game.money > 6000:
+		for k in ["park", "bus", "harbor", "hangar", "station"]:
+			if pk.outside.why_not(k) == "" and not pk.outside.sites.values().any(func(s): return s.kind == k): pk.outside.build(k, pk.outside.free_plots(k)[0]); return
+	if pk.staff.list.size() > 3 and pk.count("crew") == 0 and Game.money > 4000 and spot("crew"): return
 	if Game.mission >= 23: Game.stats["gifts"] = 9
 	if Game.mission < Game.missions().size() and Game.missions()[Game.mission].k == "world":
 		if Game.money > 9500: Game.pay(9000); Game.money += 4000; Game.mission += 1; Game.stars += 1; print("   Themenwelt gebaut")
@@ -679,7 +683,7 @@ func insel() -> void:
 func leben() -> void:
 	# Musterpark mit Hotels und allen Anreisewegen: Was tun die Leute, bleibt jemand hängen?
 	var pk: Park = main.park
-	for e in Park.TRAVEL: pk.add_extra(e)
+	for e in ["travel_bus", "travel_ship", "travel_train"]: pk.outside.migrate(e)
 	Park.set_land(1); main.world.set_land(1); pk.paths_changed()
 	print("Hotels: ", main.park.buildings.filter(func(b): return b is Hotel).size())
 	for x in range(4, 36): pk.set_path(Vector2i(x, -1), true)
@@ -795,10 +799,10 @@ func bilder() -> void:
 			if h.sleepers.size() > 1: break
 		see.call(h.position, h.rotation.y + 0.4, 21.0); await shot("b_hotel", 3)
 	if want.call("reise"):
-		main.world._lines["travel_bus"].t = 6.0; main.world._lines["travel_train"].t = 6.0
+		for q in pk.outside.sites.values(): q.t = 6.0
 		for i in 26: sim(0.1)
 		see.call(Vector3(-2, 1, 47), 0.1, 40.0, 0.35); await shot("b_reise", 3)
-		pk.add_extra("travel_ship"); main.world.ferry_t = 5.0
+		main.world.ferry_t = 5.0
 		for i in 25: sim(0.1)
 		see.call(Vector3(0, 1, 62), 0.5, 40.0, 0.35); await shot("b_schiff", 3)
 		var z := pk.place("travel_zeppelin", Vector2i(24, 35), 0, true) if pk.can_place("travel_zeppelin", Vector2i(24, 35), 0) == "" else null
@@ -933,7 +937,7 @@ func alt() -> void:
 	for i in Park.N * Park.N:
 		if pk.path[i]:
 			var c := Park.at_ix(i); old.push_back(c.y * 40 + c.x)
-	var d := pk.to_dict(); d.erase("way"); d.erase("land"); d.erase("extras"); d["path"] = old
+	var d := pk.to_dict(); d.erase("way"); d.erase("land"); d["extras"] = ["travel_bus", "travel_ship"]; d.erase("out"); d["staff"] = {"cleaner": 2, "mechanic": 1}; d["path"] = old
 	for b in d.b: b.erase("cl"); b.erase("di"); b.erase("b")
 	var n := pk.buildings.size(); var w := old.size()
 	var p2 := Park.new(); var w2 := World.new(); p2.world = w2
@@ -948,11 +952,11 @@ func alt() -> void:
 	Game.apply({"v": 2, "mission": 5, "park": {}}); print("Aufgabe 5 alt -> ", Game.missions()[Game.mission].text)
 	# neuer Stand mit größerer Insel
 	Game.park = p2
-	Park.set_land(2); p2.paths_changed(); p2.set_path(Vector2i(-9, -19), true); p2.place("carousel", Vector2i(-9, -15), 0, true); p2.add_extra("travel_bus", false); p2.bins.keys()[0]
+	Park.set_land(2); p2.paths_changed(); p2.set_path(Vector2i(-9, -19), true); p2.place("carousel", Vector2i(-9, -15), 0, true); p2.outside.migrate("travel_bus"); p2.bins.keys()[0]
 	Game.bag = {"plush": 2}; Game.home = {"duck": 1}
 	var j: Dictionary = JSON.parse_string(JSON.stringify(p2.to_dict()))
 	var p3 := Park.new(); var w3 := World.new(); p3.world = w3; add_child(w3); add_child(p3); p3.from_dict(j)
-	print("neu: Land ", Park.land, " Gebäude ", p2.buildings.size(), " -> ", p3.buildings.size(), " Extra ", p3.extras, " Weg ", p3.is_path(Vector2i(-9, -19)))
+	print("neu: Land ", Park.land, " Gebäude ", p2.buildings.size(), " -> ", p3.buildings.size(), " Extra ", p3.outside.to_dict(), " Weg ", p3.is_path(Vector2i(-9, -19)))
 
 func handy() -> void:
 	Game.touch = true
@@ -1562,3 +1566,40 @@ func moebel() -> void:
 	sim(120); print("im Schnitt müde ", pk.crowd.list.reduce(func(a, g): return a + g.tired, 0.0) / pk.crowd.list.size(), " sitzen ", pk.crowd.list.filter(func(g): return g.state == Guest.SPOT and g.spot.get("kind", "") == "sit").size())
 	var d = JSON.parse_string(JSON.stringify(pk.to_dict())); print("Straße ", pk.street.size())
 	pk.set_path(Vector2i(pk.street.keys()[0]), false); pk.paths_changed(); print("nach Wegabriss ", pk.street.size())
+func vortor() -> void:
+	var o: Outside = main.park.outside
+	for i in 10:
+		sim(12.0)
+		print("t ", i, " Gäste ", main.park.crowd.list.size(), " gebracht ", o.brought, " Autos ", o.cars.size(), " geparkt ", o.cars.filter(func(c): return c.stage == "parked").size(), " Leute je Bau ", o.sites.values().map(func(s): return "%s %d" % [s.kind, s.full]))
+	main.hud._top.visible = false; main.hud._bottom.visible = false; main.hud._bommel.visible = false
+	for e in [["v_alles", Vector3(0, 0, 50), 0.0, 0.62, 78.0], ["v_rechts", Vector3(22, 0, 51), 0.35, 0.5, 38.0], ["v_links", Vector3(-20, 0, 51), -0.4, 0.5, 40.0], ["v_meer", Vector3(-14, 0, 60), 2.6, 0.4, 46.0]]:
+		main.rig.jump(e[1], e[2], e[3], e[4]); await shot(e[0], 4)
+func team() -> void:
+	var pk: Park = main.park
+	if pk.count("crew") == 0: print("Pausenhaus: ", spot("crew"))
+	for i in 10:
+		sim(20.0)
+		print(pk.staff.list.map(func(h): return "%s %d %s %d/%d" % [h.name, h.energy, h.stage, h.jobs, h.wage()]))
+
+func flaeche() -> void:
+	# alle neuen Tafeln: <Vorsilbe>
+	var a := OS.get_cmdline_user_args(); var t: String = a[2] if a.size() > 2 else "o"
+	var h: Hud = main.hud; var pk: Park = main.park
+	sim(30); h._close_day()
+	await shot(t + "_start", 8)
+	h._on_cat("build"); await shot(t + "_bau", 6)
+	h.open_tray("out"); await shot(t + "_tor", 6)
+	h.town.pick("hangar"); await shot(t + "_platz", 10); main.tools.set_tool(0)
+	h.open_tray("staff"); await shot(t + "_helfer", 6)
+	h.team.open_hire("cleaner"); await shot(t + "_bewerber", 6); h.saves.close()
+	h.team.open_list(); await shot(t + "_team", 6); h.saves.close()
+	h.team.show_helper(pk.staff.list[0]); await shot(t + "_person", 8)
+	h.town.show_site("R2"); await shot(t + "_parkhaus", 8)
+	for b in pk.buildings: if b.id == "ferris": h.show_building(b); main.rig.focus = b.position; main.rig.dist = 40.0
+	await shot(t + "_bahn", 8); h._more = true; h.show_building(h._info_b); await shot(t + "_mehr", 8)
+	h._upgrade(h._info_b) if h._info_b.level < 3 else null; sim(4); await shot(t + "_umbau", 8); h._more = false; h.show_building(null)
+	h.show_guest(pk.crowd.list[5]); await shot(t + "_gast", 8); h.show_building(null)
+	h.open_more(); await shot(t + "_menue", 6); h.saves.close(); h.open_party(); await shot(t + "_feiern", 6); h.saves.close()
+	Game.mode = "story"; Game.money = 900; Game.stars = 9; h.open_park_book("money"); await shot(t + "_geld", 6); h.close_park_book()
+	h.team.broke(3000); await shot(t + "_leihen", 6); h._confirm.queue_free(); h._confirm = null
+	h._enter_walk(); await shot(t + "_besuch", 10)

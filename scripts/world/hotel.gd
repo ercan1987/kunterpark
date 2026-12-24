@@ -51,6 +51,15 @@ func tick(dt: float) -> void:
 		_z.outline_modulate.a = _z.modulate.a
 
 
+## Wer noch schläft, wird sanft geweckt.
+func clear_out() -> void:
+	for g in sleepers.duplicate():
+		g.hidden = false
+		g._leave_shop()
+		g.pos = door_pos(false)
+	sleepers.clear()
+
+
 func check_in(g: Guest) -> void:
 	sleepers.push_back(g)
 	visits += 1

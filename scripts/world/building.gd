@@ -25,7 +25,7 @@ var _mark_name := ""
 var _dress: Array[Node3D] = []   ## Lichter, Türme und Schild der Stufe
 var _deco_top: Node3D
 var works := 0.0                 ## so lange wird noch umgebaut
-var works_done: Callable
+var works_all := 0.0              ## so lange dauert der Umbau insgesamt
 var fix := 0.0                   ## Fortschritt einer Reparatur, 0 bis 1
 var _cordon: Node3D
 var world: Landmark              ## Themenwelt, in der es steht
@@ -106,9 +106,58 @@ func tick_works(dt: float) -> void:
 		Fx.burst(park, position + Vector3(randf_range(-1, 1) * s * 0.7, randf_range(0.3, 2.5), randf_range(-1, 1) * s * 0.7), "dust", 1.4)
 		Sfx.at(["hammer", "hammer", "saw", "drill", "clank"].pick_random(), position, 0.7)
 	if works <= 0.0:
-		works = 0.0
-		if works_done.is_valid():
-			works_done.call()
+		_works_over()
+
+
+const WORKS := [0.0, 40.0, 75.0]      ## Umbauzeit in Sekunden für Super und Mega
+
+
+## Umbau beginnen: Alle müssen raus, dann kommen Gerüst und Absperrung.
+func start_works() -> void:
+	works_all = WORKS[mini(level, 2)] * (0.5 if def.cat != "ride" else 1.0)
+	works = works_all
+	clear_out()
+	cordon("works")
+
+
+## Unterklassen schicken hier alle Leute weg.
+func clear_out() -> void:
+	pass
+
+
+## Schraubi oder der Spieler packt mit an.
+func hurry(secs: float) -> void:
+	if works > 0.0:
+		works = maxf(0.0, works - secs)
+		if works <= 0.0:
+			_works_over()
+
+
+## Fertig: Gerüst weg, die neue Bahn springt heraus und es kracht.
+func _works_over() -> void:
+	works = 0.0
+	var mega := level == 2
+	var old := Guest.fair_price(self as Ride) if self is Ride else 1.4 + 0.7 * (level - 1)
+	set_level(level + 1)
+	# Preis zieht mit, sonst verschenkt man die Verbesserung
+	var now := Guest.fair_price(self as Ride) if self is Ride else 1.4 + 0.7 * (level - 1)
+	if price > 0:
+		price = clampi(int(round(price * now / old)), 1, 90)
+	if self is Ride:
+		(self as Ride).wear *= 0.3
+	cordon("")
+	var tw := create_tween()
+	tw.tween_property(self, "scale", Vector3(0.9, 1.2, 0.9), 0.16).set_ease(Tween.EASE_OUT)
+	tw.tween_property(self, "scale", Vector3.ONE, 0.75).set_trans(Tween.TRANS_ELASTIC).set_ease(Tween.EASE_OUT)
+	Sfx.ui("fanfare")
+	var up := position + Vector3.UP * minf(6.0, float(def.h) * 0.6)
+	Fx.burst(park, up, "stars", 1.0)
+	Fx.burst(park, up, "confetti", 1.0)
+	Fx.fireworks(park, 9 if mega else 3, position)
+	park.crowd.cheer_all()
+	Game.toast.emit("%s ist fertig!" % title(), "level")
+	Game.speak("%s ist fertig!" % title())
+	Game.save_game()
 
 
 ## Warum ist hier gerade zu? "" heißt offen.
@@ -135,7 +184,7 @@ func cordon(kind: String) -> void:
 		if fix > 0.01:
 			txt = ("PUTZEN" if kind == "dirty" else "REPARATUR") + " %d %%" % int(fix * 100.0)
 		elif kind == "works":
-			txt = "UMBAU %d" % ceili(works)
+			txt = "UMBAU %d %%" % int(100.0 * (1.0 - works / maxf(1.0, works_all)))
 		if txt != _board_text.text:
 			_board_text.text = txt
 			_board_text.pixel_size = minf(0.0038, 1.55 / UiKit.bold.get_string_size(txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 72).x)
@@ -341,7 +390,7 @@ static func _beam_mat(second: bool) -> ShaderMaterial:
 
 
 func to_dict() -> Dictionary:
-	return {"cl": closed, "l": mini(Catalog.MAX_LEVEL, level + int(works > 0.0)), "id": id, "x": origin.x, "y": origin.y, "r": rot, "p": price, "h": hue, "n": nick, "v": visits, "i": income, "v0": visits0, "i0": income0}
+	return {"cl": closed, "l": level, "wk": [snappedf(works, 0.1), works_all], "id": id, "x": origin.x, "y": origin.y, "r": rot, "p": price, "h": hue, "n": nick, "v": visits, "i": income, "v0": visits0, "i0": income0}
 
 
 func from_dict(d: Dictionary) -> void:
@@ -355,3 +404,7 @@ func from_dict(d: Dictionary) -> void:
 		set_nick(Saves.clean(str(d.n)))
 	closed = bool(d.get("cl", d.get("c", false)))
 	set_level(int(d.get("l", 1)))
+	var wk: Array = d.get("wk", [0.0, 0.0])
+	if float(wk[0]) > 0.0 and level < Catalog.MAX_LEVEL:
+		works_all = float(wk[1])
+		works = float(wk[0])

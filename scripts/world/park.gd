@@ -6,7 +6,6 @@ signal changed
 
 const N := 72                      ## so groß ist der Speicher, bebaubar ist nur „area“
 const OFF := Vector2i(16, 32)      ## Kachel (0, 0) ist die Ecke der Startinsel, neue Insel hat auch Minus-Kacheln
-const TRAVEL := ["travel_bus", "travel_ship", "travel_train"]
 const LAND_COST: Array[int] = [0, 60000, 200000, 600000]
 const GATE_CELLS: Array[Vector2i] = [Vector2i(19, 39), Vector2i(20, 39)]
 const DIRS: Array[Vector2i] = [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]
@@ -24,12 +23,12 @@ var buildings: Array[Building] = []
 var litter := {}                  ## Kachel -> Array[{p, kind, r}]
 var bins := {}                    ## Müllmonster -> wie voll
 var wet := {}                     ## frisch gewischte Kacheln -> Restzeit
-var extras := {}                  ## gekaufte Anreisewege vor dem Tor
 var crowd: Crowd
 var staff: Staff
 var world: World
 var director: Director
 var desk: Desk
+var outside: Outside
 var themes: Themes
 var parade: Parade
 var research: Research
@@ -72,6 +71,10 @@ func _ready() -> void:
 	desk = Desk.new()
 	add_child(desk)
 	desk.setup(self)
+	outside = Outside.new()
+	add_child(outside)
+	outside.setup(self)
+	world.outside = outside
 	crowd = Crowd.new()
 	crowd.park = self
 	add_child(crowd)
@@ -346,6 +349,8 @@ static func make(id: String) -> Building:
 		"stage", "puppet": return StageRide.new()
 	if id == "lab":
 		return Lab.new()
+	if id == "crew":
+		return CrewHouse.new()
 	match Catalog.item(id).cat:
 		"hotel": return AirPad.new() if id == "travel_zeppelin" else Hotel.new()
 	return Shop.new() if Catalog.item(id).cat in ["shop", "game"] else Building.new()
@@ -400,6 +405,8 @@ func remove(b: Building, refund := true) -> void:
 			if low[c] == b:
 				low.erase(c)
 	crowd.forget(b)
+	if b is CrewHouse:
+		b.clear_out()
 	if b.on_way:
 		street.erase(b.origin)
 	else:
@@ -443,17 +450,6 @@ func update_low(co: Coaster) -> void:
 		for c: Vector2i in co.track.low_cells():
 			if not own.has(c):
 				low[c] = co
-
-
-## Brücke, Schwebebahn oder Traumschiff vor dem Tor.
-func add_extra(id: String, pay := true) -> void:
-	if extras.has(id) or not id in TRAVEL:
-		return
-	if pay:
-		Game.pay(Catalog.item(id).cost)
-	extras[id] = true
-	world.build_travel(id, pay)
-	changed.emit()
 
 
 ## Die Insel wächst um eine Stufe.
@@ -509,7 +505,7 @@ func count_hotels() -> int:
 
 
 func count_travel() -> int:
-	return extras.size() + count("travel_zeppelin")
+	return outside.count() + count("travel_zeppelin")
 
 
 func count_kinds(cat: String) -> int:
@@ -651,6 +647,7 @@ func _process(dt: float) -> void:
 			b.tick(h)
 		crowd.tick(h)
 		staff.tick(h)
+		outside.tick(h)
 		themes.tick(h)
 		parade.tick(h)
 		research.tick(h)
@@ -793,15 +790,16 @@ func to_dict() -> Dictionary:
 			var c := at_ix(i)
 			p.push_back(c.x)
 			p.push_back(c.y)
-	return {"land": land, "swept": swept, "extras": extras.keys(), "way": p, "b": buildings.map(func(b: Building) -> Dictionary: return b.to_dict()), "staff": staff.to_dict(), "desk": desk.to_dict(), "parade": parade.daily, "research": research.to_dict(), "season": season.to_dict(), "guests": crowd.list.size() - (1 if crowd.player else 0)}
+	return {"land": land, "swept": swept, "out": outside.to_dict(), "way": p, "b": buildings.map(func(b: Building) -> Dictionary: return b.to_dict()), "staff": staff.to_dict(), "desk": desk.to_dict(), "parade": parade.daily, "research": research.to_dict(), "season": season.to_dict(), "guests": crowd.list.size() - (1 if crowd.player else 0)}
 
 
 func from_dict(d: Dictionary) -> void:
 	set_land(int(d.get("land", 0)))
 	swept = int(d.get("swept", 0))
 	world.set_land(land)
+	outside.from_dict(d.get("out", {}))
 	for e: String in d.get("extras", []):
-		add_extra(e, false)
+		outside.migrate(e)
 	for i: float in d.get("path", []):
 		# alte Spielstände: 40 x 40 Kacheln
 		path[ix(Vector2i(int(i) % 40, int(i) / 40))] = 1

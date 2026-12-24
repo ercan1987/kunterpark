@@ -28,7 +28,7 @@ func _ready() -> void:
 	var pk := Park.new()
 	var mat := ShaderMaterial.new()
 	mat.shader = load("res://shaders/toy.gdshader")
-	var ids := Catalog.ITEMS.keys() + ["bommel"] + Catalog.THINGS.keys().map(func(k: String) -> String: return "thing_" + k) + ["pet_egg", "pet_dog", "pet_cat", "pet_dragon", "pet_penguin"] + Rares.LIST.keys().map(func(k: String) -> String: return "rare_" + k)
+	var ids := Catalog.ITEMS.keys() + ["bommel"] + Catalog.THINGS.keys().map(func(k: String) -> String: return "thing_" + k) + ["out_road1", "out_road2", "out_road3", "out_park1", "out_park2", "out_park3", "out_bus1", "out_bus2", "out_bus3", "out_harbor1", "out_harbor2", "out_harbor3", "out_hangar1", "out_hangar2", "out_hangar3", "out_station1", "out_station2", "out_station3"] + ["pet_egg", "pet_dog", "pet_cat", "pet_dragon", "pet_penguin"] + Rares.LIST.keys().map(func(k: String) -> String: return "rare_" + k)
 	var only := Array(OS.get_cmdline_user_args())
 	for id: String in ids:
 		if id in ["land", "thing_balloon"] or not only.is_empty() and not only.any(func(p: String) -> bool: return id.begins_with(p)):
@@ -36,7 +36,7 @@ func _ready() -> void:
 		var n := Node3D.new()
 		vp.add_child(n)
 		var box := AABB()
-		var d: Dictionary = Catalog.ITEMS.get(id, {"cat": "thing" if id.begins_with("thing_") else "rare" if id.begins_with("rare_") else "bommel"})
+		var d: Dictionary = Catalog.ITEMS.get(id, {"cat": "out" if id.begins_with("out_") else "thing" if id.begins_with("thing_") else "rare" if id.begins_with("rare_") else "bommel"})
 		match d.cat:
 			"ride":
 				var r := Park.make(id) as Ride
@@ -87,6 +87,37 @@ func _ready() -> void:
 					mi.material_override = cm
 					n.add_child(mi)
 				box = AABB(Vector3(-0.42, 0.28, -0.3), Vector3(0.84, 1.12, 0.6))
+			"crew":
+				var ch := Park.make(id)
+				ch.setup(pk, id, Vector2i(18, 18), 0)
+				n.add_child(ch)
+				ch.position = Vector3.ZERO
+				box = AABB(Vector3(-3, 0, -3), Vector3(6, d.h, 6))
+			"out":
+				var add := func(m: String, at: Vector3, yaw := 0.0) -> void:
+					var q := MeshInstance3D.new()
+					q.mesh = Catalog.mesh(m)
+					q.material_override = mat
+					q.position = at
+					q.rotation.y = yaw
+					n.add_child(q)
+				if id.begins_with("out_road"):
+					for k in 3:
+						add.call("travel_road" if id == "out_road1" else id, Vector3(k * 4.0 - 4.0, 0, 0))
+					add.call("out_car0", Vector3(-2, 0.1, 0.9), PI * 0.5)
+					add.call("out_car1", Vector3(2, 0.1, -0.9), -PI * 0.5)
+					box = AABB(Vector3(-5.2, 0, -2.4), Vector3(10.4, 2.0, 4.8))
+				else:
+					add.call(id, Vector3.ZERO)
+					match id.left(-1):
+						"out_park":
+							for k in 5:
+								add.call("out_car%d" % (k % 3), Vector3([-2.75, 2.75][k % 2], 0.11, 2.7 - 1.35 * k), PI * 0.5 * [1, -1][k % 2])
+						"out_bus": add.call("travel_bus_car", Vector3(0, 0.1, 5.0))
+						"out_harbor": add.call(["out_sail", "world_ferry", "world_ship"][int(id.right(1)) - 1], Vector3([-0.9, -2.8, -3.6][int(id.right(1)) - 1], 0, [8.0, 10.0, 12.0][int(id.right(1)) - 1]), PI if id.ends_with("1") else PI * 0.5)
+						"out_hangar": add.call("out_plane", Vector3(0, 0.1, 6.2))
+						"out_station": add.call("travel_train_car", Vector3(-1.25, 1.07, 0.4), PI * 0.5)
+					box = AABB(Vector3(-4.2, 0, -3), Vector3(8.4, {"1": 3.0, "2": 4.6, "3": 6.4}[id.right(1)], 9.5))
 			"lab":
 				var lb := Park.make(id) as Lab
 				lb.setup(pk, id, Vector2i(18, 18), 0)

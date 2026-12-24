@@ -9,7 +9,7 @@ uniform sampler2D zones : filter_linear, repeat_disable, hint_default_transparen
 uniform sampler2D paths : filter_linear, repeat_disable;
 uniform float grid = 0.0;
 uniform vec4 area = vec4(0.0, 0.0, 40.0, 40.0);   // bebaubare Kacheln
-uniform vec2 side = vec2(0.0);   // Wege zur Schwebebahn (x) und zum Bus (y)
+uniform vec2 side = vec2(0.0);   // Weg vor dem Zaun: so weit nach links (x) und rechts (y)
 varying vec3 wp;
 
 float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
@@ -146,8 +146,8 @@ void fragment() {
 	// Zubringer vom Steg zum Tor
 	float lane = smoothstep(3.0, 1.0, abs(p.x)) * step(39.4, p.y) * step(p.y, 60.0);
 	m = max(m, lane);
-	float cross_ = smoothstep(1.5, 0.6, abs(p.y - 46.9)) * step(abs(p.x), 9.6);
-	m = max(m, cross_ * (p.x < 0.0 ? side.x : side.y));
+	float cross_ = smoothstep(1.6, 0.7, abs(p.y - 44.7)) * step(abs(p.x), p.x < 0.0 ? side.x : side.y);
+	m = max(m, cross_);
 	float rough = 0.95;
 	if (biome == 4 && inside > 0.5 && t.x > area.x && t.y > area.y && t.x < area.z && t.y < area.w && m < 0.5 && in_hole(t)) { discard; }
 	if (m > 0.3) {
