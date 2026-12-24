@@ -3,7 +3,7 @@ extends RefCounted
 ## Ein Besucher mit Wünschen, Laune und Taschengeld.
 
 enum { ARRIVE, WALK, QUEUE, BOARD, RIDE, LAND, SHOP, LEAVE, CHEER, SICK, GONE, FREE, SIT, EMOTE,
-	LINE, SERVE, INSIDE, PLAY, SPOT, OOPS, SLEEP, TICKET }  ## FREE, SIT, EMOTE nur für die eigene Figur; SHOP heißt: bekommt gerade etwas
+	LINE, SERVE, INSIDE, PLAY, SPOT, OOPS, SLEEP, TICKET, LOST }  ## FREE, SIT, EMOTE nur für die eigene Figur; SHOP heißt: bekommt gerade etwas
 
 const NAMES := ["Mia", "Ben", "Lina", "Emil", "Yusuf", "Ayla", "Oskar", "Frida", "Leo", "Nele", "Can", "Ida", "Paul", "Zoe", "Mats", "Elif", "Jonas", "Clara", "Finn", "Mila", "Anton", "Rosa", "Theo", "Lotte", "Kofi", "Amira", "Henri", "Pia", "Bruno", "Greta", "Deniz", "Luise"]
 const SHIRTS := [Color("ff6b6b"), Color("ffc93c"), Color("4fc3f7"), Color("7ed957"), Color("b388ff"), Color("ff8ac5"), Color("ff9f45"), Color("37d3c0"), Color("ffffff"), Color("5b8def")]
@@ -76,8 +76,8 @@ var nights := 0
 var ticket := ""                   ## Karte von der Kasse: day, eve, fam, band
 var purse := 1.0                   ## wie viel ihm der Eintritt im Vergleich zu Desk.fair() wert ist
 var keen := 4.0                    ## wie oft er fahren will, wichtig fürs Alles-drin-Band
-var family := false
 var ride_next := true
+var fam: Family                    ## gehört zu einer Familie, sonst null
 
 
 func setup(p: Park, c: Crowd) -> void:
@@ -100,7 +100,6 @@ func setup(p: Park, c: Crowd) -> void:
 	purse = randf_range(0.92, 1.75)
 	knows_map = park.research.has("app")
 	keen = randf_range(1.5, 5.5)
-	family = randf() < 0.45
 	hunger = randf_range(0, 40)
 	thirst = randf_range(5, 45)
 	toilet = randf_range(0, 35)
@@ -123,6 +122,10 @@ func feel(d: float, i := "") -> void:
 
 
 func thought() -> String:
+	if state == LOST:
+		return "Ui, ein Schmetterling!" if fam.stage == "run" else "Schluchz! Wo sind denn alle hin?" if fam.stage == "cry" else "Hurra, wir gehen zu Mama und Papa!"
+	if fam and fam.lost:
+		return "%s! Wo bist du?" % fam.lost.name
 	if inspector:
 		return "Hm. Ich schaue ganz genau hin."
 	if state == RIDE:
@@ -194,7 +197,14 @@ func tick(dt: float) -> void:
 	match state:
 		ARRIVE, LEAVE:
 			pose = 1
-			if way.is_empty():
+			if way.is_empty() and fam and fam.lead != self and state == LEAVE and fam.lead.state == LEAVE and fam.lead.way.is_empty() and not cell in Park.GATE_CELLS:
+				if _go(target, dt, 1.3):
+					var n := fam.behind(self)
+					if n == cell:
+						pose = 0
+					else:
+						_to(n)
+			elif way.is_empty():
 				_grid_walk(dt)
 			elif way.size() == 1 and state == LEAVE and not park.world.boarding(exit_by):
 				# am Steg, an der Haltestelle oder am Bahnsteig warten
@@ -225,6 +235,8 @@ func tick(dt: float) -> void:
 				show("toilet", 2.0)
 		TICKET:
 			_at_desk(dt)
+		LOST:
+			fam.tick_lost(self, dt)
 		QUEUE:
 			var i := ride.queue.find(self)
 			if i < 0:
@@ -331,8 +343,20 @@ func _spot(c: Vector2i) -> Vector3:
 
 
 func _grid_walk(dt: float) -> void:
-	if not _go(target, dt, 1.25 if state == LEAVE else 1.0):
+	if not _go(target, dt, 1.25 if state == LEAVE else 1.45 if fam and fam.lead != self and not fam.close(self) else 1.0):
 		return
+	if fam and state == WALK and goal == null and spot.is_empty() and held != "trash" and toilet < 88.0:
+		if fam.lead == self:
+			if not fam.ready(dt):
+				pose = 9 if fam.wait_t > 6.0 and int(fam.wait_t) % 9 < 3 else 0
+				return
+		elif fam.lead.state != LEAVE:
+			var n := fam.behind(self)
+			if n == cell:
+				pose = 9 if fam.lead.state == RIDE and int(age + phase * 9.0) % 8 < 3 else 0
+			else:
+				_to(n)
+			return
 	# Kachel erreicht
 	if not park.is_path(cell):
 		_rescue()
@@ -340,6 +364,8 @@ func _grid_walk(dt: float) -> void:
 	var b := park.beauty[Park.ix(cell)]
 	if b > 0.0:
 		feel(minf(b, 14.0) * 0.022)
+	if fam and fam.lead == self:
+		feel(0.05)
 	if park.litter.has(cell):
 		feel(-1.2 * park.litter[cell].size())
 		if randf() < 0.12:
@@ -373,12 +399,15 @@ func _grid_walk(dt: float) -> void:
 				_to(n1)
 				return
 			spot = {}
+	if fam and fam.lost and fam.lead == self and state == WALK:
+		_search()
+		return
 	if age > stay * 0.85 and happy > 45.0 and nights < 2 and state == WALK and not goal is Hotel and not inspector:
 		var h := _find_hotel()
 		if h:
 			goal = h
 			age = stay * 0.85
-	if (age > stay or happy < 12.0 or money < 3) and state == WALK:
+	if (age > stay or happy < 12.0 or money < 3) and state == WALK and (fam == null or fam.lead == self):
 		state = LEAVE
 		goal = null
 		spot = {}
@@ -386,6 +415,8 @@ func _grid_walk(dt: float) -> void:
 		if inspector:
 			crowd.inspector_done(self)
 		show("heart" if happy > 60.0 else "sad" if happy < 30.0 else "hand", 4.0)
+		if fam:
+			fam.go_home()
 		_to(park.step_toward(cell, Park.GATE_CELLS[0]))
 		return
 	if goal != null:
@@ -417,7 +448,25 @@ func _grid_walk(dt: float) -> void:
 	_wander()
 
 
+## Die Eltern suchen. Nach einer Weile finden sie das Kind auch allein.
+func _search() -> void:
+	if icon_t <= 0.0:
+		show("search", 3.0)
+	var k := fam.lost
+	if fam.stage == "home" and pos.distance_to(k.pos) < 7.0 or fam.stage == "cry" and fam.lost_t > 100.0:
+		var n := park.step_toward(cell, k.cell)
+		if n != cell:
+			_to(n)
+			return
+	_wander()
+
+
 func _to(n: Vector2i) -> void:
+	if fam and state != LOST:
+		var d := n - cell
+		cell = n
+		fam.turn(self, d)
+		cell -= d
 	prev = cell
 	cell = n
 	target = _spot(n)
@@ -452,7 +501,7 @@ func _rescue() -> void:
 
 
 func _back_to_path() -> void:
-	state = LEAVE if age > stay else WALK
+	state = LEAVE if age > stay and fam == null else WALK
 	if ride:
 		cell = ride.gate()
 	prev = cell
@@ -468,17 +517,25 @@ func leave_queue() -> void:
 
 
 func _choose() -> void:
+	var toilet_ := toilet
+	var thirst_ := thirst
+	var hunger_ := hunger
 	var rain := park.director.weather == "rain"
 	var want := ""
-	if toilet > 62.0 and not stubborn:
+	if fam:
+		fam.share()
+		toilet_ = fam.need("toilet")
+		thirst_ = fam.need("thirst")
+		hunger_ = fam.need("hunger")
+	elif toilet > 62.0 and not stubborn:
 		stubborn = randf() < 0.05 * park.director.level()
-	if toilet > 62.0 and not stubborn:
+	if toilet_ > 62.0 and not stubborn:
 		want = "toilet"
 	elif rain and not umbrella and randf() < 0.6:
 		want = "rain"
-	elif thirst > 58.0:
+	elif thirst_ > 58.0:
 		want = "thirst"
-	elif hunger > 58.0:
+	elif hunger_ > 58.0:
 		want = "hunger"
 	if want != "":
 		var s := _find_shop(want)
@@ -589,6 +646,8 @@ func _find_shop(need: String) -> Building:
 
 
 func _arrive_at_goal() -> void:
+	if fam and fam.lead == self:
+		fam.all_to(goal)
 	if goal is Ride:
 		ride = goal as Ride
 		ride.queue.push_back(self)
@@ -695,7 +754,9 @@ func _go_away() -> void:
 	state = LEAVE
 	place = -1
 	t = 0.0
-	exit_by = park.world.way_out(off.x)
+	exit_by = park.world.way_out(off.x) if fam == null or fam.exit_by == "" else fam.exit_by
+	if fam:
+		fam.exit_by = exit_by
 	way = park.world.home_way(exit_by, off)
 
 
@@ -770,7 +831,7 @@ func _buy() -> void:
 func _leave_shop() -> void:
 	release()
 	hidden = false
-	state = LEAVE if age > stay and not is_player else WALK
+	state = LEAVE if age > stay and not is_player and fam == null else WALK
 	if not is_player:
 		target = _spot(cell)
 
@@ -1261,5 +1322,5 @@ func in_hand() -> String:
 
 func _walk_home() -> void:
 	t = 0.0
-	exit_by = park.world.way_out(off.x)
+	exit_by = fam.exit_by if fam and fam.exit_by != "" else park.world.way_out(off.x)
 	way = park.world.home_way(exit_by, off)

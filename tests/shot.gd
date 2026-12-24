@@ -1245,3 +1245,59 @@ func forschung() -> void:
 	for id in Research.IDEAS: q.done[id] = true
 	sim(120); print("mit allen Ideen: Gäste ", Game.guests, " Laune ", Game.happiness, " Müllmonster fasst ", pk.bin_max(), " wert ", pk.desk.fair())
 	var d = JSON.parse_string(JSON.stringify(pk.to_dict())); print("gespeichert ", d.research.done.size(), " ", d.parade)
+
+func familien() -> void:
+	var pk: Park = main.park; var cr := pk.crowd
+	Game.stars = 6
+	var f := cr.families(); print("Familien ", f.size(), " von ", cr.list.size())
+	for k in 12:
+		sim(20); f = cr.families()
+		var tog := 0; var st := {}
+		for x in f:
+			if x.together(): tog += 1
+			for g in x.list: st[g.state] = int(st.get(g.state, 0)) + 1
+		var hand := 0
+		for g in cr.list:
+			if g.fam and g.pose == 1 and g.fam.hands(g) > 0: hand += 1
+		print("t", (k + 1) * 20, " Familien ", f.size(), " beisammen ", tog, " Hand ", hand, " Zustände ", st, " Laune ", int(Game.happiness), " Karten ", pk.desk.today)
+
+func verlaufen() -> void:
+	var pk: Park = main.park; var cr := pk.crowd
+	Game.stars = 6; sim(30)
+	for who in ["", "boss", "player"]:
+		cr._lose_t = 0.0; cr.lost = null
+		var n := 0
+		while cr.lost == null and n < 400: sim(0.5); n += 1
+		var f := cr.lost
+		if f == null: print("kein Kind"); return
+		print(who, " weg: ", f.lost.name, " Familie ", f.name, " ", f.list.size())
+		n = 0
+		while f.stage != "cry" and n < 200: sim(0.5); n += 1
+		print("  weint nach ", n * 0.5, " Abstand ", f.lost.pos.distance_to(f.lead.pos))
+		main.rig.jump(f.lost.pos, 0.6, 0.45, 9.0); await shot("v_%s_weint" % who, 6)
+		if who == "boss":
+			main.hud._show_lost(); await shot("v_karte", 6); f.bring("boss")
+		elif who == "player":
+			main.hud._enter_walk(); await shot("v_pfeil", 8)
+			var p := cr.player; p.pos = f.lost.pos + Vector3(0.6, 0, 0.6); p.cell = Park.cell_of(p.pos); main.hud._refresh_guest()
+			print("  Aktionen ", p.actions().map(func(a): return a.text)); p.actions()[0]["do"].call()
+			await shot("v_hand0", 6)
+			n = 0
+			while f.lost and n < 1500:
+				var c := pk.step_toward(p.cell, f.lead.cell); var t := Park.pos_of(c)
+				p.pos = p.pos.move_toward(Vector3(t.x, 0, t.z), 0.3); p.yaw = atan2(t.x - p.pos.x, t.z - p.pos.z) if p.pos.distance_to(t) > 0.1 else p.yaw; p.cell = Park.cell_of(p.pos); sim(0.1); n += 1
+				if n == 25: await shot("v_hand", 4)
+			await shot("v_da", 6); print("  Taschengeld ", p.money)
+		var m := Game.money; n = 0
+		while f.lost and n < 600: sim(0.5); n += 1
+		print("  gefunden nach ", n * 0.5, " +", Game.money - m, " Stat ", Game.stats.get("lost_kids", 0))
+	main.hud.leave_special()
+
+func famfoto() -> void:
+	var pk: Park = main.park; var cr := pk.crowd
+	sim(25); main.hud.visible = false
+	var i := 0
+	for f in cr.families():
+		if f.list.size() >= 3 and f.together() and f.lead.state == Guest.WALK and f.lead.goal != null:
+			sim(0.6); main.rig.jump(f.lead.pos + Vector3(0, 0.4, 0), f.lead.yaw + 0.5, 0.35, 6.0); await shot("fam%d" % i, 3); i += 1
+			if i > 3: return

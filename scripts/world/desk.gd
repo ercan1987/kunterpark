@@ -15,7 +15,7 @@ const MAX_LINE := 34
 const TICKETS := {
 	"day": {"name": "Eintritt", "icon": "ticket", "max": 150, "step": 1, "text": "Bahnen kosten extra."},
 	"eve": {"name": "Abendkarte", "icon": "moon", "max": 100, "step": 1, "text": "Günstiger, wenn es Abend wird."},
-	"fam": {"name": "Familienkarte", "icon": "people", "max": 500, "step": 5, "text": "Für vier Leute zusammen."},
+	"fam": {"name": "Familienkarte", "icon": "people", "max": 500, "step": 5, "text": "Eine Karte für die ganze Familie."},
 	"band": {"name": "Alles-drin-Band", "icon": "star", "max": 500, "step": 5, "text": "Alle Bahnen sind gratis."},
 }
 
@@ -29,6 +29,7 @@ var sold := {}                     ## seit Parkeröffnung
 var talk := 0.0                    ## 0 bis 1: „Der Park ist zu teuer!“ spricht sich herum
 var fast := 0.0                    ## Schwung, wenn der Parkchef selbst kassiert
 var _wait := [0.0, 0.0]            ## Zeit am Schalter
+var _hold := [0.0, 0.0]
 var _deal: Array = [{}, {}]        ## was gerade verkauft wird
 var _booth: Array = []             ## {node, keeper, drawer, show, open, hop}
 var _arms: Array[Node3D] = []
@@ -188,6 +189,13 @@ func join(g: Guest) -> void:
 	for lane in lanes():
 		if lines[lane].size() < lines[best].size():
 			best = lane
+	if g.fam:
+		# Familien stehen zusammen an
+		for m in g.fam.list:
+			if m != g and m.state == Guest.TICKET and m in lines[m.place]:
+				lines[m.place].insert(lines[m.place].find(m) + 1, g)
+				g.place = m.place
+				return
 	lines[best].push_back(g)
 	g.place = best
 
@@ -237,7 +245,12 @@ func _serve(lane: int, dt: float) -> void:
 	var b: Dictionary = _booth[lane]
 	var was: float = _wait[lane]
 	_wait[lane] += dt
+	if g.fam and _deal[lane].is_empty() and _hold[lane] < 9.0 and not _all_here(g, line):
+		_wait[lane] = 0.0
+		_hold[lane] += dt
+		return
 	if _deal[lane].is_empty():
+		_hold[lane] = 0.0
 		_deal[lane] = choose(g, line)
 		(b.show as Label3D).text = str(_deal[lane].cost) if _deal[lane].id != "" else "?"
 	var d: Dictionary = _deal[lane]
@@ -245,10 +258,12 @@ func _serve(lane: int, dt: float) -> void:
 	if d.id == "":
 		if _wait[lane] > 0.8:
 			_done(lane)
-			today["away"] = int(today.get("away", 0)) + 1
+			var lot: Array = line.slice(0, party(line))
+			today["away"] = int(today.get("away", 0)) + lot.size()
 			park.crowd.wish("price")
 			talk = minf(1.0, talk + 0.05)
-			g.turn_away()
+			for m: Guest in lot:
+				m.turn_away()
 		return
 	if was < 0.3 and _wait[lane] >= 0.3:
 		park.crowd.toss("coin", g.hand_pos(), at, 0.35, 0.3)
@@ -261,10 +276,22 @@ func _serve(lane: int, dt: float) -> void:
 		var n: int = d.n
 		var group: Array = line.slice(0, n)
 		_done(lane)
-		sell(d.id, d.cost)
+		sell(d.id, d.cost, 1 if d.id == "fam" else n)
 		park.crowd.price_tag(at + Vector3.UP * 1.6, d.cost)
 		for i in group.size():
 			(group[i] as Guest).admitted(d.id, float(d.cost) / n, lane, i)
+
+
+func _all_here(g: Guest, line: Array) -> bool:
+	return g.fam.list.all(func(m: Guest) -> bool: return m.ticket != "" or m.state == Guest.LEAVE or (m in line and m.in_place()))
+
+
+## So viele aus derselben Familie stehen vorne an.
+static func party(line: Array) -> int:
+	var n := 1
+	while n < line.size() and (line[0] as Guest).fam != null and (line[n] as Guest).fam == (line[0] as Guest).fam:
+		n += 1
+	return n
 
 
 func _done(lane: int) -> void:
@@ -272,10 +299,10 @@ func _done(lane: int) -> void:
 	_deal[lane] = {}
 
 
-func sell(id: String, cost: int) -> void:
-	today[id] = int(today.get(id, 0)) + 1
-	talk = maxf(0.0, talk - (0.03 if id != "fam" else 0.06))
-	sold[id] = int(sold.get(id, 0)) + 1
+func sell(id: String, cost: int, n := 1) -> void:
+	today[id] = int(today.get(id, 0)) + n
+	talk = maxf(0.0, talk - (0.03 * n if id != "fam" else 0.06))
+	sold[id] = int(sold.get(id, 0)) + n
 	Game.count_stat("tickets")
 	if int(Game.stats.tickets) == 8:
 		Game.say.emit("Die ersten Gäste haben bezahlt! Tippe das Kassenhäuschen am Tor an, dann kannst du die Preise ändern.")
@@ -291,25 +318,26 @@ func spin(lane: int) -> void:
 func choose(g: Guest, line: Array) -> Dictionary:
 	var limit := _fair * g.purse
 	var day: int = price.day
+	var n := party(line) if not line.is_empty() else 1
+	var cash := g.money if g.fam == null or n == 1 else g.fam.purse() / n
 	var single := "day" if on.day else ""
 	if on.eve and evening() and (single == "" or price.eve < day):
 		single = "eve"
 	var best := {"id": "", "cost": 0, "n": 1}
 	var gain := 0.0
-	if single != "" and price[single] <= g.money:
+	if single != "" and price[single] <= cash:
 		gain = limit - price[single] + 0.01
 		if gain > 0.0:
-			best = {"id": single, "cost": int(price[single]), "n": 1}
-	if on.fam and line.size() >= 4 and g.family:
-		var together := range(1, 4).all(func(i: int) -> bool: return (line[i] as Guest).in_place())
-		var per := float(price.fam) / 4.0
-		if together and limit * 0.92 - per > maxf(0.0, gain - limit * 0.08) and price.fam <= g.money * 3:
+			best = {"id": single, "cost": int(price[single]) * n, "n": n}
+	if on.fam and n > 1:
+		var per := float(price.fam) / n
+		if limit - per > maxf(0.0, gain) and per <= cash:
 			gain = limit - per
-			best = {"id": "fam", "cost": int(price.fam), "n": 4}
-	if on.band and price.band <= g.money * 0.9:
+			best = {"id": "fam", "cost": int(price.fam), "n": n}
+	if on.band and price.band <= cash * 0.9:
 		var worth := limit + _rides * g.keen * (0.55 if evening() else 1.0)
 		if worth - price.band > maxf(0.0, gain):
-			best = {"id": "band", "cost": int(price.band), "n": 1}
+			best = {"id": "band", "cost": int(price.band) * n, "n": n}
 	return best
 
 

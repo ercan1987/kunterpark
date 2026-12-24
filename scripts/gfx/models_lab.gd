@@ -48,3 +48,9 @@ static func add(o: Dictionary) -> void:
 		k.pop()
 	k.paint(M.CORAL, 0.6).push(Vector3(0, 0, 0.1), Vector3(90, 0, 0)).cyl(0.2, 0.08, 0.02, 14).pop()
 	o["lab_gear"] = k
+	# Pfeil, der im Besuchermodus den Weg zeigt
+	k = MeshKit.new()
+	k.paint(M.SUN, 0.6, 0.35)
+	k.push(Vector3(0, 0, 0.32), Vector3(90, 0, 0)).lathe([Vector2(0.3, 0), Vector2(0.27, 0.07), Vector2(0, 0.44)], 18).pop()
+	k.push(Vector3(0, 0, -0.32), Vector3(90, 0, 0)).cyl(0.12, 0.7, 0.05, 14).pop()
+	o["guide_arrow"] = k

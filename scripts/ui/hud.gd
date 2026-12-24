@@ -61,6 +61,7 @@ var _mini: MiniGame
 var _pages: ParkBook
 var _party: Control
 var _guide: Guide
+var _lost_card: Button
 var _btn_walk: Button
 var _bar_done: Button
 var _bar_ok: Button
@@ -104,6 +105,9 @@ func _ready() -> void:
 	park.director.day_over.connect(_on_day_over)
 	park.director.goal_changed.connect(_refresh_day)
 	park.research.finished.connect(_invented)
+	park.crowd.child_lost.connect(_child_lost)
+	park.crowd.lost_helped.connect(_lost_helped)
+	park.crowd.lost_found.connect(_lost_found)
 	park.director.weather_changed.connect(func(_k: String) -> void: _refresh_day())
 	get_viewport().size_changed.connect(_fit)
 	_fit()
@@ -1185,6 +1189,16 @@ func show_guest(g: Guest) -> void:
 	n.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	head.add_child(n)
 	head.add_child(UiKit.button("", "cancel", UiKit.PAPER, func() -> void: show_building(null), Vector2(46, 46)))
+	if g.fam:
+		var fl := UiKit.row(6)
+		fl.add_child(UiKit.icon("people", 26))
+		fl.add_child(UiKit.label("Familie %s, %s" % [g.fam.name, ["", "allein", "zu zweit", "zu dritt", "zu viert", "zu fünft"][mini(g.fam.list.size(), 5)]], 18, UiKit.SOFT))
+		v.add_child(fl)
+		if g.fam.lost == g and g.fam.stage == "cry":
+			v.add_child(UiKit.button("Zu den Eltern bringen", "heart", UiKit.GREEN, func() -> void:
+				if g.fam and g.fam.lost == g and g.fam.stage == "cry":
+					g.fam.bring("boss")
+				show_guest(g), Vector2(286, 62), 21))
 	var th := UiKit.label("", 20)
 	th.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	th.custom_minimum_size = Vector2(286, 58)
@@ -1490,6 +1504,76 @@ func guide_layout() -> void:
 
 
 # --- Parkbuch und Kasse -----------------------------------------------------------------
+
+# --- Verlorenes Kind ------------------------------------------------------------------------------
+
+func _child_lost(f: Family) -> void:
+	_drop_lost()
+	Sfx.ui("hello")
+	var n := f.lost.name
+	Game.speak("Oh nein! %s hat sich verlaufen. Hilfst du suchen?" % n)
+	_lost_card = UiKit.button("%s hat sich verlaufen!" % n, "cry", UiKit.YELLOW, _show_lost, Vector2(330, 62), 20)
+	_lost_card.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
+	_lost_card.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	_lost_card.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	root.add_child(_lost_card)
+	root.move_child(_lost_card, _toasts.get_index())
+	UiKit.bounce.call_deferred(_lost_card)
+
+
+func _drop_lost() -> void:
+	if _lost_card and is_instance_valid(_lost_card):
+		_lost_card.queue_free()
+	_lost_card = null
+
+
+func _show_lost() -> void:
+	var f := park.crowd.lost
+	if f == null or f.lost == null:
+		_drop_lost()
+		return
+	if rig.mode == CamRig.WALK:
+		toast("Folge dem gelben Pfeil!", "point")
+	elif rig.mode == CamRig.ORBIT:
+		close_tray()
+		show_guest(f.lost)
+		rig.dist = 13.0
+
+
+func _lost_helped(f: Family) -> void:
+	var n := f.lost.name
+	if f.helper == "player":
+		toast("%s geht mit dir. Der Pfeil zeigt zu den Eltern!" % n, "hand", 5.0)
+	elif f.helper == "bommel":
+		toast("Bommel hat %s gefunden und hilft beim Suchen!" % n, "heart", 4.0)
+	if f.helper != "player":
+		_drop_lost()
+	elif _lost_card:
+		_lost_card.text = "Bring %s zu den Eltern!" % n
+
+
+func _lost_found(f: Family, g: Guest, who: String) -> void:
+	_drop_lost()
+	if who == "":
+		toast("Familie %s hat %s wiedergefunden." % [f.name, g.name], "heart")
+		return
+	Sfx.ui("star")
+	if who in ["player", "boss"]:
+		Game.count_stat("lost_kids")
+		park.desk.talk = maxf(0.0, park.desk.talk - 0.25)
+	if who == "player":
+		var p := park.crowd.player
+		if p:
+			p.money += 25
+			p.feel(25.0, "heart")
+			p.do_emote(4, 2.0)
+			Game.bag_add("lolly")
+		_guest_said("Familie %s" % f.name, "Danke, danke, danke! Hier sind 25 Münzen und ein Lolli für dich!")
+	else:
+		var r := 150 + int(50 * park.director.level())
+		Game.earn(r, "prize")
+		toast("Familie %s ist überglücklich! +%d Münzen" % [f.name, r], "heart", 4.5)
+
 
 func _invented(id: String) -> void:
 	Sfx.ui("fanfare")
@@ -2280,7 +2364,17 @@ func _toggle(v: VBoxContainer, text: String, icon: String, get_: Callable, set_:
 	v.add_child(r)
 
 
+func _place_lost() -> void:
+	if _lost_card == null or not is_instance_valid(_lost_card):
+		return
+	_lost_card.visible = _mini == null and _ledger == null and rig.mode in [CamRig.ORBIT, CamRig.WALK] and not _tray.visible and not (_info_g and _info_g.fam and _info_g.fam.lost == _info_g)
+	var y := -98.0 if rig.mode == CamRig.WALK else -132.0
+	_lost_card.offset_bottom = y
+	_lost_card.offset_top = y - 62.0
+
+
 func _process(dt: float) -> void:
+	_place_lost()
 	if _say_t > 0.0:
 		_say_t -= dt
 		if _say_t <= 0.0:

@@ -80,6 +80,23 @@ void vertex() {
 	} else if (st == 14.0) {
 		if (part == 3.0) { piv = vec3(-0.17, 0.56, 0.0); r = rx(-1.75) * rz(0.35); }
 		if (part == 4.0) { piv = vec3(0.0, 0.56, 0.0); r = rz(-0.45) * rx(-1.95); }
+	} else if (st == 15.0) {
+		// weint: Hände vor den Augen, die Schultern zucken
+		hop = abs(sin(t * 0.55)) * 0.02;
+		if (part == 3.0 || part == 4.0) { piv = vec3(sign(p.x) * 0.17, 0.56, 0.0); r = rz(sd * -0.42) * rx(-2.35 + sin(t * 0.8) * 0.12); }
+		if (part == 5.0) { piv = vec3(0.0, 0.62, 0.0); r = rx(0.22 + abs(sin(t * 0.55)) * 0.1); }
+	} else if (st >= 18.0) {
+		// geht Hand in Hand: 18 links, 19 rechts, 20 beide; ab 21 dasselbe für Kinder
+		float kid = step(20.5, st);
+		float h = st - 17.0 - kid * 3.0;
+		hop = abs(sin(t)) * 0.045;
+		if (part == 1.0 || part == 2.0) { piv = vec3(0.0, 0.34, 0.0); r = rx(sin(t) * 0.8 * sd); }
+		if (part == 3.0 || part == 4.0) {
+			bool hold = part == 4.0 ? (h == 1.0 || h == 3.0) : h >= 2.0;
+			piv = vec3(hold ? sign(p.x) * 0.17 : 0.0, 0.56, 0.0);
+			r = hold ? rz(sd * mix(0.55, 1.55, kid) + sin(t * 0.5) * 0.08) : rx(sin(t) * 0.7 * sd);
+		}
+		if (part == 5.0) { piv = vec3(0.0, 0.62, 0.0); r = rz(sin(t * 0.5) * 0.07); }
 	} else if (st == 5.0) {
 		if (part == 4.0) { piv = vec3(0.17, 0.56, 0.0); r = rx(-0.5 + sin(t) * 0.4); }
 		if (part == 0.0 || part == 5.0 || part == 3.0) { piv = vec3(0.0, 0.3, 0.0); r = rz(sin(t) * 0.08); }

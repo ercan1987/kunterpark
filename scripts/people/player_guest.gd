@@ -300,6 +300,14 @@ func actions() -> Array:
 		o.push_back({"text": "Trinken" if held == "cup" else "Abbeißen", "icon": "drink" if held == "cup" else "eat", "do": _bite})
 	if balloon:
 		o.push_back({"text": "Ballon fliegen lassen", "icon": "balloon", "do": _let_go})
+	var f := crowd.lost
+	if f and f.lost and f.stage == "cry" and f.lost.pos.distance_to(pos) < 2.6:
+		o.push_front({"text": "%s an die Hand nehmen" % f.lost.name, "icon": "hand", "do": func() -> void:
+			if state == SIT:
+				pos.y = 0.0
+			state = FREE
+			f.bring("player")
+			do_emote(9, 0.8)})
 	var near := _nearest_guest(1.7)
 	if near:
 		o.push_back({"text": "Mit %s reden" % near.name, "icon": "talk", "do": _talk.bind(near)})

@@ -70,6 +70,7 @@ func _ready() -> void:
 	crowd = Crowd.new()
 	crowd.park = self
 	add_child(crowd)
+	add_child(LostGuide.new(self))
 	staff = Staff.new()
 	staff.park = self
 	add_child(staff)

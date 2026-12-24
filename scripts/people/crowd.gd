@@ -5,7 +5,7 @@ extends Node3D
 const MAX := 220
 const HELD := ["ice", "fries", "cup", "pizza", "burger", "donut", "floss", "popcorn", "pretzel", "fruit", "plush", "umbrella", "duck", "pinwheel", "lolly", "pokal", "trash", "map", "camera"]
 const FOOD := ["ice", "fries", "cup", "pizza", "burger", "donut", "floss", "popcorn", "pretzel", "fruit", "lolly"]
-const ICONS := ["heart", "burger", "drink", "toilet", "sad", "smile", "money", "sick", "ticket", "trash", "clock", "sleepy", "hand", "question", "star", "party", "sun", "photo", "bubbles", "search"]
+const ICONS := ["heart", "burger", "drink", "toilet", "sad", "smile", "money", "sick", "ticket", "trash", "clock", "sleepy", "hand", "question", "star", "party", "sun", "photo", "bubbles", "search", "cry", "butterfly", "gift"]
 
 var park: Park
 var list: Array[Guest] = []
@@ -23,12 +23,22 @@ var _bubble: MultiMesh
 var _held := {}
 var _hats: Array[MultiMesh] = []
 var player: PlayerGuest
+var _fam: Family                   ## steigt gerade aus
+var _fam_plan := Vector2i.ZERO
+var _lose_t := 150.0
+var lost: Family = null            ## Familie, der gerade ein Kind fehlt
+var lost_marker: Node3D
 var inspector_due := false
 var _ins := {}
 var _stat_t := 0.0
 var _hint_t := 25.0
 var _near := 0.0
 var _near_t := -9999
+
+
+signal child_lost(f: Family)
+signal lost_helped(f: Family)
+signal lost_found(f: Family, g: Guest, who: String)
 
 
 func _ready() -> void:
@@ -284,6 +294,60 @@ func inspector_done(_g: Guest) -> void:
 		Game.say.emit("Frau Penibel gibt %d Punkte, nötig waren %d. Dein Park könnte %s." % [score, need, worst])
 
 
+## Neuer Gast, der zu einer Familie gehören kann. room: so viele kommen noch.
+func spawn_any(room: int) -> Guest:
+	var g := spawn()
+	if _fam == null and randf() < 0.36:
+		var p := Family.plan()
+		if p.x + p.y <= room:
+			_fam = Family.new(park)
+			_fam_plan = p
+	if _fam:
+		var big := _fam_plan.x > 0
+		if big:
+			_fam_plan.x -= 1
+		else:
+			_fam_plan.y -= 1
+		_fam.add(g, big)
+	return g
+
+
+func fam_done() -> void:
+	if _fam and _fam_plan == Vector2i.ZERO:
+		_fam = null
+
+
+func families() -> Array:
+	var o := []
+	for g in list:
+		if g.fam and not g.fam in o:
+			o.push_back(g.fam)
+	return o
+
+
+## Ab und zu läuft ein Kind einem Schmetterling nach. Immer nur eins auf einmal.
+func _lose(dt: float) -> void:
+	if lost:
+		if lost.lost == null or lost.list.is_empty():
+			lost = null
+			_lose_t = randf_range(150.0, 260.0)
+		return
+	if Game.stars < 2 or list.size() < 25:
+		return
+	_lose_t -= dt
+	if _lose_t > 0.0:
+		return
+	_lose_t = 6.0
+	var f := families()
+	f.shuffle()
+	for x: Family in f:
+		var k := x.can_lose()
+		if k and x.lose(k):
+			lost = x
+			child_lost.emit(x)
+			return
+
+
 func spawn() -> Guest:
 	var g := Guest.new()
 	g.setup(park, self)
@@ -298,9 +362,12 @@ func prefill(n: int) -> void:
 		if park.path[i]:
 			spots.push_back(Park.at_ix(i))
 	for i in mini(n, MAX - 20):
-		var g := spawn()
+		var g := spawn_any(n - i)
 		g.state = Guest.WALK
-		g.cell = spots.pick_random()
+		g.cell = spots.pick_random() if g.fam == null or g.fam.lead == g else g.fam.lead.cell
+		if g.fam:
+			g.off = g.fam.slot(g)
+			fam_done()
 		g.prev = g.cell
 		g.pos = Park.pos_of(g.cell)
 		g.target = g.pos
@@ -341,16 +408,20 @@ func tick(dt: float) -> void:
 		if a.t <= 0.0 and list.size() < MAX:
 			a.t = 0.22
 			a.n -= 1
-			var g := spawn()
-			if inspector_due:
+			var g := spawn_any(a.n + 1)
+			if inspector_due and g.fam == null:
 				_make_inspector(g)
 			var side := Vector3(randf_range(-1.2, 1.2), 0, 0)
+			if g.fam:
+				side.x = clampf(g.fam.slot(g).x + g.fam.side * 2.0 - 0.3, -1.2, 1.2)
+				g.off = Vector2(side.x * 0.5, 0)
+				fam_done()
 			g.pos = a.from + side
 			g.cell = a.cell
 			for w: Vector3 in a.way:
 				g.way.push_back(w + side * (0.4 if a.cell not in Park.GATE_CELLS else 1.0))
 			if a.cell in Park.GATE_CELLS:
-				var gx := signf(g.off.x) + g.off.x
+				var gx := signf(g.off.x if g.fam == null else g.fam.lead.off.x) + g.off.x
 				g.cell = Park.GATE_CELLS[0] if gx < 0.0 else Park.GATE_CELLS[1]
 		if a.n <= 0 or a.until <= 0.0:
 			_coming.erase(a)
@@ -360,8 +431,11 @@ func tick(dt: float) -> void:
 		var g := list[i]
 		g.tick(dt)
 		if g.state == Guest.GONE:
+			if g.fam:
+				g.fam.gone(g)
 			list.remove_at(i)
 		i -= 1
+	_lose(dt)
 	_stat_t -= dt
 	if _stat_t <= 0.0:
 		_stat_t = 0.5
@@ -453,6 +527,10 @@ func draw() -> void:
 		if g.hidden:
 			b = Basis.from_scale(Vector3.ONE * 0.001)
 		var hand := g.in_hand()
+		if g.fam and g.pose == 1 and hand == "" and g.state != Guest.LOST:
+			var h := g.fam.hands(g)
+			if h > 0:
+				g.pose = 17 + h + (3 if g.fam.kid(g) else 0)
 		if hand != "":
 			if g.pose == 0 or g.pose == 1:
 				g.pose = (17 if g.pose == 0 else 16) if hand in FOOD else (7 if g.pose == 0 else 6)
