@@ -6,10 +6,11 @@ var CHOICE := int(OS.get_environment("WAHL")) if OS.get_environment("WAHL") != "
 func _ready() -> void:
 	var a := OS.get_cmdline_user_args()
 	main = load("res://scenes/main.tscn").instantiate()
-	(load("res://scripts/main.gd") as GDScript).set("next", {} if a[0] == "menu" else {"mode": "story" if a[0] == "story" else "free", "demo": a[0] == "demo", "diff": OS.get_environment("DIFF") if OS.get_environment("DIFF") != "" else "normal"})
+	var trip := Meet.role in ["platz", "gast"]
+	if not trip: (load("res://scripts/main.gd") as GDScript).set("next", {} if a[0] == "menu" else {"mode": "story" if a[0] == "story" else "free", "demo": a[0] == "demo", "diff": OS.get_environment("DIFF") if OS.get_environment("DIFF") != "" else "normal"})
 	add_child(main)
 	if a.size() > 1:
-		await call(a[1])
+		await call(a[1] + ("_da" if trip else ""))
 	get_tree().quit()
 func sim(secs: float) -> void:
 	# Spielzeit vorspulen, ohne zu zeichnen
@@ -1824,3 +1825,183 @@ func eigene() -> void:
 		main.rig.jump(m.position + Vector3(0, 2, 2), -0.4, 0.3, 17); await shot("e_%s2" % m.theme, 6)
 	main.hud._groups["deco"] = "garden"; main.hud.open_tray("deco"); await get_tree().create_timer(0.5).timeout; await shot("e_menu", 6); main.hud.close_tray()
 	main.hud.show_building(pk.themes.marks[1]); await shot("e_info", 6)
+
+func platzbau() -> void:
+	# baut den Treffpunkt und schreibt scripts/core/platz.gd
+	var pk: Park = main.park
+	for r in [[18, 21, 24, 37], [18, 21, 6, 28], [5, 34, 20, 22], [5, 6, 8, 32], [33, 34, 8, 32], [5, 34, 7, 8], [5, 17, 31, 32], [22, 34, 31, 32], [16, 23, 17, 25]]: road(r[0], r[2], r[1], r[3])
+	seed(4)
+	var near := func(id: String, at: Vector2) -> Building:
+		var best := []; var bd := 999.0
+		for y in range(1, 39):
+			for x in range(1, 39):
+				for k in 4:
+					var o := Vector2i(x, y); var d := Vector2(o).distance_to(at)
+					if d < bd and pk.can_place(id, o, k) == "" and (Catalog.item(id).cat == "deco" or pk.is_path(Building.gate_of(Catalog.item(id), o, k))): bd = d; best = [o, k]
+		if best.is_empty(): print("kein Platz ", id); return null
+		return pk.place(id, best[0], best[1], true)
+	near.call("mark_room", Vector2(9, 26)); near.call("mark_garden", Vector2(11, 12)); near.call("mark_sea", Vector2(27, 25))
+	for q in [Vector2i(19, 21), Vector2i(20, 21), Vector2i(19, 22), Vector2i(20, 22)]: pk.set_path(q, false)
+	pk.paths_changed(); print("Brunnen '", pk.can_place("fountain", Vector2i(19, 21), 0), "'"); pk.place("fountain", Vector2i(19, 21), 0, true)
+	for q in [[17, 18, "bench", 0], [22, 18, "bench", 0], [17, 24, "bench", 2], [22, 24, "bench", 2], [16, 19, "spintop", 0], [23, 19, "krakel", 0], [16, 23, "daisy", 0], [23, 23, "toybot", 0], [15, 21, "lamp", 0], [24, 21, "lamp", 0]]:
+		if pk.can_place(q[2], Vector2i(q[0], q[1]), q[3]) == "": pk.place(q[2], Vector2i(q[0], q[1]), q[3], true)
+	for e in [["carousel", 8, 30, 3], ["train", 10, 23, 1], ["cups", 13, 28, 2], ["bees", 8, 10, 2], ["frog", 13, 16, 2], ["giraffe", 9, 16, 2], ["octo", 24, 28, 2], ["whale", 30, 28, 2], ["bumper", 28, 18, 1], ["ferris", 29, 12, 3], ["balloons", 24, 11, 2], ["stage", 24, 4, 1]]:
+		var b: Building = near.call(e[0], Vector2(e[1], e[2]))
+		if b and e[3] > 1: b.set_level(e[3])
+	var c: Coaster = near.call("river", Vector2(28, 33))
+	if c:
+		c.points = CoasterTrack.magic(c); c.rebuild(); c.finished_track = c.valid(); pk.update_low(c); print("Kanu ", c.valid())
+	for e in [["ice", 16, 30], ["drink", 23, 30], ["hat", 16, 33], ["paint", 23, 33], ["balloon", 16, 35], ["plush", 23, 35], ["toilet", 7, 19], ["toilet", 32, 23], ["fries", 17, 13], ["donut", 22, 13], ["game_ducks", 17, 10], ["game_cans", 22, 10], ["game_wheel", 7, 23], ["popcorn", 32, 19], ["info", 16, 27], ["floss", 23, 27]]: near.call(e[0], Vector2(e[1], e[2]))
+	for w in [["room", 9, 26], ["garden", 11, 12], ["sea", 27, 25]]:
+		var n := 0
+		for k in 2500:
+			var o := Vector2i(int(w[1]) + randi_range(-8, 8), int(w[2]) + randi_range(-8, 8)); var id: String = Themes.T[w[0]].deco[n % 6]; var by := false
+			for d in Park.DIRS: by = by or pk.is_path(o + d)
+			var lm: Landmark = pk.themes.near(Vector2(o) + Vector2(0.5, 0.5))
+			if n < 40 and lm and lm.theme == w[0] and not pk.is_path(o) and (by or k > 900) and pk.can_place(id, o, 0) == "": pk.place(id, o, randi() % 4, true); n += 1
+	for i in 14:
+		var o := Vector2i([17, 22][i % 2], 8 + i * 2)
+		if pk.is_path(o) and pk.can_place(["bench", "lamp", "bin", "planter"][i / 2 % 4], o, 0) == "": pk.place(["bench", "lamp", "bin", "planter"][i / 2 % 4], o, 1 if i % 2 == 0 else 3, true)
+	for k in 1500:
+		var o := Vector2i(randi_range(2, 37), randi_range(4, 37))
+		if pk.buildings.size() < 330 and pk.can_place("tree", o, 0) == "" and pk.themes.near(Vector2(o)) == null and randf() < 0.2: pk.place(["tree", "flowers", "pine", "mushroom"].pick_random(), o, 0, true)
+	pk.outside.from_dict({"road": 2, "plots": {"R1": {"k": "bus", "l": 2}, "R2": {"k": "park", "l": 2, "g": true}, "L1": {"k": "harbor", "l": 2}, "L2": {"k": "hangar", "l": 1}}})
+	var d := Game.to_dict(); d.name = "Treffpunkt"; d.park["guests"] = 45; d.stars = 0; d.pet = {}
+	var code := Share.from_save(d)
+	print("Gebäude ", pk.buildings.size(), " Code ", code.length(), " lesbar ", not Share.read(code).is_empty())
+	var s := FileAccess.get_file_as_string("res://scripts/core/platz.gd")
+	var a := s.find("const CODE := "); s = s.left(a) + "const CODE := \"%s\"\n" % code
+	var f := FileAccess.open("res://scripts/core/platz.gd", FileAccess.WRITE); f.store_string(s); f.close()
+	pk.season.shift = 0
+	main.rig.jump(Vector3(0, 0, 4), 0.0, 0.95, 78); sim(20); await shot("platz0", 6)
+	for m in pk.themes.marks:
+		main.rig.jump(m.position + Vector3(0, 1, 2), 0.5, 0.5, 32); await shot("platz_" + m.theme, 6)
+
+func warte(f: Callable, secs := 20.0) -> bool:
+	# echte Zeit laufen lassen, bis etwas eintritt
+	var t := 0.0
+	while t < secs:
+		if f.call(): return true
+		await get_tree().create_timer(0.1).timeout; t += 0.1
+	return false
+
+func wirt() -> void:
+	# Treffen, Teil 1: öffnet den eigenen Park. Braucht tools/treffen_server.js und --relay=
+	Net.parents = true; Game.money = 90000
+	var pk: Park = main.park; var h: Hud = main.hud
+	main.meet.open_park()
+	Net.leave(); Meet.code = [0, 1, 2, 3]; Meet.role = "wirt"; Net.enter(Net.room_of([0, 1, 2, 3]), Meet.meta(true))
+	print("WIRT verbunden ", await warte(func(): return Net.on()), " als ", Net.my_name())
+	h.meet._party(); await shot("m_offen", 8); h.saves.close()
+	print("WIRT klopft ", await warte(func(): return not main.meet.asks.is_empty(), 60.0))
+	await get_tree().create_timer(0.6).timeout; await shot("m_klopf", 4)
+	var id: String = main.meet.asks[0]; h.saves.close(); main.meet.let_in(id, true)
+	print("WIRT Gast läuft ", await warte(func(): return main.meet.buddies.has(id), 60.0), " ", Net.people.get(id, {}).get("name"))
+	h._enter_walk(); main.rig.player.pos = Vector3(1, 0, 33)
+	await get_tree().create_timer(3.0).timeout
+	var b: Buddy = main.meet.buddies[id]
+	print("WIRT sieht Gast bei ", b.pos.round(), " Haltung ", b.pose)
+	main.rig.player.pos = b.pos + Vector3(1.2, 0, 0.2); await get_tree().create_timer(1.2).timeout; await shot("m_wirt", 4)
+	print("WIRT Aktionen ", main.rig.player.actions().map(func(x): return x.text)); main.meet.high_five(b); await shot("m_five", 4)
+	# umbauen, während der Gast zuschaut
+	print("WIRT Gebäude ", pk.buildings.size()); var pc := Vector2i.ZERO
+	for i in Park.N * Park.N:
+		if pc == Vector2i.ZERO and Park.inside(Park.at_ix(i)) and pk.can_path(Park.at_ix(i)): pc = Park.at_ix(i)
+	pk.set_path(pc, true); print("WIRT Pfad ", pc, pk.is_path(pc), " Wege ", Array(pk.path).count(1)); pk.paths_changed()
+	var o := Vector2i(-1, 0)
+	for y in range(3, 36):
+		for x in range(3, 36):
+			if o.x < 0 and pk.can_place("teddy", Vector2i(x, y), 0) == "": o = Vector2i(x, y)
+	pk.place("teddy", o, 0); var weg: Building = pk.buildings.filter(func(q): return q.id == "tree" or q.id == "flowers")[0]; print("WIRT baut teddy ", o, " entfernt ", weg.id, weg.origin); pk.remove(weg)
+	print("WIRT Geschenk ", await warte(func(): return not Gifts.all().is_empty(), 40.0), " ", Gifts.all())
+	h.leave_special(); await get_tree().create_timer(0.8).timeout; await shot("m_noten", 4)
+	h.meet.box(); await shot("m_kiste", 6)
+	print("WIRT sieht Gast fahren ", await warte(func(): return b.state == Guest.RIDE, 120.0), " Sterne ", main.meet.found()); if b.ride: main.rig.jump(b.ride.position + Vector3.UP * 2, 0.4, 0.4, 14); await shot("m_fahrt", 4)
+	print("WIRT Gast weg ", await warte(func(): return not Net.people.has(id), 60.0), " Figuren ", main.meet.buddies.size())
+	var g: Dictionary = Gifts.all().filter(func(q): return q.t == "ride")[0] if Gifts.all().any(func(q): return q.t == "ride") else {}
+	h.saves.close()
+	if not g.is_empty():
+		main.tools.unpack(g); var sp := Vector2i(-1, 0)
+		for y in range(2, 36):
+			for x in range(2, 36):
+				for r in 4:
+					if sp.x < 0 and pk.can_place(g.id, Vector2i(x, y), r) == "": sp = Vector2i(x, y); main.tools.rot = r
+		print("WIRT Platz ", sp); main.tools.magnet = false; main.tools.cell = sp + Building.rotated_size(Catalog.item(g.id), main.tools.rot) / 2; main.tools._move_ghost()
+		var m := Game.money; main.tools.confirm(); var c: Coaster = pk.buildings[-1]; print("WIRT Bahn steht ", c.id, " gültig ", c.valid(), " offen ", c.finished_track, " Kosten ", m - Game.money, " übrig ", Gifts.all().size())
+	main.meet.close_all()
+
+func kommt() -> void:
+	# Treffen, Teil 2: klopft an und kommt herein
+	Net.parents = true
+	var h: Hud = main.hud
+	h.meet.open(); await shot("m_menue", 8)
+	h.meet._tap = [0, 1]; h.meet._grid(); await shot("m_bilder", 6)
+	h.meet._tap = [0, 1, 2, 3]; h.meet._go()
+	print("GAST verbunden ", await warte(func(): return Net.on())); await get_tree().create_timer(1.0).timeout; await shot("m_warten", 4)
+	await get_tree().create_timer(200.0).timeout
+	print("GAST kam nie an")
+
+func kommt_da() -> void:
+	var pk: Park = main.park; var h: Hud = main.hud
+	print("GAST ist da: ", Game.park_name, " Gebäude ", pk.buildings.size(), " an ", Net.on(), " Rolle ", Meet.role)
+	var pl: PlayerGuest = main.rig.player
+	print("GAST sieht Wirt ", await warte(func(): return not main.meet.buddies.is_empty(), 40.0))
+	for i in 40:
+		pl.move = Vector2(0, 1) if i < 25 else Vector2.ZERO; main.rig.stick = pl.move; await get_tree().create_timer(0.1).timeout
+	main.rig.stick = Vector2.ZERO
+	print("GAST steht bei ", pl.pos.round(), " Sterne ", main.meet.stars.size())
+	await get_tree().create_timer(3.0).timeout; await shot("m_gast", 4)
+	print("GAST sieht teddy ", await warte(func(): return pk.count("teddy") > 0, 40.0), " Figuren ", main.meet.buddies.size(), " Wege ", Array(pk.path).count(1))
+	h.meet._what = "ride"; h.meet.give(); await shot("m_schenk", 6); h.saves.close()
+	main.meet.give({"t": "thing", "id": "plush", "a": [1, 2], "s": 1}); await get_tree().create_timer(7.0).timeout
+	var c: Coaster = pk.buildings.filter(func(b): return b is Coaster and b.finished_track)[0]
+	print("GAST prüft Bahn ", Gifts.check({"t": "ride", "id": c.id, "pts": Share.one(c.to_dict(), "")[7], "h": 30, "a": [1, 2], "s": 2}))
+	main.meet.give({"t": "ride", "id": c.id, "pts": Share.one(c.to_dict(), "")[7], "h": 30, "a": [1, 2], "s": 2})
+	main.meet.give({"t": "coins", "id": ""})      # darf nicht ankommen
+	for i in main.meet.stars.size():
+		if main.meet.stars[i].by == "" and pl.state == Guest.FREE: pl.pos = main.meet.stars[i].p; await get_tree().create_timer(0.3).timeout
+	print("GAST Sterne ", main.meet.found(), " eigene ", main.meet.mine)
+	# Bahn fahren
+	var r: Ride = pk.buildings.filter(func(b): return b.id == "carousel")[0]
+	pl.pos = Park.pos_of(r.gate()); pl.money = 500; pl._queue_up(r); await get_tree().create_timer(8.0).timeout
+	await warte(func(): return pl.state == Guest.RIDE, 30.0); print("GAST Zustand ", pl.state); await get_tree().create_timer(9.0).timeout
+	await get_tree().create_timer(2.0).timeout
+	Net.leave()
+
+func platz() -> void:
+	Net.parents = false
+	main.hud.meet._ask(func(): pass); await shot("p_eltern", 8)
+	Net.parents = true; main.hud.saves.close()
+	main.hud.meet.plaza(); await get_tree().create_timer(60.0).timeout; print("PLATZ nie angekommen")
+
+func platz_da() -> void:
+	var pk: Park = main.park; var h: Hud = main.hud; var pl: PlayerGuest = main.rig.player
+	print("PLATZ da als ", Net.my_name(), " ", Net.me, " Gebäude ", pk.buildings.size(), " Raum ", Net.room, " an ", await warte(func(): return Net.on()))
+	print("PLATZ andere ", await warte(func(): return not main.meet.buddies.is_empty(), 60.0), " ", Net.people.size())
+	var t0 := Time.get_ticks_msec(); var f0 := Engine.get_process_frames()
+	for i in 60:
+		main.rig.stick = Vector2(sin(i * 0.2), 1.0) if i < 50 else Vector2.ZERO; await get_tree().create_timer(0.1).timeout
+	print("PLATZ Bilder/s ", (Engine.get_process_frames() - f0) * 1000.0 / (Time.get_ticks_msec() - t0))
+	var b: Buddy = main.meet.buddies.values()[0]
+	pl.pos = b.pos + Vector3(1.0, 0, -0.6); await get_tree().create_timer(1.0).timeout; await shot("p_nah", 4)
+	h.meet._party(); await shot("p_wer", 6); h.saves.close()
+	await get_tree().create_timer(20.0).timeout
+	print("PLATZ Raum ", Net.room, " Leute ", Net.people.size(), " Figuren ", main.meet.buddies.size(), " Sterne ", main.meet.stars.size(), " Kiste ", Gifts.all().size(), " Orte ", main.meet.buddies.values().map(func(x): return x.pos.round()))
+
+func treffklein() -> void:
+	# alle neuen Fenster auf kleinen Bildschirmen, ohne Verbindung
+	var h: Hud = main.hud; var w := str(int(h.root.size.x)); sim(10)
+	Net.parents = false; h.meet._ask(func(): pass); await shot("k%s_eltern" % w, 6)
+	Net.parents = true; Gifts.keep(Gifts.check({"t": "deco", "id": "teddy", "a": [3, 4], "s": 2})); h.meet.open(); await shot("k%s_open" % w, 6)
+	Meet.role = "wirt"; Meet.code = [3, 7, 21, 22]; h.meet._party(); await shot("k%s_offen" % w, 6)
+	h.meet._tap = [3, 7]; h.meet._grid(); await shot("k%s_bilder" % w, 6)
+	h.meet._what = "deco"; h.meet.give(); await shot("k%s_deko" % w, 6)
+	h.meet._what = "thing"; h.meet.give(); await shot("k%s_ding" % w, 6)
+	h.meet._wrap({"t": "deco", "id": "krakel"}); await shot("k%s_pack" % w, 6)
+	h.meet.box(); await shot("k%s_kiste" % w, 6); h.saves.close(); Meet.role = ""
+	h._groups["deco"] = "sea"; h.open_tray("deco"); await shot("k%s_menu" % w, 8); h.close_tray()
+	h.open_settings(); await shot("k%s_einst" % w, 6); h._settings.queue_free(); h._settings = null
+	Game.mode = "visit"; h._enter_walk(); h.meet._bar.visible = true; Net.room = "x"; await shot("k%s_lauf" % w, 6); Net.room = ""
+	# Geschenk-Link hin und zurück
+	var g := {"t": "ride", "id": "river", "pts": [[1.0, 2.0, 3.0, 0], [4.5, 2.0, 9.0, 0], [8.0, 3.0, 2.0, 0]], "h": 12, "a": [2, 3], "s": 1}
+	print("Link ", Gifts.read(Gifts.HOME + Gifts.code(g)), " falsch ", Gifts.read("G1-20-abc"), Gifts.read(""), Gifts.check({"t": "deco", "id": "mark_sea"}), Gifts.check({"t": "coins"}), Gifts.check({"t": "thing", "id": "../x"}))

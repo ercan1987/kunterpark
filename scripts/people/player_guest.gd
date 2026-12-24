@@ -327,6 +327,9 @@ func actions() -> Array:
 				Game.toast.emit(pt.care(false), "paw")})
 		else:
 			o.push_front({"text": "Das Ei anschauen", "icon": "egg", "do": func() -> void: Game.egg_touched.emit()})
+	var bud := park.meet.near() if park.meet else null
+	if bud:
+		o.push_front({"text": "Mit %s einschlagen" % bud.name, "icon": "handshake", "do": func() -> void: park.meet.high_five(bud)})
 	var near := _nearest_guest(1.7)
 	if near and near.rare != "" and not near.met:
 		o.push_front({"text": "%s begrüßen" % near.name, "icon": "spark", "do": func() -> void:

@@ -8,6 +8,7 @@ var park := Park.new()
 var rig := CamRig.new()
 var tools := BuildTools.new()
 var hud := Hud.new()
+var meet := Meet.new()
 var _save_t := 25.0
 var _playing := false
 static var _first := true
@@ -20,9 +21,15 @@ func _ready() -> void:
 		Look.start()
 	Look.settle()
 	var d := {}
+	var gift := {}
+	if not (job.has("visit") and Meet.role in ["platz", "gast"]):
+		Meet.role = ""
+		Net.leave()
 	if job.is_empty() and _first:
 		# über einen geteilten Link gekommen: gleich in den Park
-		var s := Share.read(Web.take_hash())
+		var link := Web.take_hash()
+		var s := Share.read(link)
+		gift = Gifts.read(link)
 		if not s.is_empty():
 			job = {"visit": s}
 	_first = false
@@ -33,6 +40,7 @@ func _ready() -> void:
 		Game.reset("visit")
 		Game.isle = Share.isle_of(job.visit)
 		Game.park_name = Share.name_of(job.visit)
+		Game.wear(Saves.read().get("look"))
 		Game.stars = 99
 	else:
 		Game.isle = "home"
@@ -49,6 +57,12 @@ func _ready() -> void:
 	hud.tools = tools
 	hud.rig = rig
 	add_child(hud)
+	meet.park = park
+	meet.rig = rig
+	meet.tools = tools
+	park.meet = meet
+	add_child(meet)
+	hud.meet.setup(meet)
 	hud.wants_new.connect(func(job: Dictionary) -> void: _restart(job))
 	hud.wants_load.connect(func() -> void: _restart({"load": true}))
 	hud.saves.changed.connect(func() -> void: _restart({}))
@@ -58,6 +72,8 @@ func _ready() -> void:
 	hud.apply_quality()
 	if job.is_empty():
 		_menu()
+		if not gift.is_empty():
+			hud.meet.arrived(gift)
 	elif job.has("visit"):
 		Share.build(park, job.visit)
 		_play()

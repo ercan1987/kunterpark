@@ -46,7 +46,7 @@ canvas{display:block;outline:none}
 <script>
 // Hilfen, die das Spiel aus Godot heraus aufruft (scripts/core/web.gd)
 let installer = null;
-addEventListener('hashchange', () => { if (location.hash.startsWith('#p=')) location.reload(); });
+addEventListener('hashchange', () => { if (/^#[pg]=/.test(location.hash)) location.reload(); });
 addEventListener('beforeinstallprompt', e => { e.preventDefault(); installer = e; });
 const dl = window.claude?.use ? window.claude.use('downloads').catch(() => null) : null;
 window.KP = {

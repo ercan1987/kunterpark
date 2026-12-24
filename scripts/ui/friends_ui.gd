@@ -391,6 +391,10 @@ func _by_hand(text: String) -> void:
 
 func open_code() -> void:
 	Web.ask(hud, "Link oder Code vom anderen Park", "", func(t: String) -> void:
+		var g := Gifts.read(t)
+		if not g.is_empty():
+			hud.meet.arrived(g)
+			return
 		var s := Share.read(t)
 		if s.is_empty():
 			hud.toast("Der Code stimmt nicht ganz. Kopiere ihn noch einmal vollständig.", "question", 6.0)

@@ -28,28 +28,41 @@ static func from_save(d: Dictionary) -> String:
 	for e: Dictionary in p.b:
 		if not kinds.has(e.id):
 			kinds.push_back(e.id)
-		var r := [kinds.find(e.id), int(e.x), int(e.y), int(e.r)]
-		var pts: Array = (e.get("pts", []) as Array).map(func(q: Array) -> Array: return [snappedf(q[0], 0.1), snappedf(q[1], 0.1), snappedf(q[2], 0.1), int(bool(q[3]))])
-		var more := [int(e.get("l", 1)), int(round(float(e.get("h", 0.0)) * 100.0)), str(e.get("n", "")), pts]
-		var plain := [1, 0, "", []]
-		while not more.is_empty() and more.back() == plain[more.size() - 1]:
-			more.pop_back()
-		b.push_back(r + more)
+		b.push_back(one(e, kinds.find(e.id)))
 	var pet: Dictionary = d.get("pet", {})
 	var o := {"n": d.get("name", ""), "i": d.get("isle", "home"), "l": int(p.get("land", 0)), "w": way, "k": kinds, "b": b, "o": _out(p.get("out", {})), "s": int(d.get("stars", 0)), "g": clampi(int(p.get("guests", 40)), 20, 160)}
 	if pet.has("kind"):
 		o["t"] = [pet.kind, pet.name, int(pet.get("care", 0))]
+	return encode(MARK, o)
+
+
+static func encode(mark: String, o: Dictionary) -> String:
 	var raw := JSON.stringify(o).to_utf8_buffer()
-	return MARK + str(raw.size()) + "-" + Marshalls.raw_to_base64(raw.compress(FileAccess.COMPRESSION_DEFLATE)).replace("+", ".").replace("/", "_").replace("=", "")
+	return mark + str(raw.size()) + "-" + Marshalls.raw_to_base64(raw.compress(FileAccess.COMPRESSION_DEFLATE)).replace("+", ".").replace("/", "_").replace("=", "")
+
+
+## Ein Gebäude in Kurzform: [Art, x, y, Drehung, Stufe, Farbe, Name, Strecke], hinten weggelassen, was normal ist.
+static func one(e: Dictionary, kind: Variant) -> Array:
+	var pts: Array = (e.get("pts", []) as Array).map(func(q: Array) -> Array: return [snappedf(q[0], 0.1), snappedf(q[1], 0.1), snappedf(q[2], 0.1), int(bool(q[3]))])
+	var more := [int(e.get("l", 1)), int(round(float(e.get("h", 0.0)) * 100.0)), str(e.get("n", "")), pts]
+	var plain := [1, 0, "", []]
+	while not more.is_empty() and more.back() == plain[more.size() - 1]:
+		more.pop_back()
+	return [kind, int(e.x), int(e.y), int(e.r)] + more
 
 
 ## Aus einem Code oder einem ganzen Link. Leer, wenn er nicht stimmt. Nichts daraus wird ungeprüft übernommen.
 static func read(text: String) -> Dictionary:
+	var d := decode(MARK, text)
+	return d if d.get("w") is Array and d.get("b") is Array and d.get("k") is Array else {}
+
+
+static func decode(mark: String, text: String) -> Dictionary:
 	text = text.strip_edges().replace("\n", "").replace(" ", "")
-	var at := text.find(MARK)
+	var at := text.find(mark)
 	if at < 0:
 		return {}
-	var p := text.substr(at + MARK.length()).split("-")
+	var p := text.substr(at + mark.length()).split("-")
 	if p.size() != 2 or not p[0].is_valid_int() or int(p[0]) < 10 or int(p[0]) > BIG or p[1].length() > BIG:
 		return {}
 	var s := p[1].replace(".", "+").replace("_", "/")
@@ -63,10 +76,7 @@ static func read(text: String) -> Dictionary:
 	var j := JSON.new()
 	if raw.is_empty() or j.parse(raw.get_string_from_utf8()) != OK or not j.data is Dictionary:
 		return {}
-	var d: Dictionary = j.data
-	if not (d.get("w") is Array and d.get("b") is Array and d.get("k") is Array):
-		return {}
-	return d
+	return j.data
 
 
 static func _n(v: Variant, lo: int, hi: int) -> int:
@@ -104,30 +114,11 @@ static func build(park: Park, d: Dictionary) -> void:
 			if x + k < Park.N and park.inside(c):
 				park.path[Park.ix(c)] = 1
 	park.paths_changed()
-	var rides := 0
 	for e: Variant in (d.b as Array).slice(0, MOST):
 		if not e is Array or e.size() < 4:
 			continue
 		var k := _n(e[0], 0, 100000)
-		var id := str(d.k[k]) if k < d.k.size() else ""
-		if not Catalog.ITEMS.has(id) or Catalog.item(id).has("fixed") or not Catalog.item(id).cat in ["ride", "shop", "game", "deco", "hotel", "lab", "crew"]:
-			continue
-		var o := Vector2i(_n(e[1], 0, Park.N - 1), _n(e[2], 0, Park.N - 1))
-		var r := _n(e[3], 0, 3)
-		if park.can_place(id, o, r) != "" and not _over_path(park, id, o, r):
-			continue
-		var b := park.place(id, o, r, true)
-		rides += int(b is Ride)
-		if e.size() > 5:
-			b.set_hue(_n(e[5], 0, 100) / 100.0)
-		if e.size() > 6 and e[6] is String:
-			b.set_nick(Saves.clean(e[6]))
-		if e.size() > 7 and e[7] is Array and b is Coaster:
-			_track(b as Coaster, e[7])
-			(b as Coaster).rebuild()
-		var l := _n(e[4], 1, Catalog.MAX_LEVEL) if e.size() > 4 else 1
-		if l > 1:
-			b.set_level(l)
+		put(park, str(d.k[k]) if k < d.k.size() else "", e)
 	for b in park.buildings:
 		if b is Coaster:
 			var c := b as Coaster
@@ -144,6 +135,28 @@ static func build(park: Park, d: Dictionary) -> void:
 	if t is Array and t.size() == 3 and Pet.KINDS.has(str(t[0])):
 		Game.pet = {"kind": str(t[0]), "name": Saves.clean(str(t[1]), 14), "care": _n(t[2], 0, 999)}
 	park.crowd.prefill(_n(d.get("g"), 20, 160))
+
+
+## Ein einzelnes Gebäude aus fremder Hand hinstellen, wenn es dort wirklich passt.
+static func put(park: Park, id: String, e: Array) -> Building:
+	if e.size() < 4 or not Catalog.ITEMS.has(id) or Catalog.item(id).has("fixed") or not Catalog.item(id).cat in ["ride", "shop", "game", "deco", "hotel", "lab", "crew"]:
+		return null
+	var o := Vector2i(_n(e[1], 0, Park.N - 1), _n(e[2], 0, Park.N - 1))
+	var r := _n(e[3], 0, 3)
+	if park.can_place(id, o, r) != "" and not _over_path(park, id, o, r):
+		return null
+	var b := park.place(id, o, r, true)
+	if e.size() > 5:
+		b.set_hue(_n(e[5], 0, 100) / 100.0)
+	if e.size() > 6 and e[6] is String:
+		b.set_nick(Saves.clean(e[6]))
+	if e.size() > 7 and e[7] is Array and b is Coaster:
+		_track(b as Coaster, e[7])
+		(b as Coaster).rebuild()
+	var l := _n(e[4], 1, Catalog.MAX_LEVEL) if e.size() > 4 else 1
+	if l > 1:
+		b.set_level(l)
+	return b
 
 
 ## Im fertigen Musterpark steht das Riesenrad ein Stück auf dem Weg. Das darf es auch im Besuch.

@@ -109,6 +109,8 @@ const HOME_MISSIONS := [
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	Saves.setup()
+	# jede neue Figur sieht anders aus, umziehen kann man sie jederzeit
+	look = {"shirt": randi() % 8, "hair": randi() % 7, "style": randi() % 3, "skin": randi() % 5, "pants": randi() % 6}
 
 
 func _process(dt: float) -> void:
@@ -346,6 +348,14 @@ func reset(new_mode: String) -> void:
 	pet = {}
 	loan = {}
 	floats = []
+
+
+## Aussehen der eigenen Figur aus einem Spielstand übernehmen.
+func wear(l: Variant) -> void:
+	if l is Dictionary:
+		for k: String in look:
+			if l.has(k) and (l[k] is float or l[k] is int):
+				look[k] = int(l[k])
 
 
 func apply(d: Dictionary) -> void:

@@ -18,6 +18,7 @@ general/text_to_speech=true
 [autoload]
 
 Game="*res://scripts/core/game.gd"
+Net="*res://scripts/core/net.gd"
 Sfx="*res://scripts/core/sfx.gd"
 
 [display]

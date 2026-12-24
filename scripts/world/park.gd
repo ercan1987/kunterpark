@@ -28,6 +28,7 @@ var staff: Staff
 var world: World
 var director: Director
 var trouble: Trouble
+var meet: Meet
 var desk: Desk
 var outside: Outside
 var themes: Themes

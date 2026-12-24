@@ -2,6 +2,7 @@ class_name BuildTools
 extends Node3D
 ## Alles, was Maus und Finger in der Welt tun: bauen, Wege ziehen, auswählen, Achterbahn formen.
 
+signal unpacked
 signal tool_changed
 signal selected(b: Building)
 signal guest_selected(g: Guest)
@@ -34,6 +35,7 @@ var cur_h := 4.0
 var sel := -1
 var _hist: Array = []             ## frühere Fassungen der Strecke zum Zurücknehmen
 var _orig: Array = []
+var gift := {}                     ## wird gerade aufgestellt, siehe Gifts
 var stuck := false                ## auch die Zauber-Hilfe wusste nicht weiter
 var homed := false                ## „Heim“ wurde schon benutzt
 var _orig_ok := false
@@ -112,6 +114,7 @@ func set_tool(t: int, id := "") -> void:
 	if tool == TRACK and t != TRACK:
 		_end_track()
 	_clear_ghost()
+	gift = {}
 	park.outside.show_marks(id if t == SITE else "")
 	tool = t
 	item = id
@@ -123,6 +126,19 @@ func set_tool(t: int, id := "") -> void:
 			cell = Park.cell_of(rig.focus).clamp(Park.area.position + Vector2i(4, 4), Park.area.end - Vector2i(5, 5))
 		_make_ghost()
 	tool_changed.emit()
+
+
+## Geschenk aufstellen: kostet nichts und kommt danach aus der Kiste.
+func unpack(g: Dictionary) -> void:
+	set_tool(PLACE, g.id)
+	gift = g
+	if ghost is Coaster:
+		(ghost as Coaster).points = _gift_track()
+		_move_ghost()
+
+
+func _gift_track() -> Array:
+	return gift.pts.map(func(q: Array) -> Dictionary: return {"p": Vector3(q[0], q[1], q[2]), "loop": q[3] == 1})
 
 
 func _clear_ghost() -> void:
@@ -229,16 +245,20 @@ func confirm() -> void:
 		Game.toast.emit(err, "warn")
 		Sfx.ui("error")
 		return
-	var cost: int = ghost.def.cost
+	var free := not gift.is_empty()
+	var cost: int = 0 if free else int(ghost.def.cost)
 	if not Game.can_pay(cost):
 		broke.emit(cost)
 		return
-	var b := park.place(item, ghost.origin, rot)
+	var b := park.place(item, ghost.origin, rot, free)
 	Sfx.ui("place")
 	Fx.burst(park, b.position, "dust", maxf(b.size.x, b.size.y) * 0.9)
 	var tw := b.create_tween()
 	b.scale = Vector3(0.7, 0.2, 0.7)
 	tw.tween_property(b, "scale", Vector3.ONE, 0.5).set_trans(Tween.TRANS_ELASTIC).set_ease(Tween.EASE_OUT)
+	if free:
+		_given(b, tw)
+		return
 	if b is Coaster:
 		tw.kill()
 		b.scale = Vector3.ONE
@@ -253,6 +273,34 @@ func confirm() -> void:
 			set_tool(NONE)
 			return
 	_move_ghost()
+
+
+func _given(b: Building, tw: Tween) -> void:
+	var g := gift
+	Gifts.drop(g)
+	if b is Coaster:
+		tw.kill()
+		b.scale = Vector3.ONE
+		Game.stats["gift_day"] = park.director.day_no
+		var c := b as Coaster
+		c.points = _gift_track()
+		c.set_hue(int(g.h) / 100.0)
+		c.rebuild()
+		if not c.valid():
+			CoasterTrack.heal(c)
+			c.rebuild()
+		c.paid += c.rest_price()
+		if c.valid():
+			c.finished_track = true
+			c.price = int(round(Guest.fair_price(c)))
+			park.update_low(c)
+			Fx.fireworks(park, 3, c.position)
+		else:
+			edit_track(c)
+			Game.toast.emit("Hier passt die Strecke noch nicht ganz. Tippe auf „Zauber-Hilfe“!", "magic")
+			return
+	set_tool(NONE)
+	unpacked.emit()
 
 
 # --- Bahn-Baukasten: Stück für Stück ansetzen, Punkte ziehen, Zauberstab ------------------------

@@ -78,6 +78,7 @@ var team := TeamUi.new(self)
 var town := TownUi.new(self)
 var track := TrackUi.new(self)
 var trouble := TroubleUi.new(self)
+var meet := MeetUi.new(self)
 var _season_key := ""
 var _bar_done: Button
 var _bar_ok: Button
@@ -309,7 +310,7 @@ func open_more() -> void:
 	tile.call("Insel größer", "island", UiKit.GREEN, func() -> void: _pick_card("land"))
 	tile.call("Sammelalbum", "album", UiKit.YELLOW, open_park_book.bind("album"))
 	if Game.mode != "visit":
-		tile.call("Park zeigen", "link", Color("c07bf0"), func() -> void: friends.open_share(Game.to_dict()))
+		tile.call("Freunde treffen", "globe", Color("c07bf0"), meet.open)
 	tile.call("Einstellungen", "wrench", UiKit.PAPER, open_settings)
 	var r := UiKit.row(12)
 	r.alignment = BoxContainer.ALIGNMENT_CENTER
@@ -1467,6 +1468,7 @@ func _build_guest() -> void:
 		var tw := h.create_tween()
 		tw.tween_interval(14.0)
 		tw.tween_property(h, "modulate:a", 0.0, 0.8)
+	meet.bar(_special)
 	_refresh_guest()
 
 
@@ -2318,6 +2320,7 @@ func open_settings() -> void:
 		if on:
 			Game.speak("Hallo! Ich bin Bommel!"))
 	_look_row(v)
+	meet.row(v)
 	# flache Bildschirme: zwei Spalten nebeneinander
 	if root.size.y < 760.0 and root.size.x > 900.0:
 		var two := UiKit.row(34)
@@ -2456,6 +2459,7 @@ func _process(dt: float) -> void:
 	_place_lost()
 	days.place()
 	trouble.tick()
+	meet.tick(get_process_delta_time())
 	if _say_t > 0.0:
 		_say_t -= dt
 		if _say_t <= 0.0:

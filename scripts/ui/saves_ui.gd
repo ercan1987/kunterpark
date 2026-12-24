@@ -57,7 +57,7 @@ func menu(bs: VBoxContainer) -> void:
 	r.alignment = BoxContainer.ALIGNMENT_CENTER
 	bs.add_child(r)
 	r.add_child(UiKit.button("Meine Parks", "home", UiKit.PAPER, open_list, Vector2(215, 56), 20))
-	r.add_child(UiKit.button("Park-Code", "link", UiKit.PAPER, open_code, Vector2(215, 56), 20, "Den Park von jemand anderem besuchen"))
+	r.add_child(UiKit.button("Freunde treffen", "globe", UiKit.PAPER, hud.meet.open, Vector2(215, 56), 20, "Andere Kinder treffen oder den Park von jemand anderem besuchen"))
 	if Web.install_state() in ["ios", "install"]:
 		bs.add_child(UiKit.button("Auf den Startbildschirm", "star", UiKit.PAPER, open_install, Vector2(440, 52), 19))
 
