@@ -87,7 +87,7 @@ func _welcome(job: Dictionary) -> void:
 	elif job.mode == "free":
 		Game.say.emit("Hallo, ich bin Bommel! Hier darfst du alles bauen, was du willst.")
 	else:
-		Game.say.emit("Hallo, ich bin Bommel! Zusammen bauen wir den tollsten Freizeitpark der Welt.")
+		hud.start_guide()
 
 
 func _process(dt: float) -> void:

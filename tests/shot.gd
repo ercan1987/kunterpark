@@ -24,6 +24,7 @@ func sim(secs: float) -> void:
 		if i % 10 == 0: Game.check_mission()
 func shot(name: String, frames := 4) -> void:
 	for i in frames: await get_tree().process_frame
+	if DisplayServer.get_name() == "headless": return
 	await RenderingServer.frame_post_draw
 	get_viewport().get_texture().get_image().save_png("/tmp/s/%s.png" % name)
 	print("shot ", name)
@@ -574,7 +575,7 @@ func umbau() -> void:
 					for a in p.actions(): if "TURBO" in a.text: a["do"].call(); pressed = true
 				break
 		sim(0.8); main.rig._blend = 1.0
-		for i in 14: await get_tree().process_frame
+		for i in 6: await get_tree().process_frame
 		print(id, " Turbo gedrückt ", pressed, " Schub ", r.turbo, " Tempo ", r.speed, " Hinweis ", r.steer)
 		await shot("x_mit_" + id, 2)
 		for i in 2000:
@@ -1129,3 +1130,21 @@ func kasse() -> void:
 func einst() -> void:
 	main.hud.open_settings(); await shot("einst", 8)
 	Sfx.set_sound(1); Sfx.set_music(0); print(Sfx.music, Sfx.sound)
+
+func fuehrung() -> void:
+	# spielt den Einstieg durch, indem es genau dorthin tippt, wohin die Hand zeigt
+	var g: Guide = main.hud._guide; var n := 0; var last := -1
+	if OS.get_cmdline_user_args().size() > 2: g._go(int(OS.get_cmdline_user_args()[2]))
+	while main.hud._guide and n < 260:
+		n += 1
+		for i in 6: await get_tree().process_frame
+		g = main.hud._guide
+		if g == null: break
+		if g.step != last:
+			last = g.step; print("Schritt ", g.step + 1, ": ", g._text.text.left(60)); await shot("f_%02d" % g.step, 3)
+		if main.rig.mode == CamRig.WALK and g.step == 8:
+			main.rig.stick = Vector2(0, -1); sim(0.4); if n % 40 == 0: print(main.rig.player.pos, g._from, main.rig.player.state)
+			continue
+		main.rig.stick = Vector2.ZERO
+		if g._at.x > -900: await click(get_viewport().get_final_transform() * g._at)
+	print("fertig: ", main.hud._guide == null, " nach ", n, " Runden, Bahnen ", main.park.count_cat("ride"), " Buden ", main.park.count_cat("shop"), " Helfer ", main.park.staff.list.size())

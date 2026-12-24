@@ -59,6 +59,11 @@ var _acts: Array = []
 var _book: Control
 var _mini: MiniGame
 var _pages: ParkBook
+var _guide: Guide
+var _btn_walk: Button
+var _bar_done: Button
+var _bar_ok: Button
+var _book_close: Button
 var _ledger: Control               ## offenes Parkbuch
 var _stall: Control                ## Speisekarte einer Bude
 var _stall_shop: Shop
@@ -119,7 +124,7 @@ func _fit() -> void:
 		((_cat_buttons[c] as Button).get_meta("label") as Label).add_theme_font_size_override("font_size", 11 if narrow else 16)
 	_right.offset_top = 80.0 if narrow else 12.0
 	_bommel.offset_top = 150.0 if narrow else 80.0
-	_toasts.offset_top = 270.0 if narrow else 96.0
+	_toasts.offset_top = (270.0 if narrow else 96.0) + (130.0 if _guide else 0.0)
 	_day_btn.offset_top = 148.0 if narrow else 12.0
 	_day_btn.offset_bottom = _day_btn.offset_top + 58.0
 	_day_btn.offset_left = -290.0 if narrow else 500.0
@@ -206,7 +211,8 @@ func _build_top() -> void:
 		right.add_child(b)
 	right.add_child(UiKit.button("", "chart", UiKit.PAPER, func() -> void: open_park_book("today"), Vector2(58, 58), 20, "Parkbuch: Kasse, Geld, Hitliste (B)"))
 	right.add_child(UiKit.button("", "firework", UiKit.PAPER, _firework, Vector2(58, 58), 20, "Feuerwerk (200)"))
-	right.add_child(UiKit.button("", "scooter", UiKit.PAPER, func() -> void: _enter_walk(), Vector2(58, 58), 20, "Selbst Besucher sein"))
+	_btn_walk = UiKit.button("", "scooter", UiKit.PAPER, func() -> void: _enter_walk(), Vector2(58, 58), 20, "Selbst Besucher sein")
+	right.add_child(_btn_walk)
 	right.add_child(UiKit.button("", "menu", UiKit.PAPER, func() -> void: open_settings(), Vector2(58, 58), 20, "Einstellungen"))
 	set_speed(1.0)
 
@@ -358,9 +364,11 @@ func open_tray(c: String) -> void:
 	_chips.visible = not groups.is_empty()
 	for g: String in groups:
 		var fresh := Catalog.ids(c).filter(func(k: String) -> bool: return Catalog.item(k).group == g and Game.is_unlocked(k)).size()
-		_chips.add_child(UiKit.button("%s %d" % [groups[g], fresh], "", UiKit.YELLOW if g == _groups[c] else UiKit.PAPER, func() -> void:
+		var chip := UiKit.button("%s %d" % [groups[g], fresh], "", UiKit.YELLOW if g == _groups[c] else UiKit.PAPER, func() -> void:
 			_groups[c] = g
-			open_tray(c), Vector2(130, 48), 20))
+			open_tray(c), Vector2(130, 48), 20)
+		chip.set_meta("group", g)
+		_chips.add_child(chip)
 	var ids := Catalog.ids(c)
 	if not groups.is_empty():
 		ids = ids.filter(func(k: String) -> bool: return Catalog.item(k).group == _groups[c])
@@ -406,6 +414,7 @@ func _card(id: String) -> Control:
 	var owned := park.extras.has(id) or id == "land" and Park.land >= 3
 	var b := Button.new()
 	b.custom_minimum_size = Vector2(142, 172)
+	b.set_meta("id", id)
 	b.mouse_filter = Control.MOUSE_FILTER_PASS
 	UiKit.style_button(b, Color("eaf6ff") if free else Color("e4e0ec"), 22, 6)
 	b.tooltip_text = d.get("text", "")
@@ -562,8 +571,10 @@ func _on_tool() -> void:
 			bar.add_child(_hint(d.name, "Tippe auf die Wiese, dann auf Bauen!" if Game.touch else "Klick zum Bauen, rechte Maustaste dreht.", load("res://assets/thumbs/%s.png" % tools.item)))
 			bar.add_child(UiKit.button("Drehen", "rotate", UiKit.BLUE, tools.rotate_item, Vector2(150, 76)))
 			if Game.touch:
-				bar.add_child(UiKit.button("Bauen", "ok", UiKit.GREEN, tools.confirm, Vector2(150, 76)))
-			bar.add_child(UiKit.button("Fertig", "", UiKit.PINK, done, Vector2(110, 76)))
+				_bar_ok = UiKit.button("Bauen", "ok", UiKit.GREEN, tools.confirm, Vector2(150, 76))
+				bar.add_child(_bar_ok)
+			_bar_done = UiKit.button("Fertig", "", UiKit.PINK, done, Vector2(110, 76))
+			bar.add_child(_bar_done)
 		BuildTools.PATH:
 			bar.add_child(_hint("Wege", "Ziehe mit dem Finger über die Wiese." if Game.touch else "Halte die Maus gedrückt und ziehe einen Weg.", Catalog.icon("path")))
 			var lay := UiKit.button("Malen", "path", UiKit.YELLOW if not tools.erase else UiKit.PAPER, func() -> void:
@@ -1208,7 +1219,8 @@ func _build_guest() -> void:
 	tr.add_child(bb)
 	_guest_ui["bag"] = bb
 	tr.add_child(UiKit.button("" if slim else "Mein Heft", "stamp", UiKit.YELLOW, func() -> void: open_book("stamps"), Vector2(64 if slim else 165, 60), 21, "Stempel, Fotos, Zimmer"))
-	tr.add_child(UiKit.button("" if slim else "Parkchef", "exit", UiKit.PINK, leave_special, Vector2(64 if slim else 165, 60), 21, "Zurück zum Bauen"))
+	_guest_ui["chef"] = UiKit.button("" if slim else "Parkchef", "exit", UiKit.PINK, leave_special, Vector2(64 if slim else 165, 60), 21, "Zurück zum Bauen")
+	tr.add_child(_guest_ui.chef)
 	# Aktionen rechts unten
 	var av := UiKit.col(8)
 	av.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
@@ -1345,6 +1357,21 @@ func _start_mini(shop: Shop) -> void:
 			rig.player._play(shop))
 
 
+## Einstieg mit Bommels Hand. Läuft bei jedem neuen Abenteuer einmal, später über die Einstellungen.
+func start_guide() -> void:
+	if _guide:
+		return
+	_guide = Guide.new()
+	root.add_child(_guide)
+	_guide.setup(self)
+	guide_layout()
+
+
+func guide_layout() -> void:
+	_bommel.visible = _guide == null and _top.visible
+	_fit()
+
+
 # --- Parkbuch und Kasse -----------------------------------------------------------------
 
 func close_park_book() -> void:
@@ -1376,7 +1403,8 @@ func open_park_book(tab: String) -> void:
 	var slim := width < 820.0
 	for e: Array in ParkBook.TABS:
 		tr.add_child(UiKit.button("" if slim else e[1], e[2], UiKit.YELLOW if e[0] == tab else UiKit.PAPER, open_park_book.bind(e[0]), Vector2(92 if slim else 158, 56), 20, e[1]))
-	tr.add_child(UiKit.button("", "cancel", UiKit.PAPER, close_park_book, Vector2(56, 56)))
+	_book_close = UiKit.button("", "cancel", UiKit.PAPER, close_park_book, Vector2(56, 56))
+	tr.add_child(_book_close)
 	if slim:
 		var t := UiKit.label(str(ParkBook.TABS.filter(func(e: Array) -> bool: return e[0] == tab)[0][1]), 28, UiKit.INK, UiKit.bold)
 		t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -1898,7 +1926,7 @@ func leave_special() -> void:
 		c.queue_free()
 	_top.visible = true
 	_bottom.visible = true
-	_bommel.visible = true
+	_bommel.visible = _guide == null
 
 
 # --- Menüs -----------------------------------------------------------------------
@@ -2042,6 +2070,11 @@ func open_settings() -> void:
 	r2.add_child(UiKit.button("Hauptmenü", "home", UiKit.GREY, func() -> void:
 		Game.save_game()
 		wants_menu.emit(), Vector2(200, 66), 22))
+	if not Game.free_mode() and _guide == null and rig.mode == CamRig.ORBIT:
+		v.add_child(UiKit.button("Einführung zeigen", "point", UiKit.PAPER, func() -> void:
+			_settings.queue_free()
+			_settings = null
+			start_guide(), Vector2(410, 52), 20))
 	v.add_child(UiKit.button("Weiterspielen", "play", UiKit.GREEN, func() -> void:
 		_settings.queue_free()
 		_settings = null, Vector2(410, 74), 28))
