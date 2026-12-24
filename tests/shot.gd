@@ -148,6 +148,7 @@ func bot() -> void:
 	if Game.is_unlocked("hotel_tent") and pk.count("hotel_tent") == 0 and Game.mission >= 8 and Game.money > 3600 and spot("hotel_tent"): return
 	if Game.mission >= 14 and pk.outside.road == 0 and pk.outside.road_works <= 0.0 and Game.stars >= 3 and Game.money > 5000: pk.outside.build_road(); return
 	if pk.outside.road > 0 and Game.money > 6000:
+		for q in pk.outside.sites.values(): if q.kind == "park" and not q.gate: pk.outside.add_gate(q)
 		for k in ["park", "bus", "harbor", "hangar", "station"]:
 			if pk.outside.why_not(k) == "" and not pk.outside.sites.values().any(func(s): return s.kind == k): pk.outside.build(k, pk.outside.free_plots(k)[0]); return
 	if pk.staff.list.size() > 3 and pk.count("crew") == 0 and Game.money > 4000 and spot("crew"): return
@@ -175,7 +176,7 @@ func bot() -> void:
 func story() -> void:
 	H = 0.1
 	seed(5)
-	for id in ["snacks", "rides", "wins", "photos", "trash", "bumps", "cashed", "inventions", "parades", "lost_kids", "starred", "hunts"]: Game.stats[id] = 99
+	for id in ["snacks", "rides", "wins", "photos", "trash", "bumps", "cashed", "inventions", "parades", "lost_kids", "starred", "hunts", "trained"]: Game.stats[id] = 99
 	Game.toast.connect(func(t, _i): if "Tagesziel" in t: print("  ", t))
 	Game.say.connect(func(t): if "Penibel gibt" in t or "Trudel" in t: print("  ", t))
 	main.park.director.day_over.connect(func(r):
@@ -1148,15 +1149,16 @@ func fuehrung() -> void:
 	if OS.get_cmdline_user_args().size() > 2: g._go(int(OS.get_cmdline_user_args()[2]))
 	while main.hud._guide and n < 260:
 		n += 1
-		for i in 6: await get_tree().process_frame
+		for i in 45: await get_tree().process_frame
 		g = main.hud._guide
 		if g == null: break
 		if g.step != last:
 			last = g.step; print("Schritt ", g.step + 1, ": ", g._text.text.left(60)); await shot("f_%02d" % g.step, 3)
 		if main.rig.mode == CamRig.WALK and g.step == 8:
-			main.rig.stick = Vector2(0, -1); sim(0.4); if n % 40 == 0: print(main.rig.player.pos, g._from, main.rig.player.state)
+			main.rig.stick = Vector2(0, 1); sim(0.4); if n % 10 == 0: print("Spieler ", main.rig.player.pos, g._from, main.rig.player.state)
 			continue
 		main.rig.stick = Vector2.ZERO
+		if n < 60 and g.step == 2: print(n, " ", g._at, " Leiste ", main.hud._tray.visible, " ", main.hud._cat, " ", main.hud._groups.get("shop"), " Werkzeug ", main.tools.tool, " ", main.tools.item)
 		if g._at.x > -900: await click(get_viewport().get_final_transform() * g._at)
 	print("fertig: ", main.hud._guide == null, " nach ", n, " Runden, Bahnen ", main.park.count_cat("ride"), " Buden ", main.park.count_cat("shop"), " Helfer ", main.park.staff.list.size())
 
@@ -1222,7 +1224,7 @@ func shows() -> void:
 	var n := 0
 	while pk.parade.active and n < 4000: sim(0.1); pk.parade.tick(0.1); n += 1
 	print("Parade zu Ende nach ", 46 + n * 0.1, " s, Laune ", Game.happiness)
-	main.hud.open_party(); await shot("s_menue", 5); main.hud.close_party()
+	main.hud.open_party(); await shot("s_menue", 5); main.hud.saves.close()
 
 func star() -> void:
 	main.hud.start_star(); var m: StarGame = main.hud._mini
@@ -1352,7 +1354,7 @@ func klein() -> void:
 	pk.season.fix = "winter"; pk.season.shift = 1; pk.season.update(true); sim(5)
 	await shot("h_start", 6)
 	h.open_tray("ride"); await shot("h_bahnen", 4); h.open_tray("deco"); await shot("h_deko", 4); h.open_tray("staff"); await shot("h_helfer", 4); h.close_tray()
-	h.open_party(); await shot("h_feier", 4); h.close_party()
+	h.open_party(); await shot("h_feier", 4); h.saves.close()
 	main._squeeze("lab"); h.open_park_book("lab"); await shot("h_erfinden", 4); h.close_park_book()
 	h.open_settings(); await shot("h_einst", 4); h._settings.queue_free(); h._settings = null
 	h.open_day(); await shot("h_tag", 4); h._close_day()
@@ -1435,7 +1437,7 @@ func inselspiel() -> void:
 	var a := OS.get_cmdline_user_args(); H = 0.1; Saves.use(3); seed(4)
 	Game.mode = "story"; Game.mission = 30; Game.stars = {"desert": 22, "snow": 30, "jungle": 38, "cloud": 46}[a[2]]; Game.money = 400000
 	print("Reise ", Game.travel(a[2])); await _reload(); main.hud.saves.close()
-	for id in ["snacks", "rides", "wins", "photos", "trash", "bumps", "cashed", "inventions", "parades", "lost_kids", "starred", "hunts"]: Game.stats[id] = 99
+	for id in ["snacks", "rides", "wins", "photos", "trash", "bumps", "cashed", "inventions", "parades", "lost_kids", "starred", "hunts", "trained"]: Game.stats[id] = 99
 	Game.mission_done.connect(func(t, r): print("  geschafft: ", t, " +", r, " Tag ", main.park.director.day_no, " Sterne ", Game.stars))
 	Game.say.connect(func(t): if "sturm" in t or "geschneit" in t or "Ranken" in t or "Wölkchen" in t: print("  ", t, " Haufen ", main.park.litter_count()))
 	for r in [[10, 13, 30, 14], [10, 15, 11, 28], [29, 15, 30, 28], [12, 27, 14, 28], [25, 27, 28, 28], [19, 15, 20, 28], [19, 7, 20, 12], [4, 7, 35, 8]]:
@@ -1600,9 +1602,11 @@ func flaeche() -> void:
 	h._upgrade(h._info_b) if h._info_b.level < 3 else null; sim(4); await shot(t + "_umbau", 8); h._more = false; h.show_building(null)
 	h.show_guest(pk.crowd.list[5]); await shot(t + "_gast", 8); h.show_building(null)
 	h.open_more(); await shot(t + "_menue", 6); h.saves.close(); h.open_party(); await shot(t + "_feiern", 6); h.saves.close()
-	Game.mode = "story"; Game.money = 900; Game.stars = 9; h.open_park_book("money"); await shot(t + "_geld", 6); h.close_park_book()
+	Game.mode = "story"; Game.money = 900; Game.stars = 9; Game.mission = 50; h.open_park_book("money"); await shot(t + "_geld", 6); h.close_park_book()
 	h.team.broke(3000); await shot(t + "_leihen", 6); h._confirm.queue_free(); h._confirm = null
-	h._enter_walk(); await shot(t + "_besuch", 10)
+	h._enter_walk(); await shot(t + "_besuch", 10); h.leave_special(); await get_tree().process_frame
+	for b in pk.buildings: if b is Coaster: main.tools.edit_track(b)
+	await shot(t + "_baukasten", 10); main.tools.select_point(2); await shot(t + "_ball", 10)
 
 func baukasten() -> void:
 	# Bahn aus Teilen: <coaster|mono|river>
@@ -1640,3 +1644,22 @@ func ziehen() -> void:
 	var p: Vector3 = c.points[t.sel].p; await click(main.rig.cam.unproject_position(p), Vector2(60, 0)); print("Ball: ", p, " -> ", c.points[t.sel].p); await shot("z3", 8)
 	var h := t._hist.size(); t.track_undo(); t.track_undo(); t.track_undo(); t.track_undo(); await shot("z4", 8); print("zurück ", h, " -> ", t._hist.size(), " Punkte ", c.points.size())
 	t.track_magic(); t.cancel_track(); print("abgebrochen: Punkte ", c.points.size(), " fertig ", c.finished_track)
+
+func nahtor() -> void:
+	var pk: Park = main.park; var o: Outside = pk.outside; main.hud._close_day()
+	pk.season.choose("summer"); pk.staff.hire("guard", true); pk.staff.hire("guard", true)
+	print("Pausenhaus ", spot("crew")); var cr: CrewHouse
+	for b in pk.buildings: if b is CrewHouse: cr = b
+	for h in pk.staff.list: h.energy = 20.0
+	pk.staff.list[0].learn = "speed"; pk.staff.list[1].learn = "skill"
+	for i in 8: sim(5.0); print(o.cars.map(func(c): return c.stage), " Pause ", cr.used.size(), " lernt ", pk.staff.list[0].hidden, pk.staff.list[1].hidden)
+	main.hud._top.visible = false; main.hud._bottom.visible = false; main.hud._bommel.visible = false; main.hud._toasts.visible = false
+	main.rig.jump(cr.position, cr.rotation.y + 0.3, 0.5, 13.0); await shot("n_pause", 6)
+	main.rig.jump(Vector3(20, 0, 51), 0.25, 0.42, 26.0); await shot("n_park", 6)
+	main.rig.jump(Vector3(10, 0, 50), -0.3, 0.4, 22.0); o.sites.R1.t = 7.2; sim(2.5); await shot("n_bus", 6)
+	main.rig.jump(Vector3(-15, 0, 58), 0.2, 0.42, 34.0); for k in ["L1", "L2", "L3"]: o.sites[k].t = 6.5
+	sim(3.0); await shot("n_meer", 6)
+	main.rig.jump(Vector3(0, 0, 46), 0.0, 0.5, 60.0); sim(4.0); await shot("n_alles", 6)
+	Game.day = 0.74; await shot("n_nacht", 10)
+	print("Stufe 3: "); for k in o.sites: o.sites[k].level = 3; o._dress(o.sites[k])
+	o.road = 3; o._dress_road(); Game.day = 0.25; sim(8.0); main.rig.jump(Vector3(0, 0, 52), 0.0, 0.55, 66.0); await shot("n_mega", 10)

@@ -17,7 +17,7 @@ func _build() -> void:
 	_text.pixel_size = 0.0045
 	_text.outline_size = 0
 	_text.modulate = Color("ffffff")
-	_text.position = Vector3(0, 2.32, 0.36)
+	_text.position = Vector3(0, 2.32, 0.66)
 	_text.text = "TEAM"
 	_text.modulate = Color("0f7f80")
 	add_child(_text)

@@ -66,15 +66,19 @@ const HOME_MISSIONS := [
 	{"k": "shopkinds", "need": 6, "reward": 1200, "text": "Hab 6 verschiedene Buden", "tip": "Die Besucher mögen Abwechslung. Nicht alle wollen immer Eis."},
 	{"k": "stat", "id": "upgrades", "need": 1, "reward": 900, "text": "Verbessere eine Bahn oder Bude", "tip": "Tippe ein Gebäude an und drücke „Super-Umbau“. Buden sind billiger als Bahnen."},
 	{"k": "ridekinds", "need": 5, "reward": 2000, "text": "Hab 5 verschiedene Fahrgeschäfte", "tip": "Jede neue Bahn lockt andere Besucher an."},
+	{"k": "build", "id": "crew", "need": 1, "reward": 1500, "text": "Baue ein Pausenhaus für deine Helfer", "tip": "Müde Helfer arbeiten langsam. Im Pausenhaus gibt es Kakao, eine Hängematte und Kurse. Du findest es bei den Helfern."},
+	{"k": "stat", "id": "trained", "need": 1, "reward": 1500, "text": "Lass einen Helfer etwas lernen", "tip": "Tippe einen Helfer an und drücke auf „+1“. Dann geht er zum Kurs ins Pausenhaus."},
 	{"k": "stat", "id": "inventions", "need": 1, "reward": 1500, "text": "Lass Professor Uhu etwas erfinden", "tip": "Die Erfinderwerkstatt steht bei den Helfern. Du suchst aus, was er bastelt!"},
 	{"k": "stat", "id": "photos", "need": 3, "reward": 700, "text": "Mach 3 Fotos im Park", "tip": "Im Besuchermodus gibt es einen Foto-Knopf."},
 	{"k": "stat", "id": "goals", "need": 3, "reward": 1500, "text": "Schaffe 3 Tagesziele", "tip": "Das Tagesziel siehst du oben, wenn du auf den Kalender tippst."},
 	{"k": "stat", "id": "parades", "need": 1, "reward": 1500, "text": "Lass eine Parade durch den Park ziehen", "tip": "Tippe oben rechts auf das Menü, dann auf „Feiern“."},
 	{"k": "guests", "need": 100, "reward": 2000, "text": "Hab 100 Besucher auf einmal im Park", "tip": "Bau neue Bahnen und halte alle bei guter Laune."},
 	{"k": "travel", "need": 1, "reward": 3000, "text": "Schaffe einen neuen Anreiseweg", "tip": "Tippe auf Bauen und dann auf „Vor dem Tor“: Parkplatz, Bus, Hafen und mehr."},
+	{"k": "barrier", "need": 1, "reward": 2500, "text": "Baue einen Parkplatz mit Schranke", "tip": "Erst die Landstraße, dann der Parkplatz. Tippe ihn an und bau die Schranke dazu."},
 	{"k": "stat", "id": "trash", "need": 10, "reward": 900, "text": "Heb selbst 10-mal Müll auf", "tip": "Lauf durch den Park und hilf Putzi beim Saubermachen."},
 	{"k": "stat", "id": "lost_kids", "need": 1, "reward": 1800, "text": "Bring ein verlorenes Kind zu seinen Eltern", "tip": "Ab und zu läuft ein Kind einem Schmetterling nach. Dann erscheint unten ein gelber Knopf."},
 	{"k": "shopkinds", "need": 12, "reward": 2500, "text": "Hab 12 verschiedene Buden", "tip": "Essen, Trinken, Andenken und Service: Von allem etwas!"},
+	{"k": "tracks", "need": 2, "reward": 4000, "text": "Hab 2 verschiedene Bahnen aus dem Baukasten", "tip": "Rasende Raupe, Panoramabahn und Kanufahrt kannst du Stück für Stück selbst bauen."},
 	{"k": "stat", "id": "inspector", "need": 1, "reward": 2500, "text": "Bestehe die Prüfung von Frau Penibel", "tip": "Sie kommt jeden dritten Tag. Sauber, schön und nichts kaputt, das mag sie."},
 	{"k": "world", "need": 3, "reward": 4000, "text": "Bring eine Themenwelt auf 3 Sterne", "tip": "Bau ein Wahrzeichen aus der Deko und stell passende Bahnen, Buden und Deko rundherum auf."},
 	{"k": "mood", "need": 85, "with": 80, "reward": 2000, "text": "85 % gute Laune mit 80 Besuchern", "tip": "Kurze Schlangen, faire Preise und viel Deko helfen."},
@@ -185,6 +189,8 @@ func progress() -> int:
 		"shopkinds": return park.count_kinds("shop")
 		"ridekinds": return park.count_kinds("ride")
 		"group": return park.count_group(m.id)
+		"barrier": return park.outside.sites.values().filter(func(o: Outside.Site) -> bool: return o.gate).size()
+		"tracks": return ["coaster", "mono", "river"].filter(func(k: String) -> bool: return park.count_open(k) > 0).size()
 		"hotels": return park.count_hotels()
 		"travel": return park.count_travel()
 		"land": return Park.land
@@ -286,7 +292,7 @@ func speak(text: String) -> void:
 
 func to_dict() -> Dictionary:
 	return {
-		"v": 6, "name": park_name, "when": int(Time.get_unix_time_from_system()), "mode": mode, "money": money, "stars": stars, "mission": mission, "difficulty": difficulty,
+		"v": 7, "name": park_name, "when": int(Time.get_unix_time_from_system()), "mode": mode, "money": money, "stars": stars, "mission": mission, "difficulty": difficulty,
 		"earned": earned, "stats": stats, "stamps": stamps, "pocket": pocket, "look": look, "bag": bag, "home": home,
 		"isle": isle, "away": away, "friends": friends, "friend_day": friend_day, "post": post, "album": album, "pet": pet, "floats": floats, "loan": loan,
 		"director": park.director.to_dict(), "park": park.to_dict(),
@@ -357,6 +363,11 @@ func apply(d: Dictionary) -> void:
 	if int(d.get("v", 2)) < 5:
 		# sechs neue Aufgaben: Erfinden, Parade, verlorenes Kind, Themenwelt, Bühne, Suchspiel
 		for at: int in [16, 19, 23, 26, 33, 37]:
+			if mission >= at:
+				mission += 1
+	if int(d.get("v", 2)) < 7:
+		# vier neue Aufgaben: Pausenhaus, Kurs, Parkplatz, Baukasten
+		for at: int in [16, 17, 24, 28]:
 			if mission >= at:
 				mission += 1
 	park_name = Saves.clean(str(d.get("name", "")))

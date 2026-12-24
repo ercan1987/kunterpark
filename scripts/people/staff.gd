@@ -338,6 +338,7 @@ func _break(h: Helper, dt: float) -> void:
 			h.home.lesson = 1.0 - h.t / SCHOOL
 			if h.t > SCHOOL / (1.0 + 0.35 * (h.home.level - 1)):
 				h.hidden = false
+				Game.count_stat("trained")
 				h.set(h.learn, mini(MOST, int(h.get(h.learn)) + 1))
 				Game.toast.emit("%s kann jetzt mehr: %s %d!" % [h.name, STAT[h.learn][0], int(h.get(h.learn))], "medal")
 				Fx.burst(park, h.pos + Vector3.UP, "stars", 0.8)

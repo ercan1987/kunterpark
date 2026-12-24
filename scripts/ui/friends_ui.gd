@@ -286,7 +286,7 @@ func open_pet() -> void:
 # --- Parade und Namen --------------------------------------------------------------------------
 
 func open_parade() -> void:
-	hud.close_party()
+	hud.saves.close()
 	var pa := park.parade
 	var have := pa.owned()
 	var row: Array = pa.lineup()

@@ -7,11 +7,11 @@ Ein 3D-Freizeitpark-Aufbauspiel für Kinder, gebaut mit Godot 4.8 (Compatibility
 Öffnen: `project.godot` in Godot 4.8 laden, F5. Die fertige Browser-Version liegt in `docs/`.
 
 ## Was drin ist
-- **30 Fahrgeschäfte** in fünf Gruppen, dazu **Showbühne** und **Kasperletheater**:
+- **32 Fahrgeschäfte** in fünf Gruppen, dazu **Showbühne** und **Kasperletheater**:
   - *Rundherum:* Tierkarussell, Ballonreise, Schlittenfahrt, Drehtassen, Bienenflug (Höhe selbst steuern), Quallenflieger, Krakenarme, Pinguin-Disco
   - *Hoch hinaus:* Schaukelwal, Törtchenrad, Hüpffrosch, Giraffenturm, Weltraumrad, Schaukelpanda, Riesenpropeller, Vulkan-Wippe
-  - *Schienen:* Rasende Raupe (Achterbahn mit freiem Streckenbau, Loopings und Zauberstab), Käsemaus, Bummelbahn, Himmelsräder, Spukvilla
-  - *Wasser:* Biberbahn, Strudel-Rafting, Piratenspritzer (selbst spritzen)
+  - *Schienen:* Rasende Raupe und Panoramabahn (beide aus dem Baukasten), Käsemaus, Bummelbahn, Himmelsräder, Spukvilla
+  - *Wasser:* Kanufahrt (aus dem Baukasten), Biberbahn, Strudel-Rafting, Piratenspritzer (selbst spritzen)
   - *Quatsch:* Riesenrutsche, Krabbenscooter (selbst lenken), Rollpizza, Waschtrommel, Verrückter Bus, Lachhaus
 - **22 Buden** (Essen, Trinken, Andenken, Service) und **4 Spielbuden**, dazu 20 allgemeine Deko-Teile und 24 für die Themenwelten. Alles lässt sich zu **Super** (Chrom, Lauflichter) und **Mega** (Gold, Lichttürme) umbauen.
 - **Ruhige Fahrten:** Alle Bahnen fahren gemütlich, jede Stufe ist nur ein wenig flotter. Die Mitfahr-Kamera hält den Horizont immer gerade. Der Umbau kostet das 2,5-Fache und dann das 6-Fache des Kaufpreises.
@@ -23,15 +23,20 @@ Ein 3D-Freizeitpark-Aufbauspiel für Kinder, gebaut mit Godot 4.8 (Compatibility
 - **Familien:** Etwa jeder dritte Neue gehört zu einer Familie. Sie zahlen, gehen, essen und fahren zusammen, Hand in Hand. Ab und zu verläuft sich ein Kind, dann hilft man als Parkchef oder als Besucher.
 - **Jahreszeiten und Feste:** Alle vier Parktage wechselt die Jahreszeit (Start nach dem echten Kalender), an zwei Tagen davon ist Fest mit Schmuck, Hüten, geschenktem Feuerwerk und acht versteckten Sachen. In den Einstellungen lässt sich eine Jahreszeit festhalten.
 - **Kasse am Tor:** Besucher stehen bei Kessy Känguru an, bezahlen und gehen durchs Drehkreuz. Vier Karten (Eintritt, Abendkarte, Familienkarte, Alles-drin-Band) mit eigenen Preisen. Ist es zu teuer, drehen die Leute um, und das spricht sich herum. Ausbau zur zweiten Kasse und Schnellkasse. **Selbst kassieren** mit Kassentasten, Schublade und Wechselgeld.
-- **Parkbuch** (Knopf mit der Kurve oder Taste B): Heute, Kasse, Geld, Erfinden, Hitliste und Stimmung, dazu ein Rat von Bommel.
+- **Parkbuch** (Knopf unten oder Taste B): Heute, Kasse, Geld, Erfinden, Hitliste und Stimmung, dazu ein Rat von Bommel.
 - **Töne am Ort:** Lachen, Jubel, Husten oder Hämmern hört man nur in der Nähe, links oder rechts, in wechselnden Fassungen und mit Pausen. Musik spielt ab und zu ein Lied, dazwischen ist Ruhe.
 - **Hotels:** Zeltplatz, Pilzpension und Schlosshotel. Wer müde ist, übernachtet und bleibt länger.
-- **Anreise:** Fähre, Traumschiff, Inselbus über eine Brücke, Schwebebahn und Luftschiff.
+- **Bahn-Baukasten:** Achterbahn, Panoramabahn und Kanufahrt baut man Teil für Teil: Gerade, Links, Rechts, Hoch, Runter, Buckel, Looping, Heim. Punkte ziehen, Höhe am Pfeil ändern, auf die Schiene tippen für einen neuen Punkt, mehrere Schritte zurück. Ein Probezug fährt mit. Zauberstab baut alles allein, Zauber-Hilfe räumt rote Stellen weg.
+- **Vor dem Tor:** Rechts Straße (bis zur Autobahn), Parkplatz bis Parkhaus mit Schranke und Gebühr, Bushaltestelle bis Busbahnhof. Links Hafen, Hangar mit Wasserflugzeugen, Bahnhof. Acht feste Bauplätze, je drei Stufen. Dazu Fähre und Luftschiff.
+- **Helfer:** Putzi, Schraubi, Flausch und Winki haben Namen, Tempo, Können, Ausdauer und Energie. Man wählt aus drei Bewerbern, schickt sie zum Kurs und baut ihnen ein Pausenhaus.
+- **Umbauten dauern:** Gerüst, Absperrung, Prozentschild. Schraubis helfen, man kann selbst mithämmern.
+- **Sparschwein-Bank:** Geld leihen und in fünf Tagen mit Zinsen zurückzahlen.
+- **Möbel auf Wegen:** Bänke, Mülleimer, Laternen und mehr stehen am Wegrand. Müde Gäste setzen sich hin.
 - **Insel vergrößern:** drei Stufen von 40 x 40 auf 72 x 72 Felder, für 60.000, 200.000 und 600.000 Münzen.
 - **Rucksack:** Gekauftes und Gewonnenes einpacken, essen, aufsetzen, verschenken oder mit nach Hause nehmen. Dort steht es in „Mein Zimmer“.
 - **Besuchermodus:** selbst durch den Park laufen, anstellen, mitfahren, einkaufen, essen, aufs Klo, auf Bänke setzen, tanzen, winken, mit Gästen reden, Müll aufheben, reparieren, Fotos machen, an Spielbuden spielen und Stempel sammeln.
 - **Parktage:** Tagesziel, Trend des Tages, Regen, Hitze und Schnee, Schulklassen, Prüfung durch Frau Penibel, Tagesbericht. Ab Tag 3 steigt die Schwierigkeit jeden Tag (Unterhalt, Ansprüche, Pannen, Geduld, Preise).
-- Abenteuer mit 49 Aufgaben in drei Schwierigkeitsstufen, Freies Bauen oder fertiger Musterpark.
+- Abenteuer mit 53 Aufgaben in drei Schwierigkeitsstufen, Freies Bauen oder fertiger Musterpark.
 - Vorlesen lassen, Lautstärke für Musik und Geräusche getrennt in vier Stufen, automatisches Speichern im Browser.
 
 ## Steuerung
@@ -41,9 +46,9 @@ Ein 3D-Freizeitpark-Aufbauspiel für Kinder, gebaut mit Godot 4.8 (Compatibility
 | Drehen und kippen | rechte Taste ziehen, Q / E | zwei Finger drehen |
 | Zoom | Mausrad | zwei Finger |
 | Gebäude drehen | Rechtsklick oder R | Knopf „Drehen“ |
-| Achterbahn-Höhe | Bild auf / ab | Pfeilknöpfe |
+| Baukasten: Höhe, löschen, zurück | Pfeil ziehen oder Bild auf / ab, Entf, Rücktaste | Pfeil ziehen, Knöpfe |
 | Werkzeug beenden | Esc | Knopf „Fertig“ |
-| Parkbuch | B | Knopf oben rechts |
+| Parkbuch | B | Knopf unten |
 | Besucher: laufen, umschauen | WASD oder Pfeile, Maus ziehen | Steuerkreis, wischen |
 | Besucher: Aktionen | E, 2, 3, 4 | Knöpfe rechts |
 | Besucher: Rucksack | R | Knopf oben |
@@ -64,6 +69,10 @@ Was zuletzt gebaut wurde, was geprüft ist und was noch fehlt, steht in [STAND.m
 | `scripts/world/isles.gd` | Die fünf Inseln |
 | `scripts/people/regulars.gd`, `rares.gd`, `pet.gd` | Stammgäste mit Post, seltene Besucher, Haustier |
 | `scripts/ui/saves_ui.gd`, `map_ui.gd`, `day_ui.gd`, `friends_ui.gd` | Fenster dazu |
+| `scripts/world/outside.gd`, `scripts/ui/town_ui.gd` | Alles vor dem Tor |
+| `scripts/people/staff.gd`, `scripts/world/crew_house.gd`, `scripts/ui/team_ui.gd` | Helfer, Pausenhaus, Bewerber |
+| `scripts/core/bank.gd` | Kredit |
+| `scripts/rides/coaster.gd`, `coaster_track.gd`, `scripts/build/build_tools.gd`, `scripts/ui/track_ui.gd` | Bahn-Baukasten |
 | `scripts/world/desk.gd` | Kasse: Karten, Preise, fairer Eintritt, Schlange |
 | `scripts/world/themes.gd`, `landmark.gd` | Themenwelten, Sterne, Wahrzeichen |
 | `scripts/world/parade.gd`, `scripts/rides/stage_ride.gd` | Umzug, Bühne und Kasperletheater |

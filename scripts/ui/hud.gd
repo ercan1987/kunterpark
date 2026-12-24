@@ -28,6 +28,7 @@ var _main := {}                    ## die großen Knöpfe unten
 var _tabs := {}                    ## Reiter im Baumenü
 var _bar: HBoxContainer
 var _tab_row: HBoxContainer
+var _tray_close: Button
 var _tray_title: Label
 var _last_cat := "ride"
 var _more := false                 ## Infotafel: „Mehr“ aufgeklappt
@@ -148,7 +149,7 @@ func _fit() -> void:
 	for c: String in _main:
 		(_main[c] as Button).custom_minimum_size = Vector2(132, 104) if narrow else Vector2(126, 100)
 	_bommel.offset_top = 150.0 if narrow else 80.0
-	_toasts.offset_top = (240.0 if narrow else 90.0) + (130.0 if _guide else 0.0)
+	_toasts.offset_top = (330.0 if narrow else 90.0) + (130.0 if _guide else 0.0)
 	_fit_day()
 	_tray_size.call_deferred()
 
@@ -466,9 +467,9 @@ func _on_cat(c: String) -> void:
 ## Welcher Knopf führt zu dieser Art Bau? Für Bommels Zeigehand.
 func aim_for(cat: String) -> Control:
 	if cat in ["staff", "crew", "lab"]:
-		return _main.staff if not _tray.visible else null
+		return _main.staff if not _tray.visible else _tray_close
 	if _tray.visible:
-		return _tabs.get(cat)
+		return _tabs.get(cat, _tray_close)
 	return _main.build
 
 
@@ -503,7 +504,8 @@ func open_tray(c: String) -> void:
 		gap.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		_tab_row.add_child(gap)
 		_tab_row.add_child(UiKit.button("", "trash", UiKit.PAPER, _on_cat.bind("trash"), Vector2(56, 52), 18, "Abreißen"))
-	_tab_row.add_child(UiKit.button("", "cancel", UiKit.PAPER, close_tray, Vector2(56, 52), 18, "Zu"))
+	_tray_close = UiKit.button("", "cancel", UiKit.PAPER, close_tray, Vector2(56, 52), 18, "Zu")
+	_tab_row.add_child(_tray_close)
 	var groups: Dictionary = {"shop": Catalog.GROUPS, "ride": Catalog.RIDE_GROUPS, "deco": Catalog.DECO_GROUPS}.get(c, {})
 	_chips.visible = not groups.is_empty()
 	for g: String in groups:

@@ -247,3 +247,11 @@ func _squeeze(id: String) -> bool:
 					park.place(id, o, r, true)
 					return true
 	return false
+
+
+## Schon der erste Fingertipp auf einen Knopf zählt, damit später die Knöpfe für Finger da sind.
+func _input(e: InputEvent) -> void:
+	if e is InputEventScreenTouch and (not Game.touch or not e.pressed and get_window().content_scale_size.x == 1280):
+		Game.touch = true
+		if not e.pressed:
+			hud._fit.call_deferred()      # erst nach dem Loslassen, sonst rutscht der Knopf weg

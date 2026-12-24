@@ -188,7 +188,7 @@ func report(rep: Dictionary) -> void:
 		pr.add_child(pl)
 		if _news[0]:
 			Fx.fireworks(park, 6, Vector3(0, 6, 20))
-		Sfx.ui("fanfare" if _news[0] else "meh")
+		Sfx.ui("fanfare" if _news[0] else "ooh")
 		_news = []
 	var m := int(rep.get("medal", 0))
 	hud._line(v, MEDALS[m - 1] if m > 0 else "cancel", ["Diesmal keine Medaille. Morgen klappt es!", "Bronze! Morgen schaffst du vielleicht Silber.", "Silber! Ganz knapp an Gold vorbei.", "Gold! Einfach großartig."][m])
@@ -274,7 +274,7 @@ func _league_news() -> void:
 
 
 func _result(won: bool, text: String) -> void:
-	Sfx.ui("fanfare" if won else "meh")
+	Sfx.ui("fanfare" if won else "ooh")
 	Game.speak(text)
 	var g := park.league
 	var p := UiKit.panel(Color("fff1c4") if won else Color("e4e0ec"), 34, 22)
