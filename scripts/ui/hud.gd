@@ -62,6 +62,7 @@ var _pages: ParkBook
 var _party: Control
 var _guide: Guide
 var _lost_card: Button
+var days := DayUi.new(self)
 var saves := SavesUi.new(self)
 var map := MapUi.new(self)
 var _season_key := ""
@@ -105,7 +106,8 @@ func _ready() -> void:
 	tools.selected.connect(show_building)
 	tools.guest_selected.connect(show_guest)
 	tools.desk_selected.connect(func() -> void: open_park_book("desk"))
-	park.director.day_over.connect(_on_day_over)
+	park.director.day_over.connect(days.report)
+	days.setup()
 	park.director.goal_changed.connect(_refresh_day)
 	park.research.finished.connect(_invented)
 	park.season.changed.connect(_season_news)
@@ -2087,8 +2089,8 @@ func _refresh_day() -> void:
 	var d := park.director
 	_day_text.text = "Tag %d" % d.day_no
 	_day_icon.texture = Catalog.icon(park.season.icon() if d.weather in ["sun", "snow"] else d.weather)
-	_day_bar.value = 1.0 if d.goal_done else clampf(float(d.goal_progress()) / maxf(1.0, float(d.goal.get("need", 1))), 0.0, 1.0)
-	_day_bar.add_theme_stylebox_override("fill", UiKit.box(UiKit.GREEN if d.goal_done else UiKit.BLUE, 8, 0, false))
+	_day_bar.value = 1.0 if d.medal >= 3 else clampf(float(d.goal_progress()) / maxf(1.0, float(d.goal_need())), 0.0, 1.0)
+	_day_bar.add_theme_stylebox_override("fill", UiKit.box([UiKit.BLUE, Color("d98a4a"), Color("aab4c8"), UiKit.YELLOW][d.medal], 8, 0, false))
 
 
 func _line(v: VBoxContainer, icon: String, text: String, size := 21) -> void:
@@ -2125,65 +2127,7 @@ func _close_day() -> void:
 
 
 func open_day() -> void:
-	if _day_panel:
-		_close_day()
-		return
-	var d := park.director
-	var v := _day_window("Tag %d" % d.day_no)
-	var se := park.season
-	var sl := "%s. Bald beginnt eine neue Jahreszeit!" % se.title()
-	if se.fest:
-		sl = "%s! Im Park sind %s versteckt. Such sie als Besucher." % [se.title(), Season.T[se.now][4]]
-	elif se.fix != "" or se.days_to_fest() == 1:
-		sl = "%s. %s ist %s." % [se.title(), Season.T[se.now][2], "morgen" if se.days_to_fest() == 1 else "in 2 Tagen"]
-	_line(v, se.icon(), sl)
-	_line(v, "medal", "Tagesziel: %s" % d.goal_text())
-	_line(v, "ok" if d.goal_done else "chart", "Geschafft!" if d.goal_done else "Bis jetzt: %s von %s. Belohnung: %s Münzen" % [UiKit.num(d.goal_progress()), UiKit.num(d.goal.need), UiKit.num(d.goal.reward)])
-	_line(v, "fire", "Trend des Tages: %s" % Catalog.item(d.trend).name)
-	_line(v, "coin", "Unterhalt und Löhne: %s Münzen pro Minute" % UiKit.num(d.costs()))
-	if d.debt > 0:
-		_line(v, "pig", "Schulden bei Tante Trudel: %s" % UiKit.num(d.debt))
-	if not Game.free_mode():
-		_line(v, "rocket", "Schwierigkeit: %d %%" % int(round(d.level() * 100.0)) + (" (ab Tag %d wird es schwerer)" % (Director.EASY_DAYS + 1) if d.day_no <= Director.EASY_DAYS else ", morgen steigt sie weiter"))
-	var b := UiKit.button("Weiter geht's", "play", UiKit.GREEN, _close_day, Vector2(260, 64), 24)
-	b.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	v.add_child(b)
-
-
-func _on_day_over(rep: Dictionary) -> void:
-	_refresh_day()
-	if not _top.visible and rig.mode != CamRig.WALK:
-		return
-	if rig.mode == CamRig.WALK:
-		if rig.player:
-			rig.player.money += 25
-		toast("Tag %d ist zu Ende! Du bekommst 25 Taschengeld." % rep.day, "calendar", 5.0)
-		return
-	if tools.tool == BuildTools.TRACK:
-		toast("Tag %d ist zu Ende!" % rep.day, "calendar", 4.0)
-		return
-	var v := _day_window("Tag %d ist geschafft!" % rep.day)
-	var sr := UiKit.row(6)
-	sr.alignment = BoxContainer.ALIGNMENT_CENTER
-	for i in 3:
-		var s_ := UiKit.icon("star", 62)
-		s_.modulate = Color.WHITE if i < rep.grade else Color(0.4, 0.35, 0.5, 0.25)
-		sr.add_child(s_)
-	v.add_child(sr)
-	_line(v, "coin", "%s eingenommen, %s Unterhalt" % [UiKit.num(rep.earn), UiKit.num(rep.costs)])
-	_line(v, "people", "%s Gäste bedient, %d %% gute Laune" % [UiKit.num(rep.visits), rep.mood])
-	_line(v, "medal" if rep.goal else "cancel", "Tagesziel geschafft!" if rep.goal else "Tagesziel nicht geschafft. Morgen klappt es!")
-	if rep.news != "":
-		_line(v, "rocket", rep.news)
-	_line(v, "calendar", "Neues Ziel: %s" % park.director.goal_text())
-	var b := UiKit.button("Auf in den neuen Tag!", "sun", UiKit.GREEN, _close_day, Vector2(330, 66), 24)
-	b.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	v.add_child(b)
-	Sfx.ui("clap", 0.6)
-	var pn := _day_panel
-	await get_tree().create_timer(25.0).timeout
-	if is_instance_valid(pn) and pn == _day_panel:
-		_close_day()
+	days.open()
 
 
 func _special_ui(text: String) -> void:
@@ -2427,6 +2371,7 @@ func _place_lost() -> void:
 
 func _process(dt: float) -> void:
 	_place_lost()
+	days.place()
 	if _say_t > 0.0:
 		_say_t -= dt
 		if _say_t <= 0.0:

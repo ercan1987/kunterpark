@@ -175,7 +175,7 @@ func story() -> void:
 	Game.toast.connect(func(t, _i): if "Tagesziel" in t: print("  ", t))
 	Game.say.connect(func(t): if "Penibel gibt" in t or "Trudel" in t: print("  ", t))
 	main.park.director.day_over.connect(func(r):
-		print("Tag %2d  Schwere %.2f  Einnahmen %5d  Kosten %5d  Gaeste %3d  Laune %2d  Ziel %s  Note %d  Kasse %6d  Eintritt %3d Band %3d Karten %s Herkunft %s  Sterne %2d  Bahnen %d Buden %d kaputt %d Muell %d" % [r.day, main.park.director.level(), r.earn, r.costs, Game.guests, r.mood, r.goal, r.grade, Game.money, main.park.desk.price.day, main.park.desk.price.band, str(main.park.director.history[-1].came) + "/" + str(main.park.desk.level), str(main.park.director.history[-1]["in"]) + str(main.park.director.history[-1].out), Game.stars, main.park.count_kinds("ride"), main.park.count_kinds("shop"), main.park.buildings.filter(func(b): return b is Ride and b.state == 3).size(), main.park.litter_count()]))
+		print("   Medaille ", r.medal, " (", main.park.director.goal.kind, " danach)  Platz ", main.park.league.place(), " Pokale ", main.park.league.cups); print("Tag %2d  Schwere %.2f  Einnahmen %5d  Kosten %5d  Gaeste %3d  Laune %2d  Ziel %s  Note %d  Kasse %6d  Eintritt %3d Band %3d Karten %s Herkunft %s  Sterne %2d  Bahnen %d Buden %d kaputt %d Muell %d" % [r.day, main.park.director.level(), r.earn, r.costs, Game.guests, r.mood, r.goal, r.grade, Game.money, main.park.desk.price.day, main.park.desk.price.band, str(main.park.director.history[-1].came) + "/" + str(main.park.desk.level), str(main.park.director.history[-1]["in"]) + str(main.park.director.history[-1].out), Game.stars, main.park.count_kinds("ride"), main.park.count_kinds("shop"), main.park.buildings.filter(func(b): return b is Ride and b.state == 3).size(), main.park.litter_count()]))
 	road(10, 13, 30, 14); road(10, 15, 11, 28); road(29, 15, 30, 28); road(12, 27, 14, 28); road(25, 27, 28, 28); road(19, 15, 20, 28); road(19, 7, 20, 12); road(4, 7, 35, 8)
 	Game.money = 8000; Game.stats["days"] = 1
 	var days := int(OS.get_cmdline_user_args()[2]) if OS.get_cmdline_user_args().size() > 2 else 15
@@ -1444,3 +1444,19 @@ func inselspiel() -> void:
 	main.park.director.day_over.connect(func(r): print("Tag ", r.day, " ein ", r.earn, " aus ", r.costs, " Gäste ", Game.guests, " Laune ", r.mood, " Kasse ", Game.money, " Haufen ", main.park.litter_count(), " gefegt ", main.park.swept, " Bahnen ", main.park.count_kinds("ride"), " Deko ", main.park.count_cat("deco")))
 	while main.park.director.day_no <= int(a[3]): sim(7.0); bot()
 	print("Post wäre ", Isles.worth(main.park.director.history)); Saves.erase(3)
+
+func tagui() -> void:
+	var pk: Park = main.park; var d := pk.director; var h = main.hud
+	Game.mode = "story"; Game.mission = 99; Game.stars = 60; Game.money = 90000; sim(8)
+	h.open_day(); await shot("t_tag", 5); h._close_day()
+	d.day_no = 5; for i in 4: d.history.push_back({"day": i, "in": {"gate": 6000, "ride": 3000}, "visits": 600, "peak": 130, "mood": 74})
+	d.t = 329.0; d.advance(1.5); await shot("t_bericht", 6); h._close_day()
+	print("Liga heute ", pk.league.on, " ", pk.league.kind, " ", pk.league.foe, " Ziel ", pk.league.target)
+	for w in Wishes.LIST: d.wish = w; h.days.open_wish(); await get_tree().process_frame
+	await shot("t_wunsch", 5); h.saves.close(); d.wish_changed.emit(); await shot("t_knoepfe", 5)
+	d.decide(true); print("Wirkung Gäste ", d.fx("guests"), " Laune ", d.fx("happy"), " ", d.buffs)
+	d.t = 150.0; sim(5); h.open_park_book("league"); await shot("t_liga", 5); pk.league.help("tv"); h.close_park_book()
+	print("mit Fernsehspot ", d.fx("guests"), " ich ", pk.league.mine(), " Gegner ", pk.league.theirs())
+	pk.league.target = 1.0; d.t = 329.5; d.advance(1.0); await shot("t_sieg", 8); h._close_day()
+	h.open_park_book("league"); await shot("t_liga2", 5); print("Platz ", pk.league.place(), " Pokale ", pk.league.cups)
+	var s = JSON.parse_string(JSON.stringify(d.to_dict())); d.from_dict(s); print("geladen Platz ", pk.league.place(), " Ziel ", d.goal_text(), " ", d.goal.steps)

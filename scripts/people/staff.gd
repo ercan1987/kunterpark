@@ -98,7 +98,7 @@ func tick(dt: float) -> void:
 			_mend(h, dt)
 			continue
 		if h.work > 0.0:
-			h.work -= dt * (1.5 if h.type == "cleaner" and park.research.has("broom") else 1.6 if h.type == "mechanic" and park.research.has("tool") else 1.0)
+			h.work -= dt * park.director.fx("team") * (1.5 if h.type == "cleaner" and park.research.has("broom") else 1.6 if h.type == "mechanic" and park.research.has("tool") else 1.0)
 			if h.type == "cleaner":
 				_scrub(h, dt)
 			h.pose = 4 if h.type == "mascot" else 5

@@ -5,6 +5,7 @@ extends Node
 signal weather_changed(kind: String)
 signal day_over(report: Dictionary)
 signal goal_changed
+signal wish_changed
 
 const DAY := 330.0
 const EASY_DAYS := 2            ## so viele Tage bleibt es gemütlich
@@ -17,6 +18,14 @@ var weather := "sun"            ## sun, rain, heat, snow
 var trend := ""
 var goal := {}
 var goal_done := false
+var offers: Array = []             ## drei Vorschläge, aus denen man wählen darf
+var medal := 0                     ## 0 bis 3: Bronze, Silber, Gold
+var wish := ""                     ## offene Entscheidung, siehe Wishes
+var buffs: Array = []              ## [{id, who, icon, fx, until}]
+var _old_wishes: Array = []
+var _fx := {}                      ## Zwischenspeicher, jede Sekunde neu
+var _fx_t := 0.0
+var _clean := 100.0
 var plan: Array = []            ## [{at, kind, len}]
 var today := {}
 var debt := 0
@@ -93,7 +102,10 @@ func _new_day() -> void:
 	_mail()
 	trend = (built if not built.is_empty() and randf() < 0.6 else shops).pick_random()
 	_make_goal()
+	park.league.new_day()
 	plan.clear()
+	if day_no >= 2 and wish == "" and day_no % 2 == 0:
+		plan.push_back({"at": randf_range(55, 95), "kind": "wish"})
 	if day_no >= 2:
 		plan.push_back({"at": randf_range(60, 130), "kind": _sky(), "len": randf_range(50, 80)})
 	if day_no >= 5:
@@ -137,32 +149,120 @@ func _visits() -> int:
 	return n
 
 
+## Münzen ohne Belohnungen und Post, damit man sich ein Ziel nicht selbst erfüllt.
+static func earned(d: Dictionary) -> int:
+	var n := 0
+	var i: Variant = d.get("in", {})
+	if i is Dictionary:
+		for k: String in i:
+			n += int(i[k]) if not k in ["prize", "post"] else 0
+	return n
+
+
+func _usual(key: String, least: float) -> float:
+	var h := history.slice(-3)
+	var sum := 0.0
+	for d: Dictionary in h:
+		sum += float(earned(d)) if key == "earn" else float(d.get(key, 0))
+	return maxf(least, sum / h.size()) if not h.is_empty() else least
+
+
+## Drei Vorschläge für den Tag. Bronze schafft man fast immer, für Gold muss man sich etwas einfallen lassen.
 func _make_goal() -> void:
 	var l := level()
 	var opts := []
-	opts.push_back({"kind": "earn", "need": int(snappedf((600 + day_no * 600) * sqrt(l), 50)), "text": "Verdiene heute %s Münzen"})
-	opts.push_back({"kind": "visits", "need": int(snappedf((60 + day_no * 26) * l, 5)), "text": "Bediene heute %s Gäste an Bahnen und Buden"})
-	if park.count(trend) > 0 or day_no > 1:
-		opts.push_back({"kind": "trend", "id": trend, "need": int((8 + day_no * 2.2) * l), "text": "Verkaufe %s-mal beim Trend des Tages: " + str(Catalog.item(trend).name)})
-	if day_no > 2:
-		opts.push_back({"kind": "mood", "need": mini(90, int(68 + day_no * 1.2)), "text": "Hab am Abend %s %% gute Laune"})
-		opts.push_back({"kind": "guests", "need": mini(190, int(35 + day_no * 9)), "text": "Hab %s Besucher gleichzeitig im Park"})
-	goal = opts.pick_random()
-	goal["reward"] = int(snappedf(300 + day_no * 90, 50))
+	var steps := func(x: float, step: float) -> Array: return [snappedf(x * 0.85, step), snappedf(x * 1.08, step), snappedf(x * 1.32, step)].map(func(v: float) -> int: return maxi(1, int(v)))
+	opts.push_back({"kind": "earn", "icon": "coin", "steps": steps.call(_usual("earn", 1500.0 * sqrt(l)), 50.0), "text": "Verdiene %s Münzen"})
+	opts.push_back({"kind": "visits", "icon": "people", "steps": steps.call(_usual("visits", 90.0), 5.0), "text": "Bediene %s Gäste an Bahnen und Buden"})
+	opts.push_back({"kind": "trend", "id": trend, "icon": "fire", "steps": steps.call((9 + day_no * 1.6) * l, 1.0), "text": "Verkaufe %s-mal: " + str(Catalog.item(trend).name)})
+	if day_no > 1:
+		opts.push_back({"kind": "mood", "icon": "smile", "steps": [70, 80, 88], "text": "Hab am Abend %s %% gute Laune"})
+		var pk := _usual("peak", 40.0)
+		if pk < 165.0:
+			opts.push_back({"kind": "guests", "icon": "crown", "steps": steps.call(pk, 5.0), "text": "Hab %s Besucher gleichzeitig im Park"})
+		opts.push_back({"kind": "clean", "icon": "broom", "steps": [82, 90, 96], "text": "Halte den Park zu %s %% sauber"})
+	var rides := park.buildings.filter(func(b: Building) -> bool: return b is Ride and b.is_open())
+	if not rides.is_empty():
+		var r: Ride = rides.pick_random()
+		opts.push_back({"kind": "ride", "id": r.id, "icon": "ride", "steps": steps.call(maxf(12.0, DAY / (r.duration + 16.0) * r.seats.size() * 0.55), 1.0), "text": "Lass %s Leute mitfahren: " + str(r.def.name)})
+	opts.shuffle()
+	offers = opts.slice(0, 3)
+	take(offers[0])
 
 
-func goal_text() -> String:
-	return str(goal.get("text", "")) % UiKit.num(goal.get("need", 0)) if not goal.is_empty() else ""
+func take(o: Dictionary) -> void:
+	goal = o.duplicate(true)
+	goal["reward"] = int(snappedf(250 + day_no * 70, 50))
+	goal["from"] = _ride_visits(str(goal.get("id", ""))) if goal.kind == "ride" else 0
+	medal = 0
+	goal_done = false
+	goal_changed.emit()
+
+
+func _ride_visits(id: String) -> int:
+	var n := 0
+	for b in park.buildings:
+		if b.id == id:
+			n += b.visits
+	return n
+
+
+## Text zum Ziel mit der nächsten Medaille, die noch fehlt.
+func goal_text(o := goal) -> String:
+	if o.is_empty():
+		return ""
+	return str(o.get("text", "")) % UiKit.num(o.steps[mini(medal, 2) if o == goal else 0])
+
+
+func goal_need() -> int:
+	return int(goal.steps[mini(medal, 2)]) if goal.has("steps") else 1
+
+
+func medal_pay(i: int) -> int:
+	return int(goal.get("reward", 300)) * [1, 2, 4][i]
 
 
 func goal_progress() -> int:
 	match goal.get("kind", ""):
-		"earn": return Game.earned - int(today.earn)
+		"earn": return earned(today)
 		"visits": return _visits() - int(today.visits)
 		"trend": return int(today.sold.get(goal.id, 0))
 		"mood": return int(Game.happiness)
 		"guests": return Game.guests
+		"clean": return int(float(today.get("clean", 0.0)) / maxf(1.0, float(today.get("n", 0.0))))
+		"ride": return _ride_visits(goal.id) - int(goal.get("from", 0))
 	return 0
+
+
+# --- Wünsche ----------------------------------------------------------------------
+
+## Produkt aller Wirkungen, die gerade gelten. „happy“ wird addiert.
+func fx(what: String) -> float:
+	if not _fx.has(what):
+		_fx[what] = _fx_now(what)
+	return _fx[what]
+
+
+func _fx_now(what: String) -> float:
+	var f := 0.0 if what == "happy" else 1.0
+	for e: Dictionary in buffs:
+		if e.fx.has(what):
+			f = f + float(e.fx[what]) if what == "happy" else f * float(e.fx[what])
+	if what == "happy":
+		return f + (1.4 if park.league.used.has("cake") else 0.0)
+	return f * park.league.factor(what)
+
+
+func decide(first: bool) -> void:
+	if wish == "":
+		return
+	var w: Dictionary = Wishes.LIST[wish]
+	var who: Array = w.a if first else w.b
+	buffs.push_back({"id": wish, "who": who[1], "icon": who[0], "fx": w.fa if first else w.fb, "until": day_no + Wishes.DAYS})
+	wish = ""
+	_fx.clear()
+	Game.count_stat("wishes")
+	wish_changed.emit()
 
 
 func sold(id: String) -> void:
@@ -217,7 +317,13 @@ func advance(dt: float) -> void:
 			today["curve"] = []
 		today.curve.push_back(Game.guests)
 		today["peak"] = maxi(int(today.get("peak", 0)), Game.guests)
-	if not goal_done and goal.get("kind", "") != "mood" and goal_progress() >= int(goal.get("need", 1 << 30)):
+	_fx_t -= dt
+	if _fx_t <= 0.0:
+		_fx_t = 1.0
+		_fx.clear()
+		_clean = park.cleanness()
+	today["clean"] = float(today.get("clean", 0.0)) + _clean * dt
+	while medal < 3 and not goal.get("kind", "") in ["mood", "clean"] and goal_progress() >= goal_need():
 		_goal_won()
 	if t >= DAY:
 		_end_day()
@@ -264,25 +370,31 @@ func bills() -> Dictionary:
 		s += rides[i] * (1.0 if i < 8 else 0.25)
 	s += [2.0, 6.0, 14.0][park.desk.level - 1]
 	var k := pow(level(), 0.9)
-	return {"upkeep": int(s * k), "wages": int(park.staff.wages() * k)}
+	return {"upkeep": int(s * k * fx("upkeep")), "wages": int(park.staff.wages() * k)}
 
 
 func _goal_won() -> void:
+	var m := medal
+	medal += 1
 	goal_done = true
-	Game.count_stat("goals")
-	Game.earn(goal.reward)
-	Game.toast.emit("Tagesziel geschafft! +%s Münzen" % UiKit.num(goal.reward), "medal")
+	if m == 0:
+		Game.count_stat("goals")
+	Game.count_stat(["bronze", "silver", "gold"][m])
+	Game.earn(medal_pay(m))
+	Game.toast.emit("%s geschafft! +%s Münzen" % [["Bronze", "Silber", "Gold"][m], UiKit.num(medal_pay(m))], ["bronze", "silver", "gold"][m])
 	Sfx.ui("star")
 	goal_changed.emit()
 
 
 func _end_day() -> void:
-	if not goal_done and goal.get("kind", "") == "mood" and Game.happiness >= goal.need:
+	while medal < 3 and goal.get("kind", "") in ["mood", "clean"] and goal_progress() >= goal_need():
 		_goal_won()
+	park.league.finish()
+	buffs = buffs.filter(func(e: Dictionary) -> bool: return int(e.until) > day_no + 1)
 	var mood := float(today.mood) / maxf(1.0, float(today.n))
 	var earned: int = Game.earned - int(today.earn)
-	var grade := 1 + int(goal_done) + int(mood >= 65.0 and earned > int(today.costs))
-	var rep := {"day": day_no, "earn": earned, "costs": int(today.costs), "visits": _visits() - int(today.visits), "mood": int(mood), "goal": goal_done, "grade": grade, "news": ""}
+	var grade := 3 if medal == 3 and mood >= 65.0 else 2 if medal >= 2 or medal == 1 and mood >= 78.0 else 1 if medal == 1 or earned > int(today.costs) else 0
+	var rep := {"day": day_no, "earn": earned, "costs": int(today.costs), "visits": _visits() - int(today.visits), "mood": int(mood), "goal": goal_done, "medal": medal, "grade": grade, "news": ""}
 	history.push_back({"day": day_no, "in": today.get("in", {}), "out": today.get("out", {}), "came": int(today.get("came", 0)), "peak": int(today.get("peak", 0)), "mood": int(mood), "visits": rep.visits, "curve": today.get("curve", [])})
 	if history.size() > 1:
 		history[-2].erase("curve")
@@ -307,6 +419,13 @@ func _event(p: Dictionary) -> void:
 		"rush":
 			_rush = int(14 + day_no * 1.5)
 			Game.say.emit("Eine Schulklasse kommt mit der Fähre! Gleich wird es voll.")
+		"wish":
+			var free := Wishes.LIST.keys().filter(func(k: String) -> bool: return not k in _old_wishes)
+			wish = free.pick_random()
+			_old_wishes.push_back(wish)
+			if _old_wishes.size() > 6:
+				_old_wishes.pop_front()
+			wish_changed.emit()
 		"mess":
 			park.storm(Isles.now().mess)
 			Game.say.emit(Isles.STORM[Isles.now().mess])
@@ -348,7 +467,7 @@ func bail_out() -> String:
 
 
 func to_dict() -> Dictionary:
-	return {"no": day_no, "t": t, "trend": trend, "goal": goal, "done": goal_done, "debt": debt, "gifts": gifts, "today": today, "history": history}
+	return {"no": day_no, "t": t, "trend": trend, "goal": goal, "done": goal_done, "medal": medal, "offers": offers, "wish": wish, "buffs": buffs, "old": _old_wishes, "league": park.league.to_dict(), "debt": debt, "gifts": gifts, "today": today, "history": history}
 
 
 func from_dict(d: Dictionary) -> void:
@@ -359,6 +478,16 @@ func from_dict(d: Dictionary) -> void:
 	trend = str(d.trend) if Catalog.ITEMS.has(str(d.trend)) else ""
 	goal = d.goal
 	goal_done = bool(d.done)
+	medal = int(d.get("medal", 0))
+	offers = d.get("offers", [])
+	wish = str(d.get("wish", ""))
+	if not Wishes.LIST.has(wish):
+		wish = ""
+	buffs = d.get("buffs", []).filter(func(e: Dictionary) -> bool: return Wishes.LIST.has(e.get("id", "")))
+	_old_wishes = d.get("old", [])
+	park.league.from_dict(d.get("league", {}))
+	if not goal.has("steps"):
+		_make_goal.call_deferred()     # Spielstand von früher
 	debt = int(d.debt)
 	gifts = int(d.gifts)
 	today = d.today

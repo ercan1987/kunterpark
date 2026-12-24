@@ -2,7 +2,7 @@ class_name ParkBook
 extends RefCounted
 ## Das Parkbuch: Heute, Kasse, Geld, Hitliste und Stimmung, mit Bildern statt Zahlenwüste.
 
-const TABS := [["today", "Heute", "sun"], ["desk", "Kasse", "ticket"], ["money", "Geld", "coin"], ["lab", "Erfinden", "idea"], ["top", "Hitliste", "trophy"], ["mood", "Stimmung", "smile"]]
+const TABS := [["today", "Heute", "sun"], ["desk", "Kasse", "ticket"], ["money", "Geld", "coin"], ["lab", "Erfinden", "idea"], ["league", "Parkliga", "medal"], ["top", "Hitliste", "trophy"], ["mood", "Stimmung", "smile"]]
 const IN := [["gate", "Eintritt", "ticket"], ["ride", "Bahnen", "ride"], ["food", "Buden", "burger"], ["game", "Spielbuden", "target"], ["hotel", "Hotels", "bed"], ["prize", "Belohnungen", "medal"], ["post", "Inselpost", "mail"]]
 const OUT := [["build", "Bauen", "hammer"], ["wages", "Löhne", "staff"], ["upkeep", "Unterhalt", "wrench"], ["lab", "Erfindungen", "idea"], ["other", "Feiern", "party"]]
 const WISH := {
@@ -41,6 +41,7 @@ func fill(v: VBoxContainer, t: String, width: float) -> void:
 		"desk": _desk(v, width)
 		"money": _money(v, width)
 		"lab": _lab(v, width)
+		"league": _league(v, width)
 		"top": _top(v, width)
 		"mood": _mood(v, width)
 
@@ -444,6 +445,102 @@ func _inv_card(id: String) -> Button:
 			Sfx.ui("error")
 			hud.toast("Dafür brauchst du %s Münzen." % UiKit.num(Research.cost(id)), "money"))
 	return b
+
+
+# --- Parkliga ------------------------------------------------------------------------------------
+
+func _league(v: VBoxContainer, _width: float) -> void:
+	var g := park.league
+	if Game.free_mode():
+		v.add_child(UiKit.label("Die Parkliga gibt es im Abenteuer.", 22, UiKit.SOFT))
+		return
+	var box: BoxContainer = UiKit.row(16) if wide else UiKit.col(10)
+	v.add_child(box)
+	var t := UiKit.col(4)
+	box.add_child(t)
+	for i in g.table.size():
+		var id: String = g.table[i]
+		var me := id == "me"
+		var p := UiKit.panel(UiKit.YELLOW if me else (Color("ffe3c2") if g.on and id == g.foe else Color("eef4fb")), 14, 4)
+		p.custom_minimum_size.x = 330 if wide else 460
+		var r := UiKit.row(8)
+		p.add_child(r)
+		var no := UiKit.label(str(i + 1), 20, UiKit.INK, UiKit.bold)
+		no.custom_minimum_size.x = 26
+		no.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		r.add_child(no)
+		r.add_child(UiKit.icon("star" if me else League.PARKS[id][1], 30))
+		r.add_child(UiKit.label(Game.park_name if me else League.PARKS[id][0], 19, UiKit.INK, UiKit.bold if me else null))
+		t.add_child(p)
+	var c := UiKit.col(8)
+	c.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	box.add_child(c)
+	if not g.on:
+		var n := g.next_in()
+		var foe: Array = League.PARKS[g.rival()]
+		var r := UiKit.row(10)
+		c.add_child(r)
+		r.add_child(UiKit.icon(foe[1], 74))
+		var l := UiKit.label("%s:\n„%s“" % [foe[2], foe[4][0]], 20)
+		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		r.add_child(l)
+		c.add_child(_para("Der nächste Wettbewerb ist %s. %s Wer gewinnt, rückt einen Platz nach oben." % ["morgen" if n == 1 else "in %d Tagen" % (n if n > 0 else 3), "Du verteidigst Platz 1!" if g.place() == 1 else "Dein Gegner ist %s." % foe[0]]))
+		c.add_child(_para("Gewonnene Pokale: %d" % g.cups))
+		return
+	var f: Array = League.PARKS[g.foe]
+	c.add_child(UiKit.label(League.KINDS[g.kind][0], 25, UiKit.INK, UiKit.bold))
+	var bars := []
+	for e: Array in [[Game.park_name, "star", UiKit.GREEN], [f[0], f[1], UiKit.PINK]]:
+		var r := UiKit.row(8)
+		c.add_child(r)
+		r.add_child(UiKit.icon(e[1], 40))
+		var b := UiKit.bar(0.0, e[2], 250, 28)
+		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		r.add_child(b)
+		var l := UiKit.label("", 21, UiKit.INK, UiKit.bold)
+		l.custom_minimum_size.x = 82
+		r.add_child(l)
+		bars.push_back([b, l])
+	var say := _para("%s: „%s“" % [f[2], g.say()])
+	c.add_child(say)
+	live.push_back(func() -> void:
+		var a := g.mine()
+		var o := g.theirs()
+		var top := maxf(1.0, maxf(maxf(a, o), g.target))
+		if g.kind in ["mood", "clean"]:
+			top = 100.0
+		for k in 2:
+			var x: float = [a, o][k]
+			bars[k][0].value = x / top
+			bars[k][1].text = UiKit.num(int(x)) + (" %" if g.kind in ["mood", "clean"] else ""))
+	c.add_child(UiKit.label("Hilfe für heute", 18, UiKit.SOFT))
+	var hr := GridContainer.new()
+	hr.columns = 2
+	hr.add_theme_constant_override("h_separation", 8)
+	hr.add_theme_constant_override("v_separation", 8)
+	c.add_child(hr)
+	for id: String in League.HELP:
+		var h: Array = League.HELP[id]
+		var used := g.used.has(id)
+		var b := UiKit.button("%s\n%s" % [h[0], "läuft!" if used else UiKit.num(g.help_cost(id))], h[1], UiKit.GREEN if used else UiKit.PAPER, func() -> void:
+			if g.used.has(id):
+				return
+			if g.help(id):
+				Sfx.ui("star")
+				hud.toast("%s: %s!" % [h[0], h[3]], h[1])
+				hud.open_park_book("league")
+			else:
+				Sfx.ui("error")
+				hud.toast("Dafür brauchst du %s Münzen." % UiKit.num(g.help_cost(id)), "money"), Vector2(214, 64), 17, h[3])
+		hr.add_child(b)
+	refresh()
+
+
+func _para(text: String) -> Label:
+	var l := UiKit.label(text, 19, UiKit.SOFT)
+	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	return l
 
 
 # --- Hitliste ------------------------------------------------------------------------------------

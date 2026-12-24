@@ -31,6 +31,7 @@ var desk: Desk
 var themes: Themes
 var parade: Parade
 var research: Research
+var league: League
 var season: Season
 var _zones_dirty := true
 
@@ -62,6 +63,7 @@ func _ready() -> void:
 	world.ground_mat.set_shader_parameter("paths", _tex)
 	themes = Themes.new(self)
 	research = Research.new(self)
+	league = League.new(self)
 	parade = Parade.new()
 	add_child(parade)
 	parade.setup(self)
@@ -581,6 +583,18 @@ func empty_bin(b: Building) -> void:
 	if bins.has(b):
 		bins[b] = 0
 		_litter_dirty = true
+
+
+## Sauberkeit in Prozent. Was der Wind bringt, zählt weniger.
+func cleanness() -> float:
+	var ways := 0
+	for p in path:
+		ways += p
+	var n := 0.0
+	for c: Vector2i in litter:
+		for l: Dictionary in litter[c]:
+			n += 0.4 if l.kind in WIND else 1.0
+	return clampf(100.0 - n * 170.0 / maxf(60.0, ways), 0.0, 100.0)
 
 
 func litter_count() -> int:

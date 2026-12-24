@@ -198,6 +198,7 @@ func tick(dt: float) -> void:
 		icon_t -= dt
 	var bad := maxf(0.0, hunger - 75.0) + maxf(0.0, thirst - 75.0) + maxf(0.0, toilet - 75.0)
 	happy = clampf(happy - dt * (0.07 * l + bad * 0.012 + ((0.05 if park.research.has("weather") else 0.16) if w == "rain" and not umbrella and state != RIDE else 0.0)), 0.0, 100.0)
+	happy = clampf(happy + dt * park.director.fx("happy") * 0.05, 0.0, 100.0)
 	if w == "snow":
 		happy = minf(100.0, happy + dt * 0.08)
 	match state:
@@ -637,7 +638,7 @@ func _find_shop(need: String) -> Building:
 			continue
 		if need == "rain" and umbrella:
 			continue
-		if b.price > float(b.def.price) * (1.7 + 0.8 * (b.level - 1) + Themes.bonus(b) * 2.0 + (0.4 if park.research.has("recipe") else 0.0)) / (1.0 + 0.25 * (l - 1.0)) + 1.0:
+		if b.price > float(b.def.price) * (1.7 + 0.8 * (b.level - 1) + Themes.bonus(b) * 2.0 + (0.4 if park.research.has("recipe") else 0.0)) * park.director.fx("shop") / (1.0 + 0.25 * (l - 1.0)) + 1.0:
 			crowd.wish("price")
 			continue
 		var d := park.dist(b.gate())[Park.ix(cell)]
@@ -1311,7 +1312,12 @@ func _throw_down() -> void:
 	held = ""
 	var p := pos + Vector3(randf_range(-0.35, 0.35), 0, randf_range(-0.35, 0.35))
 	crowd.toss("trash", hand_pos(), p, 0.35, 0.15)
+	var fx := park.director.fx("litter")
+	if fx < 1.0 and randf() > fx:
+		return
 	park.add_litter(cell, Vector3(p.x, 0.0, p.z), snack if snack != "" else "paper")
+	if fx > 1.0 and randf() < fx - 1.0:
+		park.add_litter(cell, Vector3(p.x + 0.2, 0.0, p.z - 0.2), "paper")
 
 
 ## Was gerade in der Hand zu sehen ist.

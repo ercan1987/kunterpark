@@ -141,6 +141,7 @@ func _count_worth() -> void:
 	w += park.themes.stars() * 0.5
 	if park.research.has("gold"):
 		w *= 1.12
+	w *= park.director.fx("gate")
 	w *= clampf(0.72 + Game.happiness / 260.0, 0.8, 1.08)
 	_fair = w / (1.0 + 0.1 * (park.director.level() - 1.0))
 	_rides = cost / n if n > 0 else 0.0

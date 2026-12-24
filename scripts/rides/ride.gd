@@ -286,7 +286,7 @@ func _unloading() -> void:
 	# leer: neue Runde oder Panne
 	timer = 0.0
 	_first = 0.0
-	wear = minf(1.0, wear + (0.035 + thrill * 0.03) * park.director.level() * _by(1.0, 0.6, 0.35) * (0.5 if park.research.has("whisper") else 1.0))
+	wear = minf(1.0, wear + (0.035 + thrill * 0.03) * park.director.level() * _by(1.0, 0.6, 0.35) * (0.5 if park.research.has("whisper") else 1.0) * park.director.fx("wear"))
 	if randf() < (wear - 0.3) * 0.32 and player_seat < 0:
 		break_down()
 	else:
@@ -325,7 +325,7 @@ func _ease(ramp := 3.0) -> float:
 
 ## Spaß mit Ausbaustufe, davon hängen Laune und fairer Preis ab.
 func joy() -> float:
-	return fun * _by(1.0, 1.5, 2.2) * (1.0 + Themes.bonus(self)) * (1.25 if Game.isle == "cloud" and def.group == "high" else 1.0)
+	return fun * _by(1.0, 1.5, 2.2) * (1.0 + Themes.bonus(self)) * (1.25 if Game.isle == "cloud" and def.group == "high" else 1.0) * (park.director.fx("joy") if park and park.director else 1.0)
 
 
 ## Alle Gäste rauswerfen (Abriss).
