@@ -422,6 +422,13 @@ var _seen := {}
 func arrive(s: Dictionary) -> void:
 	_seen = s
 	hud._enter_walk()
+	# nicht alle auf demselben Fleck ankommen
+	var pl := hud.rig.player
+	for i in 12:
+		var q := pl.pos + Vector3(randf_range(-5.0, 5.0), 0, randf_range(-4.0, 4.0))
+		if park.is_path(Park.cell_of(q)) and Meet.role != "":
+			pl.pos = q
+			break
 	Game.say.emit("Willkommen in %s! Schau dich um und fahr mit, so oft du magst." % Game.park_name)
 
 

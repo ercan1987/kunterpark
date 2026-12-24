@@ -39,7 +39,7 @@ func dress_up(who: Dictionary) -> void:
 	tag.outline_size = 16
 	tag.modulate = Color("fff6d8")
 	tag.outline_modulate = Color("5a3a8a")
-	tag.pixel_size = 0.0065
+	tag.pixel_size = 0.0048
 	tag.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	tag.no_depth_test = true
 	tag.render_priority = 3
