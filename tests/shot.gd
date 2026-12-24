@@ -1663,3 +1663,53 @@ func nahtor() -> void:
 	Game.day = 0.74; await shot("n_nacht", 10)
 	print("Stufe 3: "); for k in o.sites: o.sites[k].level = 3; o._dress(o.sites[k])
 	o.road = 3; o._dress_road(); Game.day = 0.25; sim(8.0); main.rig.jump(Vector3(0, 0, 52), 0.0, 0.55, 66.0); await shot("n_mega", 10)
+
+func last() -> void:
+	# Wie viel muss die Grafikkarte zeichnen? Je Stufe
+	main.hud._close_day()
+	for q in [0, 1, 2, 3]:
+		if true: Look.level = q
+		else: pass
+		main.hud.apply_quality()
+		for e in [["weit", Vector3(0, 0, 10), 70.0], ["nah", Vector3(0, 0, 16), 24.0]]:
+			main.rig.jump(e[1], 0.3, 0.7, e[2]); for i in 6: await get_tree().process_frame
+			await shot("l_%s%d" % [e[0], q], 2)
+			print("Stufe ", q, " ", e[0], " Aufrufe ", RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME), " Dreiecke ", RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME), " Dinge ", RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_OBJECTS_IN_FRAME))
+	for t in ["TEXTURE", "BUFFER", "VIDEO"]: print(t, " MB ", RenderingServer.get_rendering_info(RenderingServer.get("RENDERING_INFO_%s_MEM_USED" % t)) / 1048576.0)
+
+func lehre() -> void:
+	# kurze Einführungen: folgt der Hand. <track|works|outside|crew|school|bench>
+	var a := OS.get_cmdline_user_args(); var pk: Park = main.park; var h: Hud = main.hud
+	for k in a.slice(2):
+		Look.learned = []; Lessons._pause = 0.0; Lessons._tries = {}; Game.mode = "story"; Game.stars = 12; Game.money = 90000; Game.mission = 20; h.show_building(null); h.close_tray(); h._close_day()
+		match k:
+			"track": main.tools.edit_track(pk.place("coaster", Vector2i(24, 16), 2, true))
+			"works":
+				var b := pk.place("carousel", Vector2i(8, 32), 2, true); h._upgrade(b)
+			"outside": h.open_tray("out")
+			"crew": pk.staff.hire("cleaner", true).energy = 15.0
+			"school":
+				if pk.count("crew") == 0: spot("crew")
+				pk.staff.hire("cleaner", true)
+			"bench":
+				for b in pk.benches.duplicate(): pk.remove(b)
+				pk.crowd.prefill(30); for g in pk.crowd.list: g.tired = 90.0
+		var last := -1; var n := 0; var seen := false
+		while n < 70:
+			n += 1
+			for i in 40: await get_tree().process_frame
+			var g: Guide = h._guide
+			if g == null:
+				if seen: break
+				Lessons.tick(h, 0.6); continue
+			seen = true
+			if h._confirm:
+				for q in h._confirm.find_children("*", "Button", true, false): if q.text == "Los geht's!": await click(get_viewport().get_final_transform() * q.get_global_rect().get_center())
+				continue
+			if g.step != last: last = g.step; print(k, " ", g.step + 1, "/", g._steps.size(), ": ", g._text.text.left(70), " ", g._at.round()); await shot("le_%s%d" % [k, g.step], 3)
+			if n > 12 and n % 6 == 0: print("  hängt: ", g._at, " Text ", g._panel.get_global_rect(), " Knopf ", g._next.get_global_rect(), " frage ", h._confirm)
+			if g._at.x > -900: await click(get_viewport().get_final_transform() * g._at)
+			sim(0.5)
+		print("== ", k, " gezeigt ", seen, " beendet ", h._guide == null, " gelernt ", Look.learned, " Runden ", n)
+		if h._guide: h._guide.finish(false)
+		main.tools.set_tool(0)

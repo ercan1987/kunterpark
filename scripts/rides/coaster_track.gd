@@ -24,6 +24,7 @@ var max_v := 0.0
 var loops := 0
 var drops := 0
 var fun := 50.0
+var _low := {}                 ## Feld -> tiefste Stelle, siehe lowest()
 var duration := 20.0
 var style := "coaster"         ## coaster, mono oder river
 var seg := PackedInt32Array()  ## zu welchem Abschnitt gehört die Stelle (0 = Bahnhof, 1 = bis Punkt 0 …)
@@ -265,6 +266,15 @@ func speed_at(s: float) -> float:
 
 
 # --- Modell --------------------------------------------------------------------
+
+## So tief hängt die Strecke über diesem Feld. INF heißt: Hier ist keine.
+func lowest(c: Vector2i) -> float:
+	if _low.is_empty():
+		for p in pos:
+			var k := Park.cell_of(p)
+			_low[k] = minf(p.y, _low.get(k, INF))
+	return _low.get(c, INF)
+
 
 func mesh() -> ArrayMesh:
 	if style != "coaster":

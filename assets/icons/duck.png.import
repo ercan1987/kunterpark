@@ -15,10 +15,10 @@ dest_files=["res://.godot/imported/duck.png-0af0207b6cf3be14d3b7e2cecdff63b6.cte
 
 [params]
 
-compress/mode=0
+compress/mode=1
 compress/high_quality=false
 compress/high_quality_mode=0
-compress/lossy_quality=0.7
+compress/lossy_quality=0.86
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0
 compress/hdr_compression=1

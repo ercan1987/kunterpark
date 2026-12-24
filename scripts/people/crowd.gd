@@ -105,6 +105,11 @@ func _mm(mesh_name: String, m: Material, shadow: bool) -> MultiMesh:
 	return mm
 
 
+## Auf langsamen Geräten bekommen die Leute einfachere Körper.
+func simple(on: bool) -> void:
+	_body.mesh = Catalog.mesh("guest_simple" if on else "guest_body")
+
+
 ## So viele Besucher möchte der Park gerade anlocken.
 func wanted() -> int:
 	var w := 6.0

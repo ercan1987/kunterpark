@@ -1,24 +1,19 @@
-"""Baut aus docs/ eine Fassung für Seiten, die keine .pck-Dateien ausliefern (Spieldaten als JavaScript)."""
-import base64, os, shutil, sys, re
+"""Baut aus docs/ eine Fassung für Seiten, die keine gepackten Dateien ausliefern: alles steckt als Text in JavaScript."""
+import base64, glob, os, re, shutil, sys
 out = sys.argv[1]; os.makedirs(out, exist_ok=True)
-for f in ('index.js', 'index.wasm', 'index.audio.worklet.js', 'index.audio.position.worklet.js', 'index.png'):
+for f in glob.glob(out + '/gamedata*.js') + [out + '/index.wasm']:
+    if os.path.exists(f): os.remove(f)
+for f in ('index.js', 'index.audio.worklet.js', 'index.audio.position.worklet.js', 'index.png'):
     shutil.copy('docs/' + f, out)
-b = base64.b64encode(open('docs/index.pck', 'rb').read()).decode()
-# in Stücke geteilt, weil eine einzelne Datei höchstens 32 MB groß sein darf
-PART = 20_000_000
-parts = [b[i:i + PART] for i in range(0, len(b), PART)]
-for i, x in enumerate(parts):
-    name = 'gamedata.js' if i == 0 else f'gamedata{i + 1}.js'
-    open(f'{out}/{name}', 'w').write('// Spieldaten von Kunterpark (Modelle, Klänge, Skripte), siehe tools/artifact.py\nself.KUNTERDATEN = (self.KUNTERDATEN || "") + "' + x + '";\n')
-tags = ''.join(f'\n<script src="gamedata{"" if i == 0 else i + 1}.js"></script>' for i in range(len(parts)))
+PART = 15_000_000
+names = []
+for name in ('index.pck', 'index.wasm'):
+    b = base64.b64encode(open(f'docs/{name}.z', 'rb').read()).decode()
+    for i in range(0, len(b), PART):
+        names.append(f'gamedata{len(names) + 1 if names else ""}.js')
+        open(f'{out}/{names[-1]}', 'w').write('// Kunterpark, gepackt, siehe tools/pack.py\n((self.KUNTERDATEN ??= {})["' + name + '"] ??= []).push("' + b[i:i + PART] + '");\n')
 h = open('docs/index.html').read()
-h = h.replace('<script src="index.js"></script>', '<script src="index.js"></script>' + tags)
+h = h.replace('<script src="index.js"></script>', '<script src="index.js"></script>' + ''.join(f'\n<script src="{n}"></script>' for n in names))
 h = re.sub(r'<!--app-->.*?<!--/app-->\n', '', h, flags=re.S)
-a = h.index('else engine.startGame('); e = h.index('}).then(', a)
-h = h[:a] + '''else engine.config.update({ onProgress: (a, b) => {
-	const g = 32012415;
-	$('#b i').style.width = Math.min(100, a / (b || g) * 100) + '%';
-	if (a >= (b || g)) $('#t').textContent = 'Gleich geht es los …';
-} }), Promise.all([engine.init(cfg.executable), engine.preloadFile(Uint8Array.from(atob(KUNTERDATEN), c => c.charCodeAt(0)).buffer, 'index.pck')])
-	.then(() => engine.start({ args: ['--main-pack', 'index.pck'] })).then(''' + h[e + len('}).then('):]
 open(out + '/index.html', 'w').write(h)
+print(names, sum(os.path.getsize(f'{out}/{n}') for n in names) / 1e6, 'MB')

@@ -137,14 +137,15 @@ func show_site(plot: String) -> void:
 	if works.call() > 0.0:
 		var bar := UiKit.bar(0.0, UiKit.ORANGE, 286, 24)
 		v.add_child(bar)
-		v.add_child(UiKit.button("Mithämmern!", "hammer", UiKit.ORANGE, func() -> void:
+		hud.hammer_btn = UiKit.button("Mithämmern!", "hammer", UiKit.ORANGE, func() -> void:
 			if road:
 				o.road_works = maxf(0.05, o.road_works - 1.5)
 			else:
 				s.works = maxf(0.05, s.works - 1.5)
 			var at := Vector3(24, 0, 56) if road else Outside.at(plot)
 			Sfx.own(["hammer", "saw", "drill"].pick_random(), hud.rig.focus, 0.8)
-			Fx.burst(hud.park, at + Vector3(randf_range(-3, 3), 1.2, 2), "sparks"), Vector2(286, 66), 24))
+			Fx.burst(hud.park, at + Vector3(randf_range(-3, 3), 1.2, 2), "sparks"), Vector2(286, 66), 24)
+		v.add_child(hud.hammer_btn)
 		hud._info_live.push_back(func() -> void:
 			var w: float = works.call()
 			if w <= 0.0:

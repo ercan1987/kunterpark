@@ -106,17 +106,67 @@ window.KP = {
 </script>
 <script>
 {
-const cfg = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":35383764,"index.wasm":32012415},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
+const cfg = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":57199328,"index.wasm":32012415},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
+const ALL = 24042145;
 const $ = q => document.querySelector(q);
 const fail = m => { $('#t').textContent = m; $('#b').style.display = 'none'; };
+// Spiel und Daten liegen gepackt auf dem Server (tools/pack.py) und werden hier ausgepackt.
+const http = window.fetch.bind(window);
+let got = 0;
+const load = async name => {
+	for (let go = 0; ; go++) {
+		const before = got;
+		try {
+			const src = window.KUNTERDATEN?.[name];
+			const r = src ? new Response(Uint8Array.from(atob(src.join('')), c => c.charCodeAt(0))) : await http(name + '.z?v=' + ALL);
+			if (!r.ok) throw new Error(name + ' ' + r.status);
+			if (src) delete window.KUNTERDATEN[name];
+			const count = new TransformStream({ transform(c, to) {
+				got += c.byteLength;
+				$('#b i').style.width = Math.min(100, got / ALL * 100) + '%';
+				if (got >= ALL) $('#t').textContent = 'Gleich geht es los …';
+				to.enqueue(c);
+			} });
+			return new Uint8Array(await new Response(r.body.pipeThrough(count).pipeThrough(new DecompressionStream('gzip'))).arrayBuffer());
+		} catch (e) {
+			got = before;
+			if (go >= 2) throw e;           // wackeliges Netz: noch zweimal versuchen
+			await new Promise(k => setTimeout(k, 1200));
+		}
+	}
+};
+const unfold = u => {
+	const n = new DataView(u.buffer).getUint32(0, true);
+	const list = JSON.parse(new TextDecoder().decode(u.subarray(4, 4 + n)));
+	const d = u.slice(4 + n);
+	for (const [kind, step, at, len] of list) {
+		const s = d.slice(at, at + len);
+		if (kind === 'w') {
+			const k = step >> 1, m = len / step, half = len >> 1;
+			for (let c = 0; c < k; c++) for (let i = 0, v = 0, p = c * m, o = at + c * 2; i < m; i++, p++, o += step) {
+				const z = s[p] | s[p + half] << 8;
+				v = v + ((z >> 1) ^ -(z & 1)) & 65535;
+				d[o] = v & 255; d[o + 1] = v >> 8;
+			}
+		} else {
+			const m = len / step;
+			for (let c = 0; c < step; c++) for (let i = 0, v = 0, p = c * m, o = at + c; i < m; i++, p++, o += step) { v = v + s[p] & 255; d[o] = v; }
+		}
+	}
+	return d;
+};
 const engine = new Engine(cfg);
 const missing = Engine.getMissingFeatures({ threads: false });
 if (missing.length) fail('Dieser Browser kann das Spiel leider nicht zeigen: ' + missing.join(', '));
-else engine.startGame({ onProgress: (a, b) => {
-	if (b > 0) $('#b i').style.width = Math.min(100, a / b * 100) + '%';
-	if (b > 0 && a >= b) $('#t').textContent = 'Gleich geht es los …';
-} }).then(() => { $('#s').style.opacity = 0; setTimeout(() => $('#s').remove(), 550); $('#canvas').focus(); },
-	e => fail('Das Spiel konnte nicht starten: ' + (e.message || e)));
+else if (!window.DecompressionStream) fail('Dieser Browser ist zu alt für das Spiel. Bitte einmal aktualisieren.');
+else {
+	const wasm = load('index.wasm'), data = load('index.pck');
+	window.fetch = async (u, o) => /index\.wasm(\?|$)/.test(u.url || u) ? new Response(await wasm, { headers: { 'Content-Type': 'application/wasm' } }) : http(u, o);
+	Promise.all([engine.init(cfg.executable), data.then(u => engine.preloadFile(unfold(u).buffer, 'index.pck'))])
+		.then(() => engine.start({ args: ['--main-pack', 'index.pck'] }))
+		.then(() => { window.fetch = http; $('#s').style.opacity = 0; setTimeout(() => $('#s').remove(), 550); $('#canvas').focus(); },
+			e => fail('Das Spiel konnte nicht starten: ' + (e.message || e)));
+}
 addEventListener('contextmenu', e => e.preventDefault());
 }
 </script>

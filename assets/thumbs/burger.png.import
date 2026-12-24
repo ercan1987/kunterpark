@@ -15,10 +15,10 @@ dest_files=["res://.godot/imported/burger.png-7ee8aee9e71e6381df6697a30549a71a.c
 
 [params]
 
-compress/mode=0
+compress/mode=1
 compress/high_quality=false
 compress/high_quality_mode=0
-compress/lossy_quality=0.7
+compress/lossy_quality=0.86
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0
 compress/hdr_compression=1

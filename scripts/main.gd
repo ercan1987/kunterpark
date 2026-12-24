@@ -16,6 +16,9 @@ static var _first := true
 func _ready() -> void:
 	var job := next
 	next = {}
+	if _first:
+		Look.start()
+	Look.settle()
 	var d := {}
 	if job.is_empty() and _first:
 		# über einen geteilten Link gekommen: gleich in den Park
@@ -130,8 +133,11 @@ func _welcome(job: Dictionary) -> void:
 
 
 func _process(dt: float) -> void:
+	if Look.tick(dt):
+		hud.apply_quality()
 	if not _playing:
 		return
+	Lessons.tick(hud, dt)
 	_save_t -= dt
 	if _save_t <= 0.0:
 		_save_t = 25.0
@@ -239,11 +245,13 @@ func demo_park() -> void:
 
 
 func _squeeze(id: String) -> bool:
+	# erst der schnelle Blick auf den Weg, die genaue Prüfung ist langsam
+	var d := Catalog.item(id)
 	for r in 4:
 		for y in range(40):
 			for x in range(40):
 				var o := Vector2i(x, y)
-				if park.can_place(id, o, r) == "" and park.is_path(Building.gate_of(Catalog.item(id), o, r)):
+				if park.is_path(Building.gate_of(d, o, r)) and park.can_place(id, o, r) == "":
 					park.place(id, o, r, true)
 					return true
 	return false

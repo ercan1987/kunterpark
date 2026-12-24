@@ -32,7 +32,6 @@ var bag := {}                  ## Rucksack: Ding -> Anzahl
 var home := {}                 ## Andenken zu Hause
 var earned := 0
 var voice := false
-var quality := 2
 
 var park_name := "Mein Park"
 var isle := "home"             ## auf dieser Insel wird gerade gespielt

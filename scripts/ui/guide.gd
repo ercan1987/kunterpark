@@ -15,10 +15,12 @@ var _spot := {}                    ## Bauteil -> vorgeschlagene Kachel
 var _seen := false
 var _at := Vector2(-999, -999)
 var _steps: Array = []
+var topic := ""                   ## leer = der große Einstieg, sonst eine kurze Einführung aus Lessons
 
 
-func setup(h: Hud) -> void:
+func setup(h: Hud, what := "") -> void:
 	hud = h
+	topic = what
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	z_index = 20
@@ -35,6 +37,8 @@ func setup(h: Hud) -> void:
 		{"text": "Zurück zum Bauen geht es mit „Parkchef“.", "aim": func() -> Vector2: return _mid(hud._guest_ui.get("chef")), "done": func() -> bool: return hud.rig.mode == CamRig.ORBIT},
 		{"text": "Du kannst es! Oben links steht immer deine nächste Aufgabe. Zum Start schenke ich dir 500 Münzen.", "next": "Juhu!"},
 	]
+	if topic != "":
+		_steps = Lessons.steps(self, topic)
 	_panel = UiKit.panel(UiKit.PAPER, 28, 12)
 	_panel.set_anchors_preset(Control.PRESET_CENTER_TOP)
 	_panel.grow_horizontal = Control.GROW_DIRECTION_BOTH
@@ -55,20 +59,27 @@ func setup(h: Hud) -> void:
 	br.add_child(_dots)
 	_next = UiKit.button("", "", UiKit.GREEN, func() -> void: _go(step + 1), Vector2(150, 46), 20)
 	br.add_child(_next)
-	br.add_child(UiKit.button("Alleine weiter", "", UiKit.PAPER, func() -> void: finish(false), Vector2(150, 46), 17))
+	br.add_child(UiKit.button("Alleine weiter" if topic == "" else "Kenn ich schon", "", UiKit.PAPER, func() -> void: finish(false), Vector2(150, 46), 17))
 	_go(0)
 
 
 func _go(i: int) -> void:
 	step = i
 	_seen = false
+	_t = 0.0
 	if i >= _steps.size():
 		finish(true)
 		return
 	var s: Dictionary = _steps[i]
 	_text.custom_minimum_size.x = minf(560.0, hud.root.size.x - 170.0)
 	_text.text = s.text
-	_dots.text = "Schritt %d von %d" % [i + 1, _steps.size()]
+	_dots.text = "Schritt %d von %d" % [i + 1, _steps.size()] if _steps.size() > 1 else ""
+	if topic == "":
+		# am Anfang nur die Knöpfe zeigen, die schon dran waren
+		hud.show_main([[], ["build"], ["build"], ["build"], ["build", "staff"], ["build", "staff"], ["build", "staff"], ["build", "staff", "book", "walk"]][mini(i, 7)] if i < _steps.size() - 1 else [])
+	if s.has("follow"):
+		hud.rig.follow_helper = s.follow
+		hud.rig.dist = 18.0
 	_next.visible = s.has("next")
 	_next.text = s.get("next", "")
 	_panel.offset_top = 150.0 if hud.root.size.x < 1000.0 else 82.0
@@ -93,10 +104,19 @@ func _fit_panel() -> void:
 	UiKit.bounce(_panel)
 
 
-func finish(all: bool) -> void:
-	Game.stats["guide"] = 1
+func finish(all: bool, learned := true) -> void:
 	hud._guide = null
+	hud.show_main([])
 	hud.guide_layout()
+	if topic != "":
+		if learned:
+			Look.learn(topic)
+			if all:
+				Sfx.ui("star")
+		Lessons._pause = 25.0
+		queue_free()
+		return
+	Game.stats["guide"] = 1
 	if all:
 		Game.earn(500)
 		Fx.fireworks(hud.park, 3, Vector3(0, 0, 24))
@@ -106,10 +126,25 @@ func finish(all: bool) -> void:
 	queue_free()
 
 
+## Steht rechts eine Infotafel, rückt der Text nach links daneben.
+func _dodge() -> void:
+	var x := (size.x - _panel.size.x) * 0.5
+	if hud._info and is_instance_valid(hud._info) and size.x > 1000.0:
+		x = minf(x, hud._info.position.x - _panel.size.x - 12.0)
+	_panel.position.x = maxf(8.0, x)
+
+
 func _process(dt: float) -> void:
 	_t += dt
+	_dodge()
 	var s: Dictionary = _steps[step] if step < _steps.size() else {}
 	if s.is_empty():
+		return
+	if s.has("while") and not (s.while as Callable).call() and not (s.done as Callable).call():
+		finish(false, step > 1)        # weggeklickt: beim nächsten Mal noch einmal
+		return
+	if s.has("skip") and _t > 7.0 and (s.skip as Callable).call():
+		finish(true)
 		return
 	if s.has("done") and (s.done as Callable).call():
 		_go(step + 1)
@@ -153,9 +188,10 @@ func _aim_build(id: String) -> Vector2:
 		return _mid(hud._bar_done)
 	if hud.team.pick_btn and is_instance_valid(hud.team.pick_btn):
 		return _mid(hud.team.pick_btn)
-	if not hud._tray.visible or hud._cat != d.cat:
+	var cat: String = "staff" if d.cat in ["crew", "lab"] else d.cat
+	if not hud._tray.visible or hud._cat != cat:
 		return _mid(hud.aim_for(d.cat))
-	if hud._groups.has(d.cat) and hud._groups[d.cat] != d.get("group", "park"):
+	if hud._cat != "staff" and hud._groups.has(d.cat) and hud._groups[d.cat] != d.get("group", "park"):
 		for b in hud._chips.get_children():
 			if b.get_meta("group", "") == d.get("group", "park"):
 				return _mid(b)
@@ -170,6 +206,13 @@ func suggest(id: String) -> Vector2i:
 	if _spot.has(id) and hud.park.can_place(id, _spot[id], 0) == "":
 		return _spot[id]
 	var d := Catalog.item(id)
+	if id in Catalog.STREET:
+		# auf den Weg, wo am meisten los ist
+		for y in range(20, 36):
+			for x in range(12, 28):
+				if hud.park.is_path(Vector2i(x, y)) and hud.park.can_place(id, Vector2i(x, y), 0) == "":
+					_spot[id] = Vector2i(x, y)
+					return _spot[id]
 	var best := Vector2i(19, 24)
 	var bd := 9999.0
 	for y in range(18, 38):

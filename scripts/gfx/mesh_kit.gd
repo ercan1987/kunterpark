@@ -301,7 +301,8 @@ func bake_ao(max_dist := 1.6, ground := true, strength := 0.75, rays := 28) -> M
 	return self
 
 
-func commit() -> ArrayMesh:
+## small: Punkte platzsparend ablegen (für gebackene Modelle).
+func commit(small := false) -> ArrayMesh:
 	var a := []
 	a.resize(Mesh.ARRAY_MAX)
 	a[Mesh.ARRAY_VERTEX] = v
@@ -310,15 +311,48 @@ func commit() -> ArrayMesh:
 	a[Mesh.ARRAY_TEX_UV] = uv
 	a[Mesh.ARRAY_TEX_UV2] = uv2
 	a[Mesh.ARRAY_INDEX] = idx
+	if small:
+		return pack(a, false)
 	var m := ArrayMesh.new()
 	if v.size() > 0:
 		m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a)
 	return m
 
 
-## Wie commit(), aber mit einfacheren Stufen für die Ferne.
-func commit_lods() -> ArrayMesh:
+## Fertiges Modell: UV2 brauchen nur Leute (Körperteile), alles andere wird halb so groß gespeichert.
+static func pack(a: Array, lods: bool) -> ArrayMesh:
+	var parts: Variant = a[Mesh.ARRAY_TEX_UV2]
+	var people := false
+	if parts != null:
+		for p: Vector2 in parts:
+			if p != Vector2.ZERO:
+				people = true
+				break
+	if not people:
+		a[Mesh.ARRAY_TEX_UV2] = null
 	var im := ImporterMesh.new()
-	im.add_surface(Mesh.PRIMITIVE_TRIANGLES, commit().surface_get_arrays(0))
-	im.generate_lods(45.0, 60.0, [])
+	im.add_surface(Mesh.PRIMITIVE_TRIANGLES, a, [], {}, null, "", 0 if people else Mesh.ARRAY_FLAG_COMPRESS_ATTRIBUTES)
+	if lods:
+		im.generate_lods(45.0, 60.0, [])
 	return im.get_mesh()
+
+
+## Dasselbe Modell mit weniger Dreiecken.
+static func simpler(a: Array, share: float) -> ArrayMesh:
+	var im := ImporterMesh.new()
+	im.add_surface(Mesh.PRIMITIVE_TRIANGLES, a)
+	im.generate_lods(45.0, 60.0, [])
+	var want := int(a[Mesh.ARRAY_INDEX].size() * share)
+	for l in im.get_surface_lod_count(0):
+		var ix := im.get_surface_lod_indices(0, l)
+		if ix.size() <= want or l == im.get_surface_lod_count(0) - 1:
+			a[Mesh.ARRAY_INDEX] = ix
+			break
+	return pack(a, false)
+
+
+## Wie commit(true), aber mit einfacheren Stufen für die Ferne.
+func commit_lods() -> ArrayMesh:
+	return pack(commit().surface_get_arrays(0), true)
+
+

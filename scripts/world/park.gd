@@ -308,10 +308,7 @@ func can_place(id: String, o: Vector2i, rot: int) -> String:
 
 
 func _track_hits(co: Coaster, c: Vector2i, h: float) -> bool:
-	for p in co.track.pos:
-		if p.y < h + 0.7 and Park.cell_of(p) == c:
-			return true
-	return false
+	return co.track.lowest(c) < h + 0.7
 
 
 ## Einzige Stelle, die weiß, welche Klasse zu welchem Bauteil gehört.

@@ -247,7 +247,7 @@ func part(mesh_name: String, parent: Node3D = null) -> MeshInstance3D:
 	if parent:
 		# bewegte Kleinteile: ohne „Schöne Grafik“ kein eigener Schatten
 		m.add_to_group("moving")
-		if Game.quality < 2:
+		if Look.level < 2:
 			m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	(parent if parent else self).add_child(m)
 	return m
@@ -367,7 +367,7 @@ func _decorate() -> void:
 		l.pixel_size = 0.0052 if level == 2 else 0.0074
 		l.position = Vector3(0, 0, 0.12)
 		sg.add_child(l)
-	if level == 3 and Game.quality > 1 and not small:
+	if level == 3 and Look.level > 0 and not small:
 		for s: float in [-1.0, 1.0]:
 			var b := _deco(UpgradeKit.beam())
 			b.material_override = _beam_mat(s > 0.0)

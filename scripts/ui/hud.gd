@@ -31,6 +31,7 @@ var _tab_row: HBoxContainer
 var _tray_close: Button
 var _tray_title: Label
 var _last_cat := "ride"
+var hammer_btn: Button
 var _more := false                 ## Infotafel: „Mehr“ aufgeklappt
 var _bommel: Control
 var _bubble: PanelContainer
@@ -138,6 +139,7 @@ func _ready() -> void:
 func _fit() -> void:
 	var s := Vector2(get_window().size)
 	var w := get_window()
+	get_viewport().scaling_3d_scale = Look.scale(s)
 	var base := Vector2i(1280, 720)
 	if s.x < s.y:
 		base = Vector2i(760, 1200)
@@ -473,6 +475,15 @@ func aim_for(cat: String) -> Control:
 	return _main.build
 
 
+## Reiter erscheinen erst, wenn es darin etwas zu bauen gibt.
+func cat_open(k: String) -> bool:
+	if Game.free_mode():
+		return true
+	if k == "out":
+		return Game.stars >= int(Outside.T.road.stars) or park.outside.road > 0 or not park.outside.sites.is_empty()
+	return Catalog.ids(k).any(func(id: String) -> bool: return Game.is_unlocked(id))
+
+
 func close_tray() -> void:
 	_tray.visible = false
 	_bar.visible = true
@@ -495,6 +506,8 @@ func open_tray(c: String) -> void:
 	else:
 		_last_cat = c
 		for k: String in Catalog.CATS:
+			if not cat_open(k) and k != c:
+				continue
 			var d: Dictionary = Catalog.CATS[k]
 			var tab := UiKit.button(d.name if wide or k == c else "", d.icon, d.color if k == c else UiKit.PAPER, open_tray.bind(k), Vector2(UiKit.bold.get_string_size(d.name, HORIZONTAL_ALIGNMENT_LEFT, -1, 18).x + 66.0 if wide or k == c else 58.0, 52), 18, d.name)
 			_tab_row.add_child(tab)
@@ -1061,12 +1074,13 @@ func show_building(b: Building) -> void:
 func _works_info(v: VBoxContainer, b: Building, sub: Label) -> void:
 	var bar := UiKit.bar(0.0, UiKit.ORANGE, 286, 24)
 	v.add_child(bar)
-	v.add_child(UiKit.button("Mithämmern!", "hammer", UiKit.ORANGE, func() -> void:
+	hammer_btn = UiKit.button("Mithämmern!", "hammer", UiKit.ORANGE, func() -> void:
 		b.hurry(1.5)
 		Sfx.own(["hammer", "saw", "drill"].pick_random(), rig.focus, 0.8)
 		Fx.burst(park, b.global_transform * Vector3(randf_range(-1, 1), 1.2, float(b.def.d) - 1.0), "sparks")
 		if b.works <= 0.0:
-			show_building(b), Vector2(286, 66), 24))
+			show_building(b), Vector2(286, 66), 24)
+	v.add_child(hammer_btn)
 	saves.note(v, "Schraubis helfen auch mit. Solange ist hier zu.", 16)
 	_info_live.push_back(func() -> void:
 		if b.works <= 0.0:
@@ -1528,14 +1542,20 @@ func _start_mini(shop: Shop) -> void:
 			rig.player._play(shop))
 
 
-## Einstieg mit Bommels Hand. Läuft bei jedem neuen Abenteuer einmal, später über die Einstellungen.
-func start_guide() -> void:
+func start_guide(topic := "") -> void:
 	if _guide:
 		return
 	_guide = Guide.new()
 	root.add_child(_guide)
-	_guide.setup(self)
+	_guide.setup(self, topic)
 	guide_layout()
+
+
+## Nur diese großen Knöpfe zeigen. Leer heißt: alle.
+func show_main(names: Array) -> void:
+	for k: String in _main:
+		_main[k].visible = names.is_empty() or k in names
+	_bar.reset_size.call_deferred()
 
 
 func guide_layout() -> void:
@@ -2276,11 +2296,10 @@ func open_settings() -> void:
 	_loud(v, "Geräusche", "sound", func() -> int: return Sfx.sound, Sfx.set_sound)
 	_toggle(v, "Bommel liest vor", "talk", func() -> bool: return Game.voice, func(on: bool) -> void:
 		Game.voice = on
+		Look.save()
 		if on:
 			Game.speak("Hallo! Ich bin Bommel!"))
-	_toggle(v, "Schöne Grafik", "rainbow", func() -> bool: return Game.quality > 1, func(on: bool) -> void:
-		Game.quality = 2 if on else 1
-		apply_quality())
+	_look_row(v)
 	# flache Bildschirme: zwei Spalten nebeneinander
 	if root.size.y < 760.0 and root.size.x > 900.0:
 		var two := UiKit.row(34)
@@ -2326,15 +2345,38 @@ func open_settings() -> void:
 
 
 func apply_quality() -> void:
-	var hi := Game.quality > 1
-	park.world.sun.directional_shadow_max_distance = 130.0 if hi else 70.0
-	park.world.env.glow_enabled = hi
-	get_viewport().msaa_3d = Viewport.MSAA_2X if hi else Viewport.MSAA_DISABLED
-	get_viewport().scaling_3d_scale = 1.0 if hi else 0.75
-	get_viewport().mesh_lod_threshold = 2.0 if hi else 4.0
+	var q := Look.level
+	var sun := park.world.sun
+	sun.shadow_enabled = q > 0
+	park.world.plain = q == 0
+	park.world._update_day()
+	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS if q > 1 else DirectionalLight3D.SHADOW_ORTHOGONAL
+	sun.directional_shadow_max_distance = [60.0, 70.0, 100.0, 130.0][q]
+	park.world.env.glow_enabled = q > 2
+	get_viewport().msaa_3d = Viewport.MSAA_2X if q > 1 else Viewport.MSAA_DISABLED
+	get_viewport().scaling_3d_scale = Look.scale(Vector2(get_window().size))
+	get_viewport().mesh_lod_threshold = [6.0, 4.0, 3.0, 2.0][q]
+	park.crowd.simple(q < 2)
 	for m: MeshInstance3D in get_tree().get_nodes_in_group("moving"):
-		m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if hi else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	RenderingServer.directional_shadow_atlas_set_size(4096 if hi else 2048, true)
+		m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if q > 1 else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	RenderingServer.directional_shadow_atlas_set_size(4096 if q > 2 else 2048, true)
+
+
+## Grafik: automatisch, schön oder schnell.
+func _look_row(v: VBoxContainer) -> void:
+	var r := UiKit.row(12)
+	r.add_child(UiKit.icon("rainbow", 40))
+	var l := UiKit.label("Grafik", 23)
+	l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	r.add_child(l)
+	var names := {"auto": "Automatisch", "schoen": "Schön", "schnell": "Schnell"}
+	var b: Button
+	b = UiKit.button(names[Look.mode], "", UiKit.GREEN, func() -> void:
+		Look.choose({"auto": "schoen", "schoen": "schnell"}.get(Look.mode, "auto"))
+		b.text = names[Look.mode]
+		apply_quality(), Vector2(170, 52), 21, "Automatisch passt sich an dein Gerät an")
+	r.add_child(b)
+	v.add_child(r)
 
 
 ## Lautstärke in vier Stufen: aus, leise, mittel, laut.

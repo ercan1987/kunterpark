@@ -13,6 +13,7 @@ var toy := ShaderMaterial.new()
 var pine := ShaderMaterial.new()
 var leaf := ShaderMaterial.new()      ## Bäume, färben sich mit der Jahreszeit
 var land := 0
+var plain := false        ## ohne Schatten rechnet Godot das Licht dunkler, das wird hier ausgeglichen
 var _ground := MeshInstance3D.new()
 var _water_mat := ShaderMaterial.new()
 var _nature: Array[Node3D] = []
@@ -392,10 +393,10 @@ func _update_day() -> void:
 	sky_mat.set_shader_parameter("horizon", hor)
 	env.fog_light_color = hor
 	env.ambient_light_color = amb
-	env.ambient_light_energy = lerpf(0.56, 0.72, night)
+	env.ambient_light_energy = lerpf(0.56, 0.72, night) * (1.3 if plain else 1.0)
 	env.glow_intensity = lerpf(0.0, 2.0, night)
 	sun.light_color = sc
-	sun.light_energy = lerpf(0.74, 0.4, night) * (1.0 - _wet * 0.45) * (1.0 + _hot * 0.12)
+	sun.light_energy = (2.1 if plain else 1.0) * lerpf(0.74, 0.4, night) * (1.0 - _wet * 0.45) * (1.0 + _hot * 0.12)
 	var az := deg_to_rad(lerpf(-60.0, 62.0, clampf(d / 0.6, 0.0, 1.0)))
 	var el := deg_to_rad(lerpf(30.0, 56.0, sin(clampf(d / 0.6, 0.0, 1.0) * PI)))
 	if night > 0.5:

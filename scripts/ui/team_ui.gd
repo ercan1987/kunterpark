@@ -7,6 +7,7 @@ const DOES := {"cleaner": "macht sauber", "mechanic": "repariert und hilft beim 
 var hud: Hud
 var park: Park
 var shown: Staff.Helper
+var learn_btn: Button              ## erster „+1“-Knopf auf der Karte
 var pick_btn: Button               ## mittlerer Bewerber, darauf zeigt Bommels Hand
 
 
@@ -216,6 +217,7 @@ func show_helper(h: Staff.Helper) -> void:
 	var x := UiKit.button("", "cancel", UiKit.PAPER, func() -> void: hud.show_building(null), Vector2(46, 46))
 	x.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 	head.add_child(x)
+	learn_btn = null
 	var en: ProgressBar
 	if h.type != "guard":
 		en = hud._stat_row(v, "Energie", UiKit.GREEN)
@@ -231,7 +233,10 @@ func show_helper(h: Staff.Helper) -> void:
 		r.add_child(gap)
 		if int(h.get(k)) < Staff.MOST and h.type != "guard":
 			var cost := park.staff.school_cost(h, k)
-			r.add_child(UiKit.button("+1", "", UiKit.YELLOW, func() -> void: _ask_train(h, k, cost), Vector2(58, 40), 18, "Lernen für %s Münzen" % UiKit.num(cost)))
+			var plus := UiKit.button("+1", "", UiKit.YELLOW, func() -> void: _ask_train(h, k, cost), Vector2(58, 40), 18, "Lernen für %s Münzen" % UiKit.num(cost))
+			r.add_child(plus)
+			if learn_btn == null or not is_instance_valid(learn_btn):
+				learn_btn = plus
 	var info := UiKit.label("", 17, UiKit.SOFT)
 	v.add_child(info)
 	v.add_child(UiKit.button("Verabschieden", "", UiKit.PAPER, func() -> void:

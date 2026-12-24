@@ -15,10 +15,10 @@ dest_files=["res://.godot/imported/sleepy.png-3af67da8f63265cb0f053e2f9b374f64.c
 
 [params]
 
-compress/mode=0
+compress/mode=1
 compress/high_quality=false
 compress/high_quality_mode=0
-compress/lossy_quality=0.7
+compress/lossy_quality=0.86
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0
 compress/hdr_compression=1
