@@ -47,8 +47,8 @@ func _ready() -> void:
 					(r as FrogTower)._car.position.y = 5.0
 				if id == "whale":
 					(r as WhaleSwing)._swing.rotation.z = 0.35
-				if id == "coaster":
-					(r as Coaster).points = [{"p": Vector3(8, 7, -6), "loop": false}, {"p": Vector3(1, 1.4, -9), "loop": true}, {"p": Vector3(-8, 5, -8), "loop": false}]
+				if d.has("style"):
+					(r as Coaster).points = [{"p": Vector3(8, 7 if id != "mono" else 4, -6), "loop": false}, {"p": Vector3(1, 1.4 if id == "coaster" else 3.4, -9), "loop": id == "coaster"}, {"p": Vector3(-8, 5, -8), "loop": false}]
 					(r as Coaster).rebuild()
 					(r as Coaster).s = 13.0
 					(r as Coaster)._place_train()
@@ -64,7 +64,7 @@ func _ready() -> void:
 					r.run_t = 6.0
 					r._run(0.05)
 				box = AABB(Vector3(-d.w, 0, -d.d), Vector3(d.w * 2, d.h * 0.92, d.d * 2))
-				if id == "coaster":
+				if d.has("style"):
 					box = AABB(Vector3(-8, 0, -10), Vector3(16, 8, 13))
 			"rare":
 				var ra: Array = Rares.LIST[id.trim_prefix("rare_")]

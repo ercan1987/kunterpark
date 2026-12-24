@@ -290,20 +290,20 @@ func can_place(id: String, o: Vector2i, rot: int) -> String:
 			if is_path(c):
 				return "Hier ist ein Weg!"
 			if low.has(c):
-				return "Hier fährt die Achterbahn!"
+				return "Hier fährt schon eine Bahn!"
 			for b in buildings:
 				if b is Coaster and (b as Coaster).track and _track_hits(b as Coaster, c, float(d.h)):
-					return "Hier fährt die Achterbahn!"
+					return "Hier fährt schon eine Bahn!"
 	if d.cat != "deco":
 		var g := Building.gate_of(d, o, rot)
 		if not inside(g) or building_at(g) != null and not wild(building_at(g)) or low.has(g):
 			return "Vor dem Eingang ist kein Platz!"
-	if id == "coaster":
+	if d.has("style"):
 		# links und rechts kommt die Strecke ganz niedrig aus dem Bahnhof
 		for side: float in [-1.0, 1.0]:
 			var c := cell_of(Building.center_of(o, s) + Basis(Vector3.UP, rot * PI * 0.5) * Vector3(side * (d.w + 1.0), 0, CoasterTrack.STATION_Z))
 			if not inside(c) or is_path(c) or building_at(c) != null:
-				return "Links und rechts braucht die Raupe freie Wiese!"
+				return "Links und rechts braucht die Bahn freie Wiese!"
 	return ""
 
 
@@ -323,7 +323,7 @@ static func make(id: String) -> Building:
 		"ferris": return FerrisWheel.new()
 		"whale": return WhaleSwing.new()
 		"frog": return FrogTower.new()
-		"coaster": return Coaster.new()
+		"coaster", "mono", "river": return Coaster.new()
 		"jelly": return JellySwing.new()
 		"cups": return TeaCups.new()
 		"bumper": return BumperCrabs.new()

@@ -74,6 +74,7 @@ var saves := SavesUi.new(self)
 var map := MapUi.new(self)
 var team := TeamUi.new(self)
 var town := TownUi.new(self)
+var track := TrackUi.new(self)
 var _season_key := ""
 var _bar_done: Button
 var _bar_ok: Button
@@ -110,7 +111,7 @@ func _ready() -> void:
 	Game.mission_done.connect(_on_mission_done)
 	Game.unlocked.connect(_on_unlocked)
 	tools.tool_changed.connect(_on_tool)
-	tools.coaster_changed.connect(_refresh_track_bar)
+	tools.coaster_changed.connect(track.refresh)
 	tools.selected.connect(show_building)
 	tools.guest_selected.connect(show_guest)
 	tools.staff_selected.connect(team.show_helper)
@@ -744,7 +745,8 @@ func _on_tool() -> void:
 			_bar_done = UiKit.button("Lieber nicht", "", UiKit.PINK, done, Vector2(150, 76))
 			bar.add_child(_bar_done)
 		BuildTools.TRACK:
-			_build_track_bar(bar)
+			bar.queue_free()
+			track.build(_action)
 
 
 func _hint(title: String, text: String, t: Texture2D) -> Control:
@@ -758,74 +760,6 @@ func _hint(title: String, text: String, t: Texture2D) -> Control:
 	v.add_child(UiKit.label(text, 16, UiKit.SOFT))
 	r.add_child(v)
 	return p
-
-
-var _track_ui := {}
-
-func _build_track_bar(bar: HBoxContainer) -> void:
-	_track_ui.clear()
-	bar.add_child(UiKit.button("Zauber-\nstrecke", "magic", Color("b388ff"), tools.track_magic, Vector2(172, 84), 20, "Baut dir eine fertige Strecke"))
-	var lb := UiKit.button("Looping", "loop", UiKit.PAPER, tools.track_loop, Vector2(150, 84), 21, "Der nächste Punkt wird ein Looping")
-	bar.add_child(lb)
-	_track_ui["loop"] = lb
-	var hp := UiKit.panel(UiKit.PAPER, 24, 8)
-	var hr := UiKit.row(8)
-	hp.add_child(hr)
-	hr.add_child(UiKit.button("", "down", UiKit.BLUE, func() -> void: tools.track_height(-1.0), Vector2(64, 66)))
-	var hv := UiKit.col(-4)
-	hv.alignment = BoxContainer.ALIGNMENT_CENTER
-	var hl := UiKit.label("5 m", 28, UiKit.INK, UiKit.bold)
-	hl.custom_minimum_size.x = 70
-	hl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	hv.add_child(hl)
-	var hs := UiKit.label("Höhe", 15, UiKit.SOFT)
-	hs.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	hv.add_child(hs)
-	hr.add_child(hv)
-	hr.add_child(UiKit.button("", "up", UiKit.BLUE, func() -> void: tools.track_height(1.0), Vector2(64, 66)))
-	bar.add_child(hp)
-	_track_ui["h"] = hl
-	bar.add_child(UiKit.button("", "undo", UiKit.ORANGE, tools.track_undo, Vector2(76, 84), 20, "Punkt wegnehmen"))
-	bar.add_child(UiKit.button("Fertig", "finish", UiKit.GREEN, tools.finish_track, Vector2(150, 84)))
-	bar.add_child(UiKit.button("", "cancel", UiKit.PAPER, func() -> void: tools.set_tool(BuildTools.NONE), Vector2(66, 84), 20, "Später weiterbauen"))
-	var st := UiKit.panel(UiKit.PAPER, 24, 10)
-	st.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
-	st.grow_horizontal = Control.GROW_DIRECTION_BOTH
-	st.grow_vertical = Control.GROW_DIRECTION_BEGIN
-	st.offset_bottom = -116
-	st.offset_top = -116
-	var sr := UiKit.row(8)
-	st.add_child(sr)
-	_action.add_child(st)
-	_track_ui["stats"] = sr
-	_refresh_track_bar()
-
-
-func _refresh_track_bar() -> void:
-	if tools.tool != BuildTools.TRACK or tools.coaster == null or not _track_ui.has("h"):
-		return
-	var c := tools.coaster
-	(_track_ui["h"] as Label).text = "%d m" % int(round(tools.cur_h))
-	UiKit.style_button(_track_ui["loop"], UiKit.YELLOW if tools.loop_armed else UiKit.PAPER)
-	var r: HBoxContainer = _track_ui["stats"]
-	for k in r.get_children():
-		k.queue_free()
-	if c.points.size() < 3:
-		r.add_child(UiKit.icon("info", 34))
-		var txt := "Tippe auf die Wiese: Jeder Punkt macht die Strecke länger. Noch %d!" % (3 - c.points.size())
-		if tools.loop_armed:
-			txt = "Tippe dorthin, wo der Looping stehen soll."
-		r.add_child(UiKit.label(txt, 20))
-		return
-	if c.track.bad_count > 0:
-		r.add_child(UiKit.icon("warn", 34))
-		r.add_child(UiKit.label("Rot = hier ist etwas im Weg. Baue dort höher!", 20, Color("d8354f"), UiKit.bold))
-		return
-	for e: Array in [["ruler", "%d m" % int(c.track.length)], ["height", "%d m hoch" % int(c.track.max_h)], ["speed", "%d km/h" % int(c.track.max_v * 3.6)], ["loop", str(c.track.loops)], ["coin", UiKit.num(maxi(0, int(c.track.length * 6.0) - c.paid))]]:
-		r.add_child(UiKit.icon(e[0], 32))
-		r.add_child(UiKit.label(e[1] + "  ", 20, UiKit.INK, UiKit.bold))
-	r.add_child(UiKit.label("Spaß", 20))
-	r.add_child(UiKit.bar(c.track.fun / 100.0, UiKit.PINK, 120))
 
 
 # --- Bommel und Aufgaben ------------------------------------------------------------
@@ -1027,7 +961,7 @@ func show_building(b: Building) -> void:
 		var go := UiKit.button("Zuschauen!" if r is StageRide else "Mitfahren!", "camera", UiKit.PINK, func() -> void: _enter_ride(r), Vector2(286, 62), 27)
 		v.add_child(go)
 		if r is Coaster:
-			v.add_child(UiKit.button("Strecke umbauen", "ride", UiKit.BLUE, func() -> void: tools.edit_track(r as Coaster), Vector2(286, 50), 20))
+			v.add_child(UiKit.button("Strecke bauen", "ride", UiKit.BLUE, func() -> void: tools.edit_track(r as Coaster), Vector2(286, 50), 20))
 		_info_live.push_back(func() -> void:
 			fix.visible = r.state == Ride.BROKEN
 			go.visible = r.state != Ride.BROKEN and r.works <= 0.0 and (not r is Coaster or (r as Coaster).finished_track)

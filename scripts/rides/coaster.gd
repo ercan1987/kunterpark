@@ -1,10 +1,14 @@
 class_name Coaster
 extends Ride
-## Rasende Raupe: Station plus frei gebaute Strecke.
+## Bahnen aus dem Baukasten: Station plus frei gebaute Strecke. Rasende Raupe, Panoramabahn und Kanufahrt.
 
 const PARK_S := 8.8
-const GAP := 1.6
-const CARS := 5
+## Was die drei Baukasten-Bahnen unterscheidet. meter = Preis je Meter Strecke.
+const SKIN := {
+	"coaster": {"cars": 6, "gap": 1.6, "meter": 6.0, "top": 15.0, "word": "Achterbahn"},
+	"mono": {"cars": 4, "gap": 2.12, "meter": 5.0, "top": 9.0, "word": "Panoramabahn"},
+	"river": {"cars": 3, "gap": 3.1, "meter": 8.0, "top": 10.0, "word": "Kanufahrt"},
+}
 
 var points: Array = []            ## {p: Vector3, loop: bool}
 var track: CoasterTrack
@@ -16,26 +20,50 @@ var _rail: MeshInstance3D
 var _pillar: MultiMeshInstance3D
 var _foot: MultiMeshInstance3D
 var _clack := 0.0
+var editing := false              ## im Baukasten: der Zug fährt zur Probe
+var gap := 1.6
+var _splash := 0.0
+
+
+func style() -> String:
+	return def.get("style", "coaster")
+
+
+func skin() -> Dictionary:
+	return SKIN[style()]
 
 
 func _build() -> void:
-	cam_off = Vector3(0.25, 1.62, -0.1)
-	part("coaster_station")
+	var st := style()
+	gap = skin().gap
+	cam_off = {"coaster": Vector3(0.25, 1.62, -0.1), "mono": Vector3(0, 1.02, 0.1), "river": Vector3(0, 1.22, -0.25)}[st]
+	part(st + "_station")
 	_rail = MeshInstance3D.new()
 	_rail.top_level = true
 	_rail.material_override = mat
 	add_child(_rail)
-	_pillar = _multi("coaster_pillar")
-	_foot = _multi("coaster_foot")
-	for i in CARS + 1:
+	_pillar = _multi(st + "_pillar")
+	_foot = _multi("river_foot" if st == "river" else "coaster_foot")
+	for i in int(skin().cars):
 		var c := Node3D.new()
 		c.top_level = true
 		add_child(c)
-		part("coaster_head" if i == 0 else "coaster_car%d" % (i % 2), c)
 		_train.push_back(c)
-		if i > 0:
-			seat(c, Vector3(-0.25, 0.42, 0.0))
-			seat(c, Vector3(0.25, 0.42, 0.0))
+		match st:
+			"mono":
+				part("mono_car%d" % (0 if i == 0 else 1), c)
+				for z: float in [0.42, -0.48]:
+					seat(c, Vector3(-0.26, 0.46, z))
+					seat(c, Vector3(0.26, 0.46, z))
+			"river":
+				part("river_boat%d" % i, c)
+				for z in 3:
+					seat(c, Vector3(0, 0.2, 0.7 - z * 0.68))
+			_:
+				part("coaster_head" if i == 0 else "coaster_car%d" % (i % 2), c)
+				if i > 0:
+					seat(c, Vector3(-0.25, 0.42, 0.0))
+					seat(c, Vector3(0.25, 0.42, 0.0))
 
 
 func _ready() -> void:
@@ -55,7 +83,7 @@ func _multi(mesh_name: String) -> MultiMeshInstance3D:
 
 ## Strecke neu berechnen, z. B. nach jedem gesetzten Punkt.
 func rebuild() -> void:
-	track = CoasterTrack.new().build(global_transform, points)
+	track = CoasterTrack.new(style()).build(global_transform, points)
 	track.check(park, self)
 	_rail.global_transform = Transform3D.IDENTITY
 	_rail.mesh = track.mesh()
@@ -68,8 +96,8 @@ func rebuild() -> void:
 		for i in pl[k].size():
 			mm.set_instance_transform(i, pl[k][i])
 	fun = track.fun
-	thrill = clampf(0.35 + track.max_h * 0.03 + track.loops * 0.15 + track.max_v * 0.012, 0.3, 1.0)
-	s = PARK_S
+	thrill = clampf(0.35 + track.max_h * 0.03 + track.loops * 0.15 + track.max_v * 0.012, 0.3, 1.0) if style() == "coaster" else clampf(0.2 + track.drops * 0.08 + track.max_h * 0.02, 0.2, 0.6) if style() == "river" else 0.15
+	s = fposmod(s, maxf(track.length, 1.0)) if editing and points.size() > 1 else PARK_S
 	_place_train()
 
 
@@ -83,7 +111,7 @@ func is_open() -> bool:
 
 func _place_train() -> void:
 	for i in _train.size():
-		_train[i].global_transform = track.at(s - i * GAP)
+		_train[i].global_transform = track.at(s - i * gap)
 
 
 func _start() -> void:
@@ -93,13 +121,13 @@ func _start() -> void:
 
 func _run(dt: float) -> void:
 	# das Tempo richtet sich nach der Zugmitte, das wirkt über Kuppen natürlicher
-	var v := track.speed_at(s - GAP * 2.0) if s > PARK_S + 6.0 else 3.0
+	var v := track.speed_at(s - gap * _train.size() * 0.4) if s > PARK_S + 6.0 else 3.0
 	v = minf(v, 1.0 + run_t * 2.5) if s < PARK_S + 5.0 else v
 	# ruhiger als die echte Physik
 	v = minf(v, 5.0 + (v - 5.0) * 0.55) if v > 5.0 else v
 	s += v * dt
 	var i := int(fposmod(s, track.length) / track.length * track.pos.size()) % track.pos.size()
-	arms_up = track.tan_[i].y < -0.25 or track.in_loop[i] == 1
+	arms_up = style() != "mono" and (track.tan_[i].y < -0.25 or track.in_loop[i] == 1)
 	if arms_up and randf() < dt * 0.8:
 		Sfx.at("whee", _train[0].global_position, 0.9)
 	if track.lift[i] == 1:
@@ -107,9 +135,36 @@ func _run(dt: float) -> void:
 		if _clack <= 0.0:
 			_clack = 0.16
 			Sfx.at("clack", _train[0].global_position, 0.25)
-	else:
+	elif style() == "coaster":
 		Sfx.rumble(_train[0].global_position, v)
 	_place_train()
+	if style() == "river":
+		_wet(dt)
+
+
+## Unten am Wasserfall spritzt es.
+func _wet(dt: float) -> void:
+	_splash -= dt
+	for c in _train:
+		var q := s - _train.find(c) * gap
+		var i := int(fposmod(q + 1.2, track.length) / track.length * track.pos.size()) % track.pos.size()
+		var b := (i - 4 + track.pos.size()) % track.pos.size()
+		if _splash <= 0.0 and track.tan_[b].y < -0.22 and track.tan_[i].y > -0.12:
+			_splash = 0.7
+			Fx.burst(park, track.pos[i] + Vector3.UP * 0.3, "splash", 1.2)
+			Sfx.at("splash", track.pos[i], 0.8)
+
+
+## Im Baukasten dreht der leere Zug Proberunden.
+func _idle(dt: float) -> void:
+	if editing and points.size() > 1:
+		_run(dt)
+		s = fposmod(s, track.length)
+
+
+## So viel kostet die Strecke noch.
+func rest_price() -> int:
+	return maxi(0, int(track.length * float(skin().meter)) - paid)
 
 
 func _finished() -> bool:
@@ -123,7 +178,8 @@ func _finished() -> bool:
 func evacuate() -> void:
 	super()
 	state = LOAD
-	s = PARK_S
+	if not editing:
+		s = PARK_S
 	if track:
 		_place_train()
 

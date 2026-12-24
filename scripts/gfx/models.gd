@@ -49,6 +49,7 @@ static func all() -> Dictionary:
 	ModelsIsle.add(o)
 	ModelsPet.add(o)
 	ModelsTown.add(o)
+	ModelsTrack.add(o)
 	return o
 
 

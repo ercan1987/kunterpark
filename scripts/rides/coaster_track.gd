@@ -25,6 +25,12 @@ var loops := 0
 var drops := 0
 var fun := 50.0
 var duration := 20.0
+var style := "coaster"         ## coaster, mono oder river
+var seg := PackedInt32Array()  ## zu welchem Abschnitt gehört die Stelle (0 = Bahnhof, 1 = bis Punkt 0 …)
+
+
+func _init(s := "coaster") -> void:
+	style = s
 
 
 static func entry(xf: Transform3D) -> Vector3:
@@ -59,6 +65,7 @@ func build(xf: Transform3D, pts: Array) -> CoasterTrack:
 	# grobe Abtastung
 	var raw := PackedVector3Array()
 	var rup := PackedVector3Array()
+	var rseg := PackedInt32Array()
 	loops = 0
 	for i in n:
 		var p0 := k[i]
@@ -73,6 +80,7 @@ func build(xf: Transform3D, pts: Array) -> CoasterTrack:
 				var a := TAU * j / 40.0
 				raw.push_back(p0 + d0 * sin(a) * LOOP_R + Vector3.UP * (1.0 - cos(a)) * LOOP_R + side * 1.5 * j / 40.0)
 				rup.push_back((-d0 * sin(a) + Vector3.UP * cos(a)).normalized())
+				rseg.push_back(i)
 			p0 += side * 1.5
 		var p1 := k[(i + 1) % n]
 		var d1 := d[(i + 1) % n]
@@ -86,6 +94,7 @@ func build(xf: Transform3D, pts: Array) -> CoasterTrack:
 			p.y = maxf(p.y, 0.6)
 			raw.push_back(p)
 			rup.push_back(Vector3.ZERO)
+			rseg.push_back(i)
 	# gleichmäßig neu abtasten
 	var cum := PackedFloat32Array([0.0])
 	var rn := raw.size()
@@ -100,6 +109,7 @@ func build(xf: Transform3D, pts: Array) -> CoasterTrack:
 	in_loop.resize(cnt)
 	lift.resize(cnt)
 	bad.resize(cnt)
+	seg.resize(cnt)
 	var ri := 0
 	for i in cnt:
 		var s := length * i / cnt
@@ -112,6 +122,7 @@ func build(xf: Transform3D, pts: Array) -> CoasterTrack:
 		up[i] = u.lerp(rup[(ri + 1) % rn], f) if u != Vector3.ZERO and rup[(ri + 1) % rn] != Vector3.ZERO else u
 		lift[i] = 0
 		bad[i] = 0
+		seg[i] = rseg[ri]
 	for i in cnt:
 		tan_[i] = (pos[(i + 1) % cnt] - pos[(i - 1 + cnt) % cnt]).normalized()
 	_speeds(cnt)
@@ -136,13 +147,18 @@ func _speeds(cnt: int) -> void:
 			if in_loop[i] and not in_loop[i - 1] and v < 11.6:
 				v = 11.6
 				lift[i] = 2
-			var v2 := v * v - 18.0 * dy - 0.011 * v * v * ds
-			v = sqrt(maxf(v2, 0.0))
-			if v < 3.4:
-				v = 3.4
-				if dy > 0.01:
-					lift[i] = 1
-			v = minf(v, 23.0)
+			if style == "mono":
+				v = lerpf(v, 5.6, 0.04)
+			else:
+				var river := style == "river"
+				var v2 := v * v - (9.0 if river else 18.0) * dy - (0.05 if river else 0.011) * v * v * ds
+				v = sqrt(maxf(v2, 0.0))
+				var slow := 3.0 if river else 3.4
+				if v < slow:
+					v = slow
+					if dy > (0.04 if river else 0.01):
+						lift[i] = 1
+				v = minf(v, 9.5 if river else 23.0)
 			var left := (cnt - i) * ds
 			v = minf(v, 3.0 + left * 0.55)
 		vel[i] = v
@@ -157,7 +173,10 @@ func _speeds(cnt: int) -> void:
 		if dy > 0.0 and pos[i].y < top:
 			top = maxf(pos[i].y, top - 0.6)
 	duration = time
-	fun = clampf(34.0 + length * 0.09 + max_h * 1.7 + drops * 3.0 + loops * 9.0 + max_v * 0.5, 40.0, 100.0)
+	match style:
+		"mono": fun = clampf(30.0 + length * 0.1 + max_h * 1.6, 34.0, 82.0)
+		"river": fun = clampf(34.0 + length * 0.1 + max_h * 1.6 + drops * 6.0, 38.0, 96.0)
+		_: fun = clampf(34.0 + length * 0.09 + max_h * 1.7 + drops * 3.0 + loops * 9.0 + max_v * 0.5, 40.0, 100.0)
 
 
 func _bank(cnt: int) -> void:
@@ -170,7 +189,7 @@ func _bank(cnt: int) -> void:
 			right = up[(i - 1 + cnt) % cnt].cross(t)
 		right = right.normalized()
 		var dt := (tan_[(i + 3) % cnt] - tan_[(i - 3 + cnt) % cnt]) / (6.0 * DS)
-		var bank := clampf(dt.dot(right) * vel[i] * vel[i] / 9.8 * 0.75, -1.1, 1.1)
+		var bank := clampf(dt.dot(right) * vel[i] * vel[i] / 9.8 * {"mono": 0.5, "river": 0.12}.get(style, 0.75), -1.1, 1.1)
 		up[i] = (Vector3.UP + right * bank).normalized()
 	var station := int(10.0 / DS)
 	for pass_ in 6:
@@ -248,6 +267,8 @@ func speed_at(s: float) -> float:
 # --- Modell --------------------------------------------------------------------
 
 func mesh() -> ArrayMesh:
+	if style != "coaster":
+		return _channel()
 	var v := PackedVector3Array()
 	var n := PackedVector3Array()
 	var c := PackedColorArray()
@@ -306,6 +327,76 @@ func mesh() -> ArrayMesh:
 	return m
 
 
+## Panoramabahn: ein dicker Balken. Kanufahrt: eine Holzrinne mit Wasser.
+func _channel() -> ArrayMesh:
+	var v := PackedVector3Array()
+	var n := PackedVector3Array()
+	var c := PackedColorArray()
+	var uv := PackedVector2Array()
+	var ix := PackedInt32Array()
+	var cnt := pos.size()
+	var river := style == "river"
+	var red := Color("ff3344")
+	# Querschnitte: Punkt, Punkt, Farbe hell, Farbe dunkel, Glanz
+	var parts: Array = []
+	if river:
+		var w1 := Color("d9a066")
+		var w2 := Color("c08a52")
+		var ring := [Vector2(-0.92, 0.42), Vector2(-0.74, 0.42), Vector2(-0.62, -0.12), Vector2(0.62, -0.12), Vector2(0.74, 0.42), Vector2(0.92, 0.42), Vector2(0.78, -0.34), Vector2(-0.78, -0.34)]
+		for i in ring.size():
+			if i != 2:
+				parts.push_back([ring[i], ring[(i + 1) % ring.size()], w1, w2, 0.15])
+		parts.push_back([Vector2(-0.71, 0.14), Vector2(0.71, 0.14), Color("6fd6fa"), Color("8fe2ff"), 0.95])
+	else:
+		var box := [Vector2(-0.3, 0.0), Vector2(0.3, 0.0), Vector2(0.3, -0.5), Vector2(-0.3, -0.5)]
+		for i in 4:
+			parts.push_back([box[i], box[(i + 1) % 4], Color("fbfdff"), Color("d8ecfb"), 0.45] if i != 2 else [box[i], box[(i + 1) % 4], Color("4aa8f0"), Color("4aa8f0"), 0.4])
+		for s: float in [-1.0, 1.0]:
+			parts.push_back([Vector2(s * 0.315, -0.16), Vector2(s * 0.315, -0.3), Color("ffc93c"), Color("ffc93c"), 0.4] if s > 0.0 else [Vector2(s * 0.315, -0.3), Vector2(s * 0.315, -0.16), Color("ffc93c"), Color("ffc93c"), 0.4])
+	for e: Array in parts:
+		var a: Vector2 = e[0]
+		var b: Vector2 = e[1]
+		var d := (b - a).normalized()
+		var nn := Vector2(-d.y, d.x)
+		var water: bool = river and e[4] > 0.9
+		if water:
+			nn = Vector2(0, 1)
+		for i in cnt:
+			var j := (i + 1) % cnt
+			var first := v.size()
+			for q in [i, j]:
+				var side := tan_[q].cross(up[q])
+				v.push_back(pos[q] + side * a.x + up[q] * a.y)
+				v.push_back(pos[q] + side * b.x + up[q] * b.y)
+				var wn := (side * nn.x + up[q] * nn.y).normalized()
+				n.push_back(wn)
+				n.push_back(wn)
+			var col: Color = red if bad[i] else e[2] if (i / 2) % 2 == 0 else e[3]
+			var glow := 1.0 if bad[i] else 0.0
+			if water and not bad[i]:
+				# Gischt, wo es bergab geht
+				var foam := clampf(-tan_[i].y * 2.6, 0.0, 0.9)
+				col = col.lerp(Color.WHITE, foam if i % 2 == 0 else foam * 0.6)
+				glow = 0.12
+			elif lift[i] == 1 and not bad[i] and not water:
+				col = col.lerp(Color("ff9fd0"), 0.5)
+			for q in 4:
+				c.push_back(col)
+				uv.push_back(Vector2(e[4], glow))
+			var o := (v[first + 2] - v[first]).cross(v[first + 1] - v[first]).dot(n[first]) > 0.0
+			ix.append_array([first, first + 1, first + 2, first + 1, first + 3, first + 2] if o else [first, first + 2, first + 1, first + 1, first + 2, first + 3])
+	var arr := []
+	arr.resize(Mesh.ARRAY_MAX)
+	arr[Mesh.ARRAY_VERTEX] = v
+	arr[Mesh.ARRAY_NORMAL] = n
+	arr[Mesh.ARRAY_COLOR] = c
+	arr[Mesh.ARRAY_TEX_UV] = uv
+	arr[Mesh.ARRAY_INDEX] = ix
+	var m := ArrayMesh.new()
+	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
+	return m
+
+
 func _bar(v: PackedVector3Array, n: PackedVector3Array, c: PackedColorArray, uv: PackedVector2Array, ix: PackedInt32Array, a: Vector3, b: Vector3, t: Vector3, _u: Vector3, w: float, col: Color, glow: float) -> void:
 	var d := (b - a).normalized()
 	var e := d.cross(t).normalized()
@@ -350,13 +441,14 @@ func pillars(park: Park, own: Building) -> Array:
 		if not ok:
 			i += 1
 			continue
-		var h := p.y - 0.4
+		var h := p.y - (0.34 if style == "river" else 0.48 if style == "mono" else 0.4)
+		var turn := Basis(Vector3.UP, atan2(tan_[i].x, tan_[i].z))
 		var y := h
 		while y > 0.0:
 			var l := minf(1.0, y)
-			segs.push_back(Transform3D(Basis.IDENTITY.scaled(Vector3(1, l, 1)), Vector3(p.x, y - l, p.z)))
+			segs.push_back(Transform3D(turn * Basis.from_scale(Vector3(1, l, 1)), Vector3(p.x, y - l, p.z)))
 			y -= 1.0
-		feet.push_back(Transform3D(Basis.IDENTITY, Vector3(p.x, 0, p.z)))
+		feet.push_back(Transform3D(turn, Vector3(p.x, 0, p.z)))
 		i += step
 	return [segs, feet]
 
@@ -378,11 +470,14 @@ static func magic(coaster: Coaster) -> Array:
 		if tries % 3 == 1:
 			ps.insert(3, Vector3(-1.5 * sl, 0, -7.5 * sz))
 			hs.insert(3, randf_range(3.2, 5.5))
+		match coaster.style():
+			"mono": hs = hs.map(func(h: float) -> float: return 3.2 + minf(h, 9.0) * 0.32)
+			"river": hs = [randf_range(5.5, 8.0), randf_range(5.0, 6.5), randf_range(2.2, 3.2), randf_range(3.4, 4.6), randf_range(3.0, 3.8), randf_range(1.4, 2.2), 1.4].slice(0, hs.size())
 		var pts := []
 		for i in ps.size():
 			var p: Vector3 = xf * ps[i]
 			p.y = hs[i]
-			pts.push_back({"p": _clamp(p), "loop": hs[i] < 2.0})
+			pts.push_back({"p": _clamp(p), "loop": hs[i] < 2.0 and coaster.style() == "coaster"})
 		var score := _score(coaster, xf, pts)
 		if score > best_score:
 			best_score = score
@@ -425,6 +520,41 @@ static func magic(coaster: Coaster) -> Array:
 	return best
 
 
+## Räumt rote Stellen weg: hebt die Punkte daneben an, zur Not rückt sie auch zur Seite.
+static func heal(coaster: Coaster) -> bool:
+	var xf := coaster.global_transform
+	var pts: Array = coaster.points.duplicate(true)
+	if pts.is_empty():
+		return false
+	var best := pts
+	var best_n := 99999
+	for tries in 60:
+		var t := CoasterTrack.new(coaster.style()).build(xf, pts)
+		var n := t.check(coaster.park, coaster)
+		if n < best_n:
+			best_n = n
+			best = pts.duplicate(true)
+		if n == 0:
+			break
+		if tries > 16:
+			pts = best.duplicate(true)
+		var hit := {}
+		for i in t.bad.size():
+			if t.bad[i]:
+				hit[t.seg[i] - 2] = true
+				hit[t.seg[i] - 1] = true
+		for k: int in hit:
+			if k < 0 or k >= pts.size():
+				continue
+			var q: Vector3 = pts[k].p
+			q.y += 0.75
+			if tries > 10:
+				q += Vector3(randf_range(-3, 3), randf_range(-1, 1.5), randf_range(-3, 3))
+			pts[k].p = _clamp(q)
+	coaster.points = best
+	return best_n == 0
+
+
 static func _clamp(p: Vector3) -> Vector3:
 	return Park.clamp_pos(Vector3(p.x, clampf(p.y, 1.4, 14.0), p.z))
 
@@ -434,6 +564,6 @@ static func _score(coaster: Coaster, xf: Transform3D, pts: Array) -> float:
 	for i in range(1, pts.size()):
 		if (pts[i].p as Vector3).distance_to(pts[i - 1].p) < 4.0:
 			return -900.0
-	var t := CoasterTrack.new().build(xf, pts)
+	var t := CoasterTrack.new(coaster.style()).build(xf, pts)
 	var nbad := t.check(coaster.park, coaster)
 	return t.fun if nbad == 0 else -float(nbad)

@@ -1603,3 +1603,40 @@ func flaeche() -> void:
 	Game.mode = "story"; Game.money = 900; Game.stars = 9; h.open_park_book("money"); await shot(t + "_geld", 6); h.close_park_book()
 	h.team.broke(3000); await shot(t + "_leihen", 6); h._confirm.queue_free(); h._confirm = null
 	h._enter_walk(); await shot(t + "_besuch", 10)
+
+func baukasten() -> void:
+	# Bahn aus Teilen: <coaster|mono|river>
+	var a := OS.get_cmdline_user_args(); var id: String = a[2] if a.size() > 2 else "coaster"
+	var pk: Park = main.park; var t: BuildTools = main.tools; main.hud._close_day()
+	var c := pk.place(id, Vector2i(10, 30), 2, true) as Coaster
+	t.edit_track(c); await shot("b_%s0" % id, 6)
+	for k in ["up", "up", "", "left", "left", "down", "left", "left", "hump"] + (["loop"] if id == "coaster" else []) + ["", "right"]:
+		t.track_piece(k); await get_tree().process_frame
+		print(k, " Punkte ", c.points.size(), " rot ", c.track.bad_count, " Länge ", int(c.track.length))
+	await shot("b_%s1" % id, 40)
+	t.track_piece("home"); await shot("b_%s2" % id, 50)
+	print("heim: rot ", c.track.bad_count, " Spaß ", c.track.fun, " Länge ", c.track.length, " km/h ", c.track.max_v * 3.6, " Preis ", c.rest_price())
+	if c.track.bad_count > 0: t.track_heal(); await shot("b_%s3" % id, 10); print("geheilt: rot ", c.track.bad_count)
+	t.select_point(3); await shot("b_%s4" % id, 10)
+	t.select_point(-1); t.finish_track(); print("fertig ", c.finished_track, " bezahlt ", c.paid)
+	sim(12.0); main.rig.jump(c.position, 0.5, 0.45, 40); await shot("b_%s5" % id, 8)
+	var ok := 0; var t0 := Time.get_ticks_msec()
+	for i in 25: seed(i); c.points = CoasterTrack.magic(c); c.rebuild(); ok += int(c.valid())
+	print("Zauberstab ok ", ok, "/25 in ", Time.get_ticks_msec() - t0, " ms Spaß ", c.track.fun, " Tempo ", c.track.max_v)
+	c.finished_track = true; await shot("b_%s6" % id, 8)
+	if c.points.size() > 2: main.hud._enter_ride(c); c.state = Ride.LOAD; c._begin() if c.has_method("_begin") else null; await shot("b_%s7" % id, 40)
+
+func ziehen() -> void:
+	# Baukasten mit der Maus: Teil, Schiene antippen, Pfeil ziehen, Ball ziehen, zurücknehmen
+	var pk: Park = main.park; var t: BuildTools = main.tools; main.hud._close_day()
+	var c := pk.place("coaster", Vector2i(14, 16), 0, true) as Coaster
+	t.edit_track(c); t.track_magic(); await shot("z0", 60); var n := c.points.size()
+	main.rig.jump(c.position + Vector3(0, 0, -6), 0.0, 0.7, 44); await shot("z0", 20)
+	var k := 0
+	for i in range(40, c.track.pos.size()): if c.track.seg[i] == 3 and not c.track.in_loop[i]: k = i; break
+	await click(main.rig.cam.unproject_position(c.track.pos[k + 4])); await shot("z1", 8); print("geteilt ", n, " -> ", c.points.size(), " gewählt ", t.sel)
+	var y: float = c.points[t.sel].p.y; var q: Vector2 = main.rig.cam.unproject_position(t._pole.position + Vector3.UP * 1.4)
+	await click(q, Vector2(0, -70)); await shot("z2", 8); print("Pfeil: ", y, " -> ", c.points[t.sel].p.y, " gewählt ", t.sel)
+	var p: Vector3 = c.points[t.sel].p; await click(main.rig.cam.unproject_position(p), Vector2(60, 0)); print("Ball: ", p, " -> ", c.points[t.sel].p); await shot("z3", 8)
+	var h := t._hist.size(); t.track_undo(); t.track_undo(); t.track_undo(); t.track_undo(); await shot("z4", 8); print("zurück ", h, " -> ", t._hist.size(), " Punkte ", c.points.size())
+	t.track_magic(); t.cancel_track(); print("abgebrochen: Punkte ", c.points.size(), " fertig ", c.finished_track)
