@@ -2005,3 +2005,19 @@ func treffklein() -> void:
 	# Geschenk-Link hin und zurück
 	var g := {"t": "ride", "id": "river", "pts": [[1.0, 2.0, 3.0, 0], [4.5, 2.0, 9.0, 0], [8.0, 3.0, 2.0, 0]], "h": 12, "a": [2, 3], "s": 1}
 	print("Link ", Gifts.read(Gifts.HOME + Gifts.code(g)), " falsch ", Gifts.read("G1-20-abc"), Gifts.read(""), Gifts.check({"t": "deco", "id": "mark_sea"}), Gifts.check({"t": "coins"}), Gifts.check({"t": "thing", "id": "../x"}))
+
+func briefkasten() -> void:
+	# Geschenk über den Server dalassen und abholen. Braucht tools/treffen_server.js und --relay=
+	var h: Hud = main.hud
+	print("ohne Eltern im Code: ", Share.read(Share.from_save(Game.to_dict())).has("m"))
+	Net.parents = true; h.friends.open_share(Game.to_dict()); await get_tree().create_timer(1.0).timeout; await shot("b_link", 6); h.saves.close()
+	var s := Share.read(Share.from_save(Game.to_dict())); print("im Code: ", Net.is_box(s.get("m")), " eigener ", s.m == Net.box(), " Geheimnis nicht im Code ", not JSON.stringify(s).contains(Net._key))
+	Game.mode = "visit"; h.friends._seen = s
+	h.meet._wrap({"t": "deco", "id": "krakel"}); await shot("b_packen", 6)
+	for i in 3: h.meet._post(s.m, {"t": "deco" if i < 2 else "thing", "id": ["krakel", "teddy", "../boese"][i], "a": [2, 3], "s": 2}); await get_tree().create_timer(0.6).timeout
+	print("dagelassen ", h.meet._given); h.meet._wrap({"t": "deco", "id": "krakel"}); await shot("b_genug", 6); h.meet._given = 0
+	h.meet._post("0".repeat(64), {"t": "deco", "id": "krakel"}); await get_tree().create_timer(0.6).timeout; await shot("b_weg", 6); h.saves.close()
+	Game.mode = "free"; h.meet._mail_t = 0.1; await get_tree().create_timer(1.5).timeout; await shot("b_post", 6)
+	print("Kiste ", Gifts.all())
+	h.meet.box(); await shot("b_box", 6)
+	Net._mail = "http://127.0.0.1:1/"; Net.post("0".repeat(64), {}, func(r): print("Störung '", r, "'")); Net.fetch(func(l): print("Störung Liste ", l)); await get_tree().create_timer(2.0).timeout

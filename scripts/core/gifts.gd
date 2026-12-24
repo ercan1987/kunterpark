@@ -1,7 +1,8 @@
 class_name Gifts
 extends RefCounted
 ## Geschenke von Freunden und Belohnungen aus dem Treffen. Sie liegen auf diesem Gerät in einer Kiste,
-## bis man in den eigenen Park kommt. Verschickt werden sie direkt beim Treffen oder als Link (#g=).
+## bis man in den eigenen Park kommt. Verschickt werden sie direkt beim Treffen, über den Briefkasten auf dem
+## Server (Net.post) oder als Link (#g=).
 
 const FILE := "user://geschenke.json"
 const MARK := "G1-"
@@ -9,9 +10,7 @@ const HOME := "https://ercan1987.github.io/kunterpark/#g="
 const MOST := 12
 const GREET := ["Viel Spaß damit!", "Dein Park ist toll!", "Danke für den schönen Besuch!", "Komm mich auch mal besuchen!", "Du bist super!", "Damit wird dein Park noch bunter!"]
 const TOYS := ["plush", "duck", "pinwheel", "camera", "lolly", "hat0", "hat1", "hat2", "hat3", "hat6"]
-## Briefkasten auf dem Server, damit Geschenke auch ankommen, wenn der andere gerade nicht spielt.
-## Braucht backend/kunterpark_online.sql in der Datenbank. Solange aus, geht es live oder als Link.
-const MAIL := false
+const LOTS := 34                   ## Post vom Server passt auch dann noch hinein, dort ist sie ja schon weg
 
 static var _box: Array = []
 static var _read := false
@@ -24,7 +23,7 @@ static func all() -> Array:
 		if FileAccess.file_exists(FILE) and j.parse(FileAccess.get_file_as_string(FILE)) == OK and j.data is Array:
 			for g: Variant in j.data:
 				var c := check(g, true)
-				if not c.is_empty() and _box.size() < MOST:
+				if not c.is_empty() and _box.size() < LOTS:
 					_box.push_back(c)
 	return _box
 
@@ -36,8 +35,8 @@ static func _save() -> void:
 
 
 ## Legt ein Geschenk in die Kiste. Falsch, wenn sie voll ist.
-static func keep(g: Dictionary) -> bool:
-	if g.is_empty() or all().size() >= MOST:
+static func keep(g: Dictionary, most := MOST) -> bool:
+	if g.is_empty() or all().size() >= most:
 		return false
 	_box.push_back(g)
 	_save()

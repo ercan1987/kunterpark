@@ -49,7 +49,7 @@ Zum Weiterarbeiten zuerst hier lesen, dann `README.md` (Aufbau, Dateien). Zuletz
 - Eigene Welten: Modelle in `ModelsWorlds`, Bewohner (Eisenbahn, Ameisen, Fische) in `Themes.LIFE`, Boden über die zweite Karte `zones2` in `ground.gdshader`
 - Treffen: `Net` (Autoload, Realtime-Protokoll von Supabase, Projekt „games“), `Meet` (Regeln), `Buddy` (fremde Figur), `MeetUi` (Fenster). Es gehen nur Zahlen, Gesten und Park-Codes über die Leitung, alles Ankommende wird geprüft. Kein Chat, keine freien Texte
 - Treffpunkt: `Platz.CODE`, gebaut mit `free platzbau`; danach `Platz.VERSION` erhöhen. Höchstens `Net.MOST` Leute je Raum, je voller, desto seltener wird gesendet (freie Stufe: 100 Nachrichten je Sekunde für alle Spiele zusammen)
-- Geschenke: `Gifts` (Kiste auf dem Gerät, Prüfung, Link `#g=`). Briefkasten auf dem Server für Freunde, die gerade nicht spielen: SQL liegt in `backend/kunterpark_online.sql`, ist aber **noch nicht eingespielt**; `Gifts.MAIL` steht deshalb auf aus und das Abholen ist noch nicht programmiert
+- Geschenke: `Gifts` (Kiste auf dem Gerät, Prüfung, Link `#g=`). Briefkasten auf dem Server für Freunde, die gerade nicht spielen: seit 25.12.2026 im Supabase-Projekt „games“, Bereich `kunterpark` (SQL in `backend/kunterpark_online.sql`), im Spiel `Net.fetch()` und `Net.post()`. Die Adresse des Kastens steht als `m` im Park-Code, aber nur mit Erlaubnis der Eltern; das Geheimnis bleibt auf dem Gerät. Höchstens 20 Geschenke je Kasten, 3 je Besuch, nach 90 Tagen gelöscht
 - Töne: Tabellen `WAIT`, `FAR` und `TAKES` in `sfx.gd`
 
 ## Messwerte (Testläufe ohne Bild, Schwierigkeit Normal)
@@ -67,7 +67,7 @@ Zum Weiterarbeiten zuerst hier lesen, dann `README.md` (Aufbau, Dateien). Zuletz
 ## Prüfen und veröffentlichen
 - Tests: `godot --headless --path . res://tests/shot.tscn -- demo <name>`, zum Beispiel `story 20`, `tarif 1`, `preis 1.3`, `toene`, `kasse`, `buch`, `till`, `pruef`, `alt`, `fuehrung`, `welten`, `shows`, `star`, `forschung`, `familien`, `verlaufen`, `jahr`, `suchen`, `klein` und `handy2` (Handygrößen), `plaetze`, `karte`, `inselspiel desert 7`, `tagui`, `freunde`, `teilen`, `team`, `vortor`, `nahtor`, `flaeche <vorsilbe>` (alle neuen Tafeln), `baukasten coaster|mono|river`, `ziehen` (Baukasten mit der Maus), `moebel`
 - Neu in Runde 10: `aufregung` (jeder Ausweg), `aufbild`, `aufklein` (Bilder), `lehreplatz`, `last` (Zeichenlast je Grafikstufe); `lehre <track|works|outside|crew|school|bench>` nur mit Bild (xvfb) und im Modus `free`, nicht `demo`. `story 15` mit den Umgebungswerten `DIFF=easy|normal|hard` und `WAHL=0|1|2`
-- Neu in Runde 11: `eigene` (Bilder der Welten), `treffklein` (alle Fenster). Treffen zu zweit ohne Internet: `node tools/treffen_server.js 8791`, dann zwei Spiele mit `demo wirt` und `menu kommt` (oder zweimal `menu platz`) und `--relay=ws://127.0.0.1:8791/`, je mit eigenem `HOME`
+- Neu in Runde 11: `eigene` (Bilder der Welten), `treffklein` (alle Fenster), `briefkasten` (mit Testserver). Treffen zu zweit ohne Internet: `node tools/treffen_server.js 8791`, dann zwei Spiele mit `demo wirt` und `menu kommt` (oder zweimal `menu platz`) und `--relay=ws://127.0.0.1:8791/`, je mit eigenem `HOME`
 - Export: `tools/build.sh` baut `docs/` und `build/web` (Artefakt, 3 Datendateien)
 - Online über GitHub Pages aus `main`, Ordner `docs/`
 

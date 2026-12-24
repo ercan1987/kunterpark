@@ -74,7 +74,7 @@ Was zuletzt gebaut wurde, was geprüft ist und was noch fehlt, steht in [STAND.m
 | `scripts/core/bank.gd` | Kredit |
 | `scripts/core/net.gd`, `meet.gd`, `platz.gd`, `gifts.gd`, `scripts/people/buddy.gd`, `scripts/ui/meet_ui.gd` | Freunde treffen und Geschenke |
 | `scripts/gfx/models_worlds.gd` | Modelle der drei eigenen Welten |
-| `backend/kunterpark_online.sql` | Datenbank für den Briefkasten (noch nicht eingespielt) |
+| `backend/kunterpark_online.sql` | Datenbank für den Briefkasten (Supabase-Projekt „games“) |
 | `scripts/core/trouble.gd`, `scripts/ui/trouble_ui.gd` | Aufregungen mit Entscheidungen |
 | `scripts/core/look.gd` | Grafikstufen, passt sich dem Gerät an |
 | `scripts/ui/lessons.gd` | Kurze Einführungen für neue Funktionen |

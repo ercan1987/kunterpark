@@ -36,6 +36,8 @@ var _wait := 0.0
 var _tries := 0
 var _meta := {}
 var _server := ""
+var _mail := "https://%s/rest/v1/rpc/" % HOST
+var _key := ""                     ## Geheimnis des eigenen Briefkastens, verlässt das Gerät nur zum Abholen
 
 
 func _ready() -> void:
@@ -47,9 +49,11 @@ func _ready() -> void:
 		parents = bool(c.get_value("online", "parents", false))
 		how = clampi(int(c.get_value("online", "how", how)), 0, HOW.size() - 1)
 		who = clampi(int(c.get_value("online", "who", who)), 0, WHO.size() - 1)
+		_key = str(c.get_value("online", "key", ""))
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--relay="):
 			_server = a.trim_prefix("--relay=")
+			_mail = _server.replace("ws://", "http://")
 	set_process(false)
 
 
@@ -59,6 +63,7 @@ func save() -> void:
 	c.set_value("online", "parents", parents)
 	c.set_value("online", "how", how)
 	c.set_value("online", "who", who)
+	c.set_value("online", "key", _key)
 	c.save(CFG)
 
 
@@ -267,6 +272,51 @@ func host() -> String:
 		if people[id].host:
 			return id
 	return ""
+
+
+# --- Briefkasten: Geschenke für Freunde, die gerade nicht spielen ------------------------------------
+# Tabellen und Funktionen stehen in backend/kunterpark_online.sql.
+
+func mailing() -> bool:
+	return parents and can()
+
+
+## Adresse des eigenen Kastens. Sie steht im Park-Link, hineinlegen darf jeder, der ihn hat.
+func box() -> String:
+	if _key.length() != 32:
+		_key = Crypto.new().generate_random_bytes(16).hex_encode()
+		save()
+	return _key.sha256_text()
+
+
+static func is_box(v: Variant) -> bool:
+	return v is String and v.length() == 64 and v.is_valid_hex_number()
+
+
+## Kasten anmelden und leeren. done bekommt die Liste, bei Störung bleibt sie leer.
+func fetch(done: Callable) -> void:
+	if mailing():
+		box()
+		_rpc("kunterpark_open", {"secret": _key}, func(v: Variant) -> void: done.call(v if v is Array else []))
+
+
+## done bekommt ok, voll, weg, spaeter oder "" bei Störung.
+func post(to: String, g: Dictionary, done: Callable) -> void:
+	_rpc("kunterpark_give", {"target": to, "present": g}, func(v: Variant) -> void: done.call(v if v is String else ""))
+
+
+func _rpc(what: String, args: Dictionary, done: Callable) -> void:
+	var h := HTTPRequest.new()
+	h.timeout = 12.0
+	h.body_size_limit = 400000
+	add_child(h)
+	h.request_completed.connect(func(res: int, status: int, _head: PackedStringArray, body: PackedByteArray) -> void:
+		h.queue_free()
+		var j := JSON.new()
+		done.call(j.data if res == HTTPRequest.RESULT_SUCCESS and status == 200 and j.parse(body.get_string_from_utf8()) == OK else null))
+	if h.request(_mail + what, ["apikey: " + KEY, "Content-Type: application/json"], HTTPClient.METHOD_POST, JSON.stringify(args)) != OK:
+		h.queue_free()
+		done.call(null)
 
 
 # --- Raumschlüssel ------------------------------------------------------------------------------------

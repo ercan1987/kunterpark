@@ -4,7 +4,20 @@ const { WebSocketServer } = require(process.env.WS_PATH || 'ws');
 const port = +(process.argv[2] || 8791), rooms = {};
 let n = 0;
 const stat = { join: 0, broadcast: 0, out: 0, big: 0 };
-new WebSocketServer({ port, maxPayload: 1 << 20 }).on('connection', ws => {
+// Briefkasten wie backend/kunterpark_online.sql
+const boxes = {}, sha = t => require('crypto').createHash('sha256').update(t).digest('hex');
+const web = require('http').createServer((q, r) => {
+	let b = '';
+	q.on('data', c => b += c).on('end', () => {
+		const a = JSON.parse(b || '{}');
+		let o;
+		if (q.url.endsWith('kunterpark_open')) { const k = sha(a.secret); o = boxes[k] || []; boxes[k] = []; }
+		else o = !boxes[a.target] ? 'weg' : boxes[a.target].length >= 20 ? 'voll' : (boxes[a.target].push(a.present), 'ok');
+		console.log(q.url, JSON.stringify(o).slice(0, 200));
+		r.setHeader('Content-Type', 'application/json'); r.end(JSON.stringify(o));
+	});
+}).listen(port);
+new WebSocketServer({ server: web, maxPayload: 1 << 20 }).on('connection', ws => {
 	const mine = new Set();
 	const say = (w, d) => { stat.out++; w.send(JSON.stringify(d)); };
 	const others = t => [...(rooms[t] || new Map())].filter(([w]) => w !== ws);

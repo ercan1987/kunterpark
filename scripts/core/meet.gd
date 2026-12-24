@@ -183,7 +183,7 @@ func _hear(id: String, m: Dictionary) -> void:
 			if role == "wirt" and inside.has(id) and _gifts_t <= 0.0:
 				var g := Gifts.check(m.get("g"))
 				if Gifts.keep(g):
-					_gifts_t = 6.0
+					_gifts_t = 1.0
 					Sfx.ui("fanfare")
 					Game.toast.emit("Ein Geschenk von %s!" % Net.people[id].name, "present")
 					changed.emit()

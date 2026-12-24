@@ -33,6 +33,8 @@ static func from_save(d: Dictionary) -> String:
 	var o := {"n": d.get("name", ""), "i": d.get("isle", "home"), "l": int(p.get("land", 0)), "w": way, "k": kinds, "b": b, "o": _out(p.get("out", {})), "s": int(d.get("stars", 0)), "g": clampi(int(p.get("guests", 40)), 20, 160)}
 	if pet.has("kind"):
 		o["t"] = [pet.kind, pet.name, int(pet.get("care", 0))]
+	if Net.mailing():
+		o["m"] = Net.box()
 	return encode(MARK, o)
 
 

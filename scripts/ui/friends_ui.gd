@@ -363,6 +363,7 @@ func open_share(d: Dictionary) -> void:
 	if d.is_empty():
 		return
 	var code := Share.from_save(d)
+	hud.meet.look_in()             # meldet den Briefkasten an, dessen Adresse im Link steht
 	var v := hud.saves.page("Park zeigen", 620)
 	hud.saves.note(v, "Schick deinen Park an Freunde oder Oma. Sie können darin spazieren und mitfahren, aber nichts verändern.", 20)
 	var state := UiKit.label("", 20, Color("2f8f4e"), UiKit.bold)
@@ -380,7 +381,7 @@ func open_share(d: Dictionary) -> void:
 				_by_hand(code)
 			Sfx.ui("star")), Vector2(400, 56), 20))
 	v.add_child(state)
-	hud.saves.note(v, "Für Eltern: Im Link stehen nur Gebäude und die Namen aus dem Spiel. Nichts wird hochgeladen, es gibt kein Konto und keinen Chat.", 16)
+	hud.saves.note(v, "Für Eltern: Im Link stehen nur Gebäude und die Namen aus dem Spiel. Es gibt kein Konto und keinen Chat." + (" Freunde können darüber Geschenke dalassen." if Net.mailing() else " Nichts wird hochgeladen."), 16)
 	v.add_child(UiKit.button("Zurück", "", UiKit.PAPER, hud.saves.close, Vector2(180, 54), 20))
 
 

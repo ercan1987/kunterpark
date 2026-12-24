@@ -12,6 +12,8 @@ var _asked := false
 var _wait_l: Label
 var _bar: Button
 var _knock_open := ""
+var _mail_t := 2.0                 ## bis zum nächsten Blick in den Briefkasten
+var _given := 0                    ## so viele Geschenke hat man bei diesem Besuch schon dagelassen
 
 
 func _init(h: Hud) -> void:
@@ -81,7 +83,7 @@ func _ask(then: Callable) -> void:
 		return
 	var v := hud.saves.page("Hol kurz deine Eltern!", 720)
 	hud.saves.note(v, "Hier trifft dein Kind andere, die gerade spielen.\nZu sehen sind nur eine Spielfigur, ein ausgedachter Name wie „Flotter Fuchs“, Gesten und Geschenke aus dem Spiel. Es gibt keinen Chat, keine freien Texte und kein Konto. Freunde sehen außerdem den Namen, den dein Kind seinem Park gegeben hat.", 18)
-	hud.saves.note(v, "Während des Treffens läuft die Verbindung über einen Server des Anbieters Supabase, der dabei wie jede Webseite die Internetadresse sieht. In den Einstellungen lässt sich das jederzeit abschalten.", 16)
+	hud.saves.note(v, "Treffen und Geschenke laufen über einen Server des Anbieters Supabase, der dabei wie jede Webseite die Internetadresse sieht. Geschenke warten dort höchstens 90 Tage. In den Einstellungen lässt sich das jederzeit abschalten.", 16)
 	var a := randi_range(6, 9)
 	var b := randi_range(6, 9)
 	var q := UiKit.label("Zum Erlauben: Wie viel ist %d mal %d?" % [a, b], 22, UiKit.INK, UiKit.bold)
@@ -95,6 +97,7 @@ func _ask(then: Callable) -> void:
 			if n == a * b:
 				Net.parents = true
 				Net.save()
+				_mail_t = 1.0
 				Sfx.ui("star")
 				then.call()
 			else:
@@ -298,6 +301,11 @@ func bar(parent: Control) -> void:
 func tick(dt: float) -> void:
 	if meet == null:
 		return
+	if hud._menu == null and Game.mode != "visit":
+		_mail_t -= dt
+		if _mail_t <= 0.0:
+			_mail_t = 240.0
+			look_in()
 	if Meet.role == "klopft" and _wait_l and is_instance_valid(_wait_l):
 		_await += dt
 		if Net.on() and Net.host() != "":
@@ -316,6 +324,18 @@ func tick(dt: float) -> void:
 		_knock_open = ""
 	elif _knock_open != meet.asks[0] and not is_instance_valid(hud.saves._page) and hud._confirm == null and hud._ledger == null and hud._day_panel == null and hud._book == null and hud._mini == null:
 		_door(meet.asks[0])
+
+
+## Post holen und in die Geschenkkiste legen.
+func look_in() -> void:
+	Net.fetch(func(list: Array) -> void:
+		var n := 0
+		for v: Variant in list.slice(0, 20):
+			n += int(Gifts.keep(Gifts.check(v), Gifts.LOTS))
+		if n > 0:
+			Sfx.ui("bell")
+			hud.toast("Post! Ein Freund hat dir etwas dagelassen." if n == 1 else "Post! %d Geschenke sind angekommen." % n, "mailbox", 6.0)
+			refresh())
 
 
 func _door(id: String) -> void:
@@ -410,22 +430,53 @@ func _wrap(e: Dictionary) -> void:
 	var r := _center(v)
 	r.add_child(UiKit.button("Zurück", "", UiKit.PAPER, give, Vector2(160, 64), 20))
 	var live := Meet.role == "gast" and Net.host() != "" and Net.on()
+	var mail: String = hud.friends._seen.m if Game.mode == "visit" and Net.can() and Net.is_box(hud.friends._seen.get("m")) and not live else ""
+	if _given >= 3 and (live or mail != ""):
+		hud.saves.note(v, "Du hast schon drei Geschenke dagelassen. Heb dir etwas für den nächsten Besuch auf!", 18)
+		return
+	if mail != "":
+		r.add_child(UiKit.button("Dalassen!", "mailbox", UiKit.GREEN, _ask.bind(_post.bind(mail, g)), Vector2(300, 64), 23))
+		hud.saves.note(v, "Dein Freund findet es, wenn er das nächste Mal spielt.", 16)
+		return
 	r.add_child(UiKit.button("Schenken!" if live else "Link verschicken", "present" if live else "link", UiKit.GREEN, func() -> void:
 		if live:
 			hud.saves.close()
 			meet.give(g)
+			_given += 1
 			Sfx.ui("fanfare")
 			hud.toast("Dein Geschenk ist angekommen!", "present")
 		else:
-			var url := Gifts.HOME + Gifts.code(g)
-			Web.share("Ein Geschenk für deinen Freizeitpark!", url, func(res: String) -> void:
-				if res == "fehler":
-					hud.friends._by_hand(url)
-				else:
-					hud.saves.close()
-					hud.toast("Verschickt!" if res == "geteilt" else "Link kopiert! Schick ihn deinem Freund.", "present", 6.0)), Vector2(300, 64), 23))
+			_link(g), Vector2(300, 64), 23))
 	if not live:
 		hud.saves.note(v, "Dein Freund öffnet den Link, dann liegt das Geschenk in seinem Park.", 16)
+
+
+func _post(to: String, g: Dictionary) -> void:
+	var v := hud.saves.page("Geschenk einpacken", 520)
+	v.add_child(_pic("mailbox", 96))
+	hud.saves.note(v, "Die Post ist unterwegs …", 21)
+	Net.post(to, g, func(res: String) -> void:
+		if res == "ok":
+			_given += 1
+			hud.saves.close()
+			Sfx.ui("fanfare")
+			hud.toast("Dein Geschenk liegt im Briefkasten von %s!" % Game.park_name, "mailbox", 6.0)
+			return
+		var w := hud.saves.page("Das hat nicht geklappt", 560)
+		hud.saves.note(w, {"voll": "Der Briefkasten ist schon randvoll. Dein Freund muss erst auspacken!", "weg": "Dein Freund war lange nicht mehr da, sein Briefkasten ist abgebaut."}.get(res, "Die Post kommt gerade nicht durch. Versuch es gleich noch einmal!"), 20)
+		var r := _center(w)
+		r.add_child(UiKit.button("Zurück", "", UiKit.PAPER, hud.saves.close, Vector2(180, 60), 20))
+		r.add_child(UiKit.button("Lieber als Link", "link", UiKit.GREEN, func() -> void: _link(g), Vector2(270, 60), 21)))
+
+
+func _link(g: Dictionary) -> void:
+	var url := Gifts.HOME + Gifts.code(g)
+	Web.share("Ein Geschenk für deinen Freizeitpark!", url, func(res: String) -> void:
+		if res == "fehler":
+			hud.friends._by_hand(url)
+		else:
+			hud.saves.close()
+			hud.toast("Verschickt!" if res == "geteilt" else "Link kopiert! Schick ihn deinem Freund.", "present", 6.0))
 
 
 func _pic2(tex: Texture2D, s: int) -> Control:
