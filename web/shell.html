@@ -48,6 +48,7 @@ canvas{display:block;outline:none}
 let installer = null;
 addEventListener('hashchange', () => { if (location.hash.startsWith('#p=')) location.reload(); });
 addEventListener('beforeinstallprompt', e => { e.preventDefault(); installer = e; });
+const dl = window.claude?.use ? window.claude.use('downloads').catch(() => null) : null;
 window.KP = {
 	ask(title, value, long, cb) {
 		const d = document.createElement('div'); d.id = 'k';
@@ -62,7 +63,14 @@ window.KP = {
 		for (const t of ['keydown', 'keyup', 'keypress', 'pointerdown', 'touchstart', 'mousedown', 'wheel']) d.addEventListener(t, e => { e.stopPropagation(); if (t === 'keydown' && e.key === 'Escape') end(null); });
 		setTimeout(() => { i.focus(); i.select(); }, 60);
 	},
-	save(name, text) {
+	async save(name, text) {
+		if (window.claude?.use) {
+			// Artefakt-Fassung: dort speichert nur die Seite drumherum
+			const d = await Promise.race([dl, new Promise(r => setTimeout(r, 4000))]);
+			if (d) try { await d.save({ filename: name, data: text }); return; } catch (e) { if (e.code === 'declined') return; }
+			this.ask('Bitte alles kopieren und aufheben', text, true, () => {});
+			return;
+		}
 		const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], { type: 'text/plain' })); a.download = name;
 		document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 9000);
 	},

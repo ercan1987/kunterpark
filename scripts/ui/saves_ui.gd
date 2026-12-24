@@ -169,7 +169,7 @@ func _backup(n: int) -> void:
 	if d.is_empty():
 		return
 	var ok := Web.save_file("Kunterpark-%s.txt" % str(d.get("name", "Mein Park")).validate_filename().replace(" ", "-"), Saves.pack(d))
-	hud.toast("Sicherung gespeichert!" if ok else "Das hat leider nicht geklappt.", "save")
+	hud.toast("Hebe die Datei gut auf!" if ok else "Das hat leider nicht geklappt.", "save")
 
 
 func _restore(text: String) -> void:
