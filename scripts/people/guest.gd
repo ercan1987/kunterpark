@@ -160,6 +160,10 @@ func thought() -> String:
 		return "Ich will zu: %s!" % goal.def.name
 	if park.director.weather == "rain" and not umbrella:
 		return "Ich werde ganz nass!"
+	if park.director.weather == "snow" and randf() < 0.4:
+		return "Juhu, es schneit! Ich fange Flocken mit der Zunge."
+	if park.season.fest and randf() < 0.3:
+		return "%s! Hier ist alles so schön geschmückt." % park.season.title()
 	if park.director.weather == "heat" and thirst > 40.0:
 		return "Puh, ist das heiß heute!"
 	if painted and randf() < 0.3:
@@ -194,6 +198,8 @@ func tick(dt: float) -> void:
 		icon_t -= dt
 	var bad := maxf(0.0, hunger - 75.0) + maxf(0.0, thirst - 75.0) + maxf(0.0, toilet - 75.0)
 	happy = clampf(happy - dt * (0.07 * l + bad * 0.012 + ((0.05 if park.research.has("weather") else 0.16) if w == "rain" and not umbrella and state != RIDE else 0.0)), 0.0, 100.0)
+	if w == "snow":
+		happy = minf(100.0, happy + dt * 0.08)
 	match state:
 		ARRIVE, LEAVE:
 			pose = 1

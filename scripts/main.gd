@@ -39,12 +39,14 @@ func _ready() -> void:
 		Game.apply(d)
 		park.from_dict(d.park)
 		park.director.from_dict(d.get("director", {}))
+		park.season.from_dict(d.park.get("season", {}))
 		_play()
 	else:
 		Game.reset(job.mode)
 		Game.difficulty = str(job.get("diff", "normal"))
 		if job.demo:
 			demo_park()
+			park.season.shift = 1
 			park.crowd.prefill(110)
 			park.desk.level = 2
 			park.desk._apply()
@@ -65,6 +67,8 @@ func _menu() -> void:
 	Game.reset("free")
 	Game.day_auto = true
 	demo_park()
+	park.season.shift = 1
+	park.season.update(true)
 	park.crowd.prefill(150)
 	rig.jump(Vector3(0, 1, 6), 0.4, 0.42, 58.0)
 	rig.auto_spin = 0.035

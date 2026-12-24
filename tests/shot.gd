@@ -1301,3 +1301,35 @@ func famfoto() -> void:
 		if f.list.size() >= 3 and f.together() and f.lead.state == Guest.WALK and f.lead.goal != null:
 			sim(0.6); main.rig.jump(f.lead.pos + Vector3(0, 0.4, 0), f.lead.yaw + 0.5, 0.35, 6.0); await shot("fam%d" % i, 3); i += 1
 			if i > 3: return
+
+func jahr() -> void:
+	var pk: Park = main.park
+	for s in Season.LIST:
+		pk.season.fix = s; pk.season.shift = 1; pk.season.update(true); sim(4)
+		main.hud.visible = false
+		main.rig.jump(Vector3(0, 1, 34), 0.25, 0.32, 26); await shot("j_%s_tor" % s, 40)
+		main.rig.jump(Vector3(0, 0, 4), 0.5, 0.62, 62); await shot("j_%s_weit" % s, 6)
+	print("versteckt ", pk.season.hunt.size())
+
+func suchen() -> void:
+	var pk: Park = main.park; var se := pk.season
+	se.fix = "winter"; se.shift = 1; se.update(true)
+	main.hud.open_day(); await shot("s_tag", 4); main.hud._close_day()
+	main.hud.open_settings(); await shot("s_einst", 4); main.hud._settings.queue_free(); main.hud._settings = null
+	main.hud._enter_walk(); var p := pk.crowd.player
+	var n := 0
+	while not se.hunt.is_empty() and n < 20:
+		p.pos = se.hunt[0].position + Vector3(2.2, 0, 1.0); p.pos.y = 0; 
+		if n == 0: main.rig.yaw = 0.8; await shot("s_fund", 6)
+		p.pos = se.hunt[0].position; p.pos.y = 0; await get_tree().process_frame; n += 1
+	await shot("s_alle", 6)
+	print("gefunden ", se.got, " Rucksack ", Game.bag, " Stat ", Game.stats.get("hunts", 0))
+	pk.director.day_no = 3; se.fix = ""; se.update(); print("Tag 3: ", se.now, " Fest ", se.fest); pk.director.day_no = 4; se.update(); print("Tag 4: ", se.now, " Fest ", se.fest, " noch ", se.days_to_fest())
+	var d = JSON.parse_string(JSON.stringify(pk.to_dict())); print(d.season)
+	pk.director._set_weather("snow"); await shot("s_schnee", 90)
+
+func baum() -> void:
+	var pk: Park = main.park
+	for b in pk.buildings:
+		if b.id in ["tree", "palm", "pine"]:
+			print(b.id, " leafy ", b.mat.get_shader_parameter("leafy"), " Teile ", b.get_children().map(func(c): return [c.get_class(), c.mesh.resource_path if c is MeshInstance3D else "", c.material_override == b.mat if c is MeshInstance3D else null])); break

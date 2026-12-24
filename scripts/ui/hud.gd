@@ -62,6 +62,7 @@ var _pages: ParkBook
 var _party: Control
 var _guide: Guide
 var _lost_card: Button
+var _season_key := ""
 var _btn_walk: Button
 var _bar_done: Button
 var _bar_ok: Button
@@ -105,6 +106,8 @@ func _ready() -> void:
 	park.director.day_over.connect(_on_day_over)
 	park.director.goal_changed.connect(_refresh_day)
 	park.research.finished.connect(_invented)
+	park.season.changed.connect(_season_news)
+	park.season.found.connect(_hunt_news)
 	park.crowd.child_lost.connect(_child_lost)
 	park.crowd.lost_helped.connect(_lost_helped)
 	park.crowd.lost_found.connect(_lost_found)
@@ -1505,6 +1508,35 @@ func guide_layout() -> void:
 
 # --- Parkbuch und Kasse -----------------------------------------------------------------
 
+# --- Jahreszeiten ---------------------------------------------------------------------------------
+
+func _season_news() -> void:
+	_refresh_day()
+	var se := park.season
+	var key := se.now + str(se.fest)
+	if key == _season_key or not _top.visible:
+		_season_key = key
+		return
+	_season_key = key
+	if se.fest:
+		toast("%s! Am Abend gibt es ein Feuerwerk geschenkt." % se.title(), se.icon(), 6.0)
+	else:
+		toast("Es ist %s!" % se.title(), se.icon(), 4.5)
+
+
+func _hunt_news(n: int, all: int) -> void:
+	var se := park.season
+	if n < all:
+		toast("%d von %d gefunden!" % [n, all], Season.T[se.now][3])
+		return
+	var id := "hat%d" % se.hat()
+	Game.bag_add(id)
+	Game.earn(600, "prize")
+	Sfx.ui("fanfare")
+	Fx.burst(park, rig.player.pos + Vector3.UP * 1.5, "confetti", 1.2)
+	_guest_said("Bommel", "Du hast alle %s gefunden! Dafür gibt es: %s und 600 Münzen für den Park." % [Season.T[se.now][4], Catalog.THINGS[id].name])
+
+
 # --- Verlorenes Kind ------------------------------------------------------------------------------
 
 func _child_lost(f: Family) -> void:
@@ -2027,7 +2059,7 @@ func open_book(tab: String) -> void:
 func _refresh_day() -> void:
 	var d := park.director
 	_day_text.text = "Tag %d" % d.day_no
-	_day_icon.texture = Catalog.icon({"sun": "calendar", "rain": "rain", "heat": "heat"}[d.weather])
+	_day_icon.texture = Catalog.icon(park.season.icon() if d.weather in ["sun", "snow"] else d.weather)
 	_day_bar.value = 1.0 if d.goal_done else clampf(float(d.goal_progress()) / maxf(1.0, float(d.goal.get("need", 1))), 0.0, 1.0)
 	_day_bar.add_theme_stylebox_override("fill", UiKit.box(UiKit.GREEN if d.goal_done else UiKit.BLUE, 8, 0, false))
 
@@ -2071,6 +2103,13 @@ func open_day() -> void:
 		return
 	var d := park.director
 	var v := _day_window("Tag %d" % d.day_no)
+	var se := park.season
+	var sl := "%s. Bald beginnt eine neue Jahreszeit!" % se.title()
+	if se.fest:
+		sl = "%s! Im Park sind %s versteckt. Such sie als Besucher." % [se.title(), Season.T[se.now][4]]
+	elif se.fix != "" or se.days_to_fest() == 1:
+		sl = "%s. %s ist %s." % [se.title(), Season.T[se.now][2], "morgen" if se.days_to_fest() == 1 else "in 2 Tagen"]
+	_line(v, se.icon(), sl)
 	_line(v, "medal", "Tagesziel: %s" % d.goal_text())
 	_line(v, "ok" if d.goal_done else "chart", "Geschafft!" if d.goal_done else "Bis jetzt: %s von %s. Belohnung: %s Münzen" % [UiKit.num(d.goal_progress()), UiKit.num(d.goal.need), UiKit.num(d.goal.reward)])
 	_line(v, "fire", "Trend des Tages: %s" % Catalog.item(d.trend).name)
@@ -2297,6 +2336,16 @@ func open_settings() -> void:
 		Game.day = 0.74
 		Game.day_auto = false, Vector2(130, 62), 21))
 	r.add_child(UiKit.button("Wechsel", "clock", UiKit.PAPER, func() -> void: Game.day_auto = true, Vector2(150, 62), 21))
+	var rs := UiKit.row(8)
+	rs.alignment = BoxContainer.ALIGNMENT_CENTER
+	v.add_child(rs)
+	for s: String in [""] + Season.LIST:
+		var sb := UiKit.button("", "calendar" if s == "" else Season.T[s][1], UiKit.GREEN if park.season.fix == s else UiKit.PAPER, func() -> void:
+			park.season.choose(s)
+			_settings.queue_free()
+			_settings = null
+			open_settings(), Vector2(76, 60), 20, "Jahreszeiten wechseln von selbst" if s == "" else "Immer " + Season.T[s][0])
+		rs.add_child(sb)
 	var r2 := UiKit.row(10)
 	r2.alignment = BoxContainer.ALIGNMENT_CENTER
 	v.add_child(r2)

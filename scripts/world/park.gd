@@ -31,6 +31,7 @@ var desk: Desk
 var themes: Themes
 var parade: Parade
 var research: Research
+var season: Season
 var _zones_dirty := true
 
 var _dist := {}
@@ -71,12 +72,14 @@ func _ready() -> void:
 	crowd.park = self
 	add_child(crowd)
 	add_child(LostGuide.new(self))
+	season = Season.new(self)
 	staff = Staff.new()
 	staff.park = self
 	add_child(staff)
 	director = Director.new()
 	director.park = self
 	add_child(director)
+	add_child(season)
 	director.weather_changed.connect(func(k: String) -> void: world.weather = k)
 	world.on_ferry = crowd.ferry_arrived
 	world.crowd = crowd
@@ -643,6 +646,10 @@ func _draw_deco() -> void:
 			if list.is_empty():
 				continue
 			_deco_mm[id] = world.multi(Catalog.mesh("deco_" + id), [])
+			if id in ["tree", "hedge", "bloom", "flowers"]:
+				_deco_mm[id].material_override = world.leaf
+			elif id in ["pine", "palm", "fern", "bamboo"]:
+				_deco_mm[id].material_override = world.pine
 		var mm: MultiMesh = _deco_mm[id].multimesh
 		mm.instance_count = list.size()
 		for i in list.size():
@@ -700,7 +707,7 @@ func to_dict() -> Dictionary:
 			var c := at_ix(i)
 			p.push_back(c.x)
 			p.push_back(c.y)
-	return {"land": land, "extras": extras.keys(), "way": p, "b": buildings.map(func(b: Building) -> Dictionary: return b.to_dict()), "staff": staff.to_dict(), "desk": desk.to_dict(), "parade": parade.daily, "research": research.to_dict(), "guests": crowd.list.size() - (1 if crowd.player else 0)}
+	return {"land": land, "extras": extras.keys(), "way": p, "b": buildings.map(func(b: Building) -> Dictionary: return b.to_dict()), "staff": staff.to_dict(), "desk": desk.to_dict(), "parade": parade.daily, "research": research.to_dict(), "season": season.to_dict(), "guests": crowd.list.size() - (1 if crowd.player else 0)}
 
 
 func from_dict(d: Dictionary) -> void:

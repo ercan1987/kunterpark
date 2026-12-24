@@ -258,6 +258,7 @@ const THINGS := {
 	"pokal": {"name": "Pokal", "kind": "toy"}, "map": {"name": "Parkplan", "kind": "toy"}, "umbrella": {"name": "Regenschirm", "kind": "toy"},
 	"camera": {"name": "Spielzeugkamera", "kind": "toy"},
 	"hat0": {"name": "Hasenohren", "kind": "hat"}, "hat1": {"name": "Zauberhut", "kind": "hat"}, "hat2": {"name": "Krone", "kind": "hat"},
+	"hat3": {"name": "Blumenkranz", "kind": "hat"}, "hat4": {"name": "Strohhut", "kind": "hat"}, "hat5": {"name": "Hexenhut", "kind": "hat"}, "hat6": {"name": "Bommelmütze", "kind": "hat"},
 	"balloon": {"name": "Luftballon", "kind": "balloon"},
 }
 

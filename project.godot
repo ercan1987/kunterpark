@@ -53,3 +53,15 @@ gtime={
 "type": "float",
 "value": 0.0
 }
+spring={
+"type": "float",
+"value": 0.0
+}
+autumn={
+"type": "float",
+"value": 0.0
+}
+snow={
+"type": "float",
+"value": 0.0
+}

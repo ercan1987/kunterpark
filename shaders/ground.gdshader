@@ -2,6 +2,9 @@ shader_type spatial;
 render_mode diffuse_lambert_wrap, specular_disabled;
 // Wiese, Strand und Wege. Die Wege kommen aus einer kleinen Karte (1 Pixel = 1 Kachel).
 global uniform float night;
+global uniform float spring;
+global uniform float autumn;
+global uniform float snow;
 uniform sampler2D zones : filter_linear, repeat_disable, hint_default_transparent;   // Themenwelten: Piraten, Dschungel, Weltall, Märchen
 uniform sampler2D paths : filter_linear, repeat_disable;
 uniform float grid = 0.0;
@@ -43,6 +46,25 @@ void fragment() {
 		col = mix(col, h < 0.018 ? vec3(1.0) : vec3(1.0, 0.72, 0.85), smoothstep(0.11, 0.08, d));
 		col = mix(col, vec3(1.0, 0.85, 0.25), smoothstep(0.045, 0.03, d));
 	}
+	if (autumn > 0.0) {   // goldene Wiese mit Laub
+		vec3 z = mix(vec3(0.68, 0.74, 0.38), vec3(0.88, 0.82, 0.46), n1 * 0.6 + n2 * 0.4) + (n3 - 0.5) * 0.05;
+		vec2 lc = floor(p * 2.3); vec2 lf = fract(p * 2.3) - 0.5;
+		float lh = hash(lc + 4.4);
+		float ld = length((lf - (vec2(hash(lc + 6.1), hash(lc + 2.9)) - 0.5) * 0.5) * vec2(1.0, 1.6));
+		vec3 lcol = lh < 0.1 ? vec3(0.93, 0.42, 0.18) : lh < 0.2 ? vec3(1.0, 0.70, 0.20) : vec3(0.78, 0.45, 0.22);
+		z = mix(z, lcol, smoothstep(0.17, 0.13, ld) * step(lh, 0.12 + n1 * 0.3));
+		col = mix(col, z, autumn);
+	}
+	if (spring > 0.0) {   // frisches Grün mit vielen Blümchen
+		vec3 z = mix(vec3(0.50, 0.82, 0.38), vec3(0.68, 0.92, 0.46), n1 * 0.65 + n2 * 0.35) + (n3 - 0.5) * 0.04;
+		if (h < 0.05 + n1 * 0.14) {
+			vec3 bl = fract(h * 91.0) < 0.34 ? vec3(1.0) : fract(h * 91.0) < 0.67 ? vec3(1.0, 0.66, 0.82) : vec3(0.80, 0.68, 1.0);
+			z = mix(z, bl, smoothstep(0.13, 0.10, d));
+			z = mix(z, vec3(1.0, 0.82, 0.22), smoothstep(0.05, 0.035, d));
+		}
+		col = mix(col, z, spring);
+	}
+	vec3 snc = mix(vec3(0.80, 0.87, 0.97), vec3(0.91, 0.94, 0.99), smoothstep(0.2, 0.8, n1 * 0.5 + n2 * 0.5)) + (n3 - 0.5) * 0.025;
 	// Hügel oben heller
 	col = mix(col, vec3(0.70, 0.92, 0.45), clamp(wp.y * 0.07, 0.0, 0.5));
 	// Strand
@@ -50,6 +72,8 @@ void fragment() {
 	float sand = smoothstep(9.0, 6.5, e + n2 * 2.5 - max(wp.y, 0.0) * 2.0);
 	vec3 sc = mix(vec3(0.99, 0.89, 0.66), vec3(0.95, 0.82, 0.57), n2) + (n3 - 0.5) * 0.03;
 	sc = mix(sc, vec3(0.80, 0.68, 0.48), smoothstep(-0.55, -0.95, wp.y));
+	sc = mix(sc, vec3(0.93, 0.93, 0.95), snow * 0.45 * smoothstep(0.3, 0.7, n2 + clamp(wp.y, -0.3, 0.3)));
+	col = mix(col, snc, snow * 0.96);
 	col = mix(col, sc, sand);
 
 	vec2 t = p / 2.0 + 20.0;
@@ -89,6 +113,8 @@ void fragment() {
 		}
 		col = mix(col, z + (n3 - 0.5) * 0.04, zo.a);
 	}
+
+	col = mix(col, snc, max(max(zo.r, zo.g), max(zo.b, zo.a)) * snow * 0.72 * smoothstep(0.25, 0.6, n2 + 0.12));
 
 	// Wege
 	vec2 pl = texture(paths, uv).rg * inside;
@@ -135,6 +161,7 @@ void fragment() {
 			vec3 bn = hh < 0.33 ? vec3(1.0, 0.80, 0.90) : hh < 0.66 ? vec3(0.86, 0.80, 1.0) : vec3(1.0, 0.95, 0.82);
 			pav = mix(pav, mix(vec3(0.88, 0.62, 0.78), bn, stone), zo.a);
 		}
+		pav = mix(pav, snc, snow * (0.16 + 0.6 * smoothstep(0.62, 0.8, n2)));
 		float aa = fwidth(m) * 0.8 + 0.004;
 		col = mix(col, vec3(1.0, 0.97, 0.90), smoothstep(0.5 - aa, 0.5 + aa, m));
 		col = mix(col, vec3(0.80, 0.66, 0.52), smoothstep(0.585 - aa, 0.585 + aa, m) * 0.8);

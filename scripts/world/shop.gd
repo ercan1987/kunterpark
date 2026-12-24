@@ -141,7 +141,7 @@ func hot() -> float:
 			f *= 2.2
 		if park.director.weather == "heat" and def.get("hot", false):
 			f *= 2.0
-		if park.director.weather == "rain" and def.get("rain", false):
+		if park.director.weather in ["rain", "snow"] and def.get("rain", false):
 			f *= 2.0
 	return f
 

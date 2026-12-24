@@ -13,7 +13,7 @@ const STEP := {"easy": 0.06, "normal": 0.11, "hard": 0.18}
 var park: Park
 var day_no := 1
 var t := 0.0
-var weather := "sun"            ## sun, rain, heat
+var weather := "sun"            ## sun, rain, heat, snow
 var trend := ""
 var goal := {}
 var goal_done := false
@@ -84,13 +84,19 @@ func _new_day() -> void:
 	park.desk.today = {}
 	var shops := Catalog.ids("shop").filter(func(k: String) -> bool: return Game.is_unlocked(k) and Catalog.item(k).group in ["food", "drink", "fun"])
 	var built := shops.filter(func(k: String) -> bool: return park.count(k) > 0)
+	park.season.new_day()
+	var liked: Array = Season.T[park.season.now][5]
+	if park.season.fest:
+		var fit := built.filter(func(k: String) -> bool: return k in liked)
+		if not fit.is_empty():
+			built = fit
 	trend = (built if not built.is_empty() and randf() < 0.6 else shops).pick_random()
 	_make_goal()
 	plan.clear()
 	if day_no >= 2:
-		plan.push_back({"at": randf_range(60, 130), "kind": ["rain", "heat"].pick_random(), "len": randf_range(50, 80)})
+		plan.push_back({"at": randf_range(60, 130), "kind": _sky(), "len": randf_range(50, 80)})
 	if day_no >= 5:
-		plan.push_back({"at": randf_range(200, 250), "kind": ["rain", "heat"].pick_random(), "len": randf_range(40, 60)})
+		plan.push_back({"at": randf_range(200, 250), "kind": _sky(), "len": randf_range(40, 60)})
 	if day_no % 3 == 0:
 		plan.push_back({"at": 40.0, "kind": "inspector"})
 	if day_no >= 3:
@@ -98,6 +104,11 @@ func _new_day() -> void:
 	if day_no >= 7:
 		plan.push_back({"at": randf_range(90, 260), "kind": "breakdown"})
 	goal_changed.emit()
+
+
+## Wetter, das zur Jahreszeit passt.
+func _sky() -> String:
+	return {"spring": ["rain", "rain", "heat"], "summer": ["heat", "heat", "rain"], "autumn": ["rain"], "winter": ["snow"]}[park.season.now].pick_random()
 
 
 func _visits() -> int:
@@ -271,7 +282,7 @@ func _end_day() -> void:
 
 func _event(p: Dictionary) -> void:
 	match p.kind:
-		"rain", "heat":
+		"rain", "heat", "snow":
 			_weather_t = p.len
 			_set_weather(p.kind)
 		"rush":
@@ -299,6 +310,7 @@ func _set_weather(k: String) -> void:
 	weather_changed.emit(k)
 	match k:
 		"rain": Game.say.emit("Es regnet! Schirme und warmer Kakao sind jetzt sehr beliebt." if park.count("umbrella") else "Es regnet! Ein Schirmstand würde die Besucher jetzt froh machen.")
+		"snow": Game.say.emit("Es schneit! Alle freuen sich und wollen etwas Warmes trinken." if park.count("cocoa") else "Es schneit! Eine Kakaostube wäre jetzt genau richtig.")
 		"heat": Game.say.emit("Puh, ist das heiß! Alle wollen etwas Kaltes trinken.")
 
 

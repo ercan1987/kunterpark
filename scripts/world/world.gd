@@ -9,6 +9,8 @@ var env := Environment.new()
 var sky_mat := ShaderMaterial.new()
 var ground_mat := ShaderMaterial.new()
 var toy := ShaderMaterial.new()
+var pine := ShaderMaterial.new()
+var leaf := ShaderMaterial.new()      ## Bäume, färben sich mit der Jahreszeit
 var land := 0
 var _ground := MeshInstance3D.new()
 var _water_mat := ShaderMaterial.new()
@@ -23,6 +25,7 @@ var _night := -1.0
 var _wet := 0.0
 var _hot := 0.0
 var weather := "sun"
+var park_snow := 0.0
 var crowd: Crowd
 var _lines := {}                  ## Bus und Bahn: {node, t, period, stop, from, down}
 var _ferry_mesh: MeshInstance3D
@@ -31,6 +34,10 @@ var _side := Vector2.ZERO
 
 func _ready() -> void:
 	toy.shader = preload("res://shaders/toy.gdshader")
+	leaf.shader = toy.shader
+	leaf.set_shader_parameter("leafy", 1.0)
+	pine.shader = toy.shader
+	pine.set_shader_parameter("leafy", 0.7)
 	_light()
 	_terrain()
 	set_land(0)
@@ -202,7 +209,10 @@ func _scatter() -> void:
 		f.push_back(Transform3D(Basis(Vector3.UP, -PI * 0.5), Vector3(p.x - 1.25, 0, p.z)))
 		f.push_back(Transform3D(Basis(Vector3.UP, PI * 0.5), Vector3(-p.x + 1.25, 0, p.z)))
 	for e: Array in [["world_tree", trees], ["world_pine", pines], ["world_rock", rocks], ["world_fence", f]]:
-		_nature.push_back(multi(Catalog.mesh(e[0]), e[1]))
+		var n := multi(Catalog.mesh(e[0]), e[1])
+		if e[0] in ["world_tree", "world_pine"]:
+			n.material_override = leaf if e[0] == "world_tree" else pine
+		_nature.push_back(n)
 
 
 func prop(mesh_name: String, pos: Vector3, rot_y := 0.0, scl := 1.0) -> MeshInstance3D:
@@ -408,11 +418,14 @@ func _update_day() -> void:
 	var night := smoothstep(0.52, 0.66, d) * (1.0 - smoothstep(0.88, 0.98, d))
 	RenderingServer.global_shader_parameter_set("night", night)
 	_night = night
+	var win: float = park_snow
 	var top := _mix([[0.0, Color("62b4f2")], [0.12, Color("3d9df5")], [0.45, Color("3d9df5")], [0.56, Color("7a78d8")], [0.68, Color("16205a")], [0.86, Color("16205a")], [0.95, Color("7d86dc")], [1.0, Color("62b4f2")]], d)
 	var hor := _mix([[0.0, Color("ffe3c4")], [0.12, Color("cdeefc")], [0.45, Color("d5effa")], [0.56, Color("ffb187")], [0.68, Color("46479a")], [0.86, Color("46479a")], [0.95, Color("ffbfa8")], [1.0, Color("ffe3c4")]], d)
 	var sc := _mix([[0.0, Color("ffd9a8")], [0.12, Color("fff3dc")], [0.45, Color("fff0d2")], [0.56, Color("ffab70")], [0.66, Color("8d9dff")], [0.88, Color("8d9dff")], [0.96, Color("ffbd90")], [1.0, Color("ffd9a8")]], d)
 	var amb := _mix([[0.0, Color("c5ccec")], [0.12, Color("c9dcf5")], [0.45, Color("c9dcf5")], [0.56, Color("c3a9cf")], [0.68, Color("5a62b8")], [0.88, Color("5a62b8")], [1.0, Color("c5ccec")]], d)
 	var grey := Color("7f93ab").lerp(Color("1d2540"), night)
+	top = top.lerp(Color("9cc4e8"), win * 0.45 * (1.0 - night))
+	hor = hor.lerp(Color("eaf2fb"), win * 0.5 * (1.0 - night))
 	top = top.lerp(grey, _wet * 0.8).lerp(Color("ffb35c"), _hot * 0.18 * (1.0 - night))
 	hor = hor.lerp(grey.lightened(0.25), _wet * 0.8).lerp(Color("ffe2a0"), _hot * 0.5 * (1.0 - night))
 	amb = amb.lerp(Color("b9c6da"), _wet * 0.5 * (1.0 - night))

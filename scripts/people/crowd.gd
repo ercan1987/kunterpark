@@ -3,6 +3,7 @@ extends Node3D
 ## Verwaltet alle Besucher und zeichnet sie mit wenigen MultiMeshes.
 
 const MAX := 220
+const HATS := 7
 const HELD := ["ice", "fries", "cup", "pizza", "burger", "donut", "floss", "popcorn", "pretzel", "fruit", "plush", "umbrella", "duck", "pinwheel", "lolly", "pokal", "trash", "map", "camera"]
 const FOOD := ["ice", "fries", "cup", "pizza", "burger", "donut", "floss", "popcorn", "pretzel", "fruit", "lolly"]
 const ICONS := ["heart", "burger", "drink", "toilet", "sad", "smile", "money", "sick", "ticket", "trash", "clock", "sleepy", "hand", "question", "star", "party", "sun", "photo", "bubbles", "search", "cry", "butterfly", "gift"]
@@ -52,7 +53,7 @@ func _ready() -> void:
 	_balloon = _mm("guest_balloon", m, true)
 	for h: String in HELD:
 		_held[h] = _mm("held_" + h, m, false)
-	for h in 3:
+	for h in HATS:
 		_hats.push_back(_mm("hat%d" % h, m, false))
 	# Gedankenblasen
 	var img := Image.create(128 * 8, 128 * 3, true, Image.FORMAT_RGBA8)
@@ -127,7 +128,7 @@ func wanted() -> int:
 		w += float(Catalog.item(e).draw)
 	if kinds.is_empty():
 		return 5
-	return mini(MAX - 10, int(w * park.desk.pull() * (1.08 if park.parade.done_today else 1.0) * (1.1 if park.research.has("post") else 1.0) * clampf(Game.happiness / 62.0, 0.45, 1.3)))
+	return mini(MAX - 10, int(w * park.desk.pull() * (1.08 if park.parade.done_today else 1.0) * (1.1 if park.research.has("post") else 1.0) * (1.1 if park.season.fest else 1.0) * clampf(Game.happiness / 62.0, 0.45, 1.3)))
 
 
 ## Wie viele Leute sind im Umkreis? Für das Stimmengewirr.
@@ -352,6 +353,8 @@ func spawn() -> Guest:
 	var g := Guest.new()
 	g.setup(park, self)
 	list.push_back(g)
+	if park.season:
+		park.season.wears(g)
 	return g
 
 
@@ -505,7 +508,7 @@ func draw() -> void:
 	var bn := 0
 	var un := 0
 	var hc := {}
-	var tc := [0, 0, 0]
+	var tc := [0, 0, 0, 0, 0, 0, 0]
 	for h: String in HELD:
 		hc[h] = 0
 	for i in n:
@@ -555,7 +558,7 @@ func draw() -> void:
 			un += 1
 	for h: String in HELD:
 		_held[h].visible_instance_count = hc[h]
-	for h in 3:
+	for h in HATS:
 		_hats[h].visible_instance_count = tc[h]
 	_body.buffer = buf
 	_body.visible_instance_count = n
