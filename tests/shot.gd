@@ -186,7 +186,7 @@ func story() -> void:
 	main = load("res://scenes/main.tscn").instantiate(); add_child(main)
 	print("geladen: ", main.park.buildings.size() == n, " ", Game.money == m, " Tag ", main.park.director.day_no, " Stufen ", main.park.buildings.filter(func(b): return b.level > 1).size())
 	sim(60)
-	DirAccess.remove_absolute(Game.SAVE)
+	Saves.erase(Saves.slot)
 
 func magicmany() -> void:
 	# Zauberstab in zufaelligen, zugebauten Parks
@@ -1360,3 +1360,21 @@ func rechnen() -> void:
 	var b := Time.get_ticks_usec()
 	for i in 200: cr.draw()
 	print("Leute ", cr.list.size(), " denken ", (b - a) / 200000.0, " ms, zeichnen ", (Time.get_ticks_usec() - b) / 200000.0, " ms je Bild")
+
+func plaetze() -> void:
+	# Spielstände: umziehen, sichern, beschädigen, wiederherstellen
+	for n in 3: Saves.erase(n + 1)
+	Game.mode = "story"; Game.mission = 99; Game.park_name = "Glitzerhausen"; Game.stars = 7; Saves.use(2); main.world.set_sign(Game.park_name)
+	print("gespeichert ", Game.save_game(), " ", Saves.info(2)); Game.save_game()
+	var t := Saves.pack(Saves.read(2)); print("Sicherung ", t.length(), " Zeichen, roh ", JSON.stringify(Saves.read(2)).length())
+	print("zurück ", JSON.stringify(Saves.unpack(t + "\n")) == JSON.stringify(Saves.read(2)), " Unsinn ", Saves.unpack("hallo"), Saves.unpack(Saves.MARK + "20:abcd"), Saves.unpack(Saves.MARK + "99:%%%"))
+	var f := FileAccess.open(Saves.path(2), FileAccess.WRITE); f.store_string("{kaputt"); f.close()
+	print("aus Kopie ", Saves.info(2).get("name"), " frei ", Saves.free_slot(), " Name ", Saves.clean("  <b>Theo's Wüsten-Park 2000 Ü!"))
+	f = FileAccess.open(Saves.OLD, FileAccess.WRITE); f.store_string(JSON.stringify({"v": 5, "mission": 3, "stars": 3, "park": {"b": []}})); f.close(); Saves.setup()
+	print("alt übernommen ", Saves.info(1), " ", FileAccess.file_exists(Saves.OLD))
+	main.rig.jump(Vector3(0, 4, 38), 0.0, 0.2, 18); main.hud.visible = false; await shot("p_tor", 6); main.hud.visible = true
+	main.hud._show_game(false); main.hud.open_menu(); await shot("p_menu", 5)
+	main.hud.saves.open_list(); await shot("p_liste", 5)
+	main.hud.saves._name_it({"mode": "free", "demo": false}); await shot("p_name", 5)
+	Saves.write(Saves.read(2), 3); main.hud.saves._pick_slot({}); await shot("p_voll", 5)
+	for n in 3: Saves.erase(n + 1)

@@ -26,8 +26,9 @@ func _ready() -> void:
 	hud.tools = tools
 	hud.rig = rig
 	add_child(hud)
-	hud.wants_new.connect(func(mode: String, demo: bool, diff: String) -> void: _restart({"mode": mode, "demo": demo, "diff": diff}))
+	hud.wants_new.connect(func(job: Dictionary) -> void: _restart(job))
 	hud.wants_load.connect(func() -> void: _restart({"load": true}))
+	hud.saves.changed.connect(func() -> void: _restart({}))
 	hud.wants_menu.connect(func() -> void: _restart({}))
 	hud.apply_quality()
 	var job := next
@@ -35,7 +36,7 @@ func _ready() -> void:
 	if job.is_empty():
 		_menu()
 	elif job.has("load"):
-		var d := Game.read_save()
+		var d := Saves.read()
 		Game.apply(d)
 		park.from_dict(d.park)
 		park.director.from_dict(d.get("director", {}))
@@ -44,6 +45,7 @@ func _ready() -> void:
 	else:
 		Game.reset(job.mode)
 		Game.difficulty = str(job.get("diff", "normal"))
+		Game.park_name = str(job.get("name", "Mein Park"))
 		if job.demo:
 			demo_park()
 			park.season.shift = 1
@@ -77,6 +79,8 @@ func _menu() -> void:
 
 func _play() -> void:
 	_playing = true
+	world.set_sign(Game.park_name)
+	Web.keep()
 	rig.auto_spin = 0.0
 	rig.jump(Vector3(0, 0, 21), 0.12, 0.62, 52.0)
 	rig.jump(Vector3(0, 0, 16), 0.32, 0.74, 44.0)

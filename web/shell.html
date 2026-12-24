@@ -4,6 +4,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <title>Kunterpark</title>
+<!--app--><link rel="manifest" href="app.webmanifest">
+<link rel="apple-touch-icon" href="app-180.png">
+<link rel="icon" href="app-192.png"><!--/app-->
+<meta name="theme-color" content="#5cc6f2">
+<meta name="apple-mobile-web-app-title" content="Kunterpark">
 <meta name="claude:search" content="Kunterpark ist ein 3D-Freizeitpark-Aufbauspiel für Kinder im Browser. Man baut Karussell, Riesenrad, Schaukelwal, Hüpffrosch und eine eigene Achterbahn mit Loopings, legt Wege, stellt Buden und Deko auf und fährt selbst mit. Bunte Spielzeug-Optik mit Tag und Nacht. Tycoon, Park-Simulator, Theme Park.">
 <style>
 html,body{margin:0;height:100%;overflow:hidden;background:#5cc6f2;touch-action:none;font-family:"Arial Rounded MT Bold","Trebuchet MS",sans-serif}
@@ -17,6 +22,16 @@ canvas{display:block;outline:none}
 #b{width:min(340px,70vw);height:24px;border-radius:12px;background:#ffffff66;overflow:hidden}
 #b i{display:block;height:100%;width:0;border-radius:12px;background:#ffc93c;transition:width .2s}
 #t{font-size:18px;color:#41305e;max-width:34em;padding:0 20px}
+#k{position:fixed;inset:0;display:grid;place-items:center;background:#2b1a5273;z-index:9;touch-action:auto}
+#k form{box-sizing:border-box;width:min(520px,92vw);padding:22px;border-radius:28px;background:#fffdf6;color:#41305e;display:grid;gap:14px;box-shadow:0 8px 0 #41305e33}
+#k label{font-size:22px;font-weight:700}
+#k input,#k textarea{box-sizing:border-box;width:100%;font:inherit;font-size:20px;padding:12px 14px;border:3px solid #cdbfe6;border-radius:16px;color:inherit;background:#fff}
+#k textarea{height:150px;font-size:13px;resize:none}
+#k input:focus,#k textarea:focus{outline:none;border-color:#4aa8f0}
+#k div{display:flex;gap:12px;justify-content:flex-end}
+#k button{font:inherit;font-size:19px;font-weight:700;padding:12px 24px;border:0;border-radius:18px;background:#e6def2;color:#41305e}
+#k button[type=submit]{background:#2f9d57;color:#fff}
+#k button:focus-visible{outline:4px solid #4aa8f0}
 </style>
 </head>
 <body>
@@ -28,6 +43,56 @@ canvas{display:block;outline:none}
 <div id="t" role="status">Der Park wird aufgebaut …</div>
 </div>
 <script src="$GODOT_URL"></script>
+<script>
+// Hilfen, die das Spiel aus Godot heraus aufruft (scripts/core/web.gd)
+let installer = null;
+addEventListener('beforeinstallprompt', e => { e.preventDefault(); installer = e; });
+window.KP = {
+	ask(title, value, long, cb) {
+		const d = document.createElement('div'); d.id = 'k';
+		const f = document.createElement('form'), l = document.createElement('label'), i = document.createElement(long ? 'textarea' : 'input');
+		const r = document.createElement('div'), no = document.createElement('button'), ok = document.createElement('button');
+		l.textContent = title; l.htmlFor = i.id = 'ki'; i.value = value; i.autocomplete = 'off'; if (!long) i.maxLength = 18;
+		no.type = 'button'; no.textContent = 'Abbrechen'; ok.type = 'submit'; ok.textContent = 'Fertig';
+		r.append(no, ok); f.append(l, i, r); d.append(f); document.body.append(d);
+		const end = v => { d.remove(); document.querySelector('#canvas').focus(); cb(v); };
+		no.onclick = () => end(null);
+		f.onsubmit = e => { e.preventDefault(); end(i.value); };
+		for (const t of ['keydown', 'keyup', 'keypress', 'pointerdown', 'touchstart', 'mousedown', 'wheel']) d.addEventListener(t, e => { e.stopPropagation(); if (t === 'keydown' && e.key === 'Escape') end(null); });
+		setTimeout(() => { i.focus(); i.select(); }, 60);
+	},
+	save(name, text) {
+		const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], { type: 'text/plain' })); a.download = name;
+		document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 9000);
+	},
+	open(cb) {
+		const i = document.createElement('input'); i.type = 'file'; i.style.display = 'none'; document.body.append(i);
+		i.onchange = async () => { const t = i.files[0] ? await i.files[0].text() : null; i.remove(); cb(t); };
+		i.click();
+	},
+	async copy(t) {
+		try { await navigator.clipboard.writeText(t); return true; } catch (e) {
+			const a = document.createElement('textarea'); a.value = t; a.style.position = 'fixed'; a.style.opacity = 0; document.body.append(a); a.select();
+			const ok = document.execCommand('copy'); a.remove(); return ok;
+		}
+	},
+	async share(title, url, cb) {
+		if (navigator.share && matchMedia('(pointer:coarse)').matches) {
+			try { await navigator.share({ title, url }); cb('geteilt'); return; } catch (e) { if (e.name === 'AbortError') { cb(null); return; } }
+		}
+		cb(await this.copy(url) ? 'kopiert' : 'fehler');
+	},
+	hash() { const h = decodeURIComponent(location.hash.slice(1)); if (h) history.replaceState(null, '', location.pathname + location.search); return h; },
+	keep() { navigator.storage?.persist?.().catch(() => {}); },
+	state() {
+		if (matchMedia('(display-mode: standalone)').matches || matchMedia('(display-mode: fullscreen)').matches || navigator.standalone) return 'app';
+		if (!document.querySelector('link[rel=manifest]')) return '';
+		if (installer) return 'install';
+		return /iPad|iPhone/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1) ? 'ios' : '';
+	},
+	install() { installer?.prompt(); installer = null; },
+};
+</script>
 <script>
 {
 const cfg = $GODOT_CONFIG;

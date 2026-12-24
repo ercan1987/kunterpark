@@ -1,0 +1,8 @@
+#!/bin/bash
+# Baut docs/ (GitHub Pages) und build/web (Artefakt). Godot liegt in $GODOT oder ../tools/godot.
+cd "$(dirname "$0")/.." || exit 1
+G=${GODOT:-../tools/godot}
+timeout 250 "$G" --headless --import >/tmp/imp.log 2>&1; grep -E "SCRIPT|Parse" /tmp/imp.log
+timeout 250 "$G" --headless --export-release Web docs/index.html >/tmp/exp.log 2>&1; grep -E "ERROR|SCRIPT" /tmp/exp.log | head
+cp web/app-*.png web/app.webmanifest docs/
+python3 tools/artifact.py build/web

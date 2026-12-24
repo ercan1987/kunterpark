@@ -25,6 +25,7 @@ var _night := -1.0
 var _wet := 0.0
 var _hot := 0.0
 var weather := "sun"
+var _signs: Array[Label3D] = []
 var park_snow := 0.0
 var crowd: Crowd
 var _lines := {}                  ## Bus und Bahn: {node, t, period, stop, from, down}
@@ -226,9 +227,18 @@ func prop(mesh_name: String, pos: Vector3, rot_y := 0.0, scl := 1.0) -> MeshInst
 	return m
 
 
+## Der Name des Parks steht über dem Tor.
+func set_sign(text: String) -> void:
+	for l in _signs:
+		l.text = text.to_upper()
+		var w := l.font.get_string_size(l.text, HORIZONTAL_ALIGNMENT_LEFT, -1, 150).x * 0.0063
+		l.pixel_size = 0.0063 * minf(1.0, 5.4 / maxf(w, 0.1))
+
+
 func _props() -> void:
 	prop("world_gate", Vector3(0, 0, 40.6))
 	var sign_label := Label3D.new()
+	_signs.push_back(sign_label)
 	sign_label.text = "KUNTERPARK"
 	sign_label.font = preload("res://assets/fonts/fredoka-latin-700-normal.woff2")
 	sign_label.font_size = 150
@@ -241,6 +251,7 @@ func _props() -> void:
 	back.position.z = 40.6 - 0.2
 	back.rotation.y = PI
 	add_child(back)
+	_signs.push_back(back)
 	prop("world_pier", Vector3(0, -0.1, 64.6))
 	add_child(ferry)
 	var fm := MeshInstance3D.new()

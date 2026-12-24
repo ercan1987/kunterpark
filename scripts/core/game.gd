@@ -9,8 +9,6 @@ signal mission_done(text: String, reward: int)
 signal unlocked(ids: Array)
 signal stats_changed
 
-const SAVE := "user://kunterpark.save"
-
 var mode := "story"
 var money := 8000
 var stars := 0
@@ -32,6 +30,10 @@ var home := {}                 ## Andenken zu Hause
 var earned := 0
 var voice := false
 var quality := 2
+
+var park_name := "Mein Park"
+var isle := "home"             ## auf dieser Insel wird gerade gespielt
+var away := {}                 ## Inseln, die gerade warten: Insel -> {park, director, money, mission, income}
 
 var park: Park
 var _voice_id := ""
@@ -92,6 +94,7 @@ const MISSIONS := [
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
+	Saves.setup()
 
 
 func _process(dt: float) -> void:
@@ -255,29 +258,17 @@ func speak(text: String) -> void:
 
 # --- Speichern ---------------------------------------------------------------
 
-func has_save() -> bool:
-	return FileAccess.file_exists(SAVE)
+func to_dict() -> Dictionary:
+	return {
+		"v": 6, "name": park_name, "when": int(Time.get_unix_time_from_system()), "mode": mode, "money": money, "stars": stars, "mission": mission, "difficulty": difficulty,
+		"earned": earned, "stats": stats, "stamps": stamps, "pocket": pocket, "look": look, "bag": bag, "home": home,
+		"isle": isle, "away": away,
+		"director": park.director.to_dict(), "park": park.to_dict(),
+	}
 
 
 func save_game() -> bool:
-	if park == null:
-		return false
-	var f := FileAccess.open(SAVE, FileAccess.WRITE)
-	if f == null:
-		return false
-	f.store_string(JSON.stringify({
-		"v": 5, "mode": mode, "money": money, "stars": stars, "mission": mission, "difficulty": difficulty,
-		"earned": earned, "stats": stats, "stamps": stamps, "pocket": pocket, "look": look, "bag": bag, "home": home,
-		"director": park.director.to_dict(), "park": park.to_dict(),
-	}))
-	return true
-
-
-func read_save() -> Dictionary:
-	if not has_save():
-		return {}
-	var d: Variant = JSON.parse_string(FileAccess.get_file_as_string(SAVE))
-	return d if d is Dictionary and d.has("park") else {}
+	return park != null and mode != "visit" and Saves.write(to_dict())
 
 
 func reset(new_mode: String) -> void:
@@ -295,6 +286,9 @@ func reset(new_mode: String) -> void:
 	bag = {}
 	home = {}
 	pocket = 60
+	park_name = "Mein Park"
+	isle = "home"
+	away = {}
 
 
 func apply(d: Dictionary) -> void:
@@ -314,6 +308,11 @@ func apply(d: Dictionary) -> void:
 		for at: int in [16, 19, 23, 26, 33, 37]:
 			if mission >= at:
 				mission += 1
+	park_name = Saves.clean(str(d.get("name", "")))
+	if park_name == "":
+		park_name = "Mein Park"
+	isle = str(d.get("isle", "home"))
+	away = d.get("away", {})
 	earned = int(d.get("earned", 0))
 	difficulty = str(d.get("difficulty", "normal"))
 	stats = d.get("stats", {})

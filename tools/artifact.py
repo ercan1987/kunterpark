@@ -13,6 +13,7 @@ for i, x in enumerate(parts):
 tags = ''.join(f'\n<script src="gamedata{"" if i == 0 else i + 1}.js"></script>' for i in range(len(parts)))
 h = open('docs/index.html').read()
 h = h.replace('<script src="index.js"></script>', '<script src="index.js"></script>' + tags)
+h = re.sub(r'<!--app-->.*?<!--/app-->\n', '', h, flags=re.S)
 a = h.index('else engine.startGame('); e = h.index('}).then(', a)
 h = h[:a] + '''else engine.config.update({ onProgress: (a, b) => {
 	const g = 32012415;

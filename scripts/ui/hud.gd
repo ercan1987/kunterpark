@@ -2,7 +2,7 @@ class_name Hud
 extends CanvasLayer
 ## Alles, was über der Welt liegt.
 
-signal wants_new(mode: String, demo: bool, difficulty: String)
+signal wants_new(job: Dictionary)
 signal wants_load
 signal wants_menu
 
@@ -62,6 +62,7 @@ var _pages: ParkBook
 var _party: Control
 var _guide: Guide
 var _lost_card: Button
+var saves := SavesUi.new(self)
 var _season_key := ""
 var _btn_walk: Button
 var _bar_done: Button
@@ -2272,40 +2273,7 @@ func open_menu() -> void:
 	var bs := UiKit.col(12)
 	bs.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	v.add_child(bs)
-	if not Game.read_save().is_empty():
-		bs.add_child(UiKit.button("Weiterspielen", "play", UiKit.GREEN, func() -> void: wants_load.emit(), Vector2(400, 78), 32))
-	bs.add_child(UiKit.button("Abenteuer", "trophy", UiKit.PINK, _pick_level, Vector2(400, 78), 32, "Mit Bommels Aufgaben Sterne sammeln"))
-	bs.add_child(UiKit.button("Freies Bauen", "palette", UiKit.BLUE, func() -> void: _ask_new("free", false), Vector2(400, 78), 32, "Alles frei, Geld ohne Ende"))
-	bs.add_child(UiKit.button("Fertiger Park", "gift", UiKit.ORANGE, func() -> void: _ask_new("free", true), Vector2(400, 78), 32, "Gleich losspielen in einem Park, der schon steht"))
-
-
-func _pick_level() -> void:
-	var d := _dim()
-	var p := UiKit.panel(UiKit.PAPER, 32, 24)
-	p.set_anchors_preset(Control.PRESET_CENTER)
-	p.grow_horizontal = Control.GROW_DIRECTION_BOTH
-	p.grow_vertical = Control.GROW_DIRECTION_BOTH
-	d.add_child(p)
-	var v := UiKit.col(12)
-	p.add_child(v)
-	var l := UiKit.label("Wie schwer soll es werden?", 32, UiKit.INK, UiKit.bold)
-	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	v.add_child(l)
-	var l2 := UiKit.label("Die ersten zwei Tage sind immer gemütlich.", 20, UiKit.SOFT)
-	l2.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	v.add_child(l2)
-	for e: Array in [["easy", "Gemütlich", "smile", UiKit.GREEN], ["normal", "Normal", "cool", UiKit.BLUE], ["hard", "Knifflig", "fire", UiKit.PINK]]:
-		v.add_child(UiKit.button(e[1], e[2], e[3], func() -> void:
-			d.queue_free()
-			_ask_new("story", false, e[0]), Vector2(420, 72), 28))
-	v.add_child(UiKit.button("Zurück", "", UiKit.PAPER, d.queue_free, Vector2(420, 54), 21))
-
-
-func _ask_new(mode: String, demo: bool, difficulty := "normal") -> void:
-	if Game.read_save().is_empty():
-		wants_new.emit(mode, demo, difficulty)
-	else:
-		_dialog("Neu anfangen? Dein alter Park wird dann ersetzt.", "home", "Neu anfangen", func() -> void: wants_new.emit(mode, demo, difficulty))
+	saves.menu(bs)
 
 
 func open_settings() -> void:
