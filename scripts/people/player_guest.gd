@@ -308,8 +308,20 @@ func actions() -> Array:
 			state = FREE
 			f.bring("player")
 			do_emote(9, 0.8)})
+	var pt := park.pet
+	if pt.visible and pt.position.distance_to(pos) < 2.0:
+		if Pet.have():
+			o.push_back({"text": "%s streicheln" % Game.pet.name, "icon": "paw", "do": func() -> void:
+				do_emote(13, 1.2)
+				Game.toast.emit(pt.care(false), "paw")})
+		else:
+			o.push_front({"text": "Das Ei anschauen", "icon": "egg", "do": func() -> void: Game.egg_touched.emit()})
 	var near := _nearest_guest(1.7)
-	if near:
+	if near and near.rare != "" and not near.met:
+		o.push_front({"text": "%s begrüßen" % near.name, "icon": "spark", "do": func() -> void:
+			do_emote(9, 1.4)
+			Game.rare_met.emit(near)})
+	elif near:
 		o.push_back({"text": "Mit %s reden" % near.name, "icon": "talk", "do": _talk.bind(near)})
 	return o
 

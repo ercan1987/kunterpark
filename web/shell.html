@@ -46,6 +46,7 @@ canvas{display:block;outline:none}
 <script>
 // Hilfen, die das Spiel aus Godot heraus aufruft (scripts/core/web.gd)
 let installer = null;
+addEventListener('hashchange', () => { if (location.hash.startsWith('#p=')) location.reload(); });
 addEventListener('beforeinstallprompt', e => { e.preventDefault(); installer = e; });
 window.KP = {
 	ask(title, value, long, cb) {
@@ -76,12 +77,14 @@ window.KP = {
 			const ok = document.execCommand('copy'); a.remove(); return ok;
 		}
 	},
+	async copyTo(t, cb) { cb(await this.copy(t) ? 'kopiert' : 'fehler'); },
 	async share(title, url, cb) {
 		if (navigator.share && matchMedia('(pointer:coarse)').matches) {
 			try { await navigator.share({ title, url }); cb('geteilt'); return; } catch (e) { if (e.name === 'AbortError') { cb(null); return; } }
 		}
 		cb(await this.copy(url) ? 'kopiert' : 'fehler');
 	},
+	// neuer Park-Link in einem Tab, in dem das Spiel schon läuft
 	hash() { const h = decodeURIComponent(location.hash.slice(1)); if (h) history.replaceState(null, '', location.pathname + location.search); return h; },
 	keep() { navigator.storage?.persist?.().catch(() => {}); },
 	state() {

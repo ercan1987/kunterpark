@@ -62,6 +62,7 @@ var _pages: ParkBook
 var _party: Control
 var _guide: Guide
 var _lost_card: Button
+var friends := FriendsUi.new(self)
 var days := DayUi.new(self)
 var saves := SavesUi.new(self)
 var map := MapUi.new(self)
@@ -108,6 +109,7 @@ func _ready() -> void:
 	tools.desk_selected.connect(func() -> void: open_park_book("desk"))
 	park.director.day_over.connect(days.report)
 	days.setup()
+	friends.setup()
 	park.director.goal_changed.connect(_refresh_day)
 	park.research.finished.connect(_invented)
 	park.season.changed.connect(_season_news)
@@ -289,6 +291,7 @@ func open_party() -> void:
 	b.text = "Jeden Abend: %s" % ("Ja" if park.parade.daily else "Nein")
 	UiKit.style_button(b, UiKit.GREEN if park.parade.daily else UiKit.PAPER)
 	v.add_child(b)
+	v.add_child(UiKit.button("Wagen aussuchen", "brush", UiKit.PAPER, friends.open_parade, Vector2(310, 54), 19))
 	v.add_child(UiKit.label("Nach einer Parade kommen den\nganzen Tag mehr Besucher.", 16, UiKit.SOFT))
 	UiKit.bounce.call_deferred(_party)
 
@@ -944,6 +947,10 @@ func show_building(b: Building) -> void:
 		for i in b.level:
 			lr.add_child(UiKit.icon("level", 24))
 		hv.add_child(lr)
+	if not b is Landmark:
+		var pen := UiKit.button("", "pencil", UiKit.PAPER, friends.rename.bind(b), Vector2(46, 46), 16, "Eigener Name")
+		pen.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		head.add_child(pen)
 	var stl := UiKit.label("", 17, UiKit.SOFT)
 	hv.add_child(stl)
 	var x := UiKit.button("", "cancel", UiKit.PAPER, func() -> void: show_building(null), Vector2(46, 46))
@@ -1205,6 +1212,8 @@ func _tap_repair(r: Building) -> void:
 
 
 func show_guest(g: Guest) -> void:
+	if g.rare != "":
+		friends.spot(g)
 	show_building(null)
 	_info_g = g
 	rig.follow = g
@@ -1380,7 +1389,7 @@ func _build_guest() -> void:
 	tr.add_child(bb)
 	_guest_ui["bag"] = bb
 	tr.add_child(UiKit.button("" if slim else "Mein Heft", "stamp", UiKit.YELLOW, func() -> void: open_book("stamps"), Vector2(64 if slim else 165, 60), 21, "Stempel, Fotos, Zimmer"))
-	_guest_ui["chef"] = UiKit.button("" if slim else "Parkchef", "exit", UiKit.PINK, leave_special, Vector2(64 if slim else 165, 60), 21, "Zurück zum Bauen")
+	_guest_ui["chef"] = UiKit.button("" if slim else "Parkchef" if Game.mode != "visit" else "Heimreise", "exit", UiKit.PINK, leave_special, Vector2(64 if slim else 165, 60), 21, "Zurück zum Bauen")
 	tr.add_child(_guest_ui.chef)
 	# Aktionen rechts unten
 	var av := UiKit.col(8)
@@ -1685,7 +1694,8 @@ func open_park_book(tab: String) -> void:
 	v.add_child(tr)
 	var slim := width < 820.0
 	for e: Array in ParkBook.TABS:
-		tr.add_child(UiKit.button("" if slim else e[1], e[2], UiKit.YELLOW if e[0] == tab else UiKit.PAPER, open_park_book.bind(e[0]), Vector2(84 if slim else 136, 56), 17, e[1]))
+		var here: bool = e[0] == tab
+		tr.add_child(UiKit.button(e[1] if here and not slim else "", e[2], UiKit.YELLOW if here else UiKit.PAPER, open_park_book.bind(e[0]), Vector2(54 if slim else 176 if here else 74, 56), 19, e[1]))
 	_book_close = UiKit.button("", "cancel", UiKit.PAPER, close_park_book, Vector2(56, 56))
 	tr.add_child(_book_close)
 	if slim:
@@ -1822,6 +1832,9 @@ func open_stall(shop: Shop) -> void:
 # --- Nach Hause ---------------------------------------------------------------------------
 
 func _go_home() -> void:
+	if Game.mode == "visit":
+		friends.leave()
+		return
 	var keep := 0
 	for k: String in Game.bag:
 		if Catalog.THINGS[k].kind in ["toy", "hat", "balloon"]:
@@ -2157,6 +2170,9 @@ func _special_ui(text: String) -> void:
 
 
 func leave_special() -> void:
+	if Game.mode == "visit":
+		friends.leave()
+		return
 	rig.stick = Vector2.ZERO
 	if _mini:
 		_mini.queue_free()
@@ -2301,6 +2317,11 @@ func open_settings() -> void:
 	r2.add_child(UiKit.button("Hauptmenü", "home", UiKit.GREY, func() -> void:
 		Game.save_game()
 		wants_menu.emit(), Vector2(200, 66), 22))
+	if Game.mode != "visit":
+		v.add_child(UiKit.button("Park zeigen", "link", UiKit.PAPER, func() -> void:
+			_settings.queue_free()
+			_settings = null
+			friends.open_share(Game.to_dict()), Vector2(410, 52), 20, "Als Link oder Code an Freunde schicken"))
 	if not Game.free_mode() and _guide == null and rig.mode == CamRig.ORBIT:
 		v.add_child(UiKit.button("Einführung zeigen", "point", UiKit.PAPER, func() -> void:
 			_settings.queue_free()

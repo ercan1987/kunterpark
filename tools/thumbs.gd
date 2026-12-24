@@ -28,7 +28,7 @@ func _ready() -> void:
 	var pk := Park.new()
 	var mat := ShaderMaterial.new()
 	mat.shader = load("res://shaders/toy.gdshader")
-	var ids := Catalog.ITEMS.keys() + ["bommel"] + Catalog.THINGS.keys().map(func(k: String) -> String: return "thing_" + k)
+	var ids := Catalog.ITEMS.keys() + ["bommel"] + Catalog.THINGS.keys().map(func(k: String) -> String: return "thing_" + k) + ["pet_egg", "pet_dog", "pet_cat", "pet_dragon", "pet_penguin"] + Rares.LIST.keys().map(func(k: String) -> String: return "rare_" + k)
 	var only := Array(OS.get_cmdline_user_args())
 	for id: String in ids:
 		if id in ["land", "thing_balloon"] or not only.is_empty() and not only.any(func(p: String) -> bool: return id.begins_with(p)):
@@ -36,7 +36,7 @@ func _ready() -> void:
 		var n := Node3D.new()
 		vp.add_child(n)
 		var box := AABB()
-		var d: Dictionary = Catalog.ITEMS.get(id, {"cat": "thing" if id.begins_with("thing_") else "bommel"})
+		var d: Dictionary = Catalog.ITEMS.get(id, {"cat": "thing" if id.begins_with("thing_") else "rare" if id.begins_with("rare_") else "bommel"})
 		match d.cat:
 			"ride":
 				var r := Park.make(id) as Ride
@@ -66,6 +66,27 @@ func _ready() -> void:
 				box = AABB(Vector3(-d.w, 0, -d.d), Vector3(d.w * 2, d.h * 0.92, d.d * 2))
 				if id == "coaster":
 					box = AABB(Vector3(-8, 0, -10), Vector3(16, 8, 13))
+			"rare":
+				var ra: Array = Rares.LIST[id.trim_prefix("rare_")]
+				var cm := ShaderMaterial.new()
+				cm.shader = load("res://shaders/crowd.gdshader")
+				for part: Array in [["guest_body", Color(ra[3])], ["guest_hair0", Color("6b4630")], ["hat%d" % ra[2], Color.WHITE]]:
+					if part[0] == "guest_hair0" and ra[2] in [13, 14, 16, 17, 19, 20]:
+						continue
+					var mm := MultiMesh.new()
+					mm.transform_format = MultiMesh.TRANSFORM_3D
+					mm.use_colors = true
+					mm.use_custom_data = true
+					mm.mesh = Catalog.mesh(part[0])
+					mm.instance_count = 1
+					mm.set_instance_transform(0, Transform3D.IDENTITY)
+					mm.set_instance_color(0, part[1])
+					mm.set_instance_custom_data(0, Color(0.2, 9, 0.15, 0.4))
+					var mi := MultiMeshInstance3D.new()
+					mi.multimesh = mm
+					mi.material_override = cm
+					n.add_child(mi)
+				box = AABB(Vector3(-0.42, 0.28, -0.3), Vector3(0.84, 1.12, 0.6))
 			"lab":
 				var lb := Park.make(id) as Lab
 				lb.setup(pk, id, Vector2i(18, 18), 0)
@@ -100,7 +121,7 @@ func _ready() -> void:
 					m.material_override = sm
 				n.add_child(m)
 				box = m.mesh.get_aabb()
-		var dir := Vector3(0.55, 0.5, 1.0).normalized() if d.cat not in ["staff", "bommel", "thing"] else Vector3(0.25, 0.12, 1.0).normalized()
+		var dir := Vector3(0.55, 0.5, 1.0).normalized() if d.cat not in ["staff", "bommel", "thing", "rare"] else Vector3(0.25, 0.12, 1.0).normalized()
 		var c := box.get_center()
 		var rad := box.size.length() * 0.5 * (0.86 if d.cat != "bommel" else 0.8)
 		cam.look_at_from_position(c + dir * rad / sin(deg_to_rad(14.0)), c)

@@ -1460,3 +1460,82 @@ func tagui() -> void:
 	pk.league.target = 1.0; d.t = 329.5; d.advance(1.0); await shot("t_sieg", 8); h._close_day()
 	h.open_park_book("league"); await shot("t_liga2", 5); print("Platz ", pk.league.place(), " Pokale ", pk.league.cups)
 	var s = JSON.parse_string(JSON.stringify(d.to_dict())); d.from_dict(s); print("geladen Platz ", pk.league.place(), " Ziel ", d.goal_text(), " ", d.goal.steps)
+
+
+func freunde() -> void:
+	var pk: Park = main.park; var h = main.hud
+	Game.mode = "story"; Game.stars = 40; Game.mission = 99; Game.money = 50000
+	Game.post_came.connect(func() -> void: pass)
+	for k in 40:
+		pk.crowd._rare_t = minf(pk.crowd._rare_t, 30.0)
+		sim(25)
+		if k % 10 == 9:
+			pk.director.day_no += 1
+			print("t", (k + 1) * 25, " Freunde ", Game.friends.size(), " Besuche ", Game.friends.map(func(f): return [f.name, f.visits, f.hearts, f.fav, f.wish]), " Post ", Game.post.size(), " bekannt im Park ", pk.crowd.families().filter(func(f): return f.friend > 0).size())
+	print("Selten da: ", pk.crowd.list.filter(func(g): return g.rare != "").map(func(g): return g.name))
+	for c in Game.post.slice(0, 8): print("  ", c.from, ": ", c.text, " +", c.coins)
+	h._close_day(); await shot("f_knopf", 4)
+	h.friends.open_card(0); await shot("f_karte", 6); h.saves.close()
+	h.open_park_book("friends"); await shot("f_freunde", 6)
+	for id in ["mia", "wolle", "blech", "zwinker", "schlapp"]: Game.album[id] = 2
+	h.open_park_book("album"); await shot("f_album", 6); h.close_park_book()
+	Game.pet = {"egg": 1}; pk.pet.refresh(); main.rig.jump(Vector3(1.4, 0, 33), 0.3, 0.5, 9.0); await shot("f_ei", 6)
+	h.friends.open_egg(); await shot("f_egg", 6)
+	h.friends._hatch("dragon"); await shot("f_pet", 6); print(pk.pet.care(true), " ", pk.pet.care(false), " ", pk.pet.care(false)); h.saves.close()
+	h._close_day(); main.rig.jump(pk.pet.position, 0.3, 0.5, 9.0); await shot("f_tier", 10)
+	await click(get_viewport().get_visible_rect().size * 0.5); await shot("f_tippen", 6); h.saves.close()
+	var ra: Guest = pk.crowd.list[5]; Rares.dress(ra, "maeh"); ra.fam = null; ra.pos = pk.pet.position + Vector3(1, 0, 0.5); ra.met = false; pk.crowd._rare_t = 0.0; pk.crowd._rare(0.1); await shot("f_selten", 5)
+	h.friends.open_parade(); await shot("f_parade", 6); h.saves.close()
+	var c: Building = null
+	for b in pk.buildings:
+		if b.id == "carousel": c = b
+	c.set_nick("Theos Wirbelwind"); main.rig.jump(c.position, 0.2, 0.35, 24.0); await shot("f_name", 6)
+	for b in pk.buildings:
+		if b.id in ["ferris", "ice", "octo"]: b.set_nick({"ferris": "Omas Riesenrad", "ice": "Schleckerladen", "octo": "Ööö"}[b.id]); c = b if b.id == "ferris" else c
+	main.rig.jump(c.position, 0.2, 0.5, 34.0); await shot("f_name3", 6)
+	h.show_building(c); await shot("f_name2", 6)
+	h.friends.open_share(Game.to_dict()); await shot("f_teilen", 6); h.saves.close()
+	var s = JSON.parse_string(JSON.stringify(Game.to_dict())); Game.apply(s); print("geladen ", Game.friends.size(), " ", Game.post.size(), " ", Game.album.size(), " ", Game.pet)
+
+
+func teilen() -> void:
+	Game.pet = {"kind": "cat", "name": "Socke", "care": 9}; Game.park_name = "Theos Rummel"; main.park.buildings[0].set_nick("Lila Laune")
+	var d := Game.to_dict(); var code := Share.from_save(d)
+	FileAccess.open("/tmp/code.txt", FileAccess.WRITE).store_string(code)
+	print("Code ", code.length(), " Zeichen, Gebäude ", main.park.buildings.size(), " Wege ", main.park.path.count(1))
+	var s := Share.read("schau mal " + Share.HOME + code + "\n"); print("gelesen ", not s.is_empty())
+	for bad in ["", "K1-", "K1-99-AAAA", code.left(200), code.replace("a", "b"), "K1-999999999-AAAA", "K1-20-....", "hallo"]: print("Müll leer: ", Share.read(bad).is_empty())
+	var evil := {"n": "<b>[url]x", "i": 7, "l": 99, "w": [1, 2, "x", 5, 5, 900, null], "k": ["carousel", "cleaner", "gibtsnicht", "coaster"], "b": [[0, 1e9, -5, 9], ["x", 1, 2, 3], 5, [2, 1, 1, 0], [3, 20, 20, 0, 99, -4, {}, [[1, 2], [1e30, 0, 0, 1], ["a", 0, 0, 0]]]], "e": [1, "travel_bus", null], "t": ["dog", 5, "x"], "g": "viel"}
+	var n0: int = main.park.buildings.size()
+	await _reload({"visit": s}); var pk: Park = main.park
+	var left := {}
+	for e in d.park.b: left["%s %d %d" % [e.id, e.x, e.y]] = true
+	for b in pk.buildings: left.erase("%s %d %d" % [b.id, b.origin.x, b.origin.y])
+	print("fehlt ", left.keys(), " ", pk.can_place("ferris", Vector2i(9, 27), 0))
+	print("im Besuch: ", Game.mode, " ", Game.park_name, " Gebäude ", pk.buildings.size(), "/", n0, " Wege ", pk.path.count(1), " Name ", pk.buildings[0].nick, " Tier ", Game.pet, " Spieler ", pk.crowd.player != null)
+	sim(30); await shot("v_da", 8); print("gespeichert? ", Game.save_game())
+	main.hud.leave_special(); await shot("v_heim", 5); main.hud.saves.close()
+	main.hud.friends.ask_travel(s); await shot("v_frage", 5)
+	await _reload({"visit": evil}); print("böser Code: Gebäude ", main.park.buildings.size(), " Name ", Game.park_name, " Insel ", Game.isle, " Land ", main.park.land); sim(20); print("läuft")
+
+
+func handy2() -> void:
+	# neue Fenster auf kleinen Bildschirmen; Seitenrand prüfen
+	var pk: Park = main.park; var h = main.hud; var tag := "h" if get_viewport().get_visible_rect().size.x < get_viewport().get_visible_rect().size.y else "q"
+	Game.mode = "story"; Game.stars = 40; Game.mission = 99; Game.money = 50000; Game.pet = {"kind": "penguin", "name": "Fips", "care": 9}; pk.pet.refresh()
+	for i in 6: Game.friends.push_back({"id": i + 1, "name": "Pusteblume", "hearts": i, "visits": i, "fav": "carousel", "last": 0, "who": [], "wish": "" if i % 2 else "whale"}); Game.post.push_back({"from": "Pusteblume", "id": i + 1, "day": 1, "pic": "whale", "text": "Das war der schönste Tag überhaupt! „Schaukelwal“ ist einfach das Beste. PS: Baut ihr mal „Weltraumrad“? Das wäre toll!", "new": true, "coins": 1500, "mood": 80})
+	h._close_day()
+	var todo := {"karte": func(): h.friends.open_card(0), "freunde": func(): h.open_park_book("friends"), "album": func(): h.open_park_book("album"), "liga": func(): h.open_park_book("league"), "tier": func(): h.friends.open_pet(), "ei": func(): Game.pet = {"egg": 1}; h.friends.open_egg(), "parade": func(): h.friends.open_parade(), "teilen": func(): h.friends.open_share(Game.to_dict()), "liste": func(): h.saves.open_list(), "welt": func(): h.map.open(), "tag": func(): h.open_day(), "wunsch": func(): pk.director.wish = Wishes.LIST.keys()[0]; h.days.open_wish(), "einst": func(): h.open_settings()}
+	for k in todo:
+		todo[k].call(); await shot(tag + "_" + k, 5)
+		h.saves.close(); h.close_park_book(); h._close_day()
+		for p in ["close"]: if h.map.has_method(p): h.map.close()
+	await _reload({}); await shot(tag + "_menu", 8)
+
+
+func schilder() -> void:
+	var pk: Park = main.park; var c: Building
+	main.hud._close_day()
+	for b in pk.buildings:
+		if b.id in ["ferris", "ice", "octo", "carousel"]: b.set_nick({"ferris": "Omas Riesenrad", "ice": "Schleckerladen", "octo": "Ööö", "carousel": "Theos Wirbelwind"}[b.id]); c = b if b.id == "ferris" else c
+	main.rig.jump(c.position, 0.2, 0.5, 34.0); await shot("f_name3", 6)

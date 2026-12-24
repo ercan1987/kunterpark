@@ -3,10 +3,10 @@ extends Node3D
 ## Verwaltet alle Besucher und zeichnet sie mit wenigen MultiMeshes.
 
 const MAX := 220
-const HATS := 7
+const HATS := 21
 const HELD := ["ice", "fries", "cup", "pizza", "burger", "donut", "floss", "popcorn", "pretzel", "fruit", "plush", "umbrella", "duck", "pinwheel", "lolly", "pokal", "trash", "map", "camera"]
 const FOOD := ["ice", "fries", "cup", "pizza", "burger", "donut", "floss", "popcorn", "pretzel", "fruit", "lolly"]
-const ICONS := ["heart", "burger", "drink", "toilet", "sad", "smile", "money", "sick", "ticket", "trash", "clock", "sleepy", "hand", "question", "star", "party", "sun", "photo", "bubbles", "search", "cry", "butterfly", "gift"]
+const ICONS := ["heart", "burger", "drink", "toilet", "sad", "smile", "money", "sick", "ticket", "trash", "clock", "sleepy", "hand", "question", "star", "party", "sun", "photo", "bubbles", "search", "cry", "butterfly", "gift", "spark"]
 
 var park: Park
 var list: Array[Guest] = []
@@ -27,6 +27,8 @@ var player: PlayerGuest
 var _fam: Family                   ## steigt gerade aus
 var _fam_plan := Vector2i.ZERO
 var _lose_t := 150.0
+var _rare_t := 70.0
+var _rare_next := ""
 var lost: Family = null            ## Familie, der gerade ein Kind fehlt
 var lost_marker: Node3D
 var inspector_due := false
@@ -300,9 +302,15 @@ func spawn_any(room: int) -> Guest:
 	var g := spawn()
 	if _fam == null and randf() < 0.36:
 		var p := Family.plan()
+		var old := Regulars.returning(self)
+		if not old.is_empty():
+			var big: int = old.who.filter(func(w: Dictionary) -> bool: return w.big).size()
+			p = Vector2i(big, old.who.size() - big)
 		if p.x + p.y <= room:
 			_fam = Family.new(park)
 			_fam_plan = p
+			if not old.is_empty():
+				_fam.become(old)
 	if _fam:
 		var big := _fam_plan.x > 0
 		if big:
@@ -324,6 +332,29 @@ func families() -> Array:
 		if g.fam and not g.fam in o:
 			o.push_back(g.fam)
 	return o
+
+
+## Seltene Besucher: höchstens einer auf einmal. Über ihm funkelt es, damit man ihn entdecken kann.
+func _rare(dt: float) -> void:
+	_rare_t -= dt
+	if _rare_t > 0.0:
+		return
+	_rare_t = 5.0
+	var here: Guest = null
+	for g in list:
+		if g.rare != "":
+			here = g
+	if here:
+		if not here.met and here.state != Guest.RIDE:
+			Fx.burst(park, here.pos + Vector3.UP * (1.5 * here.scale), "stars", 0.5)
+			here.show("spark", 1.6)
+		return
+	if Game.mode == "visit" or list.size() < 12:
+		return
+	_rare_t = randf_range(80.0, 150.0)
+	_rare_next = Rares.choose(park)
+	if _rare_next != "" and Game.album.is_empty() and not Game.free_mode() and Game.mission > 6:
+		Game.say.emit("Ich glaube, da kommt ein besonderer Gast! Wenn über jemandem Sterne funkeln, tippe ihn an.")
 
 
 ## Ab und zu läuft ein Kind einem Schmetterling nach. Immer nur eins auf einmal.
@@ -414,6 +445,9 @@ func tick(dt: float) -> void:
 			var g := spawn_any(a.n + 1)
 			if inspector_due and g.fam == null:
 				_make_inspector(g)
+			if _rare_next != "" and g.fam == null and not g.inspector:
+				Rares.dress(g, _rare_next)
+				_rare_next = ""
 			var side := Vector3(randf_range(-1.2, 1.2), 0, 0)
 			if g.fam:
 				side.x = clampf(g.fam.slot(g).x + g.fam.side * 2.0 - 0.3, -1.2, 1.2)
@@ -439,6 +473,7 @@ func tick(dt: float) -> void:
 			list.remove_at(i)
 		i -= 1
 	_lose(dt)
+	_rare(dt)
 	_stat_t -= dt
 	if _stat_t <= 0.0:
 		_stat_t = 0.5
@@ -508,7 +543,9 @@ func draw() -> void:
 	var bn := 0
 	var un := 0
 	var hc := {}
-	var tc := [0, 0, 0, 0, 0, 0, 0]
+	var tc := []
+	tc.resize(HATS)
+	tc.fill(0)
 	for h: String in HELD:
 		hc[h] = 0
 	for i in n:

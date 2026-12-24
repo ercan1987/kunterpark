@@ -1,0 +1,162 @@
+class_name Share
+extends RefCounted
+## Park als kurzer Code: nur was man sieht (Wege, Gebäude, Namen), kein Geld, kein Spielstand.
+## Der Code steckt in der Adresse hinter #p= und läuft über keinen Server.
+
+const HOME := "https://ercan1987.github.io/kunterpark/#p="
+const MARK := "K1-"
+const MOST := 1400                 ## so viele Gebäude nimmt ein fremder Park höchstens mit
+const BIG := 600000
+
+
+static func from_save(d: Dictionary) -> String:
+	var p: Dictionary = d.park
+	var way := []
+	var w: Array = p.get("way", [])
+	# Wege als Streifen: Zeile, Anfang, Länge
+	var i := 0
+	while i < w.size():
+		var x := int(w[i])
+		var y := int(w[i + 1])
+		var n := 1
+		while i + n * 2 < w.size() and int(w[i + n * 2]) == x + n and int(w[i + n * 2 + 1]) == y:
+			n += 1
+		way.append_array([y, x, n])
+		i += n * 2
+	var kinds := []
+	var b := []
+	for e: Dictionary in p.b:
+		if not kinds.has(e.id):
+			kinds.push_back(e.id)
+		var r := [kinds.find(e.id), int(e.x), int(e.y), int(e.r)]
+		var pts: Array = (e.get("pts", []) as Array).map(func(q: Array) -> Array: return [snappedf(q[0], 0.1), snappedf(q[1], 0.1), snappedf(q[2], 0.1), int(bool(q[3]))])
+		var more := [int(e.get("l", 1)), int(round(float(e.get("h", 0.0)) * 100.0)), str(e.get("n", "")), pts]
+		var plain := [1, 0, "", []]
+		while not more.is_empty() and more.back() == plain[more.size() - 1]:
+			more.pop_back()
+		b.push_back(r + more)
+	var pet: Dictionary = d.get("pet", {})
+	var o := {"n": d.get("name", ""), "i": d.get("isle", "home"), "l": int(p.get("land", 0)), "w": way, "k": kinds, "b": b, "e": p.get("extras", []), "s": int(d.get("stars", 0)), "g": clampi(int(p.get("guests", 40)), 20, 160)}
+	if pet.has("kind"):
+		o["t"] = [pet.kind, pet.name, int(pet.get("care", 0))]
+	var raw := JSON.stringify(o).to_utf8_buffer()
+	return MARK + str(raw.size()) + "-" + Marshalls.raw_to_base64(raw.compress(FileAccess.COMPRESSION_DEFLATE)).replace("+", ".").replace("/", "_").replace("=", "")
+
+
+## Aus einem Code oder einem ganzen Link. Leer, wenn er nicht stimmt. Nichts daraus wird ungeprüft übernommen.
+static func read(text: String) -> Dictionary:
+	text = text.strip_edges().replace("\n", "").replace(" ", "")
+	var at := text.find(MARK)
+	if at < 0:
+		return {}
+	var p := text.substr(at + MARK.length()).split("-")
+	if p.size() != 2 or not p[0].is_valid_int() or int(p[0]) < 10 or int(p[0]) > BIG or p[1].length() > BIG:
+		return {}
+	var s := p[1].replace(".", "+").replace("_", "/")
+	var ok := RegEx.create_from_string("^[A-Za-z0-9+/]+$").search(s)
+	if ok == null or s.length() % 4 == 1:
+		return {}
+	var raw := Marshalls.base64_to_raw(s + "=".repeat((4 - s.length() % 4) % 4))
+	if raw.is_empty():
+		return {}
+	raw = raw.decompress(int(p[0]), FileAccess.COMPRESSION_DEFLATE)
+	var j := JSON.new()
+	if raw.is_empty() or j.parse(raw.get_string_from_utf8()) != OK or not j.data is Dictionary:
+		return {}
+	var d: Dictionary = j.data
+	if not (d.get("w") is Array and d.get("b") is Array and d.get("k") is Array):
+		return {}
+	return d
+
+
+static func _n(v: Variant, lo: int, hi: int) -> int:
+	return clampi(int(v), lo, hi) if v is float or v is int else lo
+
+
+static func name_of(d: Dictionary) -> String:
+	var n := Saves.clean(str(d.get("n", "")))
+	return n if n != "" else "Ein fremder Park"
+
+
+static func isle_of(d: Dictionary) -> String:
+	return str(d.get("i", "home")) if Isles.LIST.has(str(d.get("i", "home"))) else "home"
+
+
+## Baut den fremden Park auf. Was nicht passt, wird ausgelassen.
+static func build(park: Park, d: Dictionary) -> void:
+	park.set_land(_n(d.get("l"), 0, 3))
+	park.world.set_land(park.land)
+	if d.get("e") is Array:
+		for e: Variant in d.e:
+			if str(e) in Park.TRAVEL and not park.extras.has(str(e)):
+				park.add_extra(str(e), false)
+	var w: Array = d.w
+	for i in mini(w.size() / 3, 4000):
+		var y := _n(w[i * 3], 0, Park.N - 1)
+		var x := _n(w[i * 3 + 1], 0, Park.N - 1)
+		for k in _n(w[i * 3 + 2], 0, Park.N):
+			var c := Vector2i(x + k, y)
+			if x + k < Park.N and park.inside(c):
+				park.path[Park.ix(c)] = 1
+	park.paths_changed()
+	var rides := 0
+	for e: Variant in (d.b as Array).slice(0, MOST):
+		if not e is Array or e.size() < 4:
+			continue
+		var k := _n(e[0], 0, 100000)
+		var id := str(d.k[k]) if k < d.k.size() else ""
+		if not Catalog.ITEMS.has(id) or Catalog.item(id).has("fixed") or not Catalog.item(id).cat in ["ride", "shop", "game", "deco", "hotel", "lab"]:
+			continue
+		var o := Vector2i(_n(e[1], 0, Park.N - 1), _n(e[2], 0, Park.N - 1))
+		var r := _n(e[3], 0, 3)
+		if park.can_place(id, o, r) != "" and not _over_path(park, id, o, r):
+			continue
+		var b := park.place(id, o, r, true)
+		rides += int(b is Ride)
+		if e.size() > 5:
+			b.set_hue(_n(e[5], 0, 100) / 100.0)
+		if e.size() > 6 and e[6] is String:
+			b.set_nick(Saves.clean(e[6]))
+		if e.size() > 7 and e[7] is Array and b is Coaster:
+			_track(b as Coaster, e[7])
+			(b as Coaster).rebuild()
+		var l := _n(e[4], 1, Catalog.MAX_LEVEL) if e.size() > 4 else 1
+		if l > 1:
+			b.set_level(l)
+	for b in park.buildings:
+		if b is Coaster:
+			var c := b as Coaster
+			c.rebuild()
+			if not c.valid():
+				c.points = CoasterTrack.magic(c)
+				c.rebuild()
+			c.finished_track = c.valid()
+			park.update_low(c)
+	for t: String in ["cleaner", "cleaner", "cleaner", "mechanic", "mechanic", "mascot"]:
+		park.staff.hire(t, true)
+	Game.pet = {}
+	var t: Variant = d.get("t")
+	if t is Array and t.size() == 3 and Pet.KINDS.has(str(t[0])):
+		Game.pet = {"kind": str(t[0]), "name": Saves.clean(str(t[1]), 14), "care": _n(t[2], 0, 999)}
+	park.crowd.prefill(_n(d.get("g"), 20, 160))
+
+
+## Im fertigen Musterpark steht das Riesenrad ein Stück auf dem Weg. Das darf es auch im Besuch.
+static func _over_path(park: Park, id: String, o: Vector2i, r: int) -> bool:
+	var s := Building.rotated_size(Catalog.item(id), r)
+	if Isles.forbids(id) != "":
+		return false
+	for y in s.y:
+		for x in s.x:
+			var c := o + Vector2i(x, y)
+			if not park.inside(c) or park.building_at(c) != null or Isles.hole(c):
+				return false
+	var g := Building.gate_of(Catalog.item(id), o, r)
+	return park.inside(g) and park.building_at(g) == null
+
+
+static func _track(c: Coaster, pts: Array) -> void:
+	c.points = []
+	for q: Variant in pts.slice(0, 80):
+		if q is Array and q.size() == 4 and (q[0] is float or q[0] is int) and (q[1] is float or q[1] is int) and (q[2] is float or q[2] is int):
+			c.points.push_back({"p": Vector3(clampf(q[0], -150, 150), clampf(q[1], 0, 60), clampf(q[2], -150, 150)), "loop": bool(int(q[3]) if q[3] is float or q[3] is int else 0)})

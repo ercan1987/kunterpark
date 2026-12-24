@@ -12,6 +12,8 @@ var visits := 0
 var income := 0
 var visits0 := 0                 ## Stand heute früh, für die Tageshitliste
 var income0 := 0
+var nick := ""                      ## eigener Name
+var _sign: Label3D
 var hue := 0.0
 var closed := false
 var level := 1                   ## 1 bis 3, kauft man mit „Verbessern“
@@ -223,7 +225,44 @@ func upgrade_cost() -> int:
 	return int(snappedf(float(def.cost) * UPGRADE[mini(level, 2)], 50))
 
 
+## Schild mit eigenem Namen über dem Eingang.
+func set_nick(t: String) -> void:
+	nick = t
+	if t == "":
+		if _sign:
+			_sign.queue_free()
+			_sign = null
+		return
+	if _sign == null:
+		_sign = Label3D.new()
+		_sign.font = UiKit.bold
+		_sign.font_size = 90
+		_sign.outline_size = 0
+		_sign.render_priority = 3
+		_sign.modulate = Color("ffffff")
+		_sign.billboard = BaseMaterial3D.BILLBOARD_FIXED_Y
+		_sign.position = Vector3(0, float(def.h) + (0.7 if def.cat != "shop" else 1.9), 0) if float(def.h) <= 7.0 else Vector3(0, 4.4, float(def.d))
+		add_child(_sign)
+		# farbiges Brett dahinter
+		var board := MeshInstance3D.new()
+		board.mesh = QuadMesh.new()
+		var m := StandardMaterial3D.new()
+		m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		m.billboard_mode = BaseMaterial3D.BILLBOARD_FIXED_Y
+		m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		m.albedo_color = Color("7a45c4f2")
+		m.render_priority = 2
+		board.material_override = m
+		board.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		_sign.add_child(board)
+	_sign.text = t
+	_sign.pixel_size = minf(0.0085, 5.4 / maxf(1.0, UiKit.bold.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, 90).x))
+	((_sign.get_child(0) as MeshInstance3D).mesh as QuadMesh).size = Vector2(UiKit.bold.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, 90).x + 60.0, 118.0) * _sign.pixel_size
+
+
 func title() -> String:
+	if nick != "":
+		return nick
 	return def.name if level < 2 else "%s-%s" % [["Super", "Mega"][level - 2], def.name]
 
 
@@ -295,7 +334,7 @@ static func _beam_mat(second: bool) -> ShaderMaterial:
 
 
 func to_dict() -> Dictionary:
-	return {"cl": closed, "l": mini(Catalog.MAX_LEVEL, level + int(works > 0.0)), "id": id, "x": origin.x, "y": origin.y, "r": rot, "p": price, "h": hue, "v": visits, "i": income, "v0": visits0, "i0": income0}
+	return {"cl": closed, "l": mini(Catalog.MAX_LEVEL, level + int(works > 0.0)), "id": id, "x": origin.x, "y": origin.y, "r": rot, "p": price, "h": hue, "n": nick, "v": visits, "i": income, "v0": visits0, "i0": income0}
 
 
 func from_dict(d: Dictionary) -> void:
@@ -305,5 +344,7 @@ func from_dict(d: Dictionary) -> void:
 	visits0 = int(d.get("v0", visits))
 	income0 = int(d.get("i0", income))
 	set_hue(float(d.get("h", 0.0)))
+	if str(d.get("n", "")) != "":
+		set_nick(Saves.clean(str(d.n)))
 	closed = bool(d.get("cl", d.get("c", false)))
 	set_level(int(d.get("l", 1)))

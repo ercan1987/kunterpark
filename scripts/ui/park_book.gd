@@ -2,7 +2,7 @@ class_name ParkBook
 extends RefCounted
 ## Das Parkbuch: Heute, Kasse, Geld, Hitliste und Stimmung, mit Bildern statt Zahlenwüste.
 
-const TABS := [["today", "Heute", "sun"], ["desk", "Kasse", "ticket"], ["money", "Geld", "coin"], ["lab", "Erfinden", "idea"], ["league", "Parkliga", "medal"], ["top", "Hitliste", "trophy"], ["mood", "Stimmung", "smile"]]
+const TABS := [["today", "Heute", "sun"], ["desk", "Kasse", "ticket"], ["money", "Geld", "coin"], ["lab", "Erfinden", "idea"], ["league", "Parkliga", "medal"], ["friends", "Freunde", "letter"], ["album", "Album", "album"], ["top", "Hitliste", "trophy"], ["mood", "Stimmung", "smile"]]
 const IN := [["gate", "Eintritt", "ticket"], ["ride", "Bahnen", "ride"], ["food", "Buden", "burger"], ["game", "Spielbuden", "target"], ["hotel", "Hotels", "bed"], ["prize", "Belohnungen", "medal"], ["post", "Inselpost", "mail"]]
 const OUT := [["build", "Bauen", "hammer"], ["wages", "Löhne", "staff"], ["upkeep", "Unterhalt", "wrench"], ["lab", "Erfindungen", "idea"], ["other", "Feiern", "party"]]
 const WISH := {
@@ -42,6 +42,8 @@ func fill(v: VBoxContainer, t: String, width: float) -> void:
 		"money": _money(v, width)
 		"lab": _lab(v, width)
 		"league": _league(v, width)
+		"friends": hud.friends.page_friends(v, wide)
+		"album": hud.friends.page_album(v, wide)
 		"top": _top(v, width)
 		"mood": _mood(v, width)
 

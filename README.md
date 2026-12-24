@@ -58,6 +58,12 @@ Was zuletzt gebaut wurde, was geprüft ist und was noch fehlt, steht in [STAND.m
 | `scripts/core/game.gd` | Spielstand, Aufgaben, Speichern, Vorlesen |
 | `scripts/core/director.gd` | Parktage, Wetter, Ereignisse, Tagesziele und **Schwierigkeitskurve** (`STEP`, `EASY_DAYS`) |
 | `scripts/core/sfx.gd` | Töne: Hörweite, Pausen, Fassungen, Lautstärken |
+| `scripts/core/saves.gd`, `web.gd`, `web/shell.html` | Drei Spielstände, Sicherung, Brücke zum Browser |
+| `scripts/core/share.gd` | Park als Code oder Link |
+| `scripts/core/wishes.gd`, `league.gd` | Besucherwünsche, Parkliga |
+| `scripts/world/isles.gd` | Die fünf Inseln |
+| `scripts/people/regulars.gd`, `rares.gd`, `pet.gd` | Stammgäste mit Post, seltene Besucher, Haustier |
+| `scripts/ui/saves_ui.gd`, `map_ui.gd`, `day_ui.gd`, `friends_ui.gd` | Fenster dazu |
 | `scripts/world/desk.gd` | Kasse: Karten, Preise, fairer Eintritt, Schlange |
 | `scripts/world/themes.gd`, `landmark.gd` | Themenwelten, Sterne, Wahrzeichen |
 | `scripts/world/parade.gd`, `scripts/rides/stage_ride.gd` | Umzug, Bühne und Kasperletheater |
@@ -78,7 +84,7 @@ Was zuletzt gebaut wurde, was geprüft ist und was noch fehlt, steht in [STAND.m
 | `scripts/people/` | Besucher und Helfer |
 | `scripts/build/build_tools.gd` | Bauen mit Maus und Finger |
 | `scripts/ui/` | Oberfläche |
-| `scripts/gfx/models.gd`, `models_more.gd`, `models_rides.gd`, `models_life.gd`, `models_desk.gd`, `models_theme.gd`, `models_show.gd`, `models_lab.gd`, `models_fest.gd` | Alle 3D-Modelle als Code |
+| `scripts/gfx/models.gd`, `models_more.gd`, `models_rides.gd`, `models_life.gd`, `models_desk.gd`, `models_theme.gd`, `models_show.gd`, `models_lab.gd`, `models_fest.gd`, `models_isle.gd`, `models_pet.gd` | Alle 3D-Modelle als Code |
 | `tools/` | Modelle backen, Menübilder, `sounds.py` baut Geräusche und Musik aus den Aufnahmen |
 | `tests/` | Automatische Testläufe |
 

@@ -10,6 +10,10 @@ var park: Park
 var name := ""
 var list: Array[Guest] = []
 var lead: Guest
+var friend := 0                    ## Nummer der Stammgäste, 0 heißt fremd
+var fav := ""
+var rode := {}                     ## Bahn -> wie schön es war
+var _who: Array = []
 var trail: Array[Vector2i] = []
 var side := 0.0                    ## Seite des Weges
 var exit_by := ""
@@ -49,6 +53,14 @@ func add(g: Guest, big: bool) -> void:
 		g.stay = 99999.0
 		g.brave = lerpf(g.brave, lead.brave, 0.6)
 	list.push_back(g)
+	# bekannte Gesichter sehen wieder genauso aus
+	for i in _who.size():
+		if bool(_who[i].big) == big:
+			Regulars.dress(g, _who[i])
+			_who.remove_at(i)
+			break
+	if friend > 0 and g == lead:
+		g.show("heart", 5.0)
 
 
 func kid(g: Guest) -> bool:
@@ -161,7 +173,16 @@ func all_to(b: Building) -> void:
 				n += 1
 
 
+## Aus einer fremden Familie wird eine, die wir schon kennen.
+func become(e: Dictionary) -> void:
+	friend = int(e.id)
+	name = str(e.name)
+	fav = str(e.fav)
+	_who = e.who.duplicate(true)
+
+
 func go_home() -> void:
+	Regulars.goodbye(self)
 	exit_by = park.world.way_out(0.0)
 	for g in list:
 		if g != lost and g.state == Guest.WALK:

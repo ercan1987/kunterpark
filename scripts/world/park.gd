@@ -32,6 +32,7 @@ var themes: Themes
 var parade: Parade
 var research: Research
 var league: League
+var pet: Pet
 var season: Season
 var _zones_dirty := true
 
@@ -74,6 +75,8 @@ func _ready() -> void:
 	crowd.park = self
 	add_child(crowd)
 	add_child(LostGuide.new(self))
+	pet = Pet.new(self)
+	add_child(pet)
 	season = Season.new(self)
 	staff = Staff.new()
 	staff.park = self

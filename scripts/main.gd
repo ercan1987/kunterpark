@@ -10,15 +10,27 @@ var tools := BuildTools.new()
 var hud := Hud.new()
 var _save_t := 25.0
 var _playing := false
+static var _first := true
 
 
 func _ready() -> void:
 	var job := next
 	next = {}
 	var d := {}
+	if job.is_empty() and _first:
+		# über einen geteilten Link gekommen: gleich in den Park
+		var s := Share.read(Web.take_hash())
+		if not s.is_empty():
+			job = {"visit": s}
+	_first = false
 	if job.has("load"):
 		d = Saves.read()
 		Game.apply(d)
+	elif job.has("visit"):
+		Game.reset("visit")
+		Game.isle = Share.isle_of(job.visit)
+		Game.park_name = Share.name_of(job.visit)
+		Game.stars = 99
 	else:
 		Game.isle = "home"
 	add_child(world)
@@ -37,11 +49,16 @@ func _ready() -> void:
 	hud.wants_new.connect(func(job: Dictionary) -> void: _restart(job))
 	hud.wants_load.connect(func() -> void: _restart({"load": true}))
 	hud.saves.changed.connect(func() -> void: _restart({}))
+	hud.friends.travel.connect(func(s: Dictionary) -> void: _restart({"visit": s}))
 	hud.map.sail.connect(func() -> void: _restart({"load": true}))
 	hud.wants_menu.connect(func() -> void: _restart({}))
 	hud.apply_quality()
 	if job.is_empty():
 		_menu()
+	elif job.has("visit"):
+		Share.build(park, job.visit)
+		_play()
+		hud.friends.arrive(job.visit)
 	elif job.has("load"):
 		if d.park.has("fresh"):
 			park.start_layout()

@@ -140,6 +140,7 @@ func open_list() -> void:
 			Saves.use(n)
 			hud.wants_load.emit(), Vector2(150, 60), 20))
 		r.add_child(UiKit.button("", "pencil", UiKit.PAPER, func() -> void: _rename(n), Vector2(60, 60), 20, "Umbenennen"))
+		r.add_child(UiKit.button("", "link", UiKit.PAPER, func() -> void: hud.friends.open_share(Saves.read(n)), Vector2(60, 60), 20, "Park zeigen"))
 		r.add_child(UiKit.button("", "save", UiKit.PAPER, func() -> void: _backup(n), Vector2(60, 60), 20, "Als Datei sichern"))
 		r.add_child(UiKit.button("", "trash", UiKit.PAPER, func() -> void:
 			hud._dialog("%s für immer löschen?" % d.name, "trash", "Löschen", func() -> void:
@@ -187,7 +188,7 @@ func _restore(text: String) -> void:
 
 
 func open_code() -> void:
-	pass
+	hud.friends.open_code()
 
 
 func open_install() -> void:

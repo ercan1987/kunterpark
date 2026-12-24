@@ -113,7 +113,7 @@ func hat() -> int:
 
 ## Tragen die Leute heute einen passenden Hut?
 func wears(g: Guest) -> void:
-	if g.hat < 0 and g.hair_type != 3 and randf() < (0.45 if fest else 0.3 if now == "winter" else 0.0):
+	if g.rare == "" and g.hat < 0 and g.hair_type != 3 and randf() < (0.45 if fest else 0.3 if now == "winter" else 0.0):
 		g.hat = hat()
 
 
@@ -149,7 +149,7 @@ func _add(mesh_name: String, p: Vector3, yaw: float, s: float) -> MeshInstance3D
 
 func _dress() -> void:
 	for g in park.crowd.list:
-		if g.hat >= 3 and g.hat != hat() and not g.is_player:
+		if g.hat >= 3 and g.hat != hat() and not g.is_player and g.rare == "":
 			g.hat = -1
 	for d in _deco:
 		d.queue_free()

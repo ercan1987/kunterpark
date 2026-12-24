@@ -8,6 +8,9 @@ signal mission_changed
 signal mission_done(text: String, reward: int)
 signal unlocked(ids: Array)
 signal stats_changed
+signal post_came
+signal egg_touched
+signal rare_met(g: Guest)
 
 var mode := "story"
 var money := 8000
@@ -33,6 +36,12 @@ var quality := 2
 
 var park_name := "Mein Park"
 var isle := "home"             ## auf dieser Insel wird gerade gespielt
+var friends: Array = []        ## Stammgäste, siehe Regulars
+var friend_day := 0
+var post: Array = []           ## Postkarten, neueste zuerst
+var album := {}                ## seltene Besucher: Name -> wie oft getroffen
+var pet := {}                  ## Haustier: {kind, name, care, ...} oder {egg}
+var floats: Array = []         ## selbst zusammengestellte Parade
 var away := {}                 ## Inseln, die gerade warten: Insel -> {park, director, money, mission, income}
 
 var park: Park
@@ -278,7 +287,7 @@ func to_dict() -> Dictionary:
 	return {
 		"v": 6, "name": park_name, "when": int(Time.get_unix_time_from_system()), "mode": mode, "money": money, "stars": stars, "mission": mission, "difficulty": difficulty,
 		"earned": earned, "stats": stats, "stamps": stamps, "pocket": pocket, "look": look, "bag": bag, "home": home,
-		"isle": isle, "away": away,
+		"isle": isle, "away": away, "friends": friends, "friend_day": friend_day, "post": post, "album": album, "pet": pet, "floats": floats,
 		"director": park.director.to_dict(), "park": park.to_dict(),
 	}
 
@@ -323,6 +332,12 @@ func reset(new_mode: String) -> void:
 	park_name = "Mein Park"
 	isle = "home"
 	away = {}
+	friends = []
+	friend_day = 0
+	post = []
+	album = {}
+	pet = {}
+	floats = []
 
 
 func apply(d: Dictionary) -> void:
@@ -347,6 +362,14 @@ func apply(d: Dictionary) -> void:
 		park_name = "Mein Park"
 	isle = str(d.get("isle", "home"))
 	away = d.get("away", {})
+	friends = d.get("friends", [])
+	friend_day = int(d.get("friend_day", 0))
+	post = d.get("post", [])
+	album = d.get("album", {})
+	pet = d.get("pet", {})
+	if not Pet.KINDS.has(pet.get("kind", "")) and not pet.has("egg"):
+		pet = {}
+	floats = d.get("floats", []).filter(func(k: String) -> bool: return Parade.WAGONS.has(k))
 	earned = int(d.get("earned", 0))
 	difficulty = str(d.get("difficulty", "normal"))
 	stats = d.get("stats", {})

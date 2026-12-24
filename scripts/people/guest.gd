@@ -54,6 +54,8 @@ var held_t := 0.0
 var hat := -1
 var painted := false
 var umbrella := false
+var rare := ""                     ## seltener Besucher, siehe Rares
+var met := false
 var plush := false
 var fav := ""
 var sick := false
@@ -126,6 +128,8 @@ func thought() -> String:
 		return "Ui, ein Schmetterling!" if fam.stage == "run" else "Schluchz! Wo sind denn alle hin?" if fam.stage == "cry" else "Hurra, wir gehen zu Mama und Papa!"
 	if fam and fam.lost:
 		return "%s! Wo bist du?" % fam.lost.name
+	if rare != "":
+		return Rares.LIST[rare][6]
 	if inspector:
 		return "Hm. Ich schaue ganz genau hin."
 	if state == RIDE:
@@ -598,6 +602,8 @@ func _choose() -> void:
 		# Wurzel: Mega-Bahnen ziehen mehr, aber die anderen bleiben nicht leer
 		var sc := sqrt(r.joy()) * 7.0 * (1.0 - 0.5 * absf(brave - r.thrill)) - d * (0.24 if knows_map else 0.36) - r.queue.size() * 2.4
 		sc -= (cost - fair) * (2.0 if cost > 0 else 1.0) + int(ridden.get(r.get_instance_id(), 0)) * 18.0 * l
+		if fam and fam.fav == r.id and not fam.rode.has(r.id):
+			sc += 40.0
 		if r is StageRide:
 			sc += 14.0     # hinsetzen und zuschauen tut gut
 		if r.rider_count() > 0 and r.state == Ride.LOAD:
@@ -805,6 +811,8 @@ func _after_ride() -> void:
 		return
 	var k := ride.get_instance_id()
 	ridden[k] = int(ridden.get(k, 0)) + 1
+	if fam:
+		fam.rode[ride.id] = float(fam.rode.get(ride.id, 0.0)) * 0.5 + ride.joy()
 	var match_ := 1.0 - 0.6 * absf(brave - ride.thrill)
 	feel(ride.joy() * 0.24 * match_ / (0.6 + 0.4 * int(ridden[k]) * park.director.level()))
 	think_t = randf_range(0.0, 2.0)

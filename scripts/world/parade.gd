@@ -5,6 +5,9 @@ extends Node3D
 const COST := 800
 const SPEED := 1.5
 const GAP := 4.6
+const MOST := 6
+## Name und ab welcher Bedingung es den Wagen gibt
+const WAGONS := {"bommel": "Bommels Wagen", "band": "Musikwagen", "cake": "Tortenwagen", "swan": "Schwanenwagen", "pirate": "Piratenschiff", "jungle": "Dschungelwagen", "space": "Raketenwagen", "fairy": "Märchenwagen"}
 
 var park: Park
 var daily := false                 ## jeden Abend von allein
@@ -104,6 +107,18 @@ func cost() -> int:
 	return COST / (2 if park.research.has("drum") else 1)
 
 
+## Welche Wagen besitzt der Park? Die vier besonderen kommen mit den Themenwelten.
+func owned() -> Array:
+	return WAGONS.keys().filter(func(k: String) -> bool: return k in ["bommel", "band", "cake", "swan"] or Game.free_mode() or park.themes.marks.any(func(m: Landmark) -> bool: return m.theme == k))
+
+
+## Aufstellung: selbst gewählt oder von allein.
+func lineup() -> Array:
+	var have := owned()
+	var o := Game.floats.filter(func(k: String) -> bool: return k in have)
+	return o if o.size() > 0 else have.slice(0, MOST)
+
+
 func start() -> String:
 	if active:
 		return "Die Parade läuft schon!"
@@ -116,13 +131,7 @@ func start() -> String:
 	for f in _floats:
 		f.queue_free()
 	_floats.clear()
-	var kinds := ["bommel", "band"]
-	for m in park.themes.marks:
-		if not m.theme in kinds:
-			kinds.push_back(m.theme)
-	for k: String in ["cake", "swan"]:
-		if kinds.size() < 6:
-			kinds.push_back(k)
+	var kinds := lineup()
 	for k: String in kinds:
 		var f := MeshInstance3D.new()
 		f.mesh = Catalog.mesh("float_" + k)

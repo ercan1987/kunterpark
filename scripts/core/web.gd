@@ -74,6 +74,15 @@ static func copy(text: String) -> void:
 		DisplayServer.clipboard_set(text)
 
 
+## Wie copy, sagt aber, ob es geklappt hat: "kopiert" oder "fehler".
+static func copy_to(text: String, done: Callable) -> void:
+	if on():
+		JavaScriptBridge.get_interface("KP").copyTo(text, _wait(done))
+	else:
+		copy(text)
+		done.call("kopiert")
+
+
 ## Teilen-Fenster des Geräts, sonst Zwischenablage. done("geteilt" oder "kopiert").
 static func share(title: String, url: String, done: Callable) -> void:
 	if on():

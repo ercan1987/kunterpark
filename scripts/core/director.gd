@@ -100,6 +100,12 @@ func _new_day() -> void:
 		if not fit.is_empty():
 			built = fit
 	_mail()
+	if day_no > 1:
+		park.pet.morning()
+	if not Pet.have() and not Game.pet.has("egg") and Game.mode != "visit" and (Game.stars >= 6 or Game.free_mode()):
+		Game.pet = {"egg": day_no}
+		park.pet.refresh()
+		Game.say.emit("Nanu? Beim Tor liegt ein buntes Ei! Tippe es an.")
 	trend = (built if not built.is_empty() and randf() < 0.6 else shops).pick_random()
 	_make_goal()
 	park.league.new_day()
