@@ -54,22 +54,28 @@ const MISSIONS := [
 	{"k": "shopkinds", "need": 6, "reward": 1200, "text": "Hab 6 verschiedene Buden", "tip": "Die Besucher mögen Abwechslung. Nicht alle wollen immer Eis."},
 	{"k": "stat", "id": "upgrades", "need": 1, "reward": 900, "text": "Verbessere eine Bahn oder Bude", "tip": "Tippe ein Gebäude an und drücke „Super-Umbau“. Buden sind billiger als Bahnen."},
 	{"k": "ridekinds", "need": 5, "reward": 2000, "text": "Hab 5 verschiedene Fahrgeschäfte", "tip": "Jede neue Bahn lockt andere Besucher an."},
+	{"k": "stat", "id": "inventions", "need": 1, "reward": 1500, "text": "Lass Professor Uhu etwas erfinden", "tip": "Die Erfinderwerkstatt steht bei den Helfern. Du suchst aus, was er bastelt!"},
 	{"k": "stat", "id": "photos", "need": 3, "reward": 700, "text": "Mach 3 Fotos im Park", "tip": "Im Besuchermodus gibt es einen Foto-Knopf."},
 	{"k": "stat", "id": "goals", "need": 3, "reward": 1500, "text": "Schaffe 3 Tagesziele", "tip": "Das Tagesziel siehst du oben, wenn du auf den Kalender tippst."},
+	{"k": "stat", "id": "parades", "need": 1, "reward": 1500, "text": "Lass eine Parade durch den Park ziehen", "tip": "Tippe oben auf das Knallbonbon und dann auf „Parade“."},
 	{"k": "guests", "need": 100, "reward": 2000, "text": "Hab 100 Besucher auf einmal im Park", "tip": "Bau neue Bahnen und halte alle bei guter Laune."},
 	{"k": "travel", "need": 1, "reward": 3000, "text": "Schaffe einen neuen Anreiseweg", "tip": "Inselbus, Luftschiff, Traumschiff oder Schwebebahn bringen mehr Leute in den Park."},
 	{"k": "stat", "id": "trash", "need": 10, "reward": 900, "text": "Heb selbst 10-mal Müll auf", "tip": "Lauf durch den Park und hilf Putzi beim Saubermachen."},
+	{"k": "stat", "id": "lost_kids", "need": 1, "reward": 1800, "text": "Bring ein verlorenes Kind zu seinen Eltern", "tip": "Ab und zu läuft ein Kind einem Schmetterling nach. Dann erscheint unten ein gelber Knopf."},
 	{"k": "shopkinds", "need": 12, "reward": 2500, "text": "Hab 12 verschiedene Buden", "tip": "Essen, Trinken, Andenken und Service: Von allem etwas!"},
 	{"k": "stat", "id": "inspector", "need": 1, "reward": 2500, "text": "Bestehe die Prüfung von Frau Penibel", "tip": "Sie kommt jeden dritten Tag. Sauber, schön und nichts kaputt, das mag sie."},
+	{"k": "world", "need": 3, "reward": 4000, "text": "Bring eine Themenwelt auf 3 Sterne", "tip": "Bau ein Wahrzeichen aus der Deko und stell passende Bahnen, Buden und Deko rundherum auf."},
 	{"k": "mood", "need": 85, "with": 80, "reward": 2000, "text": "85 % gute Laune mit 80 Besuchern", "tip": "Kurze Schlangen, faire Preise und viel Deko helfen."},
 	{"k": "stat", "id": "gifts", "need": 2, "reward": 1500, "text": "Verschenke 2 Dinge aus deinem Rucksack", "tip": "Stell dich zu einem Besucher, öffne den Rucksack und drücke „Verschenken“."},
 	{"k": "stat", "id": "bumps", "need": 10, "reward": 1500, "text": "Remple 10-mal im Krabbenscooter", "tip": "Bau den Krabbenscooter und lenke selbst!"},
 	{"k": "deco", "need": 50, "reward": 2000, "text": "50 Stück Deko im Park", "tip": "Blumen, Bäume, Zwerge. Mach es richtig hübsch!"},
 	{"k": "stamps", "need": 15, "reward": 2500, "text": "Sammle 15 Stempel", "tip": "Jede Bude und jede Bahn, die du selbst besuchst, gibt einen Stempel."},
 	{"k": "ridekinds", "need": 8, "reward": 4000, "text": "Hab 8 verschiedene Fahrgeschäfte", "tip": "Fast alles, was es gibt!"},
+	{"k": "stat", "id": "starred", "need": 1, "reward": 3000, "text": "Tritt selbst auf der Bühne auf", "tip": "Bau die Showbühne, lauf als Besucher hin und drücke „Selbst auftreten!“."},
 	{"k": "guests", "need": 150, "reward": 4000, "text": "Hab 150 Besucher auf einmal im Park", "tip": "Jetzt wird es richtig voll!"},
 	{"k": "levels", "need": 3, "reward": 9000, "text": "Bring 3 Gebäude auf Mega", "tip": "Mega ist sehr teuer. Fang mit einer Bude an und spare dann auf eine Mega-Bahn!"},
 	{"k": "stat", "id": "days", "need": 12, "reward": 5000, "text": "Halte bis Tag 12 durch", "tip": "Jeden Tag wird es ein bisschen schwerer. Du schaffst das!"},
+	{"k": "stat", "id": "hunts", "need": 1, "reward": 5000, "text": "Finde an einem Festtag alle versteckten Sachen", "tip": "Feste gibt es an zwei Tagen in jeder Jahreszeit. Lauf als Besucher durch den Park und such am Wegrand."},
 	{"k": "ridekinds", "need": 10, "reward": 6000, "text": "Hab 10 verschiedene Fahrgeschäfte", "tip": "Es gibt 30 verschiedene. Schau in alle Gruppen im Baumenü!"},
 	{"k": "stamps", "need": 30, "reward": 6000, "text": "Sammle 30 Stempel", "tip": "Besuche selbst möglichst viele Bahnen und Buden."},
 	{"k": "group", "id": "water", "need": 2, "reward": 6000, "text": "Baue 2 verschiedene Wasserbahnen", "tip": "Biberbahn, Strudel-Rafting oder Piratenspritzer. Hauptsache nass!"},
@@ -156,6 +162,7 @@ func progress() -> int:
 		"hotels": return park.count_hotels()
 		"travel": return park.count_travel()
 		"land": return Park.land
+		"world": return park.themes.best()
 		"levels": return park.buildings.filter(func(b: Building) -> bool: return b.level >= 3).size()
 	return 0
 
@@ -259,7 +266,7 @@ func save_game() -> bool:
 	if f == null:
 		return false
 	f.store_string(JSON.stringify({
-		"v": 4, "mode": mode, "money": money, "stars": stars, "mission": mission, "difficulty": difficulty,
+		"v": 5, "mode": mode, "money": money, "stars": stars, "mission": mission, "difficulty": difficulty,
 		"earned": earned, "stats": stats, "stamps": stamps, "pocket": pocket, "look": look, "bag": bag, "home": home,
 		"director": park.director.to_dict(), "park": park.to_dict(),
 	}))
@@ -302,6 +309,11 @@ func apply(d: Dictionary) -> void:
 				mission += 1
 	if int(d.get("v", 2)) < 4 and mission >= 9:
 		mission += 1     # „Kassiere selbst“ ist neu
+	if int(d.get("v", 2)) < 5:
+		# sechs neue Aufgaben: Erfinden, Parade, verlorenes Kind, Themenwelt, Bühne, Suchspiel
+		for at: int in [16, 19, 23, 26, 33, 37]:
+			if mission >= at:
+				mission += 1
 	earned = int(d.get("earned", 0))
 	difficulty = str(d.get("difficulty", "normal"))
 	stats = d.get("stats", {})

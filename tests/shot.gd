@@ -144,6 +144,8 @@ func bot() -> void:
 	if Game.is_unlocked("hotel_tent") and pk.count("hotel_tent") == 0 and Game.mission >= 8 and Game.money > 3600 and spot("hotel_tent"): return
 	if Game.mission >= 18 and pk.extras.is_empty() and Game.money > 9800: pk.add_extra("travel_bus"); return
 	if Game.mission >= 23: Game.stats["gifts"] = 9
+	if Game.mission < Game.MISSIONS.size() and Game.MISSIONS[Game.mission].k == "world":
+		if Game.money > 9500: Game.pay(9000); Game.money += 4000; Game.mission += 1; Game.stars += 1; print("   Themenwelt gebaut")
 	for t in ["cleaner", "mechanic", "cleaner", "mechanic", "mascot", "cleaner", "mechanic"]:
 		var want := ["cleaner", "mechanic", "mascot"].map(func(x): return pk.staff.count(x))
 		if pk.staff.list.size() < pk.count_cat("ride") + 1 and Game.is_unlocked(t) and Game.money > 1500 and pk.staff.count(t) <= pk.staff.list.size() / 3: pk.staff.hire(t); return
@@ -165,7 +167,7 @@ func bot() -> void:
 func story() -> void:
 	H = 0.1
 	seed(5)
-	for id in ["snacks", "rides", "wins", "photos", "trash", "bumps", "cashed"]: Game.stats[id] = 99
+	for id in ["snacks", "rides", "wins", "photos", "trash", "bumps", "cashed", "inventions", "parades", "lost_kids", "starred", "hunts"]: Game.stats[id] = 99
 	Game.toast.connect(func(t, _i): if "Tagesziel" in t: print("  ", t))
 	Game.say.connect(func(t): if "Penibel gibt" in t or "Trudel" in t: print("  ", t))
 	main.park.director.day_over.connect(func(r):
@@ -938,6 +940,7 @@ func alt() -> void:
 	print("Gebäude ", n, " -> ", p2.buildings.size(), "  Wege ", w, " -> ", c2, "  verbunden ", p2.buildings.filter(func(b): return b.def.cat != "deco" and not p2.connected(b)).map(func(b): return b.id))
 	Game.apply({"v": 2, "mission": 21, "park": {}}); print("Aufgabe 21 alt -> ", Game.MISSIONS[Game.mission].text)
 	Game.apply({"v": 2, "mission": 33, "park": {}}); print("Aufgabe 33 alt -> ", Game.MISSIONS[Game.mission].text)
+	for e in [[4, 15], [4, 16], [4, 17], [4, 18], [4, 20], [4, 21], [4, 30]]: Game.apply({"v": e[0], "mission": e[1], "park": {}}); print("v4 Aufgabe ", e[1], " -> ", Game.MISSIONS[Game.mission].text)
 	Game.apply({"v": 2, "mission": 5, "park": {}}); print("Aufgabe 5 alt -> ", Game.MISSIONS[Game.mission].text)
 	# neuer Stand mit größerer Insel
 	Game.park = p2
@@ -1333,3 +1336,27 @@ func baum() -> void:
 	for b in pk.buildings:
 		if b.id in ["tree", "palm", "pine"]:
 			print(b.id, " leafy ", b.mat.get_shader_parameter("leafy"), " Teile ", b.get_children().map(func(c): return [c.get_class(), c.mesh.resource_path if c is MeshInstance3D else "", c.material_override == b.mat if c is MeshInstance3D else null])); break
+
+func klein() -> void:
+	Game.mission = 49
+	var pk: Park = main.park; var h = main.hud
+	Game.touch = true; h._fit(); Game.mode = "story"; Game.stars = 40; Game.money = 90000
+	pk.season.fix = "winter"; pk.season.shift = 1; pk.season.update(true); sim(5)
+	await shot("h_start", 6)
+	h.open_tray("ride"); await shot("h_bahnen", 4); h.open_tray("deco"); await shot("h_deko", 4); h.open_tray("staff"); await shot("h_helfer", 4); h.close_tray()
+	h.open_party(); await shot("h_feier", 4); h.close_party()
+	main._squeeze("lab"); h.open_park_book("lab"); await shot("h_erfinden", 4); h.close_park_book()
+	h.open_settings(); await shot("h_einst", 4); h._settings.queue_free(); h._settings = null
+	h.open_day(); await shot("h_tag", 4); h._close_day()
+	pk.crowd._lose_t = 0.0; var n := 0
+	while (pk.crowd.lost == null or pk.crowd.lost.stage != "cry") and n < 200: sim(0.5); n += 1
+	h._place_lost(); await shot("h_kind", 6); h._show_lost(); await shot("h_kind2", 6)
+	h._enter_walk(); await shot("h_besuch", 8)
+
+func rechnen() -> void:
+	sim(90)
+	var cr: Crowd = main.park.crowd; var a := Time.get_ticks_usec()
+	for i in 200: cr.tick(0.016)
+	var b := Time.get_ticks_usec()
+	for i in 200: cr.draw()
+	print("Leute ", cr.list.size(), " denken ", (b - a) / 200000.0, " ms, zeichnen ", (Time.get_ticks_usec() - b) / 200000.0, " ms je Bild")

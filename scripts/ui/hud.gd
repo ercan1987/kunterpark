@@ -139,7 +139,10 @@ func _fit() -> void:
 	_day_btn.offset_left = -290.0 if narrow else 500.0
 	_day_btn.anchor_left = 1.0 if narrow else 0.0
 	_day_btn.anchor_right = _day_btn.anchor_left
-	_day_btn.offset_right = _day_btn.offset_left + 276.0
+	var dw := 158.0 if base.x == 1120 else 276.0
+	_day_btn.custom_minimum_size.x = dw
+	_day_bar.visible = dw > 200.0
+	_day_btn.offset_right = _day_btn.offset_left + dw
 	_tray_size.call_deferred()
 
 
@@ -273,9 +276,9 @@ func open_party() -> void:
 	v.add_child(UiKit.button("Feuerwerk   200", "firework", Color("6f6ad6"), func() -> void:
 		_firework()
 		close_party(), Vector2(310, 60), 21))
-	v.add_child(UiKit.button("Parade   %s" % UiKit.num(Parade.COST), "parade", UiKit.PINK, _start_parade, Vector2(310, 60), 21))
+	v.add_child(UiKit.button("Parade   %s" % UiKit.num(park.parade.cost()), "parade", UiKit.PINK, _start_parade, Vector2(310, 60), 21))
 	var b: Button
-	b = UiKit.button("", "moon", UiKit.PAPER, func() -> void:
+	b = UiKit.button(" ", "moon", UiKit.PAPER, func() -> void:
 		park.parade.daily = not park.parade.daily
 		b.text = "Jeden Abend: %s" % ("Ja" if park.parade.daily else "Nein")
 		UiKit.style_button(b, UiKit.GREEN if park.parade.daily else UiKit.PAPER), Vector2(310, 54), 19)
@@ -293,15 +296,15 @@ func close_party() -> void:
 
 
 func _start_parade() -> void:
-	if not Game.can_pay(Parade.COST):
-		toast("Eine Parade kostet %s Münzen." % UiKit.num(Parade.COST), "money")
+	if not Game.can_pay(park.parade.cost()):
+		toast("Eine Parade kostet %s Münzen." % UiKit.num(park.parade.cost()), "money")
 		Sfx.ui("error")
 		return
 	var err := park.parade.start()
 	if err != "":
 		toast(err, "path")
 		return
-	Game.pay(Parade.COST, "other")
+	Game.pay(park.parade.cost(), "other")
 	close_party()
 	rig.follow = null
 	rig.focus = Vector3(0, 0, 36)
@@ -1701,6 +1704,8 @@ func _solo_game(g: MiniGame, kind: String, what: String, redo: Callable) -> void
 	_mini.tree_exited.connect(func() -> void: _mini = null)
 	_mini.finished.connect(func(prize: Dictionary) -> void:
 		var n := int(prize.get("money", 0))
+		if kind == "star":
+			Game.count_stat("starred")
 		if rig.player:
 			rig.player.money += maxi(1, n / 8)
 			toast("Du bekommst %d Taschengeld!" % maxi(1, n / 8), "coin")
@@ -2326,6 +2331,15 @@ func open_settings() -> void:
 	_toggle(v, "Schöne Grafik", "rainbow", func() -> bool: return Game.quality > 1, func(on: bool) -> void:
 		Game.quality = 2 if on else 1
 		apply_quality())
+	# flache Bildschirme: zwei Spalten nebeneinander
+	if root.size.y < 760.0 and root.size.x > 900.0:
+		var two := UiKit.row(34)
+		p.remove_child(v)
+		p.add_child(two)
+		two.add_child(v)
+		v = UiKit.col(12)
+		v.alignment = BoxContainer.ALIGNMENT_CENTER
+		two.add_child(v)
 	var r := UiKit.row(10)
 	r.alignment = BoxContainer.ALIGNMENT_CENTER
 	v.add_child(r)
@@ -2417,7 +2431,7 @@ func _place_lost() -> void:
 	if _lost_card == null or not is_instance_valid(_lost_card):
 		return
 	_lost_card.visible = _mini == null and _ledger == null and rig.mode in [CamRig.ORBIT, CamRig.WALK] and not _tray.visible and not (_info_g and _info_g.fam and _info_g.fam.lost == _info_g)
-	var y := -98.0 if rig.mode == CamRig.WALK else -132.0
+	var y := (-98.0 if root.size.x >= 900.0 else -250.0) if rig.mode == CamRig.WALK else -132.0
 	_lost_card.offset_bottom = y
 	_lost_card.offset_top = y - 62.0
 

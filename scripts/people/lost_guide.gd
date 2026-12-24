@@ -50,7 +50,10 @@ func _process(_dt: float) -> void:
 	var k := f.lost
 	var hop := sin(Time.get_ticks_msec() * 0.004)
 	_mark.visible = f.stage == "cry"
-	_mark.position = k.pos + Vector3.UP * (2.5 + hop * 0.14)
+	var cam := get_viewport().get_camera_3d()
+	var near := clampf(cam.global_position.distance_to(k.pos) / 16.0, 0.2, 1.6) if cam else 1.0
+	_mark.scale = Vector3.ONE * near
+	_mark.position = k.pos + Vector3.UP * (1.7 + near * 0.8 + hop * 0.14)
 	_ring.visible = f.stage == "cry" or f.helper == "player"
 	var at: Vector3 = f.parent().pos if f.helper == "player" else k.pos
 	_ring.position = at + Vector3.UP * 0.06

@@ -99,6 +99,11 @@ func at(s: float) -> Transform3D:
 	return Transform3D(Basis(Vector3.UP, atan2(ahead.x, ahead.z)), p)
 
 
+## Mit dem Trommelwirbel aus der Werkstatt kostet sie nur die Hälfte.
+func cost() -> int:
+	return COST / (2 if park.research.has("drum") else 1)
+
+
 func start() -> String:
 	if active:
 		return "Die Parade läuft schon!"
@@ -144,9 +149,9 @@ func length() -> float:
 
 func tick(dt: float) -> void:
 	if not active:
-		if daily and not done_today and Game.day > 0.46 and Game.day < 0.6 and Game.guests > 12 and Game.can_pay(COST):
+		if daily and not done_today and Game.day > 0.46 and Game.day < 0.6 and Game.guests > 12 and Game.can_pay(cost()):
 			if start() == "":
-				Game.pay(COST, "other")
+				Game.pay(cost(), "other")
 			else:
 				done_today = true
 		return
