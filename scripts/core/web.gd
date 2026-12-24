@@ -6,7 +6,7 @@ static var _cb: JavaScriptObject    ## muss leben, solange der Browser antworten
 
 
 static func on() -> bool:
-	return OS.has_feature("web") and JavaScriptBridge.eval("!!window.KP", true) == true
+	return OS.has_feature("web") and JavaScriptBridge.get_interface("KP") != null
 
 
 static func _wait(done: Callable) -> JavaScriptObject:
