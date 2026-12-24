@@ -16,6 +16,14 @@ const KINDS := {
 		"seats": [[-0.22, 0.53, 0.5], [0.22, 0.53, 0.5], [-0.22, 0.53, -0.3], [0.22, 0.53, -0.3]]},
 	"cycle": {"n": 5, "mesh": ["cycle_cart0", "cycle_cart1", "cycle_cart2"], "len": 1.75, "at": 3.6, "half": 0.4, "gap": 0.0, "laps": 1, "lift": 1.6, "cruise": 1.9, "pull": 0.6, "relax": 1.5,
 		"seats": [[-0.27, 0.43, -0.18], [0.27, 0.43, -0.18]]},
+	"caravan": {"n": 5, "mesh": ["caravan_camel0", "caravan_camel1", "caravan_camel2"], "len": 2.35, "at": 4.6, "half": 0.5, "gap": 0.0, "laps": 1, "lift": 1.0, "cruise": 1.15, "pull": 0.0, "relax": 1.0,
+		"seats": [[0, 1.42, -0.02], [0, 1.42, -0.36]]},
+	"bob": {"n": 3, "mesh": ["bob_car0", "bob_car1", "bob_car2"], "len": 2.3, "at": 2.6, "half": 0.6, "gap": 4.2, "laps": 1, "lift": 1.8, "cruise": 2.9, "pull": 6.0, "relax": 0.6,
+		"seats": [[0, 0.4, 0.2], [0, 0.4, -0.44]]},
+	"zip": {"n": 4, "mesh": ["zip_car0", "zip_car1", "zip_car2"], "len": 1.75, "at": 2.6, "half": 0.95, "gap": 3.4, "laps": 1, "lift": 1.7, "cruise": 2.3, "pull": 3.0, "relax": 0.7,
+		"seats": [[-0.25, -1.62, -0.08], [0.25, -1.62, -0.08]]},
+	"comet": {"n": 4, "mesh": ["comet_car0", "comet_car1", "comet_car2"], "len": 2.1, "at": 3.2, "half": 0.4, "gap": 3.4, "laps": 1, "lift": 1.8, "cruise": 2.6, "pull": 5.0, "relax": 0.6,
+		"seats": [[-0.24, 0.47, -0.18], [0.24, 0.47, -0.18]]},
 }
 const TARGETS := [Vector3(-4.3, 1.9, -4.3), Vector3(4.3, 1.9, -4.3), Vector3(-4.3, 1.9, 2.2), Vector3(4.3, 1.9, 2.2)]
 
@@ -37,7 +45,7 @@ func _build() -> void:
 	_c = KINDS[id]
 	_path = RidePath.of(id)
 	_goal = _path.length * int(_c.laps)
-	cam_off = {"flume": Vector3(0, 1.38, 0.0), "train": Vector3(0, 1.6, -0.1), "raft": Vector3(0, 1.3, -0.15)}.get(id, Vector3(0, 1.08, 0.12))
+	cam_off = {"flume": Vector3(0, 1.38, 0.0), "train": Vector3(0, 1.6, -0.1), "raft": Vector3(0, 1.3, -0.15), "caravan": Vector3(0, 1.1, 0.05)}.get(id, Vector3(0, 1.08, 0.12))
 	part(id + "_base")
 	for i: int in _c.n:
 		var n := Node3D.new()
@@ -85,6 +93,12 @@ func _place() -> void:
 		var r := Vector3.UP.cross(f).normalized()
 		var bs := Basis(r, f.cross(r), f)
 		_cars[i].transform = Transform3D(bs, (a + b) * 0.5)
+		if id == "caravan":
+			_cars[i].position.y += absf(sin((_s[0] + i * 0.7) * 2.6)) * 0.06
+			_cars[i].basis = _cars[i].basis * Basis(Vector3.BACK, sin((_s[0] + i * 0.7) * 2.6) * 0.03)
+		elif id == "zip":
+			# der Sitz hängt immer senkrecht unter dem Seil und schwingt leicht
+			_cars[i].basis = Basis(Vector3.UP, atan2(f.x, f.z)) * Basis(Vector3.RIGHT, sin(_s[i] * 0.8) * 0.03)
 		if id == "splash":
 			_cars[i].position.y += sin(Game.gtime * 2.0 + i * 1.6) * 0.04
 
@@ -138,7 +152,7 @@ func _run(dt: float) -> void:
 			arms_up = true
 			if not _down[i]:
 				_down[i] = true
-				if id in ["flume", "mouse"]:
+				if id in ["flume", "mouse", "bob"]:
 					Sfx.at("whee", global_position, 0.5)
 		elif _down[i] and slope > -0.12:
 			_down[i] = false

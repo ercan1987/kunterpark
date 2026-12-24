@@ -1,0 +1,124 @@
+class_name Isles
+extends RefCounted
+## Die fünf Inseln: Aussehen, Regeln, Preise für die Überfahrt und die Aufgaben auf jeder Insel.
+
+const LIST := ["home", "desert", "snow", "jungle", "cloud"]
+## stars, cost: ab wann und für wie viel man dorthin darf. mess: was der Wind auf die Wege weht.
+## need: so viel schneller wachsen Bedürfnisse.
+const T := {
+	"home": {"name": "Heimatinsel", "icon": "island", "stars": 0, "cost": 0, "need": {}, "season": "", "nr": 0,
+		"rule": "Hier hat alles angefangen."},
+	"desert": {"name": "Sandkorn-Insel", "icon": "desert", "stars": 20, "cost": 30000, "need": {"thirst": 1.9}, "season": "summer", "nr": 1, "mess": "sand",
+		"rule": "Es ist heiß! Alle haben doppelt so viel Durst. Sandstürme wehen die Wege zu."},
+	"snow": {"name": "Frostnasen-Insel", "icon": "snowland", "stars": 28, "cost": 60000, "need": {"hunger": 1.5}, "season": "winter", "nr": 2, "mess": "snow",
+		"rule": "Das Wasser ist gefroren: Hier gibt es keine Wasserbahnen. Kälte macht hungrig."},
+	"jungle": {"name": "Lianen-Insel", "icon": "forest", "stars": 36, "cost": 120000, "need": {"toilet": 1.3}, "season": "summer", "nr": 3, "mess": "vine",
+		"rule": "Überall wachsen Urwaldbäume. Wo du baust, wird gerodet. Aber Vorsicht: Viel Grün macht alle froh!"},
+	"cloud": {"name": "Wolkeninsel", "icon": "cloud", "stars": 44, "cost": 250000, "need": {}, "season": "spring", "nr": 4, "mess": "puff",
+		"rule": "Zwischen den Wolken klaffen Lücken. Nur Wege schweben darüber. Hohe Bahnen machen hier viel mehr Spaß."},
+}
+const STORM := {"sand": "Ein Sandsturm! Putzi muss die Wege freifegen.", "snow": "Es hat geschneit! Putzi muss die Wege freischaufeln.",
+	"vine": "Über Nacht sind Ranken über die Wege gewachsen!", "puff": "Kleine Wölkchen sind auf den Wegen gelandet!"}
+
+const MISSIONS := {
+	"desert": [
+		{"k": "build", "id": "caravan", "need": 1, "reward": 3000, "text": "Baue die Kamelkarawane", "tip": "Willkommen in der Wüste! Unter den Fahrgeschäften findest du etwas ganz Neues."},
+		{"k": "drinks", "need": 4, "reward": 2500, "text": "Hab 4 Buden mit etwas zu trinken", "tip": "Limo, Eis-Slush, Kakao und Obst löschen den Durst. Hier haben alle doppelt so viel davon!"},
+		{"k": "guests", "need": 120, "reward": 4000, "text": "Hab 120 Besucher auf einmal auf der Insel", "tip": "Viele verschiedene Bahnen locken Leute in die Wüste."},
+		{"k": "ridekinds", "need": 6, "reward": 5000, "text": "Hab 6 verschiedene Fahrgeschäfte", "tip": "Danach wartet eine Überraschung, die fliegen kann."},
+		{"k": "build", "id": "carpet", "need": 1, "reward": 6000, "text": "Baue den Fliegenden Teppich", "tip": "Du hast den Teppich freigeschaltet! Du findest ihn bei „Hoch hinaus“."},
+		{"k": "deco", "need": 40, "reward": 5000, "text": "Mach die Wüste bunt: 40 Stück Deko", "tip": "Blumen und Brunnen mitten im Sand, das wird eine Oase!"},
+		{"k": "mood", "need": 88, "with": 90, "reward": 8000, "text": "90 Besucher und 88 % gute Laune", "tip": "Saubere Wege und kurze Schlangen helfen."},
+		{"k": "guests", "need": 200, "reward": 15000, "text": "Hab 200 Besucher auf einmal auf der Insel", "tip": "Das letzte Ziel in der Wüste!"},
+	],
+	"snow": [
+		{"k": "build", "id": "bob", "need": 1, "reward": 4000, "text": "Baue den Eisbob", "tip": "Brrr! Hier ist immer Winter. Der Eisbob wartet bei den Schienen."},
+		{"k": "food", "need": 5, "reward": 4000, "text": "Hab 5 Buden mit etwas zu essen", "tip": "Kälte macht hungrig! Pommes, Pizza, Brezeln und Donuts wärmen."},
+		{"k": "hotels", "need": 1, "reward": 5000, "text": "Baue eine warme Unterkunft", "tip": "In der Kälte freuen sich alle über ein Bett."},
+		{"k": "ridekinds", "need": 7, "reward": 6000, "text": "Hab 7 verschiedene Fahrgeschäfte", "tip": "Danach tanzen die Eisschollen!"},
+		{"k": "build", "id": "floe", "need": 1, "reward": 7000, "text": "Baue die Tanzenden Schollen", "tip": "Der Eisbär ist da! Du findest ihn bei „Rundherum“."},
+		{"k": "clean", "need": 60, "reward": 7000, "text": "Lass 60 Schneehaufen wegfegen", "tip": "Mehr Putzis schaffen es schneller. Du kannst auch selbst helfen."},
+		{"k": "levels", "need": 2, "reward": 12000, "text": "Bring 2 Gebäude auf Mega", "tip": "Mega-Bahnen leuchten im Schnee besonders schön."},
+		{"k": "guests", "need": 205, "reward": 20000, "text": "Hab 205 Besucher auf einmal auf der Insel", "tip": "Das letzte Ziel im Schnee!"},
+	],
+	"jungle": [
+		{"k": "build", "id": "zip", "need": 1, "reward": 6000, "text": "Baue die Lianenbahn", "tip": "Uff, ganz schön zugewachsen! Bau einfach los, die Pflanzen machen Platz. Such eine Stelle für die Lianenbahn."},
+		{"k": "shopkinds", "need": 8, "reward": 7000, "text": "Hab 8 verschiedene Buden", "tip": "Auch im Urwald will man etwas naschen."},
+		{"k": "mood", "need": 85, "with": 100, "reward": 8000, "text": "100 Besucher und 85 % gute Laune", "tip": "Viel Deko, saubere Wege und kurze Schlangen."},
+		{"k": "ridekinds", "need": 8, "reward": 8000, "text": "Hab 8 verschiedene Fahrgeschäfte", "tip": "Danach hüpft etwas Grünes in deinen Park."},
+		{"k": "build", "id": "lily", "need": 1, "reward": 9000, "text": "Baue den Seerosenhüpfer", "tip": "Quak! Du findest ihn bei „Rundherum“."},
+		{"k": "deco", "need": 200, "reward": 10000, "text": "Behalte 200 Bäume und Pflanzen", "tip": "Bau nicht alles zu. Neue Bäume findest du bei der Deko."},
+		{"k": "world", "need": 4, "reward": 15000, "text": "Bring eine Themenwelt auf 4 Sterne", "tip": "Der Dschungeltempel passt hier besonders gut hin."},
+		{"k": "guests", "need": 205, "reward": 30000, "text": "Hab 205 Besucher auf einmal auf der Insel", "tip": "Das letzte Ziel im Dschungel!"},
+	],
+	"cloud": [
+		{"k": "build", "id": "comet", "need": 1, "reward": 9000, "text": "Baue die Sternschnuppe", "tip": "Wir sind im Himmel! Bau Wege über die Lücken, dort kann sonst nichts stehen."},
+		{"k": "group", "id": "high", "need": 4, "reward": 12000, "text": "Baue 4 Bahnen, die hoch hinausgehen", "tip": "Hier oben machen hohe Bahnen noch viel mehr Spaß."},
+		{"k": "travel", "need": 2, "reward": 12000, "text": "Schaffe 2 neue Anreisewege", "tip": "Zum Beispiel das Luftschiff."},
+		{"k": "ridekinds", "need": 10, "reward": 15000, "text": "Hab 10 verschiedene Fahrgeschäfte", "tip": "Danach tanzen die Wolken."},
+		{"k": "build", "id": "dream", "need": 1, "reward": 15000, "text": "Baue den Wolkenwalzer", "tip": "Du findest ihn bei „Rundherum“."},
+		{"k": "levels", "need": 5, "reward": 30000, "text": "Bring 5 Gebäude auf Mega", "tip": "Der Himmel soll leuchten!"},
+		{"k": "mood", "need": 92, "with": 150, "reward": 30000, "text": "150 Besucher und 92 % gute Laune", "tip": "Der schönste Park der Welt braucht glückliche Leute."},
+		{"k": "guests", "need": 210, "reward": 60000, "text": "Hab 210 Besucher auf einmal auf der Insel", "tip": "Das allerletzte Ziel. Danach gehört dir der Himmel!"},
+	],
+}
+
+
+static func now() -> Dictionary:
+	return T[Game.isle]
+
+
+static func need(what: String) -> float:
+	return float(now().need.get(what, 1.0))
+
+
+## Lücken zwischen den Wolken. Rund um den Eingang ist immer fester Boden.
+static func hole(c: Vector2i) -> bool:
+	if Game.isle != "cloud":
+		return false
+	if c.y > 27 and absi(c.x * 2 - 39) < 22:
+		return false
+	var x := c.x + 1.6 * sin(c.y * 0.42) + 60.0
+	var y := c.y + 1.6 * sin(c.x * 0.37 + 1.0) + 60.0
+	return fposmod(x, 15.0) < 2.4 or fposmod(y, 14.0) < 2.4
+
+
+## Warum darf das hier nicht stehen? "" heißt erlaubt.
+static func forbids(id: String) -> String:
+	if Game.isle == "snow" and Catalog.item(id).get("group", "") == "water":
+		return "Hier friert das Wasser ein!"
+	if Game.isle == "cloud" and id in ["travel_bus"]:
+		return "Bis zu den Wolken reicht keine Brücke!"
+	return ""
+
+
+## Urwald: Bäume stehen schon überall, nur vor dem Tor nicht.
+static func plant(park: Park) -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 77
+	var a := Park.area
+	for i in 820:
+		var c := a.position + Vector2i(rng.randi_range(0, a.size.x - 1), rng.randi_range(0, a.size.y - 1))
+		if c.y > 27 and absi(c.x * 2 - 39) < 16 or sin(c.x * 0.4 + 1.0) * cos(c.y * 0.33) + rng.randf() < 0.32:
+			continue
+		var id: String = ["palm", "tree", "fern", "bamboo", "palm", "bloom", "fern"][i % 7]
+		if park.building_at(c) == null and not park.is_path(c):
+			park.place(id, c, rng.randi_range(0, 3), true)
+
+
+## Was eine wartende Insel jeden Tag schickt.
+static func income(d: Dictionary) -> int:
+	return int(d.get("income", 0))
+
+
+## Gewinn der letzten Tage, davon kommt später ein Viertel als Post.
+static func worth(history: Array) -> int:
+	var sum := 0.0
+	var n := 0
+	for h: Dictionary in history.slice(-3):
+		for k: String in h.get("in", {}):
+			sum += float(h["in"][k]) if k != "post" else 0.0
+		for k: String in h.get("out", {}):
+			sum -= float(h["out"][k]) if k in ["wages", "upkeep"] else 0.0
+		n += 1
+	return clampi(int(snappedf(sum / maxi(1, n) * 0.25, 50.0)), 500, 15000)

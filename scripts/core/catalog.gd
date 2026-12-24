@@ -45,6 +45,22 @@ const ITEMS := {
 		"text": "Der Krake hebt und senkt seine Arme. Hui!"},
 	"mouse": {"group": "track", "name": "Käsemaus", "cat": "ride", "w": 7, "d": 6, "h": 6.8, "cost": 5600, "price": 13, "fun": 71, "thrill": 0.75, "run": 30.0, "draw": 22, "stars": 11,
 		"text": "Kleine Achterbahn mit engen Kurven rund um den Käseberg."},
+	"caravan": {"group": "track", "name": "Kamelkarawane", "cat": "ride", "isle": "desert", "isle_need": 0, "w": 7, "d": 5, "h": 3.4, "cost": 4800, "price": 12, "fun": 68, "thrill": 0.3, "run": 30.0, "draw": 22, "stars": 0,
+		"text": "Auf Kamelen durch die Dünen, vorbei an der Oase."},
+	"carpet": {"group": "high", "name": "Fliegender Teppich", "cat": "ride", "isle": "desert", "isle_need": 4, "w": 5, "d": 4, "h": 5.6, "cost": 6200, "price": 14, "fun": 75, "thrill": 0.55, "run": 21.0, "draw": 25, "stars": 0,
+		"text": "Der Teppich schwebt im großen Kreis und bleibt immer gerade."},
+	"bob": {"group": "track", "name": "Eisbob", "cat": "ride", "isle": "snow", "isle_need": 0, "w": 7, "d": 6, "h": 6.2, "cost": 6600, "price": 15, "fun": 77, "thrill": 0.7, "run": 34.0, "draw": 26, "stars": 0,
+		"text": "Im Bob den Eiskanal hinunter, einmal um den Schneeberg."},
+	"floe": {"group": "spin", "name": "Tanzende Schollen", "cat": "ride", "isle": "snow", "isle_need": 4, "w": 5, "d": 5, "h": 4.4, "cost": 5600, "price": 13, "fun": 71, "thrill": 0.45, "run": 22.0, "draw": 23, "stars": 0,
+		"text": "Die Eisschollen tanzen um den jonglierenden Eisbären."},
+	"zip": {"group": "high", "name": "Lianenbahn", "cat": "ride", "isle": "jungle", "isle_need": 0, "w": 7, "d": 6, "h": 6.8, "cost": 7200, "price": 16, "fun": 79, "thrill": 0.55, "run": 32.0, "draw": 27, "stars": 0,
+		"text": "An Affenarmen hoch durch die Baumkronen gleiten."},
+	"lily": {"group": "spin", "name": "Seerosenhüpfer", "cat": "ride", "isle": "jungle", "isle_need": 4, "w": 5, "d": 5, "h": 3.6, "cost": 5900, "price": 14, "fun": 73, "thrill": 0.5, "run": 22.0, "draw": 24, "stars": 0,
+		"text": "Die Frösche hüpfen nacheinander, wie eine Welle."},
+	"comet": {"group": "track", "name": "Sternschnuppe", "cat": "ride", "isle": "cloud", "isle_need": 0, "w": 7, "d": 6, "h": 7.4, "cost": 8800, "price": 19, "fun": 86, "thrill": 0.6, "run": 34.0, "draw": 30, "stars": 0,
+		"text": "Auf dem Regenbogen rund um den schlafenden Mond."},
+	"dream": {"group": "spin", "name": "Wolkenwalzer", "cat": "ride", "isle": "cloud", "isle_need": 4, "w": 5, "d": 5, "h": 6.2, "cost": 7600, "price": 17, "fun": 81, "thrill": 0.4, "run": 24.0, "draw": 28, "stars": 0,
+		"text": "Weiche Wolken heben ab und tanzen um die Sonne."},
 	"rollpizza": {"group": "fun", "name": "Rollpizza", "cat": "ride", "w": 7, "d": 4, "h": 5.6, "cost": 4300, "price": 11, "fun": 67, "thrill": 0.65, "run": 18.0, "draw": 19, "stars": 13,
 		"text": "Eine Pizza rollt die Rampe rauf und runter und dreht sich dabei."},
 	"cycle": {"group": "track", "name": "Himmelsräder", "cat": "ride", "w": 7, "d": 5, "h": 5.2, "cost": 3900, "price": 10, "fun": 60, "thrill": 0.3, "run": 25.0, "draw": 17, "stars": 14,
@@ -141,6 +157,8 @@ const ITEMS := {
 		"text": "Ersetzt die kleine Fähre. Doppelt so viele Leute pro Fahrt."},
 	"travel_train": {"name": "Schwebebahn", "cat": "hotel", "fixed": true, "w": 5, "d": 3, "h": 4.4, "cost": 26000, "draw": 22, "cap": 18, "stars": 15,
 		"text": "Eine Raupe saust auf der Schiene übers Meer."},
+	"worldmap": {"name": "Weltkarte", "cat": "hotel", "fixed": true, "w": 1, "d": 1, "h": 1.0, "cost": 0, "draw": 0, "stars": 0,
+		"text": "Neue Inseln entdecken und zwischen deinen Parks reisen."},
 	"land": {"name": "Insel vergrößern", "cat": "hotel", "fixed": true, "w": 1, "d": 1, "h": 1.0, "cost": 60000, "draw": 0, "stars": 0,
 		"text": "Mehr Platz zum Bauen! Sehr, sehr teuer."},
 	# Deko
@@ -220,6 +238,14 @@ const UPGRADES := {
 	"frog": ["Ein wenig flotter den Stängel hinauf.", "Der schönste Hüpfturm weit und breit."],
 	"coaster": ["Der Zug fährt ein wenig flotter.", "Goldener Zug, noch ein bisschen flotter."],
 	"slide": ["Etwas glatter und flotter.", "Mit goldener Rutschbahn und Hopser am Ende."],
+	"caravan": ["Die Kamele traben etwas munterer.", "Goldene Decken, noch etwas munterer."],
+	"carpet": ["Der Teppich dreht eine Runde mehr.", "Goldene Fransen und noch mehr Schwung."],
+	"bob": ["Der Bob gleitet ein wenig flotter.", "Goldener Bob, noch etwas flotter."],
+	"floe": ["Die Schollen wippen etwas mehr.", "Noch etwas mehr Wellengang."],
+	"zip": ["Die Affen schwingen etwas flotter.", "Goldene Rollen, noch etwas flotter."],
+	"lily": ["Die Frösche hüpfen etwas höher.", "Noch ein bisschen höher."],
+	"comet": ["Die Sterne ziehen etwas schneller.", "Goldene Sternschnuppen."],
+	"dream": ["Die Wolken steigen ein Stück höher.", "Noch höher, bis fast zur Sonne."],
 	"cups": ["Die Tassen wippen sanft auf und ab.", "Noch etwas mehr Wippen und Goldrand."],
 	"bumper": ["Die Krabben fahren ein wenig flotter.", "Goldene Krabben, noch etwas flotter."],
 	"jelly": ["Schwebt ein Stück höher hinaus.", "Noch höher, mit Blick über den ganzen Park."],
@@ -333,5 +359,5 @@ static func upkeep(id: String) -> float:
 		"ride": return d.cost * 0.007
 		"shop", "game": return 2.0 + d.cost * 0.003
 		"lab": return 14.0
-		"hotel": return 0.0 if id == "land" else d.cost * 0.004
+		"hotel": return 0.0 if id in ["land", "worldmap"] else d.cost * 0.004
 	return 0.0

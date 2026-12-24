@@ -101,8 +101,8 @@ func finish(all: bool) -> void:
 		Game.earn(500)
 		Fx.fireworks(hud.park, 3, Vector3(0, 0, 24))
 		Sfx.ui("fanfare")
-	if Game.mission < Game.MISSIONS.size() and not Game.free_mode():
-		hud.say(Game.MISSIONS[Game.mission].tip)
+	if Game.mission < Game.missions().size() and not Game.free_mode():
+		hud.say(Game.missions()[Game.mission].tip)
 	queue_free()
 
 

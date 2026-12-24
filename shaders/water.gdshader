@@ -9,6 +9,7 @@ float noise(vec2 p) {
 	return mix(mix(hash(i), hash(i + vec2(1, 0)), f.x), mix(hash(i + vec2(0, 1)), hash(i + vec2(1, 1)), f.x), f.y);
 }
 uniform vec3 isle = vec3(21.0, 17.0, -6.0);
+uniform int biome = 0;
 float edge(vec2 p) {
 	vec2 v = p - vec2(0.0, isle.z);
 	float a = atan(v.y, v.x);
@@ -31,9 +32,19 @@ void fragment() {
 	float band = fract(e * 0.16 + t * 0.35);
 	float foam = smoothstep(0.82, 0.95, band) * smoothstep(9.0, 0.0, e) * step(-8.0, e) * smoothstep(0.35, 0.6, noise(p * 0.7));
 	col = mix(col, vec3(1.0), foam * 0.75);
+	if (biome == 1) { col = mix(col, vec3(0.30, 0.88, 0.80), 0.35); }
+	else if (biome == 2) {   // Eismeer mit Schollen
+		col = mix(col, vec3(0.42, 0.70, 0.88), 0.5);
+		float ic = noise(p * 0.16 + vec2(t * 0.04, 0.0)) * 0.7 + noise(p * 0.5) * 0.3;
+		col = mix(col, vec3(0.93, 0.97, 1.0), smoothstep(0.56, 0.60, ic) * smoothstep(-6.0, 6.0, e) * smoothstep(330.0, 200.0, length(p)));
+	} else if (biome == 3) { col = mix(col, vec3(0.16, 0.66, 0.58), 0.55); }
+	else if (biome == 4) {   // Wolkenmeer
+		float cl = noise(p * 0.05 + t * 0.03) * 0.5 + noise(p * 0.16 - t * 0.05) * 0.32 + noise(p * 0.5 + t * 0.06) * 0.18;
+		col = mix(vec3(0.66, 0.76, 0.98), vec3(1.0, 0.95, 0.98), smoothstep(0.3, 0.68, cl));
+	}
 	ALBEDO = pow(col, vec3(2.2));
 	EMISSION = pow(col, vec3(2.2)) * 0.12 * (1.0 - night);
-	ROUGHNESS = 0.25;
-	SPECULAR = 0.5;
+	ROUGHNESS = biome == 4 ? 1.0 : 0.25;
+	SPECULAR = biome == 4 ? 0.0 : 0.5;
 	NORMAL = normalize((VIEW_MATRIX * vec4(normalize(vec3((noise(p * 1.1 + t) - 0.5) * 0.16, 1.0, (noise(p * 1.1 - t + 5.0) - 0.5) * 0.16)), 0.0)).xyz);
 }

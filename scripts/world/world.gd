@@ -3,6 +3,7 @@ extends Node3D
 ## Insel, Meer, Himmel, Licht, Fähre und alles, was nicht zum Bauraster gehört.
 
 const SEA := -0.9
+const SKY := {"desert": [Color("5aa9ea"), Color("ffe3b0")], "jungle": [Color("49b6c9"), Color("dcf7d8")], "cloud": [Color("8f8df0"), Color("ffd9ec")]}
 
 var sun := DirectionalLight3D.new()
 var env := Environment.new()
@@ -41,6 +42,9 @@ func _ready() -> void:
 	pine.set_shader_parameter("leafy", 0.7)
 	_light()
 	_terrain()
+	var biome: int = Isles.now().nr
+	ground_mat.set_shader_parameter("biome", biome)
+	_water_mat.set_shader_parameter("biome", biome)
 	set_land(0)
 	_props()
 	_update_day()
@@ -209,9 +213,29 @@ func _scatter() -> void:
 		var p := Park.pos_of(a.position + Vector2i(0, i))
 		f.push_back(Transform3D(Basis(Vector3.UP, -PI * 0.5), Vector3(p.x - 1.25, 0, p.z)))
 		f.push_back(Transform3D(Basis(Vector3.UP, PI * 0.5), Vector3(-p.x + 1.25, 0, p.z)))
-	for e: Array in [["world_tree", trees], ["world_pine", pines], ["world_rock", rocks], ["world_fence", f]]:
+	var look: Array = {"home": ["world_tree", "world_pine", "world_rock"], "desert": ["isle_cactus", "isle_palm", "isle_mesa"], "snow": ["world_pine", "isle_crystal", "world_rock"],
+		"jungle": ["isle_jtree", "isle_palm", "world_rock"], "cloud": ["isle_candy", "isle_puff", "isle_puff"]}[Game.isle]
+	if Game.isle == "desert":
+		trees = trees.slice(0, trees.size() / 3)
+		pines = pines.slice(0, pines.size() / 4)
+	elif Game.isle == "snow":
+		pines = pines.slice(0, pines.size() / 3)
+	elif Game.isle == "cloud":
+		trees = trees.slice(0, trees.size() / 2)
+		# weiche Ränder um die Lücken
+		var puffs := []
+		for y in a.size.y:
+			for x in a.size.x:
+				var c := a.position + Vector2i(x, y)
+				if Isles.hole(c) and Park.DIRS.any(func(d: Vector2i) -> bool: return a.has_point(c + d) and not Isles.hole(c + d)):
+					var s := rng.randf_range(0.8, 1.15)
+					puffs.push_back(Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3(s, s * 0.8, s)), Park.pos_of(c) + Vector3(0, -0.85, 0)))
+		_nature.push_back(multi(Catalog.mesh("isle_puff"), puffs, false))
+	if Game.isle != "home":
+		_nature.push_back(prop("isle_back_" + Game.isle, {"desert": Vector3(-34, 1, -72 - g * 2.0), "snow": Vector3(20, 0, -74 - g * 2.0), "jungle": Vector3(-30, 0, -70 - g * 2.0), "cloud": Vector3(0, -3, -96 - g * 2.0)}[Game.isle], {"desert": 0.5, "jungle": 0.35}.get(Game.isle, 0.0), 1.25))
+	for e: Array in [[look[0], trees], [look[1], pines], [look[2], rocks], ["world_fence", f]]:
 		var n := multi(Catalog.mesh(e[0]), e[1])
-		if e[0] in ["world_tree", "world_pine"]:
+		if e[0] in ["world_tree", "world_pine", "isle_palm", "isle_jtree"]:
 			n.material_override = leaf if e[0] == "world_tree" else pine
 		_nature.push_back(n)
 
@@ -437,6 +461,9 @@ func _update_day() -> void:
 	var grey := Color("7f93ab").lerp(Color("1d2540"), night)
 	top = top.lerp(Color("9cc4e8"), win * 0.45 * (1.0 - night))
 	hor = hor.lerp(Color("eaf2fb"), win * 0.5 * (1.0 - night))
+	if SKY.has(Game.isle):
+		top = top.lerp(SKY[Game.isle][0], 0.5 * (1.0 - night))
+		hor = hor.lerp(SKY[Game.isle][1], 0.55 * (1.0 - night))
 	top = top.lerp(grey, _wet * 0.8).lerp(Color("ffb35c"), _hot * 0.18 * (1.0 - night))
 	hor = hor.lerp(grey.lightened(0.25), _wet * 0.8).lerp(Color("ffe2a0"), _hot * 0.5 * (1.0 - night))
 	amb = amb.lerp(Color("b9c6da"), _wet * 0.5 * (1.0 - night))

@@ -126,7 +126,11 @@ func bot() -> void:
 	# spielt wie ein halbwegs vernuenftiges Kind
 	var pk: Park = main.park
 	if randf() < 0.2: pk.desk.use_tips()
-	if pk.desk.level < 3 and pk.desk.waiting() > 16 and Game.money > Desk.COST[pk.desk.level] + 1000: pk.desk.upgrade(); return
+	if Game.isle != "home" and Game.mission < Game.missions().size() and Game.missions()[Game.mission].k == "build":
+		if pk.count(Game.missions()[Game.mission].id) == 0:
+			if Game.money > Catalog.item(Game.missions()[Game.mission].id).cost: buy(Game.missions()[Game.mission].id)
+			return
+	if pk.desk.level < 3 and (Game.isle == "home" or pk.count_kinds("ride") > 5) and pk.desk.waiting() > 16 and Game.money > Desk.COST[pk.desk.level] + 1000: pk.desk.upgrade(); return
 	if pk.count("coaster") == 0 and Game.is_unlocked("coaster") and Game.money > 6500 and spot("coaster"):
 		var co: Coaster = pk.buildings[-1]
 		co.points = CoasterTrack.magic(co); co.rebuild(); co.finished_track = co.valid(); pk.update_low(co); Game.pay(int(co.track.length * 6)); co.price = int(Guest.fair_price(co))
@@ -144,7 +148,7 @@ func bot() -> void:
 	if Game.is_unlocked("hotel_tent") and pk.count("hotel_tent") == 0 and Game.mission >= 8 and Game.money > 3600 and spot("hotel_tent"): return
 	if Game.mission >= 18 and pk.extras.is_empty() and Game.money > 9800: pk.add_extra("travel_bus"); return
 	if Game.mission >= 23: Game.stats["gifts"] = 9
-	if Game.mission < Game.MISSIONS.size() and Game.MISSIONS[Game.mission].k == "world":
+	if Game.mission < Game.missions().size() and Game.missions()[Game.mission].k == "world":
 		if Game.money > 9500: Game.pay(9000); Game.money += 4000; Game.mission += 1; Game.stars += 1; print("   Themenwelt gebaut")
 	for t in ["cleaner", "mechanic", "cleaner", "mechanic", "mascot", "cleaner", "mechanic"]:
 		var want := ["cleaner", "mechanic", "mascot"].map(func(x): return pk.staff.count(x))
@@ -938,10 +942,10 @@ func alt() -> void:
 	var c2 := 0
 	for i in p2.path: c2 += i
 	print("Gebäude ", n, " -> ", p2.buildings.size(), "  Wege ", w, " -> ", c2, "  verbunden ", p2.buildings.filter(func(b): return b.def.cat != "deco" and not p2.connected(b)).map(func(b): return b.id))
-	Game.apply({"v": 2, "mission": 21, "park": {}}); print("Aufgabe 21 alt -> ", Game.MISSIONS[Game.mission].text)
-	Game.apply({"v": 2, "mission": 33, "park": {}}); print("Aufgabe 33 alt -> ", Game.MISSIONS[Game.mission].text)
-	for e in [[4, 15], [4, 16], [4, 17], [4, 18], [4, 20], [4, 21], [4, 30]]: Game.apply({"v": e[0], "mission": e[1], "park": {}}); print("v4 Aufgabe ", e[1], " -> ", Game.MISSIONS[Game.mission].text)
-	Game.apply({"v": 2, "mission": 5, "park": {}}); print("Aufgabe 5 alt -> ", Game.MISSIONS[Game.mission].text)
+	Game.apply({"v": 2, "mission": 21, "park": {}}); print("Aufgabe 21 alt -> ", Game.missions()[Game.mission].text)
+	Game.apply({"v": 2, "mission": 33, "park": {}}); print("Aufgabe 33 alt -> ", Game.missions()[Game.mission].text)
+	for e in [[4, 15], [4, 16], [4, 17], [4, 18], [4, 20], [4, 21], [4, 30]]: Game.apply({"v": e[0], "mission": e[1], "park": {}}); print("v4 Aufgabe ", e[1], " -> ", Game.missions()[Game.mission].text)
+	Game.apply({"v": 2, "mission": 5, "park": {}}); print("Aufgabe 5 alt -> ", Game.missions()[Game.mission].text)
 	# neuer Stand mit größerer Insel
 	Game.park = p2
 	Park.set_land(2); p2.paths_changed(); p2.set_path(Vector2i(-9, -19), true); p2.place("carousel", Vector2i(-9, -15), 0, true); p2.add_extra("travel_bus", false); p2.bins.keys()[0]
@@ -1378,3 +1382,65 @@ func plaetze() -> void:
 	main.hud.saves._name_it({"mode": "free", "demo": false}); await shot("p_name", 5)
 	Saves.write(Saves.read(2), 3); main.hud.saves._pick_slot({}); await shot("p_voll", 5)
 	for n in 3: Saves.erase(n + 1)
+
+func _reload(job := {"load": true}) -> void:
+	main.queue_free(); await get_tree().process_frame; await get_tree().process_frame
+	(load("res://scripts/main.gd") as GDScript).set("next", job)
+	main = load("res://scenes/main.tscn").instantiate(); add_child(main)
+
+func fern() -> void:
+	var ids: Array = Array(OS.get_cmdline_user_args()).slice(2)
+	Saves.use(3); Game.stars = 60
+	for id: String in ids:
+		Game.stars = 60; print(id, " Überfahrt ", Game.travel(id)); await _reload()
+		await shot("i_%s_an" % id, 8)
+		main.hud.saves.close(); main.hud.visible = false
+		var pk: Park = main.park; Game.mode = "free"
+		for r in [[10, 11, 14, 30], [28, 29, 14, 30], [10, 29, 29, 30], [10, 29, 14, 15], [19, 20, 14, 30]]:
+			for y in range(r[2], r[3] + 1):
+				for x in range(r[0], r[1] + 1):
+					var c := Vector2i(x, y); var b := pk.building_at(c)
+					if b: pk.remove(b, false)
+					pk.set_path(c, true)
+		pk.paths_changed()
+		if ids.size() == 1 and id == "jungle": Saves.erase(3); return
+		for b in ["caravan", "carpet", "bob", "floe", "zip", "lily", "comet", "dream", "drink", "fries", "toilet"]:
+			if Catalog.item(b).get("isle", id) != id: continue
+			if id == "jungle":
+				for k in pk.buildings.duplicate():
+					if k.def.cat == "deco" and k.origin.x < 30 and k.origin.y > 6: pk.remove(k, false)
+			print("  ", b, " ", main._squeeze(b))
+		pk.crowd.prefill(80); pk.storm(Isles.now().mess) if Isles.now().has("mess") else null; sim(25)
+		main.rig.jump(Vector3(0, 0, 4), 0.4, 0.55, 62); await shot("i_%s_weit" % id, 6)
+		main.rig.jump(Vector3(0, 2, 12), 0.15, 0.2, 52); await shot("i_%s_flach" % id, 4)
+		for b in pk.buildings:
+			if b.def.has("isle"): main.rig.jump(b.position + Vector3(0, 1.8, 0), b.rotation.y + 0.45, 0.42, 17); sim(4); await shot("i_%s" % b.id, 3)
+	Saves.erase(3)
+
+func karte() -> void:
+	Game.mode = "story"; Game.mission = 30; Game.stars = 30; Game.money = 42000
+	main.hud.map.open(); await shot("k_1", 5); main.hud.map.open("desert"); await shot("k_2", 5); main.hud.map.open("cloud"); await shot("k_3", 5)
+	Saves.use(3); print("Reise ", Game.travel("desert"), " Geld ", Game.money); await _reload(); await shot("k_4", 6)
+	print("jetzt ", Game.isle, " Aufgabe ", Game.missions()[Game.mission].text, " Geld ", Game.money, " wartet ", Game.away.keys(), " Post ", Game.away.home.income, " Kamele frei ", Game.is_unlocked("caravan"), " Teppich ", Game.is_unlocked("carpet"), " Bob ", Game.is_unlocked("bob"))
+	main.hud.saves.close(); main.hud.open_tray("ride"); await shot("k_5", 4)
+	print("zurück ", Game.travel("home")); await _reload(); print("daheim ", Game.isle, " Gebäude ", main.park.buildings.size(), " Aufgabe ", Game.mission, " Geld ", Game.money)
+	Saves.erase(3)
+
+func inselspiel() -> void:
+	# der Roboter spielt auf einer fernen Insel: inselspiel desert 8
+	var a := OS.get_cmdline_user_args(); H = 0.1; Saves.use(3); seed(4)
+	Game.mode = "story"; Game.mission = 30; Game.stars = {"desert": 22, "snow": 30, "jungle": 38, "cloud": 46}[a[2]]; Game.money = 400000
+	print("Reise ", Game.travel(a[2])); await _reload(); main.hud.saves.close()
+	for id in ["snacks", "rides", "wins", "photos", "trash", "bumps", "cashed", "inventions", "parades", "lost_kids", "starred", "hunts"]: Game.stats[id] = 99
+	Game.mission_done.connect(func(t, r): print("  geschafft: ", t, " +", r, " Tag ", main.park.director.day_no, " Sterne ", Game.stars))
+	Game.say.connect(func(t): if "sturm" in t or "geschneit" in t or "Ranken" in t or "Wölkchen" in t: print("  ", t, " Haufen ", main.park.litter_count()))
+	for r in [[10, 13, 30, 14], [10, 15, 11, 28], [29, 15, 30, 28], [12, 27, 14, 28], [25, 27, 28, 28], [19, 15, 20, 28], [19, 7, 20, 12], [4, 7, 35, 8]]:
+		for y in range(r[1], r[3] + 1): for x in range(r[0], r[2] + 1):
+			var b: Building = main.park.building_at(Vector2i(x, y))
+			if b: main.park.remove(b, false)
+	if a[2] == "jungle":
+		pass
+	road(10, 13, 30, 14); road(10, 15, 11, 28); road(29, 15, 30, 28); road(12, 27, 14, 28); road(25, 27, 28, 28); road(19, 15, 20, 28); road(19, 7, 20, 12); road(4, 7, 35, 8)
+	main.park.director.day_over.connect(func(r): print("Tag ", r.day, " ein ", r.earn, " aus ", r.costs, " Gäste ", Game.guests, " Laune ", r.mood, " Kasse ", Game.money, " Haufen ", main.park.litter_count(), " gefegt ", main.park.swept, " Bahnen ", main.park.count_kinds("ride"), " Deko ", main.park.count_cat("deco")))
+	while main.park.director.day_no <= int(a[3]): sim(7.0); bot()
+	print("Post wäre ", Isles.worth(main.park.director.history)); Saves.erase(3)

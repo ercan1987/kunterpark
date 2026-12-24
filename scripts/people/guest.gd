@@ -186,9 +186,9 @@ func tick(dt: float) -> void:
 	var l := park.director.level()
 	var need := sqrt(l)
 	var w := park.director.weather
-	hunger = minf(100.0, hunger + dt * 0.26 * need)
-	thirst = minf(100.0, thirst + dt * 0.33 * need * (2.0 if w == "heat" and not park.research.has("weather") else 1.0))
-	toilet = minf(100.0, toilet + dt * 0.12)
+	hunger = minf(100.0, hunger + dt * 0.26 * need * Isles.need("hunger"))
+	thirst = minf(100.0, thirst + dt * 0.33 * need * (2.0 if w == "heat" and not park.research.has("weather") else 1.0) * Isles.need("thirst"))
+	toilet = minf(100.0, toilet + dt * 0.12 * Isles.need("toilet"))
 	if held_t > 0.0:
 		held_t -= dt
 		if held_t <= 0.0:
@@ -373,7 +373,8 @@ func _grid_walk(dt: float) -> void:
 	if fam and fam.lead == self:
 		feel(0.05)
 	if park.litter.has(cell):
-		feel(-1.2 * park.litter[cell].size())
+		for l: Dictionary in park.litter[cell]:
+			feel(-0.35 if l.kind in Park.WIND else -1.2)
 		if randf() < 0.12:
 			show("trash")
 			crowd.wish("dirty")

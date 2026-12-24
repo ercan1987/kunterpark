@@ -83,7 +83,7 @@ func new_day() -> void:
 ## Jahreszeit und Fest neu bestimmen.
 func update(quick := false) -> void:
 	var n := park.director.day_no - 1 + shift if park.director else shift
-	var s: String = fix if fix != "" else LIST[(start + n / LEN) % 4]
+	var s: String = Isles.now().season if Isles.now().season != "" else fix if fix != "" else LIST[(start + n / LEN) % 4]
 	var f := n % LEN in [1, 2]
 	var other := s != now or f != fest
 	now = s

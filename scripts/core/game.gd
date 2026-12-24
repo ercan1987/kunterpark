@@ -39,7 +39,7 @@ var park: Park
 var _voice_id := ""
 
 ## Aufgaben im Abenteuer. "k" ist die Art, siehe progress().
-const MISSIONS := [
+const HOME_MISSIONS := [
 	{"k": "rides", "need": 1, "reward": 500, "text": "Baue dein erstes Fahrgeschäft!", "tip": "Tippe unten auf „Fahrgeschäfte“ und such dir eins aus. Der Eingang soll am Weg stehen."},
 	{"k": "basics", "need": 3, "reward": 800, "text": "Baue eine Limobude, eine Eisbude und ein Klohäuschen", "tip": "Besucher bekommen Durst und Hunger, und dann müssen sie aufs Klo!"},
 	{"k": "deco", "need": 10, "reward": 900, "text": "Pflanze 10-mal Deko", "tip": "In einem schönen Park haben alle bessere Laune."},
@@ -104,10 +104,23 @@ func _process(dt: float) -> void:
 
 
 func free_mode() -> bool:
-	return mode == "free"
+	return mode in ["free", "visit"]
+
+
+## Jede Insel hat ihre eigenen Aufgaben.
+func missions() -> Array:
+	return HOME_MISSIONS if isle == "home" else Isles.MISSIONS[isle]
+
+
+## So viele Aufgaben sind auf einer Insel geschafft, -1 heißt: noch nie dort gewesen.
+func isle_done(id: String) -> int:
+	return mission if id == isle else int(away[id].get("mission", 0)) if away.has(id) else -1
 
 
 func is_unlocked(id: String) -> bool:
+	var it := Catalog.item(id)
+	if it.has("isle") and not free_mode():
+		return isle_done(it.isle) >= int(it.isle_need)
 	return free_mode() or Catalog.item(id).get("stars", 0) <= stars or (park != null and park.research != null and (park.research.has(id) or park.research.has("mark_" + str(Catalog.item(id).get("group", "")))))
 
 
@@ -144,9 +157,9 @@ func earn(amount: int, from := "prize") -> void:
 
 
 func progress() -> int:
-	if mission >= MISSIONS.size() or park == null:
+	if mission >= missions().size() or park == null:
 		return 0
-	var m: Dictionary = MISSIONS[mission]
+	var m: Dictionary = missions()[mission]
 	match m.k:
 		"rides": return park.count_cat("ride", true)
 		"games": return park.count_cat("game", true)
@@ -166,6 +179,9 @@ func progress() -> int:
 		"travel": return park.count_travel()
 		"land": return Park.land
 		"world": return park.themes.best()
+		"drinks": return park.buildings.filter(func(b: Building) -> bool: return b.def.get("need", "") == "thirst").size()
+		"food": return park.buildings.filter(func(b: Building) -> bool: return b.def.get("need", "") == "hunger").size()
+		"clean": return park.swept
 		"levels": return park.buildings.filter(func(b: Building) -> bool: return b.level >= 3).size()
 	return 0
 
@@ -224,22 +240,22 @@ func stamp(id: String) -> void:
 
 
 func check_mission() -> void:
-	if free_mode() or mission >= MISSIONS.size():
+	if free_mode() or mission >= missions().size():
 		return
-	var m: Dictionary = MISSIONS[mission]
+	var m: Dictionary = missions()[mission]
 	if progress() >= m.need:
 		mission += 1
 		stars += 1
 		earn(m.reward)
 		mission_done.emit(m.text, m.reward)
-		var news := Catalog.ITEMS.keys().filter(func(k: String) -> bool: return Catalog.ITEMS[k].get("stars", 0) == stars)
+		var news := Catalog.ITEMS.keys().filter(func(k: String) -> bool: return Catalog.ITEMS[k].get("stars", 0) == stars and stars > 0 and not Catalog.ITEMS[k].has("isle") or Catalog.ITEMS[k].get("isle", "") == isle and Catalog.ITEMS[k].isle_need == mission)
 		if not news.is_empty():
 			unlocked.emit(news)
 		mission_changed.emit()
-		if mission < MISSIONS.size():
-			say.emit(MISSIONS[mission].tip)
+		if mission < missions().size():
+			say.emit(missions()[mission].tip)
 		else:
-			say.emit("Du hast alle Aufgaben geschafft! Du bist der beste Parkchef der Welt!")
+			say.emit("Du hast alle Aufgaben geschafft! Schau auf die Weltkarte: Dort warten neue Inseln!" if isle != "cloud" else "Du hast sogar den Himmel erobert! Du bist der beste Parkchef der Welt!")
 
 
 # --- Vorlesen ----------------------------------------------------------------
@@ -265,6 +281,24 @@ func to_dict() -> Dictionary:
 		"isle": isle, "away": away,
 		"director": park.director.to_dict(), "park": park.to_dict(),
 	}
+
+
+## Auf eine andere Insel umziehen. Die alte wartet und schickt jeden Tag Post mit Münzen.
+func travel(to: String) -> bool:
+	var fresh := not away.has(to)
+	var price := int(Isles.T[to].cost) if fresh else 0
+	if to == isle or not can_pay(price):
+		return false
+	pay(price, "other")
+	var d := to_dict()
+	d.away = away.duplicate()
+	d.away[isle] = {"park": d.park, "director": d.director, "money": money, "mission": mission, "income": Isles.worth(park.director.history), "guests": guests}
+	var a: Dictionary = d.away.get(to, {"park": {"b": [], "fresh": true}, "director": {}, "money": 25000, "mission": 0})
+	d.away.erase(to)
+	d.isle = to
+	for k: String in ["park", "director", "money", "mission"]:
+		d[k] = a[k]
+	return Saves.write(d)
 
 
 func save_game() -> bool:

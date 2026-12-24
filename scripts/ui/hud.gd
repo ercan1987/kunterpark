@@ -63,6 +63,7 @@ var _party: Control
 var _guide: Guide
 var _lost_card: Button
 var saves := SavesUi.new(self)
+var map := MapUi.new(self)
 var _season_key := ""
 var _btn_walk: Button
 var _bar_done: Button
@@ -442,7 +443,9 @@ func open_tray(c: String) -> void:
 	if not groups.is_empty():
 		ids = ids.filter(func(k: String) -> bool: return Catalog.item(k).get("group", "park") == _groups[c])
 	# Freigeschaltetes zuerst
-	ids.sort_custom(func(x: String, y: String) -> bool: return Catalog.item(x).get("stars", 0) < Catalog.item(y).get("stars", 0))
+	ids.sort_custom(func(x: String, y: String) -> bool: return Catalog.item(x).get("stars", 0) + (0 if Game.is_unlocked(x) else 100) < Catalog.item(y).get("stars", 0) + (0 if Game.is_unlocked(y) else 100))
+	var own := ids.filter(func(k: String) -> bool: return Catalog.item(k).get("isle", "") == Game.isle and Game.is_unlocked(k))
+	ids = own + ids.filter(func(k: String) -> bool: return not k in own)
 	for id: String in ids:
 		_tray_box.add_child(_card(id))
 	_tray.visible = true
@@ -500,7 +503,9 @@ func _card(id: String) -> Control:
 	v.add_child(n)
 	var r := UiKit.row(4)
 	r.alignment = BoxContainer.ALIGNMENT_CENTER
-	if free and owned:
+	if id == "worldmap":
+		r.add_child(UiKit.label("Reisen", 18, UiKit.INK, UiKit.bold))
+	elif free and owned:
 		r.add_child(UiKit.icon("ok", 22))
 		r.add_child(UiKit.label("Fertig", 18, UiKit.INK, UiKit.bold))
 	elif free:
@@ -511,6 +516,10 @@ func _card(id: String) -> Control:
 		b.set_meta("cost", cost)
 		if d.cat == "staff" and park.staff.count(id) > 0:
 			r.add_child(UiKit.label("  (%d da)" % park.staff.count(id), 16, UiKit.SOFT))
+	elif d.has("isle"):
+		p.modulate = Color(0.25, 0.2, 0.4, 0.45)
+		r.add_child(UiKit.icon("lock", 22))
+		r.add_child(UiKit.icon(Isles.T[d.isle].icon, 26))
 	else:
 		p.modulate = Color(0.25, 0.2, 0.4, 0.45)
 		r.add_child(UiKit.icon("lock", 22))
@@ -540,6 +549,18 @@ func _cost(id: String) -> int:
 
 func _pick_card(id: String) -> void:
 	var d := Catalog.item(id)
+	if id == "worldmap":
+		close_tray()
+		map.open()
+		return
+	if Isles.forbids(id) != "":
+		toast(Isles.forbids(id), "sad")
+		Sfx.ui("error")
+		return
+	if not Game.is_unlocked(id) and d.has("isle"):
+		toast("%s findest du auf der %s. Schau auf die Weltkarte!" % [d.name, Isles.T[d.isle].name], Isles.T[d.isle].icon)
+		Sfx.ui("error")
+		return
 	if not Game.is_unlocked(id):
 		toast("%s gibt es ab %d Sternen. Löse Bommels Aufgaben!" % [d.name, d.stars], "lock")
 		Sfx.ui("error")
@@ -756,8 +777,8 @@ func _build_bommel() -> void:
 		if e is InputEventMouseButton and e.pressed:
 			Sfx.ui("swish")
 			UiKit.bounce(face)
-			if Game.mission < Game.MISSIONS.size() and not Game.free_mode():
-				say(Game.MISSIONS[Game.mission].tip)
+			if Game.mission < Game.missions().size() and not Game.free_mode():
+				say(Game.missions()[Game.mission].tip)
 			else:
 				say(["Hihi, das kitzelt!", "Bau doch mal ein Feuerwerk!", "Ich hab heute schon drei Eis gegessen.", "Tippe oben auf das Männchen, dann bist du selbst Besucher!"].pick_random()))
 	_bommel.add_child(face)
@@ -791,10 +812,10 @@ func say(text: String) -> void:
 func _refresh_mission() -> void:
 	if _say_t > 0.0:
 		return
-	if Game.free_mode() or Game.mission >= Game.MISSIONS.size():
+	if Game.free_mode() or Game.mission >= Game.missions().size():
 		_bubble.visible = false
 		return
-	var m: Dictionary = Game.MISSIONS[Game.mission]
+	var m: Dictionary = Game.missions()[Game.mission]
 	var p := Game.progress()
 	_bubble.visible = true
 	if _bubble_text.text != m.text:

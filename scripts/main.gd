@@ -13,6 +13,14 @@ var _playing := false
 
 
 func _ready() -> void:
+	var job := next
+	next = {}
+	var d := {}
+	if job.has("load"):
+		d = Saves.read()
+		Game.apply(d)
+	else:
+		Game.isle = "home"
 	add_child(world)
 	park.world = world
 	add_child(park)
@@ -29,19 +37,25 @@ func _ready() -> void:
 	hud.wants_new.connect(func(job: Dictionary) -> void: _restart(job))
 	hud.wants_load.connect(func() -> void: _restart({"load": true}))
 	hud.saves.changed.connect(func() -> void: _restart({}))
+	hud.map.sail.connect(func() -> void: _restart({"load": true}))
 	hud.wants_menu.connect(func() -> void: _restart({}))
 	hud.apply_quality()
-	var job := next
-	next = {}
 	if job.is_empty():
 		_menu()
 	elif job.has("load"):
-		var d := Saves.read()
-		Game.apply(d)
-		park.from_dict(d.park)
+		if d.park.has("fresh"):
+			park.start_layout()
+			if Game.isle == "jungle":
+				Isles.plant(park)
+			for t: String in ["cleaner", "cleaner", "mechanic"]:
+				park.staff.hire(t, true)
+		else:
+			park.from_dict(d.park)
 		park.director.from_dict(d.get("director", {}))
 		park.season.from_dict(d.park.get("season", {}))
 		_play()
+		if d.park.has("fresh"):
+			hud.map.arrive()
 	else:
 		Game.reset(job.mode)
 		Game.difficulty = str(job.get("diff", "normal"))

@@ -46,6 +46,7 @@ static func all() -> Dictionary:
 	ModelsShow.add(o)
 	ModelsLab.add(o)
 	ModelsFest.add(o)
+	ModelsIsle.add(o)
 	return o
 
 

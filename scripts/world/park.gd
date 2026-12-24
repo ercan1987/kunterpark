@@ -144,11 +144,25 @@ func _path_raw(c: Vector2i, on: bool) -> void:
 	path[ix(c)] = 1 if on else 0
 
 
+## Urwaldpflanzen dürfen überbaut werden, sie werden dabei gerodet.
+static func wild(b: Building) -> bool:
+	return b != null and Game.isle == "jungle" and b.id in ["palm", "tree", "fern", "bamboo", "bloom"]
+
+
+func clear_wild(c: Vector2i) -> void:
+	var b := building_at(c)
+	if wild(b):
+		Fx.burst(self, b.position + Vector3.UP * 0.8, "dust", 0.8)
+		remove(b, false)
+
+
 func can_path(c: Vector2i) -> bool:
-	return inside(c) and building_at(c) == null and not low.has(c) and not is_path(c)
+	return inside(c) and (building_at(c) == null or wild(building_at(c))) and not low.has(c) and not is_path(c)
 
 
 func set_path(c: Vector2i, on: bool) -> void:
+	if on:
+		clear_wild(c)
 	_path_raw(c, on)
 
 
@@ -236,13 +250,17 @@ func connected(b: Building) -> bool:
 func can_place(id: String, o: Vector2i, rot: int) -> String:
 	var d := Catalog.item(id)
 	var s := Building.rotated_size(d, rot)
+	if Isles.forbids(id) != "":
+		return Isles.forbids(id)
 	for y in s.y:
 		for x in s.x:
 			var c := o + Vector2i(x, y)
 			if not inside(c):
 				return "Das ragt über den Zaun!"
-			if building_at(c) != null:
+			if building_at(c) != null and (d.cat == "deco" and s == Vector2i.ONE or not wild(building_at(c))):
 				return "Hier steht schon etwas!"
+			if Isles.hole(c):
+				return "Hier ist nur Luft! Nur Wege können schweben."
 			if is_path(c):
 				return "Hier ist ein Weg!"
 			if low.has(c):
@@ -252,7 +270,7 @@ func can_place(id: String, o: Vector2i, rot: int) -> String:
 					return "Hier fährt die Achterbahn!"
 	if d.cat != "deco":
 		var g := Building.gate_of(d, o, rot)
-		if not inside(g) or building_at(g) != null or low.has(g):
+		if not inside(g) or building_at(g) != null and not wild(building_at(g)) or low.has(g):
 			return "Vor dem Eingang ist kein Platz!"
 	if id == "coaster":
 		# links und rechts kommt die Strecke ganz niedrig aus dem Bahnhof
@@ -285,7 +303,9 @@ static func make(id: String) -> Building:
 		"bumper": return BumperCrabs.new()
 		"slide": return TowerSlide.new()
 		"ghost": return GhostHouse.new()
-		"flume", "raft", "splash", "mouse", "train", "cycle": return PathRide.new()
+		"flume", "raft", "splash", "mouse", "train", "cycle", "caravan", "bob", "zip", "comet": return PathRide.new()
+		"floe", "lily", "dream": return OrbitRide.new()
+		"carpet": return CarpetRide.new()
 		"sled": return SledRide.new()
 		"octo": return OctoRide.new()
 		"disco": return DiscoRide.new()
@@ -314,6 +334,10 @@ func place(id: String, o: Vector2i, rot: int, free := false) -> Building:
 		Game.pay(d.cost)
 	var b := make(id)
 	b.setup(self, id, o, rot)
+	for c in b.cells():
+		clear_wild(c)
+	if d.cat != "deco":
+		clear_wild(b.gate())
 	add_child(b)
 	buildings.push_back(b)
 	_glow_dirty = true
@@ -482,12 +506,33 @@ func add_litter(c: Vector2i, p: Vector3, kind: String) -> void:
 		_litter_dirty = true
 
 
+## Der Wind weht Haufen auf die Wege.
+func storm(kind: String) -> void:
+	var ways: Array[Vector2i] = []
+	for i in N * N:
+		if path[i]:
+			ways.push_back(at_ix(i))
+	ways.shuffle()
+	# was noch vom letzten Mal liegt, trägt der Wind wieder fort
+	for c: Vector2i in litter.keys():
+		litter[c] = litter[c].filter(func(l: Dictionary) -> bool: return l.kind != kind)
+		if litter[c].is_empty():
+			litter.erase(c)
+	_litter_dirty = true
+	for c in ways.slice(0, clampi(ways.size() / 9, 6, 24)):
+		add_litter(c, pos_of(c) + Vector3(randf_range(-0.45, 0.45), 0.012, randf_range(-0.45, 0.45)), kind)
+
+
 func clean(c: Vector2i) -> void:
+	for l: Dictionary in litter.get(c, []):
+		swept += int(l.kind in WIND)
 	if litter.erase(c):
 		_litter_dirty = true
 		wet[c] = 11.0
 
 
+const WIND := ["sand", "snow", "vine", "puff"]
+var swept := 0                     ## weggefegte Haufen von Sand, Schnee, Ranken oder Wölkchen
 const BIN_MAX := 10
 
 ## Mit dem Müllmagneten passt doppelt so viel hinein.
@@ -656,7 +701,7 @@ func _draw_deco() -> void:
 			mm.set_instance_transform(i, list[i])
 
 
-const LITTER := ["cup", "paper", "peel", "sick", "pee"]
+const LITTER := ["cup", "paper", "peel", "sick", "pee", "sand", "snow", "vine", "puff"]
 
 func _draw_litter() -> void:
 	var by := {"litter_stink": [], "work_wet": [], "bin_pile": []}
@@ -707,11 +752,12 @@ func to_dict() -> Dictionary:
 			var c := at_ix(i)
 			p.push_back(c.x)
 			p.push_back(c.y)
-	return {"land": land, "extras": extras.keys(), "way": p, "b": buildings.map(func(b: Building) -> Dictionary: return b.to_dict()), "staff": staff.to_dict(), "desk": desk.to_dict(), "parade": parade.daily, "research": research.to_dict(), "season": season.to_dict(), "guests": crowd.list.size() - (1 if crowd.player else 0)}
+	return {"land": land, "swept": swept, "extras": extras.keys(), "way": p, "b": buildings.map(func(b: Building) -> Dictionary: return b.to_dict()), "staff": staff.to_dict(), "desk": desk.to_dict(), "parade": parade.daily, "research": research.to_dict(), "season": season.to_dict(), "guests": crowd.list.size() - (1 if crowd.player else 0)}
 
 
 func from_dict(d: Dictionary) -> void:
 	set_land(int(d.get("land", 0)))
+	swept = int(d.get("swept", 0))
 	world.set_land(land)
 	for e: String in d.get("extras", []):
 		add_extra(e, false)

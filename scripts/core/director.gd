@@ -90,6 +90,7 @@ func _new_day() -> void:
 		var fit := built.filter(func(k: String) -> bool: return k in liked)
 		if not fit.is_empty():
 			built = fit
+	_mail()
 	trend = (built if not built.is_empty() and randf() < 0.6 else shops).pick_random()
 	_make_goal()
 	plan.clear()
@@ -97,6 +98,10 @@ func _new_day() -> void:
 		plan.push_back({"at": randf_range(60, 130), "kind": _sky(), "len": randf_range(50, 80)})
 	if day_no >= 5:
 		plan.push_back({"at": randf_range(200, 250), "kind": _sky(), "len": randf_range(40, 60)})
+	if Isles.now().has("mess"):
+		plan.push_back({"at": randf_range(30, 70), "kind": "mess"})
+		if day_no >= 4:
+			plan.push_back({"at": randf_range(170, 230), "kind": "mess"})
 	if day_no % 3 == 0:
 		plan.push_back({"at": 40.0, "kind": "inspector"})
 	if day_no >= 3:
@@ -108,7 +113,21 @@ func _new_day() -> void:
 
 ## Wetter, das zur Jahreszeit passt.
 func _sky() -> String:
+	if Game.isle != "home":
+		return {"desert": "heat", "snow": "snow", "jungle": ["rain", "heat"].pick_random(), "cloud": "heat"}[Game.isle]
 	return {"spring": ["rain", "rain", "heat"], "summer": ["heat", "heat", "rain"], "autumn": ["rain"], "winter": ["snow"]}[park.season.now].pick_random()
+
+
+## Post von den Inseln, die gerade warten.
+func _mail() -> void:
+	if day_no < 2 or Game.free_mode():
+		return
+	var sum := 0
+	for id: String in Game.away:
+		sum += int(Game.away[id].get("income", 0))
+	if sum > 0:
+		Game.earn(sum, "post")
+		Game.toast.emit("Post von deinen anderen Inseln: +%s Münzen" % UiKit.num(sum), "mail")
 
 
 func _visits() -> int:
@@ -288,6 +307,9 @@ func _event(p: Dictionary) -> void:
 		"rush":
 			_rush = int(14 + day_no * 1.5)
 			Game.say.emit("Eine Schulklasse kommt mit der Fähre! Gleich wird es voll.")
+		"mess":
+			park.storm(Isles.now().mess)
+			Game.say.emit(Isles.STORM[Isles.now().mess])
 		"inspector":
 			park.crowd.inspector_due = true
 			Game.say.emit("Achtung, Frau Penibel kommt! Sie prüft, ob dein Park sauber, schön und spannend ist.")

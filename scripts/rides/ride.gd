@@ -325,7 +325,7 @@ func _ease(ramp := 3.0) -> float:
 
 ## Spaß mit Ausbaustufe, davon hängen Laune und fairer Preis ab.
 func joy() -> float:
-	return fun * _by(1.0, 1.5, 2.2) * (1.0 + Themes.bonus(self))
+	return fun * _by(1.0, 1.5, 2.2) * (1.0 + Themes.bonus(self)) * (1.25 if Game.isle == "cloud" and def.group == "high" else 1.0)
 
 
 ## Alle Gäste rauswerfen (Abriss).
