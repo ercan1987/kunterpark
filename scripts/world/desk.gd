@@ -138,6 +138,8 @@ func _count_worth() -> void:
 		var l: int = kinds[k]
 		w += 0.2 if l == 0 else (0.75 + float(Catalog.item(k).fun) * 0.004) * [1.0, 1.4, 1.9][l - 1]
 	w += park.themes.stars() * 0.5
+	if park.research.has("gold"):
+		w *= 1.12
 	w *= clampf(0.72 + Game.happiness / 260.0, 0.8, 1.08)
 	_fair = w / (1.0 + 0.1 * (park.director.level() - 1.0))
 	_rides = cost / n if n > 0 else 0.0

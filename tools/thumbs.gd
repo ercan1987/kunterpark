@@ -59,9 +59,19 @@ func _ready() -> void:
 					while r.run_t < stop:
 						r.run_t += 0.05
 						r._run(0.05)
+				if r is StageRide:
+					r._start()
+					r.run_t = 6.0
+					r._run(0.05)
 				box = AABB(Vector3(-d.w, 0, -d.d), Vector3(d.w * 2, d.h * 0.92, d.d * 2))
 				if id == "coaster":
 					box = AABB(Vector3(-8, 0, -10), Vector3(16, 8, 13))
+			"lab":
+				var lb := Park.make(id) as Lab
+				lb.setup(pk, id, Vector2i(18, 18), 0)
+				n.add_child(lb)
+				lb.position = Vector3.ZERO
+				box = AABB(Vector3(-3, 0, -3), Vector3(6, d.h, 6))
 			"deco" when d.has("mark"):
 				var lm := Park.make(id) as Landmark
 				lm.setup(pk, id, Vector2i(18, 18), 0)

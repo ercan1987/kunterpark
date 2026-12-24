@@ -59,6 +59,7 @@ var _acts: Array = []
 var _book: Control
 var _mini: MiniGame
 var _pages: ParkBook
+var _party: Control
 var _guide: Guide
 var _btn_walk: Button
 var _bar_done: Button
@@ -102,6 +103,7 @@ func _ready() -> void:
 	tools.desk_selected.connect(func() -> void: open_park_book("desk"))
 	park.director.day_over.connect(_on_day_over)
 	park.director.goal_changed.connect(_refresh_day)
+	park.research.finished.connect(_invented)
 	park.director.weather_changed.connect(func(_k: String) -> void: _refresh_day())
 	get_viewport().size_changed.connect(_fit)
 	_fit()
@@ -210,7 +212,7 @@ func _build_top() -> void:
 		_speed.push_back(b)
 		right.add_child(b)
 	right.add_child(UiKit.button("", "chart", UiKit.PAPER, func() -> void: open_park_book("today"), Vector2(58, 58), 20, "Parkbuch: Kasse, Geld, Hitliste (B)"))
-	right.add_child(UiKit.button("", "firework", UiKit.PAPER, _firework, Vector2(58, 58), 20, "Feuerwerk (200)"))
+	right.add_child(UiKit.button("", "party", UiKit.PAPER, open_party, Vector2(58, 58), 20, "Feiern: Feuerwerk und Parade"))
 	_btn_walk = UiKit.button("", "scooter", UiKit.PAPER, func() -> void: _enter_walk(), Vector2(58, 58), 20, "Selbst Besucher sein")
 	right.add_child(_btn_walk)
 	right.add_child(UiKit.button("", "menu", UiKit.PAPER, func() -> void: open_settings(), Vector2(58, 58), 20, "Einstellungen"))
@@ -241,6 +243,62 @@ func _on_stats() -> void:
 	_stars.text = "alle" if Game.free_mode() else str(Game.stars)
 	_refresh_mission()
 	_refresh_day()
+
+
+## Feiern: Feuerwerk, Parade und die tägliche Abendparade.
+func open_party() -> void:
+	if _party:
+		close_party()
+		return
+	close_tray()
+	show_building(null)
+	_party = UiKit.panel(UiKit.PAPER, 28, 14)
+	_party.anchor_left = 1.0
+	_party.anchor_right = 1.0
+	_party.offset_left = -14
+	_party.offset_right = -14
+	_party.offset_top = 150 if root.size.x < 1000.0 else 84
+	_party.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	root.add_child(_party)
+	var v := UiKit.col(8)
+	_party.add_child(v)
+	v.add_child(UiKit.label("Lass uns feiern!", 24, UiKit.INK, UiKit.bold))
+	v.add_child(UiKit.button("Feuerwerk   200", "firework", Color("6f6ad6"), func() -> void:
+		_firework()
+		close_party(), Vector2(310, 60), 21))
+	v.add_child(UiKit.button("Parade   %s" % UiKit.num(Parade.COST), "parade", UiKit.PINK, _start_parade, Vector2(310, 60), 21))
+	var b: Button
+	b = UiKit.button("", "moon", UiKit.PAPER, func() -> void:
+		park.parade.daily = not park.parade.daily
+		b.text = "Jeden Abend: %s" % ("Ja" if park.parade.daily else "Nein")
+		UiKit.style_button(b, UiKit.GREEN if park.parade.daily else UiKit.PAPER), Vector2(310, 54), 19)
+	b.text = "Jeden Abend: %s" % ("Ja" if park.parade.daily else "Nein")
+	UiKit.style_button(b, UiKit.GREEN if park.parade.daily else UiKit.PAPER)
+	v.add_child(b)
+	v.add_child(UiKit.label("Nach einer Parade kommen den\nganzen Tag mehr Besucher.", 16, UiKit.SOFT))
+	UiKit.bounce.call_deferred(_party)
+
+
+func close_party() -> void:
+	if _party:
+		_party.queue_free()
+		_party = null
+
+
+func _start_parade() -> void:
+	if not Game.can_pay(Parade.COST):
+		toast("Eine Parade kostet %s Münzen." % UiKit.num(Parade.COST), "money")
+		Sfx.ui("error")
+		return
+	var err := park.parade.start()
+	if err != "":
+		toast(err, "path")
+		return
+	Game.pay(Parade.COST, "other")
+	close_party()
+	rig.follow = null
+	rig.focus = Vector3(0, 0, 36)
+	rig.dist = 30.0
 
 
 func _firework() -> void:
@@ -366,10 +424,10 @@ func open_tray(c: String) -> void:
 		var fresh := Catalog.ids(c).filter(func(k: String) -> bool: return Catalog.item(k).get("group", "park") == g and Game.is_unlocked(k)).size()
 		var chip := UiKit.button("%s %d" % [groups[g], fresh], "", UiKit.YELLOW if g == _groups[c] else UiKit.PAPER, func() -> void:
 			_groups[c] = g
-			open_tray(c), Vector2(130, 48), 20)
+			open_tray(c), Vector2(130, 48) if root.size.x > 900.0 else Vector2(104, 46), 20 if root.size.x > 900.0 else 15)
 		chip.set_meta("group", g)
 		_chips.add_child(chip)
-	var ids := Catalog.ids(c)
+	var ids := Catalog.ids(c) + (Catalog.ids("lab") if c == "staff" else [])
 	if not groups.is_empty():
 		ids = ids.filter(func(k: String) -> bool: return Catalog.item(k).get("group", "park") == _groups[c])
 	# Freigeschaltetes zuerst
@@ -864,7 +922,9 @@ func show_building(b: Building) -> void:
 		var r := b as Ride
 		var fix := UiKit.button("Selbst reparieren!", "repair", UiKit.ORANGE, func() -> void: _tap_repair(r), Vector2(286, 66))
 		v.add_child(fix)
-		var go := UiKit.button("Mitfahren!", "camera", UiKit.PINK, func() -> void: _enter_ride(r), Vector2(286, 62), 27)
+		if r is StageRide and r.id == "stage":
+			v.add_child(UiKit.button("Selbst auftreten!", "stage", UiKit.YELLOW, start_star, Vector2(286, 56), 23))
+		var go := UiKit.button("Zuschauen!" if r is StageRide else "Mitfahren!", "camera", UiKit.PINK, func() -> void: _enter_ride(r), Vector2(286, 62), 27)
 		v.add_child(go)
 		if r is Coaster:
 			v.add_child(UiKit.button("Strecke umbauen", "ride", UiKit.BLUE, func() -> void: tools.edit_track(r as Coaster), Vector2(286, 50), 20))
@@ -890,6 +950,9 @@ func show_building(b: Building) -> void:
 			stl.text = {"works": "Umbau läuft", "broken": "Kaputt! Schraubi kommt", "dirty": "Zu schmutzig! Putzi kommt", "closed": "Geschlossen", "": "Offen, %d warten" % s.line.size() if park.connected(b) else "Kein Weg zum Eingang!"}[why])
 	elif b is Hotel:
 		_info_live.push_back(func() -> void: stl.text = "Kein Weg zum Eingang!" if not park.connected(b) else "%d von %d Betten belegt" % [(b as Hotel).sleepers.size(), (b as Hotel).beds()])
+	elif b is Lab:
+		v.add_child(UiKit.button("Was erfinden wir?", "idea", UiKit.PINK, open_park_book.bind("lab"), Vector2(286, 62), 23))
+		_info_live.push_back(func() -> void: stl.text = "Kein Weg zum Eingang!" if not park.connected(b) else "Tüftelt an: %s" % Research.title(park.research.now) if park.research.busy() else "Wartet auf eine Idee")
 	elif b is AirPad:
 		_info_live.push_back(func() -> void: stl.text = "Bringt Besucher aus der Luft" if park.connected(b) else "Kein Weg zum Eingang!")
 	if b.level < Catalog.MAX_LEVEL and b.works <= 0.0:
@@ -1217,6 +1280,7 @@ func _enter_walk() -> void:
 	rig.player.said.connect(_guest_said)
 	rig.player.play_game.connect(_start_mini)
 	rig.player.cashier.connect(start_till)
+	rig.player.perform.connect(start_star)
 	rig.player.open_stall.connect(open_stall)
 	rig.player.go_home.connect(_go_home)
 	_build_guest()
@@ -1427,6 +1491,29 @@ func guide_layout() -> void:
 
 # --- Parkbuch und Kasse -----------------------------------------------------------------
 
+func _invented(id: String) -> void:
+	Sfx.ui("fanfare")
+	var p := UiKit.panel(Color("fff1c4"), 34, 22)
+	p.set_anchors_preset(Control.PRESET_CENTER)
+	p.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	p.grow_vertical = Control.GROW_DIRECTION_BOTH
+	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var v := UiKit.col(4)
+	p.add_child(v)
+	v.add_child(_pages._inv_pic(id, 150) if _pages else ParkBook.new(self)._inv_pic(id, 150))
+	for e: Array in [["Erfunden!", 44], [Research.title(id), 27], [Research.text(id) if Research.IDEAS.has(id) else "Gibt es jetzt im Baumenü!", 20]]:
+		var l := UiKit.label(e[0], e[1], UiKit.INK, UiKit.bold)
+		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		v.add_child(l)
+	root.add_child(p)
+	UiKit.bounce.call_deferred(p)
+	Game.speak("Erfunden! " + Research.title(id))
+	var tw := p.create_tween()
+	tw.tween_interval(3.4)
+	tw.tween_property(p, "modulate:a", 0.0, 0.5)
+	tw.tween_callback(p.queue_free)
+
+
 func close_park_book() -> void:
 	if _ledger:
 		_ledger.queue_free()
@@ -1455,7 +1542,7 @@ func open_park_book(tab: String) -> void:
 	v.add_child(tr)
 	var slim := width < 820.0
 	for e: Array in ParkBook.TABS:
-		tr.add_child(UiKit.button("" if slim else e[1], e[2], UiKit.YELLOW if e[0] == tab else UiKit.PAPER, open_park_book.bind(e[0]), Vector2(92 if slim else 158, 56), 20, e[1]))
+		tr.add_child(UiKit.button("" if slim else e[1], e[2], UiKit.YELLOW if e[0] == tab else UiKit.PAPER, open_park_book.bind(e[0]), Vector2(84 if slim else 136, 56), 17, e[1]))
 	_book_close = UiKit.button("", "cancel", UiKit.PAPER, close_park_book, Vector2(56, 56))
 	tr.add_child(_book_close)
 	if slim:
@@ -1475,29 +1562,40 @@ func open_park_book(tab: String) -> void:
 		UiKit.bounce.call_deferred(p)
 
 
+## Selbst auf die Bühne.
+func start_star() -> void:
+	_solo_game(StarGame.new(), "star", "Gage", start_star)
+
+
 ## Selbst an die Kasse: als Parkchef oder als Besucher.
 func start_till() -> void:
+	_solo_game(TillGame.new(), "till", "Trinkgeld", start_till)
+
+
+## Spiele, die Münzen bringen statt Preise.
+func _solo_game(g: MiniGame, kind: String, what: String, redo: Callable) -> void:
 	if _mini and is_instance_valid(_mini):
 		return
 	close_park_book()
 	close_stall()
-	_mini = TillGame.new()
-	_mini.setup("till", park.director.level())
+	show_building(null)
+	_mini = g
+	_mini.setup(kind, park.director.level())
 	root.add_child(_mini)
 	_mini.tree_exited.connect(func() -> void: _mini = null)
 	_mini.finished.connect(func(prize: Dictionary) -> void:
 		var n := int(prize.get("money", 0))
 		if rig.player:
 			rig.player.money += maxi(1, n / 8)
-			toast("Du bekommst %d Taschengeld fürs Kassieren!" % maxi(1, n / 8), "coin")
+			toast("Du bekommst %d Taschengeld!" % maxi(1, n / 8), "coin")
 		else:
-			Game.earn(n, "gate")
-			toast("%d Münzen Trinkgeld für die Parkkasse!" % n, "coin"))
+			Game.earn(n, "prize")
+			toast("%d Münzen %s für die Parkkasse!" % [n, what], "coin"))
 	_mini.again.connect(func() -> void:
 		var old := _mini
 		old.queue_free()
 		await old.tree_exited
-		start_till())
+		redo.call())
 
 
 # --- Bude: Speisekarte ----------------------------------------------------------------

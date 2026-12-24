@@ -117,7 +117,7 @@ func wanted() -> int:
 		w += float(Catalog.item(e).draw)
 	if kinds.is_empty():
 		return 5
-	return mini(MAX - 10, int(w * park.desk.pull() * clampf(Game.happiness / 62.0, 0.45, 1.3)))
+	return mini(MAX - 10, int(w * park.desk.pull() * (1.08 if park.parade.done_today else 1.0) * (1.1 if park.research.has("post") else 1.0) * clampf(Game.happiness / 62.0, 0.45, 1.3)))
 
 
 ## Wie viele Leute sind im Umkreis? Für das Stimmengewirr.

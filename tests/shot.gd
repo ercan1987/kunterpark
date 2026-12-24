@@ -1178,3 +1178,70 @@ func welten() -> void:
 	main.hud.show_building(pk.themes.marks[0]); await shot("t_info", 6); main.hud.show_building(null)
 	main.rig.jump(Vector3(0, 0, 0), 0.0, 0.9, 80); await shot("t_alle", 6)
 	Game.day = 0.74; main.rig.jump(pk.themes.marks[2].position, 0.3, 0.45, 28); await shot("t_nacht", 8)
+
+func shows() -> void:
+	var pk: Park = main.park
+	for b in pk.buildings.duplicate():
+		if b.def.cat == "deco" and b.id != "bin": pk.remove(b, false)
+	for id in ["stage", "puppet"]: main._squeeze(id); print(id, " ", pk.count(id))
+	if pk.count("stage") == 0:
+		for b in pk.buildings.duplicate():
+			if b.id in ["giraffe", "bees", "cups", "bumper"]: pk.remove(b, false)
+		main._squeeze("stage"); print("stage ", pk.count("stage"))
+	pk.place("mark_pirate", Vector2i(-99, -99), 0, true) if false else null
+	sim(40)
+	var st: StageRide = pk.buildings.filter(func(b): return b.id == "stage")[0]; var pu: StageRide = pk.buildings.filter(func(b): return b.id == "puppet")[0]
+	main.hud._bommel.visible = false
+	for a in 3:
+		for i in 900:
+			sim(0.1)
+			if st.state == Ride.RUN and st.run_t > 6 and st.act == a: break
+		main.rig.jump(st.position + Vector3(0, 1.5, 0), st.rotation.y + 0.35, 0.42, 17); await shot("s_akt%d" % a, 5)
+	for i in 900:
+		sim(0.1)
+		if pu.state == Ride.RUN and pu.run_t > 5: break
+	main.rig.jump(pu.position + Vector3(0, 1, 0), pu.rotation.y + 0.3, 0.35, 12); await shot("s_kasper", 5)
+	print("Bühne Gäste ", st.visits, " Geld ", st.income, " Kasper ", pu.visits)
+	print("Parade: '", pk.parade.start(), "' Länge ", pk.parade._cum[-1], " Wagen ", pk.parade._floats.size())
+	Game.day = 0.2; Game.day_auto = false
+	for i in 260: sim(0.1); pk.parade.tick(0.1)
+	main.rig.jump(pk.parade.at(pk.parade._s - 8).origin, 0.6, 0.4, 20); await shot("s_parade1", 5)
+	for i in 200: sim(0.1); pk.parade.tick(0.1)
+	main.rig.jump(pk.parade.at(pk.parade._s - 8).origin, -0.5, 0.6, 30); await shot("s_parade2", 5)
+	var n := 0
+	while pk.parade.active and n < 4000: sim(0.1); pk.parade.tick(0.1); n += 1
+	print("Parade zu Ende nach ", 46 + n * 0.1, " s, Laune ", Game.happiness)
+	main.hud.open_party(); await shot("s_menue", 5); main.hud.close_party()
+
+func star() -> void:
+	main.hud.start_star(); var m: StarGame = main.hud._mini
+	m._begin(); var n := 0; m.set_process(false)
+	while m.phase == MiniGame.PLAY and n < 3000:
+		n += 1; m.step(0.025)
+		for q in m._notes:
+			if q.hit == 0 and m._beat > q.t - 0.01 and randf() < 0.9: m.tap(q.lane)
+		if n == 700: m.queue_redraw(); await shot("star1", 3)
+	print("Bühnenstar: ", m._hits, "/", m._notes.size(), " Punkte ", m._score, " Sterne ", m._stars, " Zeit ", n * 0.025)
+	for i in 80: m.step(0.05)
+	m.queue_redraw(); await shot("star2", 3)
+
+func forschung() -> void:
+	var pk: Park = main.park; var q := pk.research
+	Game.mode = "story"; Game.stars = 5; Game.money = 50000
+	for b in pk.buildings.duplicate():
+		if b.def.cat == "deco" and b.id != "bin": pk.remove(b, false)
+	main.hud.open_park_book("lab"); await shot("l_ohne", 5)
+	main._squeeze("lab"); print("Werkstatt ", pk.count("lab"), " Tempo ", q.speed())
+	main.hud.open_park_book("lab"); await shot("l_wahl", 5)
+	print("Vorschläge ", q.offers(), " Kosten ", q.offers().map(func(x): return Research.cost(x)), " Zeit ", q.offers().map(func(x): return Research.work(x)))
+	var pick: String = q.offers()[0]; print("gesperrt vorher: ", not Game.is_unlocked(pick)); q.start(pick)
+	for i in 600: q.tick(0.1); q.labs()[0].tick(0.1)
+	main.hud.open_park_book("lab"); await shot("l_arbeit", 5); main.hud.close_park_book()
+	main.hud.visible = false
+	main.rig.jump(q.labs()[0].position + Vector3(0, 1.5, 0), q.labs()[0].rotation.y + 0.4, 0.4, 15); await shot("l_haus", 5)
+	main.hud.visible = true
+	for i in 2400: q.tick(0.1)
+	await shot("l_fertig", 5); print("danach frei: ", Game.is_unlocked(pick))
+	for id in Research.IDEAS: q.done[id] = true
+	sim(120); print("mit allen Ideen: Gäste ", Game.guests, " Laune ", Game.happiness, " Müllmonster fasst ", pk.bin_max(), " wert ", pk.desk.fair())
+	var d = JSON.parse_string(JSON.stringify(pk.to_dict())); print("gespeichert ", d.research.done.size(), " ", d.parade)

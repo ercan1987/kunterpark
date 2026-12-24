@@ -43,6 +43,8 @@ static func all() -> Dictionary:
 	ModelsLife.add(o)
 	ModelsDesk.add(o)
 	ModelsTheme.add(o)
+	ModelsShow.add(o)
+	ModelsLab.add(o)
 	return o
 
 

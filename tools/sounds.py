@@ -232,6 +232,50 @@ def lullaby():
     m.out('music_night', .75, .35, 5500)
 
 
+PARADE_A = 'c5:1 c5:.5 d5:.5 e5:1 g5:1 a5:1 g5:.5 e5:.5 g5:2 f5:1 f5:.5 e5:.5 d5:1 a4:1 b4:1 d5:.5 b4:.5 g4:2 c5:1 c5:.5 d5:.5 e5:1 g5:1 a5:.5 b5:.5 c6:1 a5:1 f5:1 e5:1 g5:1 d5:1 b4:1 c5:2 r:2'
+PARADE_B = 'e5:.5 f5:.5 g5:1 e5:1 c5:1 d5:.5 e5:.5 f5:1 d5:1 b4:1 c5:1 e5:.5 g5:.5 c6:1 g5:1 a5:1 f5:1 d5:2 e5:1 g5:1 c6:1 g5:1 f5:1 a5:1 d5:1 f5:1 b4:1 d5:1 g5:1 f5:1 c5:2 r:2'
+SHOW_A = 'g4:1 b4:1 d5:1 b4:1 c5:1 e5:1 d5:2 g4:1 b4:1 d5:1 g5:1 f#5:1 e5:1 d5:2 e5:1 e5:.5 e5:.5 g5:1 e5:1 d5:1 d5:.5 d5:.5 b4:1 g4:1 a4:1 c5:1 b4:1 a4:1 g4:2 r:2'
+SHOW_B = 'd5:1 d5:1 e5:1 d5:1 b4:1 g4:1 a4:2 c5:1 c5:1 d5:1 c5:1 a4:1 f#4:1 g4:2 e5:1 e5:.5 e5:.5 g5:1 e5:1 d5:1 d5:.5 d5:.5 b4:1 g4:1 a4:1 c5:1 b4:1 a4:1 g4:2 r:2'
+
+
+def parade():
+    q = 60 / 104; bar = 4 * q      # Umzug: Trompete, Piccolo, Tuba, große Trommel
+    m = Mix(bar * 24)
+    for j, (mel, ch, st) in enumerate([(PARADE_A, 'C C Dm G7 C F G7 C', 0), (PARADE_B, 'C G7 C F C Dm G7 C', 1), (PARADE_A, 'C C Dm G7 C F G7 C', 2)]):
+        t0 = j * 8 * bar
+        play(m, t0, mel, q, [[('trumpet', 0, .36, -.1)], [('piccolo', 0, .26, .15), ('glockenspiel', 12, .08, .3)], [('trumpet', 0, .32, -.1), ('piccolo', 12, .14, .2)]][st], .8)
+        for i, c in enumerate(ch.split()):
+            b = t0 + i * bar
+            for k in (0, 2):
+                m.add(b + k * q, 'tuba', RT[c][k // 2], q * .85, .42); m.add(b + k * q, 'taiko_drum', 'c3', q, .3)
+            for k in (1, 3):
+                for x in CH[c].split(): m.add(b + k * q, 'accordion', up(x), q * .4, .07, .2)
+                m.add(b + k * q, 'woodblock', 'g4', .2, .1, .3)
+    m.out('music_parade')
+
+
+def show():
+    q = 60 / 108; bar = 4 * q      # Bühnenlied, auch fürs Rhythmusspiel; die Noten landen in song_chart.gd
+    m = Mix(bar * 16)
+    for j, (mel, ch) in enumerate([(SHOW_A, 'G C G D7 C G D7 G'), (SHOW_B, 'G D7 C G C G D7 G')]):
+        t0 = j * 8 * bar
+        play(m, t0, mel, q, [('marimba', 0, .5, -.05), ('clarinet', 0, .2 if j else .0001, .15)])
+        for i, c in enumerate(ch.split()):
+            b = t0 + i * bar; tri = CH[c].split()
+            for k in (0, 2): m.add(b + k * q, 'acoustic_bass', RT[c][k // 2], q, .42); m.add(b + k * q, 'taiko_drum', 'g3', q, .12)
+            for k in (1, 3):
+                for x in tri: m.add(b + k * q, 'pizzicato_strings', up(x), q * .6, .12, .2)
+                m.add(b + k * q, 'woodblock', 'c5', .2, .12, .3)
+    m.out('music_show')
+    notes, t = [], 0.0
+    for w in (SHOW_A + ' ' + SHOW_B).split():
+        n, d = w.split(':')
+        if n != 'r': notes.append((round(t * q, 3), midi(n)))
+        t += float(d)
+    lane = lambda k: 0 if k <= 69 else 1 if k <= 72 else 2 if k <= 74 else 3
+    open(os.path.join(OUT, '..', '..', 'scripts', 'ui', 'song_chart.gd'), 'w').write('class_name SongChart\n## Von tools/sounds.py erzeugt: [Zeit in Sekunden, Spur 0 bis 3] zu music_show.ogg\n\nconst LENGTH := %.2f\nconst NOTES := [%s]\n' % (t * q, ', '.join('[%s, %d]' % (a, lane(b)) for a, b in notes)))
+
+
 def little():
     """Kurze Belohnungstöne: ein paar warme Noten auf echten Instrumenten."""
     def seq(name, notes, st, ins, v=.5, g=.4, d=.5):
@@ -270,6 +314,6 @@ want = lambda n: not ONLY or n in ONLY
 for name, vs in S.items():
     if want(name):
         for i, (k, a, b, p) in enumerate(vs): save(f'{name}_{i}', cut(pitch(load(k, a, b), p), **FMT.get(name, {})))
-for f in (nature, waltz, stroll, lullaby, little, extras):
+for f in (nature, waltz, stroll, lullaby, parade, show, little, extras):
     if want(f.__name__): f()
 if not ONLY: credits()

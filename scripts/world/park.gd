@@ -29,6 +29,8 @@ var world: World
 var director: Director
 var desk: Desk
 var themes: Themes
+var parade: Parade
+var research: Research
 var _zones_dirty := true
 
 var _dist := {}
@@ -58,6 +60,10 @@ func _ready() -> void:
 	_tex = ImageTexture.create_from_image(_img)
 	world.ground_mat.set_shader_parameter("paths", _tex)
 	themes = Themes.new(self)
+	research = Research.new(self)
+	parade = Parade.new()
+	add_child(parade)
+	parade.setup(self)
 	desk = Desk.new()
 	add_child(desk)
 	desk.setup(self)
@@ -290,6 +296,9 @@ static func make(id: String) -> Building:
 		"rollpizza": return PizzaRide.new()
 		"bus": return BusRide.new()
 		"fun": return FunHouse.new()
+		"stage", "puppet": return StageRide.new()
+	if id == "lab":
+		return Lab.new()
 	match Catalog.item(id).cat:
 		"hotel": return AirPad.new() if id == "travel_zeppelin" else Hotel.new()
 	return Shop.new() if Catalog.item(id).cat in ["shop", "game"] else Building.new()
@@ -477,12 +486,16 @@ func clean(c: Vector2i) -> void:
 
 const BIN_MAX := 10
 
+## Mit dem Müllmagneten passt doppelt so viel hinein.
+func bin_max() -> int:
+	return BIN_MAX * (2 if research.has("magnet") else 1)
+
 ## Nächstes Müllmonster mit Platz und die Wegkachel davor. Leer, wenn keins in der Nähe ist.
 func find_bin(c: Vector2i, reach := 7) -> Dictionary:
 	var best := {}
 	var bd := reach + 1
 	for b: Building in bins:
-		if bins[b] >= BIN_MAX:
+		if bins[b] >= bin_max():
 			continue
 		var d := maxi(absi(b.origin.x - c.x), absi(b.origin.y - c.y))
 		if d < bd:
@@ -511,7 +524,7 @@ func path_beside(b: Building, c: Vector2i) -> Vector2i:
 
 func feed_bin(b: Building) -> void:
 	if bins.has(b):
-		bins[b] = mini(BIN_MAX, bins[b] + 1)
+		bins[b] = mini(bin_max(), bins[b] + 1)
 		_litter_dirty = true
 
 
@@ -542,6 +555,8 @@ func _process(dt: float) -> void:
 		crowd.tick(h)
 		staff.tick(h)
 		themes.tick(h)
+		parade.tick(h)
+		research.tick(h)
 	crowd.draw()
 	staff.draw()
 	if _deco_dirty:
@@ -577,7 +592,7 @@ func _process(dt: float) -> void:
 		for b in buildings:
 			if b.def.cat == "deco":
 				if b.id == "bin":
-					b.mark("trash" if bins.get(b, 0) >= BIN_MAX else "")
+					b.mark("trash" if bins.get(b, 0) >= bin_max() else "")
 				continue
 			var why := b.shut_reason()
 			b.cordon(why)
@@ -651,7 +666,7 @@ func _draw_litter() -> void:
 			by.work_wet.push_back(Transform3D(Basis(Vector3.UP, 0.5), pos_of(c) + Vector3(0.45, 0, 0.3)))
 	for b: Building in bins:
 		if bins[b] >= 3:
-			var f := float(bins[b]) / BIN_MAX
+			var f := float(bins[b]) / bin_max()
 			by.bin_pile.push_back(Transform3D(Basis(Vector3.UP, 0.4).scaled(Vector3(0.6 + f * 0.7, 0.75 + f * 0.4, 0.6 + f * 0.7)), b.position))
 	for m: String in by:
 		if not _litter_mm.has(m):
@@ -684,7 +699,7 @@ func to_dict() -> Dictionary:
 			var c := at_ix(i)
 			p.push_back(c.x)
 			p.push_back(c.y)
-	return {"land": land, "extras": extras.keys(), "way": p, "b": buildings.map(func(b: Building) -> Dictionary: return b.to_dict()), "staff": staff.to_dict(), "desk": desk.to_dict(), "guests": crowd.list.size() - (1 if crowd.player else 0)}
+	return {"land": land, "extras": extras.keys(), "way": p, "b": buildings.map(func(b: Building) -> Dictionary: return b.to_dict()), "staff": staff.to_dict(), "desk": desk.to_dict(), "parade": parade.daily, "research": research.to_dict(), "guests": crowd.list.size() - (1 if crowd.player else 0)}
 
 
 func from_dict(d: Dictionary) -> void:
@@ -710,4 +725,6 @@ func from_dict(d: Dictionary) -> void:
 			update_low(b as Coaster)
 	staff.from_dict(d.get("staff", {}))
 	desk.from_dict(d.get("desk", {}))
+	parade.daily = bool(d.get("parade", false))
+	research.from_dict(d.get("research", {}))
 	crowd.prefill(int(d.get("guests", 0)))

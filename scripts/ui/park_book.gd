@@ -2,9 +2,9 @@ class_name ParkBook
 extends RefCounted
 ## Das Parkbuch: Heute, Kasse, Geld, Hitliste und Stimmung, mit Bildern statt Zahlenwüste.
 
-const TABS := [["today", "Heute", "sun"], ["desk", "Kasse", "ticket"], ["money", "Geld", "coin"], ["top", "Hitliste", "trophy"], ["mood", "Stimmung", "smile"]]
+const TABS := [["today", "Heute", "sun"], ["desk", "Kasse", "ticket"], ["money", "Geld", "coin"], ["lab", "Erfinden", "idea"], ["top", "Hitliste", "trophy"], ["mood", "Stimmung", "smile"]]
 const IN := [["gate", "Eintritt", "ticket"], ["ride", "Bahnen", "ride"], ["food", "Buden", "burger"], ["game", "Spielbuden", "target"], ["hotel", "Hotels", "bed"], ["prize", "Belohnungen", "medal"]]
-const OUT := [["build", "Bauen", "hammer"], ["wages", "Löhne", "staff"], ["upkeep", "Unterhalt", "wrench"], ["other", "Feuerwerk", "firework"]]
+const OUT := [["build", "Bauen", "hammer"], ["wages", "Löhne", "staff"], ["upkeep", "Unterhalt", "wrench"], ["lab", "Erfindungen", "idea"], ["other", "Feiern", "party"]]
 const WISH := {
 	"toilet": ["toilet", "müssen mal und finden kein Klo", "Bau noch ein Klohäuschen."],
 	"thirst": ["drink", "haben Durst", "Bau eine Limobude oder den Saftladen."],
@@ -40,6 +40,7 @@ func fill(v: VBoxContainer, t: String, width: float) -> void:
 		"today": _today(v, width)
 		"desk": _desk(v, width)
 		"money": _money(v, width)
+		"lab": _lab(v, width)
 		"top": _top(v, width)
 		"mood": _mood(v, width)
 
@@ -325,6 +326,124 @@ func _money(v: VBoxContainer, width: float) -> void:
 		ch.data.push_back({"day": int(h.day), "v": float(Director.total(h.get("in")) - Director.total(h.get("out")))})
 	v.add_child(ch)
 	refresh()
+
+
+# --- Erfinden ------------------------------------------------------------------------------------
+
+func _lab(v: VBoxContainer, width: float) -> void:
+	var q := park.research
+	if q.labs().is_empty():
+		var c := UiKit.col(10)
+		c.alignment = BoxContainer.ALIGNMENT_CENTER
+		v.add_child(c)
+		var p := UiKit.pic(load("res://assets/thumbs/lab.png"), 190)
+		p.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+		c.add_child(p)
+		var l := UiKit.label("Professor Uhu braucht zuerst eine Werkstatt.\nDu findest sie unten bei den Helfern%s." % ("" if Game.is_unlocked("lab") else ", ab 2 Sternen"), 21)
+		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		c.add_child(l)
+		if Game.is_unlocked("lab"):
+			var b := UiKit.button("Werkstatt bauen", "idea", UiKit.GREEN, func() -> void:
+				hud.close_park_book()
+				hud._pick_card("lab"), Vector2(280, 62), 22)
+			b.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+			c.add_child(b)
+		return
+	if q.busy():
+		var id := q.now
+		var c := UiKit.col(8)
+		v.add_child(c)
+		var h := UiKit.label("Professor Uhu tüftelt an: %s" % Research.title(id), 25, UiKit.INK, UiKit.bold)
+		h.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		c.add_child(h)
+		var p := _inv_pic(id, 170)
+		c.add_child(p)
+		var bar := UiKit.bar(0.0, UiKit.GREEN, 420, 30)
+		bar.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+		c.add_child(bar)
+		var l := UiKit.label("", 19, UiKit.SOFT)
+		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		c.add_child(l)
+		live.push_back(func() -> void:
+			if q.now != id:
+				hud.open_park_book.call_deferred("lab")
+				return
+			bar.value = q.share()
+			p.modulate = Color(0.25, 0.2, 0.4, 0.5).lerp(Color.WHITE, q.share())
+			l.text = "Fertig zu %d %%" % int(q.share() * 100.0) + ("" if q.speed() > 0.0 else ". Die Werkstatt ist gerade zu!"))
+	else:
+		var l := UiKit.label("Was soll Professor Uhu als Nächstes erfinden?", 24, UiKit.INK, UiKit.bold)
+		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		v.add_child(l)
+		var r: BoxContainer = UiKit.row(14) if wide else UiKit.col(10)
+		r.alignment = BoxContainer.ALIGNMENT_CENTER
+		v.add_child(r)
+		var list_ := q.offers()
+		if list_.is_empty():
+			l.text = "Unglaublich! Alles ist schon erfunden."
+		for id: String in list_:
+			r.add_child(_inv_card(id))
+		var s := UiKit.button("Andere Vorschläge", "rotate", UiKit.PAPER, func() -> void:
+			q.shuffle()
+			hud.open_park_book("lab"), Vector2(270, 50), 19)
+		s.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+		v.add_child(s)
+	var got := q.done.keys()
+	if not got.is_empty():
+		v.add_child(UiKit.label("Schon erfunden: %d" % got.size(), 18, UiKit.SOFT))
+		var g := GridContainer.new()
+		g.columns = 14 if wide else 9
+		v.add_child(g)
+		for id: String in got:
+			var p := _inv_pic(id, 48)
+			p.tooltip_text = "%s: %s" % [Research.title(id), Research.text(id)]
+			p.mouse_filter = Control.MOUSE_FILTER_PASS
+			g.add_child(p)
+	refresh()
+
+
+func _inv_pic(id: String, size: int) -> TextureRect:
+	var p := UiKit.pic(Catalog.icon(Research.IDEAS[id][1]) if Research.IDEAS.has(id) else Catalog.pic(id), size)
+	p.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	return p
+
+
+func _inv_card(id: String) -> Button:
+	var b := Button.new()
+	b.custom_minimum_size = Vector2(286, 272) if wide else Vector2(400, 128)
+	UiKit.style_button(b, Color("fff1c4") if Research.IDEAS.has(id) else Color("eaf6ff"), 26, 10)
+	var box: BoxContainer = UiKit.col(4) if wide else UiKit.row(12)
+	box.set_anchors_preset(Control.PRESET_FULL_RECT)
+	box.offset_left = 10
+	box.offset_right = -10
+	box.offset_top = 6
+	box.offset_bottom = -12
+	box.alignment = BoxContainer.ALIGNMENT_CENTER
+	b.add_child(box)
+	box.add_child(_inv_pic(id, 116 if wide else 92))
+	var t := UiKit.col(2)
+	t.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	t.alignment = BoxContainer.ALIGNMENT_CENTER
+	box.add_child(t)
+	for e: Array in [[Research.title(id), 22, UiKit.INK], [Research.text(id), 16, UiKit.SOFT]]:
+		var l := UiKit.label(e[0], e[1], e[2], UiKit.bold if e[1] > 20 else null)
+		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		t.add_child(l)
+	var c := UiKit.row(4)
+	c.alignment = BoxContainer.ALIGNMENT_CENTER
+	t.add_child(c)
+	c.add_child(UiKit.icon("coin", 24))
+	c.add_child(UiKit.label(UiKit.num(Research.cost(id)), 20, UiKit.INK if Game.can_pay(Research.cost(id)) else Color("e2455a"), UiKit.bold))
+	b.pressed.connect(func() -> void:
+		if park.research.start(id):
+			Sfx.ui("star")
+			hud.toast("Professor Uhu legt los!", "idea")
+			hud.open_park_book("lab")
+		else:
+			Sfx.ui("error")
+			hud.toast("Dafür brauchst du %s Münzen." % UiKit.num(Research.cost(id)), "money"))
+	return b
 
 
 # --- Hitliste ------------------------------------------------------------------------------------

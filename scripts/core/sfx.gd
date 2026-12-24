@@ -44,6 +44,8 @@ var _now := 0.0
 var _music := AudioStreamPlayer.new()
 var _tune := AudioStreamPlayer3D.new()
 var _tune_v := 0.0
+var _tune_song := ""
+var _solo := false
 var _roll := AudioStreamPlayer3D.new()
 var _roll_v := 0.0
 var _roll_p := Vector3.ZERO
@@ -236,9 +238,9 @@ func rumble(pos: Vector3, speed: float) -> void:
 
 
 ## Drehorgel am Karussell. Spielt die Melodie einmal je Fahrt, nur dort.
-func tune(pos: Vector3) -> void:
-	var v := gain(pos, 0.9)
-	if v > _tune_v:
+func tune(pos: Vector3, song_ := "music_waltz", far := 0.9) -> void:
+	var v := gain(pos, far)
+	if song_ == _tune_song and v > _tune_v:
 		_tune_v = v
 		_roll_tune(pos)
 
@@ -247,12 +249,30 @@ func _roll_tune(pos: Vector3) -> void:
 	_tune.global_position = _ear(pos)
 
 
-func tune_start(pos: Vector3) -> void:
-	if _started and music > 0 and sound > 0 and gain(pos, 0.9) > 0.05 and not _tune.playing and _now - float(_last.get("tune", -99.0)) > 25.0:
-		_last["tune"] = _now
-		_tune.stream = load("res://assets/audio/music_waltz.ogg")
-		_tune.volume_db = -60.0
-		_tune.play()
+func tune_start(pos: Vector3, song_ := "music_waltz", far := 0.9) -> bool:
+	if not _started or music == 0 or sound == 0 or _tune.playing or gain(pos, far) < 0.05 or _now - float(_last.get("tune", -99.0)) < 25.0:
+		return false
+	_last["tune"] = _now
+	_tune_song = song_
+	_tune.stream = load("res://assets/audio/%s.ogg" % song_)
+	_tune.volume_db = -60.0
+	_tune.play()
+	return true
+
+
+## Lied fürs Rhythmusspiel, ohne Ort. Leer = aus.
+func song(name: String) -> void:
+	_tune.stop()
+	if name == "":
+		if _solo:
+			_solo = false
+			_music.stop()
+			_pause = randf_range(60.0, 120.0)
+		return
+	_solo = true
+	_music.stream = load("res://assets/audio/%s.ogg" % name)
+	_music.volume_db = linear_to_db(0.75 * LEVELS[maxi(1, music)])
+	_music.play()
 
 
 func _music_db() -> float:
@@ -290,7 +310,7 @@ func _fade(p: Node, v: float, k: float, auto := false) -> void:
 
 ## Ab und zu ein Lied, dazwischen lange Ruhe: zwei bis vier Minuten.
 func _songs(dt: float) -> void:
-	if music == 0:
+	if music == 0 or _solo:
 		return
 	if _music.playing:
 		# am Karussell macht die Parkmusik Platz

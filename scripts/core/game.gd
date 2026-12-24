@@ -99,14 +99,14 @@ func free_mode() -> bool:
 
 
 func is_unlocked(id: String) -> bool:
-	return free_mode() or Catalog.item(id).get("stars", 0) <= stars
+	return free_mode() or Catalog.item(id).get("stars", 0) <= stars or (park != null and park.research != null and (park.research.has(id) or park.research.has("mark_" + str(Catalog.item(id).get("group", "")))))
 
 
 func can_pay(amount: int) -> bool:
 	return free_mode() or money >= amount
 
 
-## wofür: build, wages, upkeep, other
+## wofür: build, wages, upkeep, lab, other
 func pay(amount: int, what := "build") -> void:
 	if amount == 0:
 		return

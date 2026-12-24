@@ -66,6 +66,10 @@ const ITEMS := {
 	"volcano": {"group": "high", "name": "Vulkan-Wippe", "cat": "ride", "w": 5, "d": 4, "h": 9.8, "cost": 6800, "price": 16, "fun": 82, "thrill": 0.95, "run": 18.0, "draw": 25, "stars": 28,
 		"text": "Eine Kugel wippt an Seilen sanft aus dem Krater."},
 	# Essen
+	"puppet": {"group": "show", "name": "Kasperletheater", "cat": "ride", "w": 4, "d": 3, "h": 5.4, "cost": 1900, "price": 7, "fun": 46, "thrill": 0.05, "run": 22.0, "draw": 13, "stars": 2,
+		"text": "Tri-tra-trallala! Kasper und das Krokodil."},
+	"stage": {"group": "show", "name": "Showbühne", "cat": "ride", "w": 6, "d": 5, "h": 7.0, "cost": 5200, "price": 13, "fun": 66, "thrill": 0.05, "run": 26.0, "draw": 23, "stars": 6,
+		"text": "Zauberhase, Roboterballett und Tierband. Hier kannst du selbst auftreten!"},
 	"ice": {"name": "Eisbude", "cat": "shop", "group": "food", "w": 1, "d": 1, "h": 4.3, "cost": 450, "price": 4, "need": "hunger", "gain": 40, "fun": 9, "litter": 0.35, "draw": 2, "stars": 0, "held": "ice", "dry": 2,
 		"text": "Drei Kugeln machen satt und froh."},
 	"fries": {"name": "Pommesbude", "cat": "shop", "group": "food", "w": 1, "d": 1, "h": 4.0, "cost": 550, "price": 5, "need": "hunger", "gain": 70, "fun": 6, "litter": 0.45, "draw": 2, "stars": 1, "held": "fries", "dry": 18,
@@ -189,6 +193,8 @@ const ITEMS := {
 	"well": {"name": "Zauberbrunnen", "cat": "deco", "group": "fairy", "w": 1, "d": 1, "h": 2.4, "cost": 180, "beauty": 13, "stars": 19},
 	"heart": {"name": "Herzkristall", "cat": "deco", "group": "fairy", "w": 1, "d": 1, "h": 1.7, "cost": 140, "beauty": 11, "stars": 19},
 	"dragon": {"name": "Kleiner Drache", "cat": "deco", "group": "fairy", "w": 1, "d": 1, "h": 1.8, "cost": 190, "beauty": 13, "stars": 19},
+	"lab": {"name": "Erfinderwerkstatt", "cat": "lab", "w": 3, "d": 3, "h": 6.2, "cost": 2500, "draw": 3, "stars": 2,
+		"text": "Professor Uhu erfindet Neues. Du suchst aus, was!"},
 	# Personal
 	"cleaner": {"name": "Putzi", "cat": "staff", "cost": 200, "wage": 12, "stars": 0, "text": "Räumt Müll und Regenbogenflecken weg."},
 	"mechanic": {"name": "Schraubi", "cat": "staff", "cost": 300, "wage": 16, "stars": 0, "text": "Hält die Fahrgeschäfte in Schuss."},
@@ -237,6 +243,8 @@ const UPGRADES := {
 	"space": ["Das Rad neigt sich etwas mehr.", "Noch etwas mehr Neigung und Sternenglanz."],
 	"panda": ["Schaukelt ein Stück höher.", "Noch ein bisschen höher, der Panda strahlt."],
 	"prop": ["Dreht sich ein wenig flotter.", "Goldener Flügel mit ganz viel Aussicht."],
+	"puppet": ["Mehr Konfetti und glänzende Lichter.", "Das goldene Puppentheater."],
+	"stage": ["Mehr Funken und Scheinwerfer.", "Die goldene Bühne mit Konfettiregen."],
 	"volcano": ["Wippt ein Stück höher aus dem Krater.", "Noch etwas höher, mit goldener Kugel."],
 }
 
@@ -277,7 +285,7 @@ const MENU := {
 }
 
 const PATH_COST := 5
-const RIDE_GROUPS := {"spin": "Rundherum", "high": "Hoch hinaus", "track": "Schienen", "water": "Wasser", "fun": "Quatsch"}
+const RIDE_GROUPS := {"spin": "Rundherum", "high": "Hoch hinaus", "track": "Schienen", "water": "Wasser", "fun": "Quatsch", "show": "Shows"}
 const DECO_GROUPS := {"park": "Park", "pirate": "Piraten", "jungle": "Dschungel", "space": "Weltall", "fairy": "Märchen"}
 const GROUPS := {"food": "Essen", "drink": "Trinken", "fun": "Andenken", "service": "Service"}
 const MAX_LEVEL := 3
@@ -296,6 +304,12 @@ static func mesh(name: String) -> Mesh:
 
 
 static var _pics := {}
+
+static func pic(id: String) -> Texture2D:
+	if not _pics.has("pic_" + id):
+		_pics["pic_" + id] = load("res://assets/thumbs/%s.png" % id)
+	return _pics["pic_" + id]
+
 
 static func thing_pic(id: String) -> Texture2D:
 	if not _pics.has(id):
@@ -317,5 +331,6 @@ static func upkeep(id: String) -> float:
 	match d.cat:
 		"ride": return d.cost * 0.007
 		"shop", "game": return 2.0 + d.cost * 0.003
+		"lab": return 14.0
 		"hotel": return 0.0 if id == "land" else d.cost * 0.004
 	return 0.0

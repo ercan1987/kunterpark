@@ -98,12 +98,13 @@ func setup(p: Park, c: Crowd) -> void:
 	brave = randf()
 	money = randi_range(80, 170) + int(park.desk.fair() * 3.0)
 	purse = randf_range(0.92, 1.75)
+	knows_map = park.research.has("app")
 	keen = randf_range(1.5, 5.5)
 	family = randf() < 0.45
 	hunger = randf_range(0, 40)
 	thirst = randf_range(5, 45)
 	toilet = randf_range(0, 35)
-	stay = randf_range(200, 380)
+	stay = randf_range(200, 380) * (1.15 if park.research.has("glow") else 1.0)
 	fav = Catalog.ids("shop").filter(func(k: String) -> bool: return Catalog.item(k).group == "food").pick_random()
 	off = Vector2(randf_range(-0.62, 0.62), randf_range(-0.62, 0.62))
 
@@ -179,7 +180,7 @@ func tick(dt: float) -> void:
 	var need := sqrt(l)
 	var w := park.director.weather
 	hunger = minf(100.0, hunger + dt * 0.26 * need)
-	thirst = minf(100.0, thirst + dt * 0.33 * need * (2.0 if w == "heat" else 1.0))
+	thirst = minf(100.0, thirst + dt * 0.33 * need * (2.0 if w == "heat" and not park.research.has("weather") else 1.0))
 	toilet = minf(100.0, toilet + dt * 0.12)
 	if held_t > 0.0:
 		held_t -= dt
@@ -189,7 +190,7 @@ func tick(dt: float) -> void:
 	if icon_t > 0.0:
 		icon_t -= dt
 	var bad := maxf(0.0, hunger - 75.0) + maxf(0.0, thirst - 75.0) + maxf(0.0, toilet - 75.0)
-	happy = clampf(happy - dt * (0.07 * l + bad * 0.012 + (0.16 if w == "rain" and not umbrella and state != RIDE else 0.0)), 0.0, 100.0)
+	happy = clampf(happy - dt * (0.07 * l + bad * 0.012 + ((0.05 if park.research.has("weather") else 0.16) if w == "rain" and not umbrella and state != RIDE else 0.0)), 0.0, 100.0)
 	match state:
 		ARRIVE, LEAVE:
 			pose = 1
@@ -532,6 +533,8 @@ func _choose() -> void:
 		# Wurzel: Mega-Bahnen ziehen mehr, aber die anderen bleiben nicht leer
 		var sc := sqrt(r.joy()) * 7.0 * (1.0 - 0.5 * absf(brave - r.thrill)) - d * (0.24 if knows_map else 0.36) - r.queue.size() * 2.4
 		sc -= (cost - fair) * (2.0 if cost > 0 else 1.0) + int(ridden.get(r.get_instance_id(), 0)) * 18.0 * l
+		if r is StageRide:
+			sc += 14.0     # hinsetzen und zuschauen tut gut
 		if r.rider_count() > 0 and r.state == Ride.LOAD:
 			sc += 6.0
 		elif r.queue.is_empty() and r.rider_count() == 0:
@@ -570,7 +573,7 @@ func _find_shop(need: String) -> Building:
 			continue
 		if need == "rain" and umbrella:
 			continue
-		if b.price > float(b.def.price) * (1.7 + 0.8 * (b.level - 1)) / (1.0 + 0.25 * (l - 1.0)) + 1.0:
+		if b.price > float(b.def.price) * (1.7 + 0.8 * (b.level - 1) + Themes.bonus(b) * 2.0 + (0.4 if park.research.has("recipe") else 0.0)) / (1.0 + 0.25 * (l - 1.0)) + 1.0:
 			crowd.wish("price")
 			continue
 		var d := park.dist(b.gate())[Park.ix(cell)]
@@ -1175,6 +1178,9 @@ func _sleeping(dt: float) -> void:
 func apply_shop(s: Shop) -> void:
 	var d := s.def
 	var boost := 1.0 + 0.45 * (s.level - 1)
+	if park.research.has("recipe") and d.need in ["hunger", "thirst"]:
+		boost += 0.3
+		feel(3.0)
 	match d.need:
 		"hunger":
 			hunger = maxf(0.0, hunger - d.gain * boost)

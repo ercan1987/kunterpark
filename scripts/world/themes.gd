@@ -7,13 +7,13 @@ const R := 8.5                     ## Umkreis in Kacheln
 const LIST := ["pirate", "jungle", "space", "fairy"]   ## Reihenfolge = Farbkanäle der Bodenkarte
 const T := {
 	"pirate": {"name": "Piratenbucht", "icon": "pirate", "color": Color("d9a05f"), "deco": ["barrels", "chest", "cannon", "parrot", "anchor", "skullflag"],
-		"fits": ["whale", "splash", "octo", "raft", "bumper", "sled", "game_ducks", "drink", "fries", "slush"]},
+		"fits": ["whale", "splash", "octo", "raft", "bumper", "sled", "stage", "game_ducks", "drink", "fries", "slush"]},
 	"jungle": {"name": "Dschungel", "icon": "jungle", "color": Color("5cb85c"), "deco": ["torch", "idol", "bloom", "fern", "monkey", "bamboo"],
 		"fits": ["frog", "giraffe", "panda", "volcano", "bees", "flume", "slide", "coaster", "game_cans", "fruit", "cocoa", "pretzel"]},
 	"space": {"name": "Weltraumstation", "icon": "space", "color": Color("8a7bf0"), "deco": ["rocket", "ufo", "alien", "planet", "dish", "crystal"],
 		"fits": ["space", "jelly", "disco", "prop", "washer", "cycle", "rollpizza", "game_strong", "popcorn", "pizza", "burger"]},
 	"fairy": {"name": "Märchenwald", "icon": "fairy", "color": Color("ff9ed2"), "deco": ["shroomhouse", "glowflower", "unicorn", "well", "heart", "dragon"],
-		"fits": ["carousel", "cups", "ghost", "balloons", "ferris", "train", "mouse", "fun", "bus", "game_wheel", "floss", "donut", "ice", "plush", "paint"]},
+		"fits": ["carousel", "cups", "ghost", "balloons", "ferris", "train", "mouse", "fun", "bus", "puppet", "game_wheel", "floss", "donut", "ice", "plush", "paint"]},
 }
 const GOALS := [["rides", 2, "2 Bahnen in dieser Welt"], ["fits", 1, "Eine Bahn, die gut dazu passt"], ["shops", 2, "2 Buden"], ["deco", 8, "8-mal passende Deko"], ["kinds", 6, "Alle 6 Deko-Sorten"]]
 

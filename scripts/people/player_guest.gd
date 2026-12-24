@@ -7,6 +7,7 @@ signal said(who: String, text: String)
 signal open_stall(shop: Shop)
 signal go_home
 signal cashier
+signal perform
 
 var move := Vector2.ZERO           ## Steuerung, x rechts, y vorwärts
 var cam_yaw := 0.0
@@ -311,7 +312,9 @@ func _building_actions(b: Building, o: Array) -> void:
 		if r.state == Ride.BROKEN:
 			o.push_front({"text": "Reparieren", "icon": "hammer", "do": _repair.bind(r)})
 		elif r.is_open():
-			o.push_front({"text": "Anstellen: %s (%d)" % [r.def.name, r.price], "icon": "ticket", "do": _queue_up.bind(r)})
+			o.push_front({"text": ("Zuschauen: %s (%d)" if r is StageRide else "Anstellen: %s (%d)") % [r.def.name, r.price], "icon": "ticket", "do": _queue_up.bind(r)})
+			if r.id == "stage":
+				o.push_front({"text": "Selbst auftreten!", "icon": "stage", "do": func() -> void: perform.emit()})
 		return
 	if b is Hotel:
 		if (b as Hotel).has_room():

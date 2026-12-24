@@ -98,7 +98,7 @@ func tick(dt: float) -> void:
 			_mend(h, dt)
 			continue
 		if h.work > 0.0:
-			h.work -= dt
+			h.work -= dt * (1.5 if h.type == "cleaner" and park.research.has("broom") else 1.6 if h.type == "mechanic" and park.research.has("tool") else 1.0)
 			if h.type == "cleaner":
 				_scrub(h, dt)
 			h.pose = 4 if h.type == "mascot" else 5
@@ -176,7 +176,7 @@ func _decide(h: Helper) -> void:
 			for b: Building in park.bins:
 				if park.bins[b] >= 6:
 					var g := park.path_beside(b, h.cell)
-					var d := absi(g.x - h.cell.x) + absi(g.y - h.cell.y) - (8 if park.bins[b] >= Park.BIN_MAX else 0)
+					var d := absi(g.x - h.cell.x) + absi(g.y - h.cell.y) - (8 if park.bins[b] >= park.bin_max() else 0)
 					if g.x > -900 and d < bd and not _taken(h, g):
 						bd = d
 						best = g

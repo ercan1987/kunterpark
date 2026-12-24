@@ -247,7 +247,7 @@ func _loading() -> void:
 				Game.earn(price, "ride")
 				income += price
 			visits += 1
-			_cool = 0.28
+			_cool = 0.16 if park.research.has("board") else 0.28
 			return
 	if not someone:
 		_first = timer
@@ -258,7 +258,7 @@ func _loading() -> void:
 	for g in riders:
 		if g != null and g.state != Guest.RIDE:
 			settled = false
-	if settled and (full or (wait > 5.0 and queue.is_empty()) or wait > 14.0):
+	if settled and (full or (wait > 5.0 and queue.is_empty()) or wait > (9.0 if park.research.has("board") else 14.0)):
 		state = RUN
 		run_t = 0.0
 		timer = 0.0
@@ -286,7 +286,7 @@ func _unloading() -> void:
 	# leer: neue Runde oder Panne
 	timer = 0.0
 	_first = 0.0
-	wear = minf(1.0, wear + (0.035 + thrill * 0.03) * park.director.level() * _by(1.0, 0.6, 0.35))
+	wear = minf(1.0, wear + (0.035 + thrill * 0.03) * park.director.level() * _by(1.0, 0.6, 0.35) * (0.5 if park.research.has("whisper") else 1.0))
 	if randf() < (wear - 0.3) * 0.32 and player_seat < 0:
 		break_down()
 	else:

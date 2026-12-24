@@ -73,6 +73,7 @@ func begin() -> void:
 # --- Tag ------------------------------------------------------------------------
 
 func _new_day() -> void:
+	park.parade.new_day()
 	t = 0.0
 	goal_done = false
 	today = {"earn": Game.earned, "costs": 0, "visits": _visits(), "sold": {}, "mood": 0.0, "n": 0, "in": {}, "out": {}, "wish": {}, "came": 0, "peak": 0, "curve": []}
