@@ -217,6 +217,9 @@ func tick(dt: float) -> void:
 		if h.type == "guard":
 			_guard(h, dt)
 			continue
+		if park.trouble.strike:
+			_protest(h, dt)
+			continue
 		if h.stage in ["rest", "school", "nap"]:
 			_break(h, dt)
 			continue
@@ -260,6 +263,51 @@ func _go(h: Helper, dt: float) -> bool:
 	h.pos.y = move_toward(h.pos.y, h.target.y, dt * 2.0)
 	h.yaw = lerp_angle(h.yaw, atan2(d.x, d.y), minf(1.0, dt * 9.0))
 	return false
+
+
+# --- Streik ------------------------------------------------------------------------------------------
+
+## Alle lassen liegen, was sie gerade tun.
+func down_tools() -> void:
+	for h in list:
+		if h.type == "guard":
+			continue
+		if h.job and is_instance_valid(h.job):
+			h.job.fix = 0.0
+		h.job = null
+		h.ride = null
+		h.site = false
+		h.back = false
+		h.way.clear()
+		h.work = 0.0
+		h.goal = Vector2i(-1000, -1)
+		_kit(h, false)
+		_leave_home(h)
+
+
+## Mit lauten Rufen am Hauptweg stehen.
+func _protest(h: Helper, dt: float) -> void:
+	var i := list.find(h)
+	h.target = Vector3(-2.4 + (i % 4) * 1.6, 0, 29.0 + (i / 4) * 1.5)
+	h.pose = 1
+	if not _go(h, dt):
+		return
+	h.yaw = lerp_angle(h.yaw, 0.0, minf(1.0, dt * 5.0))
+	h.pose = 9 if fmod(Game.gtime + h.phase * 5.0, 3.0) < 2.0 else 4
+	if h.icon_t <= 0.0:
+		h.show("megaphone", 2.0)
+	if randf() < dt * 0.05:
+		Sfx.at("crowd", h.pos, 0.5)
+
+
+func back_to_work() -> void:
+	for h in list:
+		if h.type != "guard":
+			h.cell = Park.cell_of(h.pos)
+			if not park.is_path(h.cell):
+				h.cell = Vector2i(19, 30) if park.is_path(Vector2i(19, 30)) else Park.GATE_CELLS[0]
+			h.prev = h.cell
+			h.target = Park.pos_of(h.cell)
 
 
 # --- Pause und Schule --------------------------------------------------------------------------------

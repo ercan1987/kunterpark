@@ -124,13 +124,13 @@ func clear_out() -> void:
 
 
 func is_open() -> bool:
-	return super() and not broken and dirt < DIRTY
+	return super() and not broken and dirt < DIRTY and not (id == "toilet" and park.trouble.dry)
 
 
 func shut_reason() -> String:
 	if works > 0.0:
 		return "works"
-	if broken:
+	if broken or id == "toilet" and park.trouble.dry:
 		return "broken"
 	if dirt >= DIRTY:
 		return "dirty"

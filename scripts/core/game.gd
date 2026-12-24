@@ -102,6 +102,7 @@ const HOME_MISSIONS := [
 	{"k": "stamps", "need": 56, "reward": 20000, "text": "Mach die Stempelkarte voll", "tip": "Besuche selbst jede Bahn und jede Bude. Zum Platzsparen darfst du auch mal umbauen."},
 	{"k": "stat", "id": "mega", "need": 3, "reward": 15000, "text": "Fahre selbst mit 3 Mega-Fahrten", "tip": "Bau Bahnen auf Mega um und stell dich an. Gemütlich und schön hoch hinaus!"},
 	{"k": "stat", "id": "home", "need": 6, "reward": 10000, "text": "Nimm 6 Andenken mit nach Hause", "tip": "Gewinne oder kaufe etwas, geh zum Tor und drücke „Nach Hause gehen“."},
+	{"k": "stat", "id": "troubles", "need": 5, "reward": 10000, "text": "Meistere 5 Aufregungen im Park", "tip": "Stromausfall, Sturm oder freche Möwen: Entscheide schnell, was zu tun ist."},
 ]
 
 

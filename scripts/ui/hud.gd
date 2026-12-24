@@ -77,6 +77,7 @@ var map := MapUi.new(self)
 var team := TeamUi.new(self)
 var town := TownUi.new(self)
 var track := TrackUi.new(self)
+var trouble := TroubleUi.new(self)
 var _season_key := ""
 var _bar_done: Button
 var _bar_ok: Button
@@ -122,6 +123,7 @@ func _ready() -> void:
 	tools.desk_selected.connect(func() -> void: open_park_book("desk"))
 	park.director.day_over.connect(days.report)
 	days.setup()
+	trouble.setup()
 	friends.setup()
 	park.director.goal_changed.connect(_refresh_day)
 	park.research.finished.connect(_invented)
@@ -2437,6 +2439,7 @@ func _place_lost() -> void:
 func _process(dt: float) -> void:
 	_place_lost()
 	days.place()
+	trouble.tick()
 	if _say_t > 0.0:
 		_say_t -= dt
 		if _say_t <= 0.0:

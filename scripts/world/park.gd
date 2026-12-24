@@ -27,6 +27,7 @@ var crowd: Crowd
 var staff: Staff
 var world: World
 var director: Director
+var trouble: Trouble
 var desk: Desk
 var outside: Outside
 var themes: Themes
@@ -85,6 +86,7 @@ func _ready() -> void:
 	staff = Staff.new()
 	staff.park = self
 	add_child(staff)
+	trouble = Trouble.new(self)
 	director = Director.new()
 	director.park = self
 	add_child(director)

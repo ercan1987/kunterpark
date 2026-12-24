@@ -11,6 +11,7 @@ const PAVE := Color("f4e2c4")
 
 
 static func add(o: Dictionary) -> void:
+	_gull(o)
 	_street(o)
 	_crew(o)
 	_road(o)
@@ -618,3 +619,19 @@ static func _station(o: Dictionary) -> void:
 		k.paint(M.WOOD, 0.3)
 		_box(k, Vector3(1.5, 1.6, 0.4), Vector3(0.5, 0.1, 1.8), 0.04)
 		o["out_station%d" % (l + 1)] = k
+
+
+static func _gull(o: Dictionary) -> void:
+	var k := MeshKit.new()
+	k.paint(M.WHITE, 0.4).push(Vector3(0, 0.36, 0), Vector3(-14, 0, 0)).sph(Vector3(0.24, 0.22, 0.38), 16, 10).pop()
+	k.push(Vector3(0, 0.66, 0.24)).ball(0.18, 14).pop()
+	for s: float in [-1.0, 1.0]:
+		k.paint(Color("aebccb"), 0.3).push(Vector3(s * 0.23, 0.4, -0.08), Vector3(-16, s * 8, 0)).sph(Vector3(0.06, 0.16, 0.38), 12, 8).pop()
+		k.paint(M.DARK, 0.3).push(Vector3(s * 0.2, 0.33, -0.46), Vector3(-16, 0, 0)).sph(Vector3(0.04, 0.06, 0.12), 8, 6).pop()
+		M.eye(k, Vector3(s * 0.09, 0.72, 0.37), 0.055)
+		k.paint(M.ORANGE, 0.3).push(Vector3(s * 0.09, 0.0, 0.05)).cyl(0.025, 0.2, 0.005, 6).pop()
+		k.push(Vector3(s * 0.09, 0.02, 0.11)).sph(Vector3(0.07, 0.02, 0.1), 8, 4).pop()
+	k.paint(M.SUN, 0.5).push(Vector3(0, 0.63, 0.44), Vector3(90, 0, 0)).cyl(0.065, 0.2, 0.01, 10, 0.02).pop()
+	# stibitzte Pommes
+	k.paint(Color("ffd24a"), 0.3).push(Vector3(0.0, 0.62, 0.62), Vector3(0, 0, 80)).rbox(Vector3(0.05, 0.34, 0.05), 0.01, 1).pop()
+	o["gull"] = k

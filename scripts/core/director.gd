@@ -126,6 +126,11 @@ func _new_day() -> void:
 		plan.push_back({"at": randf_range(140, 200), "kind": "rush" if day_no % 2 == 1 else "breakdown"})
 	if day_no >= 7:
 		plan.push_back({"at": randf_range(90, 260), "kind": "breakdown"})
+	# Aufregung: erst selten, ab Tag 10 jeden Tag, auf „Schwer“ früher
+	var first: int = {"easy": 6, "normal": 4, "hard": 3}[Game.difficulty]
+	var gap: int = {"easy": 3, "normal": 2, "hard": 2}[Game.difficulty]
+	if not Game.free_mode() and day_no >= first and ((day_no - first) % gap == 0 or day_no >= first + 6 and Game.difficulty != "easy"):
+		plan.push_back({"at": randf_range(105, 215), "kind": "trouble"})
 	goal_changed.emit()
 
 
@@ -256,7 +261,7 @@ func _fx_now(what: String) -> float:
 			f = f + float(e.fx[what]) if what == "happy" else f * float(e.fx[what])
 	if what == "happy":
 		return f + (1.4 if park.league.used.has("cake") else 0.0)
-	return f * park.league.factor(what)
+	return f * park.league.factor(what) * park.trouble.factor(what)
 
 
 func decide(first: bool) -> void:
@@ -308,6 +313,7 @@ func advance(dt: float) -> void:
 		if t >= p.at:
 			plan.erase(p)
 			_event(p)
+	park.trouble.tick(dt)
 	_cost_t -= dt
 	if _cost_t <= 0.0:
 		_cost_t = 60.0
@@ -375,8 +381,21 @@ func bills() -> Dictionary:
 	for i in rides.size():
 		s += rides[i] * (1.0 if i < 8 else 0.25)
 	s += [2.0, 6.0, 14.0][park.desk.level - 1] + park.outside.upkeep()
-	var k := pow(level(), 0.9)
-	return {"upkeep": int(s * k * fx("upkeep")), "wages": int(park.staff.wages() * k)}
+	var w := float(park.staff.wages())
+	var k := hardness(s + w)
+	return {"upkeep": int(s * k * fx("upkeep")), "wages": int(w * k * fx("wages"))}
+
+
+## Wie viel teurer als am Anfang alles ist. Steigt mit den Tagen, frisst aber nie mehr als einen
+## festen Teil dessen, was der Park zuletzt verdient hat. So bleibt es spannend und wird nie aussichtslos.
+const EAT := {"easy": 0.42, "normal": 0.6, "hard": 0.72}
+
+func hardness(base: float) -> float:
+	var k := pow(level(), 1.3)
+	if history.size() < 3 or base <= 0.0:
+		return pow(level(), 0.9)
+	var most := _usual("earn", 1500.0) * float(EAT[Game.difficulty]) / (DAY / 60.0) / base
+	return clampf(k, 1.0, maxf(1.0, most))
 
 
 func _goal_won() -> void:
@@ -415,7 +434,7 @@ func _end_day() -> void:
 	Game.stats["days"] = day_no
 	var d := day_no - EASY_DAYS
 	if not Game.free_mode() and d > 0:
-		rep.news = ["Ab jetzt wird es jeden Tag ein bisschen schwerer!", "Die Besucher langweilen sich schneller. Abwechslung hilft!", "Die Bahnen gehen öfter kaputt. Ein Schraubi mehr wäre gut.", "Alles kostet mehr Unterhalt. Achte auf die Einnahmen!", "Die Besucher haben weniger Geduld in der Schlange.", "Die Besucher achten genauer auf die Preise."][(d - 1) % 6]
+		rep.news = ["Ab jetzt wird es jeden Tag ein bisschen schwerer!", "Die Besucher langweilen sich schneller. Abwechslung hilft!", "Die Bahnen gehen öfter kaputt. Ein Schraubi mehr wäre gut.", "Unterhalt und Löhne steigen. Achte auf die Einnahmen!", "Die Besucher haben weniger Geduld in der Schlange.", "Die Besucher achten genauer auf die Preise."][(d - 1) % 6]
 	_new_day()
 	day_over.emit(rep)
 
@@ -437,6 +456,8 @@ func _event(p: Dictionary) -> void:
 			if _old_wishes.size() > 6:
 				_old_wishes.pop_front()
 			wish_changed.emit()
+		"trouble":
+			park.trouble.surprise()
 		"mess":
 			park.storm(Isles.now().mess)
 			Game.say.emit(Isles.STORM[Isles.now().mess])
@@ -494,7 +515,7 @@ func from_dict(d: Dictionary) -> void:
 	wish = str(d.get("wish", ""))
 	if not Wishes.LIST.has(wish):
 		wish = ""
-	buffs = d.get("buffs", []).filter(func(e: Dictionary) -> bool: return Wishes.LIST.has(e.get("id", "")))
+	buffs = d.get("buffs", []).filter(func(e: Dictionary) -> bool: return Wishes.LIST.has(e.get("id", "")) or str(e.get("id", "")).begins_with("t_"))
 	_old_wishes = d.get("old", [])
 	park.league.from_dict(d.get("league", {}))
 	if not goal.has("steps"):

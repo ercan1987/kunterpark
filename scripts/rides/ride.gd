@@ -116,7 +116,8 @@ func tick(dt: float) -> void:
 	match state:
 		LOAD:
 			_idle(dt)
-			_loading()
+			if not park.trouble.dark:
+				_loading()
 		RUN:
 			var slow: float = dt * CALM[level - 1]
 			run_t += slow

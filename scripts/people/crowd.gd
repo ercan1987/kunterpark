@@ -6,7 +6,7 @@ const MAX := 220
 const HATS := 21
 const HELD := ["ice", "fries", "cup", "pizza", "burger", "donut", "floss", "popcorn", "pretzel", "fruit", "plush", "umbrella", "duck", "pinwheel", "lolly", "pokal", "trash", "map", "camera"]
 const FOOD := ["ice", "fries", "cup", "pizza", "burger", "donut", "floss", "popcorn", "pretzel", "fruit", "lolly"]
-const ICONS := ["heart", "burger", "drink", "toilet", "sad", "smile", "money", "sick", "ticket", "trash", "clock", "sleepy", "hand", "question", "star", "party", "sun", "photo", "bubbles", "search", "cry", "butterfly", "gift", "spark", "seat", "bed", "droplet", "idea", "music", "wrench"]
+const ICONS := ["heart", "burger", "drink", "toilet", "sad", "smile", "money", "sick", "ticket", "trash", "clock", "sleepy", "hand", "question", "star", "party", "sun", "photo", "bubbles", "search", "cry", "butterfly", "gift", "spark", "seat", "bed", "droplet", "idea", "music", "wrench", "megaphone"]
 
 var park: Park
 var list: Array[Guest] = []

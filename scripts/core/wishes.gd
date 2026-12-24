@@ -28,8 +28,8 @@ const LIST := {
 }
 const NAMES := {"guests": ["mehr Besucher", "weniger Besucher", "people"], "joy": ["Bahnen machen mehr Spaß", "Bahnen machen weniger Spaß", "ride"], "shop": ["Buden verkaufen besser", "Buden verkaufen schlechter", "burger"],
 	"litter": ["mehr Müll", "weniger Müll", "trash"], "wear": ["mehr Pannen", "weniger Pannen", "wrench"], "upkeep": ["höhere Kosten", "niedrigere Kosten", "coin"], "gate": ["Eintritt ist mehr wert", "Eintritt ist weniger wert", "ticket"],
-	"team": ["Helfer sind schneller", "Helfer sind langsamer", "muscle"], "happy": ["bessere Laune", "schlechtere Laune", "smile"]}
-const BAD_UP := ["litter", "wear", "upkeep"]
+	"team": ["Helfer sind schneller", "Helfer sind langsamer", "muscle"], "wages": ["höhere Löhne", "niedrigere Löhne", "coin"], "happy": ["bessere Laune", "schlechtere Laune", "smile"]}
+const BAD_UP := ["litter", "wear", "upkeep", "wages"]
 
 
 ## [Text, Bild, gut?] für jede Wirkung

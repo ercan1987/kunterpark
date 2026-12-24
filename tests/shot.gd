@@ -2,10 +2,11 @@ extends Node
 ## Testfahrer: spielt Szenen ab und macht Bilder. godot res://tests/shot.tscn -- <name>
 var main: Node3D
 var H := 0.05
+var CHOICE := int(OS.get_environment("WAHL")) if OS.get_environment("WAHL") != "" else -1
 func _ready() -> void:
 	var a := OS.get_cmdline_user_args()
 	main = load("res://scenes/main.tscn").instantiate()
-	(load("res://scripts/main.gd") as GDScript).set("next", {} if a[0] == "menu" else {"mode": "story" if a[0] == "story" else "free", "demo": a[0] == "demo", "diff": "normal"})
+	(load("res://scripts/main.gd") as GDScript).set("next", {} if a[0] == "menu" else {"mode": "story" if a[0] == "story" else "free", "demo": a[0] == "demo", "diff": OS.get_environment("DIFF") if OS.get_environment("DIFF") != "" else "normal"})
 	add_child(main)
 	if a.size() > 1:
 		await call(a[1])
@@ -126,6 +127,14 @@ func bot() -> void:
 	# spielt wie ein halbwegs vernuenftiges Kind
 	var pk: Park = main.park
 	if randf() < 0.2: pk.desk.use_tips()
+	var tr: Trouble = pk.trouble
+	if tr.id != "" and tr.stage == "ask":
+		var i: int = CHOICE if CHOICE >= 0 else [0, 1, 2].filter(func(k): return tr.price(k) < Game.money * 0.4).pick_random()
+		print("   ", tr.id, " -> ", tr.info().opts[i][1], " ", tr.price(i))
+		if not tr.choose(i): tr.choose(2)
+	if tr.id != "" and CHOICE != 2 and randf() < 0.5:
+		if tr.id == "rival" and tr.taps > 0: tr.end(true, true)
+		else: for s in tr.spots.duplicate().slice(0, 2): tr.mine += 1; tr.hit(s)
 	if Game.isle != "home" and Game.mission < Game.missions().size() and Game.missions()[Game.mission].k == "build":
 		if pk.count(Game.missions()[Game.mission].id) == 0:
 			if Game.money > Catalog.item(Game.missions()[Game.mission].id).cost: buy(Game.missions()[Game.mission].id)
@@ -1713,3 +1722,39 @@ func lehre() -> void:
 		print("== ", k, " gezeigt ", seen, " beendet ", h._guide == null, " gelernt ", Look.learned, " Runden ", n)
 		if h._guide: h._guide.finish(false)
 		main.tools.set_tool(0)
+
+
+func aufregung() -> void:
+	# jede Aufregung mit jedem Ausweg einmal durchspielen
+	sim(40)
+	Game.money = 200000
+	var pk: Park = main.park
+	for k in Trouble.LIST:
+		for i in 3:
+			print("- ", k, " ", pk.trouble._fits(k))
+			pk.trouble.start(k)
+			sim(4.0)
+			var ev: int = Game.money
+			print("   gewählt ", pk.trouble.choose(i), " ", pk.trouble.info().opts[i][1] if pk.trouble.id != "" else "fertig", " Kosten ", ev - Game.money, " offen ", pk.trouble.left(), " Meldung: ", pk.trouble.note_text())
+			var t := 0
+			while pk.trouble.id != "" and t < 260: sim(2.0); t += 2
+			print("   Ende nach ", t, " s, Wirkungen ", pk.director.buffs.map(func(b): return [b.who, b.fx, b.until]), " dark ", pk.trouble.dark, " dry ", pk.trouble.dry, " strike ", pk.trouble.strike, " Kinder ", pk.trouble.spots.size())
+			pk.director.buffs.clear()
+
+func aufbild() -> void:
+	# Bilder: Fenster und Szene
+	sim(40)
+	Game.money = 20000
+	var pk: Park = main.park; var h: Hud = main.hud
+	for k in Trouble.LIST:
+		pk.trouble.start(k); sim(3.0)
+		h.trouble.open(); await get_tree().create_timer(0.6).timeout; await shot("tr_%s_a" % k)
+		h.saves.close(); h.trouble._asking = false
+		pk.trouble.hold = false; pk.trouble.t = 8.0
+		if k in ["power", "pipe", "gulls", "rival", "storm"]: pk.trouble.choose(0 if k in ["gulls", "storm"] else 1)
+		h.trouble._press(); await get_tree().create_timer(0.8).timeout; 
+		h.saves.close(); h.trouble._asking = false
+		if k == "strike": main.rig.jump(Vector3(0, 0, 29), 0.35, 0.5, 20.0)
+		if k == "gulls": main.rig.jump(pk.trouble.spots[0].p, 0.35, 0.5, 18.0)
+		sim(2.0 if k != "strike" else 30.0); await get_tree().create_timer(0.3).timeout; await shot("tr_%s_b" % k)
+		pk.trouble.end(false); pk.director.buffs.clear()

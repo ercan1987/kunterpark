@@ -17,7 +17,7 @@ static func tick(h: Hud, dt: float) -> void:
 	if _t < 0.5:
 		return
 	_t = 0.0
-	if h._guide or _pause > 0.0 or Game.mode == "visit" or h.rig.mode != CamRig.ORBIT or h._confirm or h._settings or h._ledger or is_instance_valid(h.saves._page) or h._day_panel:
+	if h.park.trouble.id != "" or h._guide or _pause > 0.0 or Game.mode == "visit" or h.rig.mode != CamRig.ORBIT or h._confirm or h._settings or h._ledger or is_instance_valid(h.saves._page) or h._day_panel:
 		return
 	var k := due(h)
 	if k != "":

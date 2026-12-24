@@ -146,7 +146,7 @@ func open() -> void:
 	_goals(v)
 	hud._line(v, "chart", "Alle drei Medaillen geschafft!" if d.medal >= 3 else "Bis jetzt: %s von %s" % [UiKit.num(d.goal_progress()), UiKit.num(d.goal_need())])
 	for b: Dictionary in d.buffs:
-		hud._line(v, b.icon, "%s freut sich: %s" % [b.who, ", ".join(Wishes.lines(b.fx).map(func(x: Array) -> String: return x[0]))])
+		hud._line(v, b.icon, ("%s: %s" if str(b.id).begins_with("t_") else "%s freut sich: %s") % [b.who, ", ".join(Wishes.lines(b.fx).map(func(x: Array) -> String: return x[0]))])
 	hud._line(v, "fire", "Trend des Tages: %s. Unterhalt: %s in der Minute" % [Catalog.item(d.trend).name, UiKit.num(d.costs())])
 	if d.debt > 0:
 		hud._line(v, "pig", "Schulden bei Tante Trudel: %s" % UiKit.num(d.debt))
