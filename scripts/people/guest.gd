@@ -3,7 +3,7 @@ extends RefCounted
 ## Ein Besucher mit Wünschen, Laune und Taschengeld.
 
 enum { ARRIVE, WALK, QUEUE, BOARD, RIDE, LAND, SHOP, LEAVE, CHEER, SICK, GONE, FREE, SIT, EMOTE,
-	LINE, SERVE, INSIDE, PLAY, SPOT, OOPS, SLEEP }  ## FREE, SIT, EMOTE nur für die eigene Figur; SHOP heißt: bekommt gerade etwas
+	LINE, SERVE, INSIDE, PLAY, SPOT, OOPS, SLEEP, TICKET }  ## FREE, SIT, EMOTE nur für die eigene Figur; SHOP heißt: bekommt gerade etwas
 
 const NAMES := ["Mia", "Ben", "Lina", "Emil", "Yusuf", "Ayla", "Oskar", "Frida", "Leo", "Nele", "Can", "Ida", "Paul", "Zoe", "Mats", "Elif", "Jonas", "Clara", "Finn", "Mila", "Anton", "Rosa", "Theo", "Lotte", "Kofi", "Amira", "Henri", "Pia", "Bruno", "Greta", "Deniz", "Luise"]
 const SHIRTS := [Color("ff6b6b"), Color("ffc93c"), Color("4fc3f7"), Color("7ed957"), Color("b388ff"), Color("ff8ac5"), Color("ff9f45"), Color("37d3c0"), Color("ffffff"), Color("5b8def")]
@@ -73,6 +73,11 @@ var carry := 0                     ## so viele Kacheln trägt er den Müll noch
 var stubborn := false              ## „Ich muss gar nicht!“
 var exit_by := "ferry"
 var nights := 0
+var ticket := ""                   ## Karte von der Kasse: day, eve, fam, band
+var purse := 1.0                   ## wie viel ihm der Eintritt im Vergleich zu Desk.fair() wert ist
+var keen := 4.0                    ## wie oft er fahren will, wichtig fürs Alles-drin-Band
+var family := false
+var ride_next := true
 
 
 func setup(p: Park, c: Crowd) -> void:
@@ -91,7 +96,10 @@ func setup(p: Park, c: Crowd) -> void:
 	pants = randf()
 	phase = randf()
 	brave = randf()
-	money = randi_range(80, 170)
+	money = randi_range(80, 170) + int(park.desk.fair() * 3.0)
+	purse = randf_range(0.92, 1.75)
+	keen = randf_range(1.5, 5.5)
+	family = randf() < 0.45
 	hunger = randf_range(0, 40)
 	thirst = randf_range(5, 45)
 	toilet = randf_range(0, 35)
@@ -109,6 +117,8 @@ func feel(d: float, i := "") -> void:
 	happy = clampf(happy + d, 0.0, 100.0)
 	if i != "":
 		show(i)
+		if d > 0.0 and i in ["heart", "smile", "star", "party", "cool"] and randf() < 0.25:
+			Sfx.at("giggle", pos, 0.45)
 
 
 func thought() -> String:
@@ -118,6 +128,8 @@ func thought() -> String:
 		return "Juhuuu! Ist das toll!" if ride and ride.thrill > 0.5 else "Ist das schön hier oben!"
 	if state in [QUEUE, LINE]:
 		return "Gleich bin ich dran!"
+	if state == TICKET:
+		return "Was kostet heute der Eintritt?"
 	if state == PLAY:
 		return "Diesmal treffe ich bestimmt!"
 	if state == SPOT and spot.get("kind", "") == "sit":
@@ -166,8 +178,8 @@ func tick(dt: float) -> void:
 	var l := park.director.level()
 	var need := sqrt(l)
 	var w := park.director.weather
-	hunger = minf(100.0, hunger + dt * 0.3 * need)
-	thirst = minf(100.0, thirst + dt * 0.4 * need * (2.0 if w == "heat" else 1.0))
+	hunger = minf(100.0, hunger + dt * 0.26 * need)
+	thirst = minf(100.0, thirst + dt * 0.33 * need * (2.0 if w == "heat" else 1.0))
 	toilet = minf(100.0, toilet + dt * 0.12)
 	if held_t > 0.0:
 		held_t -= dt
@@ -194,13 +206,13 @@ func tick(dt: float) -> void:
 				if way.is_empty():
 					if state == LEAVE:
 						state = GONE
+					elif ticket == "" and cell in Park.GATE_CELLS:
+						state = TICKET
+						t = 0.0
+						_in_slot = false
+						park.desk.join(self)
 					else:
-						state = WALK
-						prev = cell
-						target = pos
-						Game.earn(15)
-						money -= 15
-						show("ticket", 1.6)
+						_enter()
 		WALK:
 			pose = 12 if toilet > 84.0 else 1
 			_grid_walk(dt)
@@ -210,6 +222,8 @@ func tick(dt: float) -> void:
 				t = 0.0
 				step = 0
 				show("toilet", 2.0)
+		TICKET:
+			_at_desk(dt)
 		QUEUE:
 			var i := ride.queue.find(self)
 			if i < 0:
@@ -224,6 +238,7 @@ func tick(dt: float) -> void:
 			if t > 75.0 / l and i > 4 and randf() < dt * 0.05 * l:
 				ride.queue.erase(self)
 				feel(-10.0, "clock")
+				crowd.wish("line")
 				_back_to_path()
 		BOARD:
 			t += dt / 0.55
@@ -263,7 +278,7 @@ func tick(dt: float) -> void:
 			if step == 0 and t > 1.1:
 				step = 1
 				park.add_litter(cell, Vector3(pos.x, 0.012, pos.z), "pee")
-				Sfx.at("bubble", pos, 0.5)
+				Sfx.at("splash", pos, 0.25)
 				Fx.burst(park, pos + Vector3.UP * 0.3, "pee", 0.5)
 				toilet = 12.0
 				stubborn = false
@@ -283,7 +298,7 @@ func tick(dt: float) -> void:
 			var p := pos + Vector3(sin(yaw), 0, cos(yaw)) * 0.62
 			if was > 1.1 and t <= 1.1:
 				Fx.burst(park, pos + Vector3(sin(yaw) * 0.4, 0.62 * scale, cos(yaw) * 0.4), "sick", 1.0)
-				Sfx.at("bubble", pos, 0.8)
+				Sfx.at("sick", pos, 0.8)
 			if was > 0.8 and t <= 0.8:
 				park.add_litter(cell, Vector3(p.x, 0.012, p.z), "sick")
 				feel(-8.0, "sick")
@@ -325,7 +340,10 @@ func _grid_walk(dt: float) -> void:
 	if b > 0.0:
 		feel(minf(b, 14.0) * 0.022)
 	if park.litter.has(cell):
-		feel(-1.2 * park.litter[cell].size(), "trash" if randf() < 0.12 else "")
+		feel(-1.2 * park.litter[cell].size())
+		if randf() < 0.12:
+			show("trash")
+			crowd.wish("dirty")
 	if inspector:
 		crowd.inspect(self)
 	if held == "trash" and spot.is_empty() and state != LEAVE:
@@ -385,7 +403,7 @@ func _grid_walk(dt: float) -> void:
 	think_t -= 1.0
 	if think_t <= 0.0:
 		think_t = randf_range(1.0, 4.0)
-		if randf() < 0.3 and toilet < 62.0 and not inspector:
+		if randf() < 0.3 and toilet < 62.0 and not inspector and not ride_next:
 			spot = _find_spot()
 			if not spot.is_empty():
 				goal = null
@@ -470,8 +488,11 @@ func _choose() -> void:
 			show({"toilet": "toilet", "thirst": "drink", "hunger": "burger"}[want])
 			crowd.wish(want)
 	# Extras: Karte, Taschengeld, Andenken, Spielbuden, Naschen
+	# nach Naschen, Spielen oder Ausruhen zieht es alle zuerst auf eine Bahn
 	var extra := ""
-	if not knows_map and age < 90.0 and randf() < 0.4:
+	if ride_next:
+		pass
+	elif not knows_map and age < 90.0 and randf() < 0.4:
 		extra = "info"
 	elif money < 16 and randf() < 0.5:
 		extra = "cash"
@@ -485,36 +506,43 @@ func _choose() -> void:
 		var s2 := _find_shop(extra)
 		if s2:
 			goal = s2
+			ride_next = true
 			return
 	var l := park.director.level()
 	var best: Building = null
-	var bs := 8.0
+	var bs := -6.0
 	for b in park.buildings:
 		if not b is Ride or not b.is_open():
 			continue
 		var r := b as Ride
-		if r.queue_full() or r.price > money:
+		# mit dem Band kostet keine Fahrt etwas
+		var cost := 0 if ticket == "band" else r.price
+		if r.queue_full() or cost > money:
 			continue
 		var g := r.gate()
 		var d := park.dist(g)[Park.ix(cell)]
 		if d < 0:
 			continue
 		var fair := fair_price(r) / (1.0 + 0.3 * (l - 1.0))
-		if r.price > fair * 1.7:
+		if cost > fair * 1.7:
 			if randf() < 0.12:
 				show("money")
 				crowd.wish("price")
 			continue
 		# Wurzel: Mega-Bahnen ziehen mehr, aber die anderen bleiben nicht leer
-		var sc := sqrt(r.joy()) * 7.0 * (1.0 - 0.5 * absf(brave - r.thrill)) - d * (0.4 if knows_map else 0.6) - r.queue.size() * 2.0
-		sc -= (r.price - fair) * 2.0 + int(ridden.get(r.get_instance_id(), 0)) * 18.0 * l
+		var sc := sqrt(r.joy()) * 7.0 * (1.0 - 0.5 * absf(brave - r.thrill)) - d * (0.24 if knows_map else 0.36) - r.queue.size() * 2.4
+		sc -= (cost - fair) * (2.0 if cost > 0 else 1.0) + int(ridden.get(r.get_instance_id(), 0)) * 18.0 * l
 		if r.rider_count() > 0 and r.state == Ride.LOAD:
 			sc += 6.0
-		sc += randf_range(-18, 18)
+		elif r.queue.is_empty() and r.rider_count() == 0:
+			sc += 5.0
+		# jeder hat andere Vorlieben, so kommen alle Bahnen mal dran
+		sc += randf_range(-28, 28)
 		if sc > bs:
 			bs = sc
 			best = r
 	goal = best
+	ride_next = false
 	if best == null and randf() < 0.05 * l:
 		show("sleepy")
 		crowd.wish("bored")
@@ -523,7 +551,11 @@ func _choose() -> void:
 
 static func fair_price(r: Ride) -> float:
 	# Für Super- und Mega-Fahrten zahlen alle gern deutlich mehr
-	return 2.0 + r.joy() * 0.17 * [1.0, 1.25, 1.55][r.level - 1]
+	return price_for(r.joy(), r.level)
+
+
+static func price_for(joy: float, l: int) -> float:
+	return 3.0 + joy * 0.2 * [1.0, 1.2, 1.45][l - 1]
 
 
 ## Sucht die beste Bude für einen Wunsch: nah, beliebt, nicht schon dreimal dasselbe.
@@ -587,12 +619,97 @@ func _arrive_at_goal() -> void:
 			state = LINE
 
 
+# --- Kasse --------------------------------------------------------------------------------
+
+func _at_desk(dt: float) -> void:
+	var line: Array = park.desk.lines[place]
+	var i := line.find(self)
+	if i < 0:
+		_go_away()
+		return
+	_in_slot = _go(park.desk.slot(place, i), dt, 1.2)
+	pose = 0 if _in_slot else 1
+	if _in_slot:
+		var look := Desk.side(place) * PI * 0.5 if i == 0 else PI
+		yaw = lerp_angle(yaw, look, minf(1.0, dt * 5.0))
+	t += dt
+	if t > 14.0:
+		happy = maxf(20.0, happy - dt * 0.15 * park.director.level())
+	if t > 75.0 and i > 3 and randf() < dt * 0.02 * park.director.level():
+		park.desk.leave(self)
+		crowd.wish("line")
+		show("clock", 3.0)
+		_go_away()
+
+
+## Steht ordentlich in der Schlange, nicht mehr weit vom Schalter.
+func in_place() -> bool:
+	return state == TICKET and t > 0.6
+
+
+## Karte bezahlt: durchs Drehkreuz in den Park.
+func admitted(id: String, paid: float, lane: int, i: int) -> void:
+	park.desk.leave(self)
+	ticket = id
+	money = maxi(0, money - int(round(paid)))
+	var s := Desk.side(lane)
+	off.x = absf(off.x) * s
+	cell = Park.GATE_CELLS[1 if s > 0.0 else 0]
+	way = [Vector3(s * 1.4, 0, 42.9 + i * 0.1), Vector3(s * 1.35, 0, 41.2), Vector3(s + off.x, 0, 39.0)]
+	state = ARRIVE
+	place = lane
+	show("star" if id == "band" else "ticket", 1.8)
+	park.desk.spin(lane)
+	if paid < park.desk.fair() * 0.7:
+		happy = minf(100.0, happy + 6.0)
+
+
+func _enter() -> void:
+	state = WALK
+	park.director.came()
+	place = -1
+	prev = cell
+	target = pos
+	age = 0.0
+	if ticket == "":
+		# mit dem Luftschiff gelandet: die Karte gibt es gleich am Mast
+		var d := park.desk.choose(self, [])
+		ticket = d.id if d.id != "" else "day"
+		money = maxi(0, money - int(d.cost))
+		if d.cost > 0:
+			park.desk.sell(ticket, d.cost)
+		show("ticket", 1.6)
+
+
+func turn_away() -> void:
+	park.desk.leave(self)
+	show("money", 4.0)
+	happy = 20.0
+	_go_away()
+
+
+func _go_away() -> void:
+	state = LEAVE
+	place = -1
+	t = 0.0
+	exit_by = park.world.way_out(off.x)
+	way = park.world.home_way(exit_by, off)
+
+
+## Schon drin? Leute vor der Kasse zählen nicht als Besucher.
+func inside() -> bool:
+	return ticket != "" or is_player
+
+
 func at_slot() -> bool:
+	if state == TICKET:
+		return _in_slot
 	return state == QUEUE and (_in_slot or t > 2.0)
 
 
 func board(r: Ride, i: int) -> void:
-	money -= r.price
+	if ticket != "band":
+		money -= r.price
 	ride = r
 	seat = i
 	from = pos
@@ -842,7 +959,7 @@ func _playing(dt: float) -> void:
 		match s.id:
 			"game_cans": crowd.toss("ball", hand_pos(), goalp, 0.4, 0.35)
 			"game_ducks": crowd.toss("ball", hand_pos(), goalp + Vector3.DOWN * 0.4, 0.5, 0.5)
-		Sfx.at("clack" if s.id != "game_ducks" else "pop", pos, 0.4)
+		Sfx.at("bin" if s.id == "game_cans" else "splash" if s.id == "game_ducks" else "hammer", pos, 0.35)
 		s._bounce = 0.5
 	if t > 4.1:
 		var stood := s.global_transform * Vector3(0, 1.3, 0.2)
@@ -918,7 +1035,7 @@ func _at_spot(dt: float) -> void:
 				if step == 2 and t > 0.95:
 					step = 3
 					park.feed_bin(b)
-					Sfx.at("bubble", b.position, 0.4)
+					Sfx.at("bin", b.position, 0.4)
 					feel(1.0)
 				if t > 1.3:
 					_end_spot()
@@ -986,7 +1103,7 @@ func _at_spot(dt: float) -> void:
 			if step == 1 and t > 1.2:
 				step = 2
 				Fx.burst(park, hand_pos() + Vector3.UP * 0.3, "flash", 1.0)
-				Sfx.at("clack", pos, 0.4)
+				Sfx.at("camera", pos, 0.5)
 				feel(4.0, "heart")
 			if t > 2.2:
 				if held == "camera":

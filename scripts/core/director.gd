@@ -26,6 +26,9 @@ var _cost_t := 60.0
 var _rush := 0
 var _rain: CPUParticles3D
 var running := false
+var history: Array = []         ## je Tag {day, in, out, came, peak, mood, visits}, höchstens 14
+var _curve_t := 0.0
+const CURVE := 10.0             ## alle zehn Sekunden ein Punkt für die Tageskurve
 
 
 func _ready() -> void:
@@ -72,7 +75,12 @@ func begin() -> void:
 func _new_day() -> void:
 	t = 0.0
 	goal_done = false
-	today = {"earn": Game.earned, "in": 0, "costs": 0, "visits": _visits(), "sold": {}, "mood": 0.0, "n": 0}
+	today = {"earn": Game.earned, "costs": 0, "visits": _visits(), "sold": {}, "mood": 0.0, "n": 0, "in": {}, "out": {}, "wish": {}, "came": 0, "peak": 0, "curve": []}
+	_curve_t = 0.0
+	for b in park.buildings:
+		b.visits0 = b.visits
+		b.income0 = b.income
+	park.desk.today = {}
 	var shops := Catalog.ids("shop").filter(func(k: String) -> bool: return Game.is_unlocked(k) and Catalog.item(k).group in ["food", "drink", "fun"])
 	var built := shops.filter(func(k: String) -> bool: return park.count(k) > 0)
 	trend = (built if not built.is_empty() and randf() < 0.6 else shops).pick_random()
@@ -101,7 +109,7 @@ func _visits() -> int:
 func _make_goal() -> void:
 	var l := level()
 	var opts := []
-	opts.push_back({"kind": "earn", "need": int(snappedf((700 + day_no * 260) * l, 50)), "text": "Verdiene heute %s Münzen"})
+	opts.push_back({"kind": "earn", "need": int(snappedf((600 + day_no * 600) * sqrt(l), 50)), "text": "Verdiene heute %s Münzen"})
 	opts.push_back({"kind": "visits", "need": int(snappedf((60 + day_no * 26) * l, 5)), "text": "Bediene heute %s Gäste an Bahnen und Buden"})
 	if park.count(trend) > 0 or day_no > 1:
 		opts.push_back({"kind": "trend", "id": trend, "need": int((8 + day_no * 2.2) * l), "text": "Verkaufe %s-mal beim Trend des Tages: " + str(Catalog.item(trend).name)})
@@ -130,8 +138,8 @@ func sold(id: String) -> void:
 	today.sold[id] = int(today.sold.get(id, 0)) + 1
 
 
-func spend(amount: int) -> void:
-	Game.pay(amount)
+func spend(amount: int, what: String) -> void:
+	Game.pay(amount, what)
 	today["costs"] = int(today.get("costs", 0)) + amount
 
 
@@ -166,17 +174,50 @@ func advance(dt: float) -> void:
 	_cost_t -= dt
 	if _cost_t <= 0.0:
 		_cost_t = 60.0
-		spend(costs())
+		var c := bills()
+		spend(c.upkeep, "upkeep")
+		spend(c.wages, "wages")
 	today["mood"] = float(today.get("mood", 0.0)) + Game.happiness * dt
 	today["n"] = float(today.get("n", 0.0)) + dt
+	_curve_t -= dt
+	if _curve_t <= 0.0:
+		_curve_t = CURVE
+		if not today.has("curve"):
+			today["curve"] = []
+		today.curve.push_back(Game.guests)
+		today["peak"] = maxi(int(today.get("peak", 0)), Game.guests)
 	if not goal_done and goal.get("kind", "") != "mood" and goal_progress() >= int(goal.get("need", 1 << 30)):
 		_goal_won()
 	if t >= DAY:
 		_end_day()
 
 
+## Buch führen: list ist in, out oder wish.
+func note(list: String, key: String, n := 1) -> void:
+	if not today.has(list) or not today[list] is Dictionary:
+		today[list] = {}
+	today[list][key] = int(today[list].get(key, 0)) + n
+
+
+func came() -> void:
+	today["came"] = int(today.get("came", 0)) + 1
+
+
+static func total(d: Variant) -> int:
+	var s := 0
+	if d is Dictionary:
+		for k: String in d:
+			s += int(d[k])
+	return s
+
+
 ## Unterhalt und Löhne pro Minute.
 func costs() -> int:
+	var c := bills()
+	return c.upkeep + c.wages
+
+
+func bills() -> Dictionary:
 	var s := 0.0
 	var rides: Array[float] = []
 	for b in park.buildings:
@@ -190,7 +231,9 @@ func costs() -> int:
 	rides.reverse()
 	for i in rides.size():
 		s += rides[i] * (1.0 if i < 8 else 0.25)
-	return int((s + park.staff.wages()) * pow(level(), 1.2))
+	s += [2.0, 6.0, 14.0][park.desk.level - 1]
+	var k := pow(level(), 0.9)
+	return {"upkeep": int(s * k), "wages": int(park.staff.wages() * k)}
 
 
 func _goal_won() -> void:
@@ -209,6 +252,11 @@ func _end_day() -> void:
 	var earned: int = Game.earned - int(today.earn)
 	var grade := 1 + int(goal_done) + int(mood >= 65.0 and earned > int(today.costs))
 	var rep := {"day": day_no, "earn": earned, "costs": int(today.costs), "visits": _visits() - int(today.visits), "mood": int(mood), "goal": goal_done, "grade": grade, "news": ""}
+	history.push_back({"day": day_no, "in": today.get("in", {}), "out": today.get("out", {}), "came": int(today.get("came", 0)), "peak": int(today.get("peak", 0)), "mood": int(mood), "visits": rep.visits, "curve": today.get("curve", [])})
+	if history.size() > 1:
+		history[-2].erase("curve")
+	if history.size() > 14:
+		history.pop_front()
 	day_no += 1
 	Game.stats["days"] = day_no
 	var d := day_no - EASY_DAYS
@@ -265,7 +313,7 @@ func bail_out() -> String:
 
 
 func to_dict() -> Dictionary:
-	return {"no": day_no, "t": t, "trend": trend, "goal": goal, "done": goal_done, "debt": debt, "gifts": gifts, "today": today}
+	return {"no": day_no, "t": t, "trend": trend, "goal": goal, "done": goal_done, "debt": debt, "gifts": gifts, "today": today, "history": history}
 
 
 func from_dict(d: Dictionary) -> void:
@@ -279,4 +327,5 @@ func from_dict(d: Dictionary) -> void:
 	debt = int(d.debt)
 	gifts = int(d.gifts)
 	today = d.today
+	history = d.get("history", [])
 	Game.stats["days"] = day_no

@@ -53,7 +53,7 @@ func tick(dt: float) -> void:
 func door(i: int, open: bool) -> void:
 	if _want[i] != float(open):
 		_want[i] = float(open)
-		Sfx.at("place" if not open else "pop", global_position, 0.35)
+		Sfx.at("door", global_position, 0.5)
 
 
 func door_state(i: int) -> float:
@@ -81,7 +81,7 @@ func served() -> void:
 	_bounce = 1.0
 	visits += 1
 	income += price
-	Game.earn(price)
+	Game.earn(price, "game" if def.cat == "game" else "food")
 	if id == "toilet":
 		dirt += 1.0 * minf(1.6, park.director.level()) / (1.0 + 0.5 * (level - 1))
 		if dirt >= DIRTY:

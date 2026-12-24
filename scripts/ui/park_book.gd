@@ -1,0 +1,448 @@
+class_name ParkBook
+extends RefCounted
+## Das Parkbuch: Heute, Kasse, Geld, Hitliste und Stimmung, mit Bildern statt Zahlenwüste.
+
+const TABS := [["today", "Heute", "sun"], ["desk", "Kasse", "ticket"], ["money", "Geld", "coin"], ["top", "Hitliste", "trophy"], ["mood", "Stimmung", "smile"]]
+const IN := [["gate", "Eintritt", "ticket"], ["ride", "Bahnen", "ride"], ["food", "Buden", "burger"], ["game", "Spielbuden", "target"], ["hotel", "Hotels", "bed"], ["prize", "Belohnungen", "medal"]]
+const OUT := [["build", "Bauen", "hammer"], ["wages", "Löhne", "staff"], ["upkeep", "Unterhalt", "wrench"], ["other", "Feuerwerk", "firework"]]
+const WISH := {
+	"toilet": ["toilet", "müssen mal und finden kein Klo", "Bau noch ein Klohäuschen."],
+	"thirst": ["drink", "haben Durst", "Bau eine Limobude oder den Saftladen."],
+	"hunger": ["burger", "haben Hunger", "Mehr Essensbuden machen satt."],
+	"price": ["money", "finden etwas zu teuer", "Schau bei Kasse und Bahnen nach traurigen Gesichtern."],
+	"bored": ["sleepy", "langweilen sich", "Eine neue Bahn oder ein Umbau hilft."],
+	"dirty": ["trash", "finden es schmutzig", "Stell einen Putzi ein und Müllmonster auf."],
+	"line": ["clock", "stehen zu lange an", "Mehr Bahnen oder eine zweite Kasse."],
+}
+const FACE := ["cool", "smile", "meh", "sad"]
+const WORD := ["Schnäppchen", "Passt genau", "Ganz schön teuer", "Viel zu teuer"]
+
+var hud: Hud
+var park: Park
+var live: Array[Callable] = []     ## wird zweimal je Sekunde aufgerufen
+var tab := "today"
+var when := "today"                ## Geld: today oder last
+var list := "ride"                 ## Hitliste: ride, shop, sad
+var ever := false
+var wide := true
+
+
+func _init(h: Hud) -> void:
+	hud = h
+	park = h.park
+
+
+func fill(v: VBoxContainer, t: String, width: float) -> void:
+	tab = t
+	live.clear()
+	wide = width > 820.0
+	match t:
+		"today": _today(v, width)
+		"desk": _desk(v, width)
+		"money": _money(v, width)
+		"top": _top(v, width)
+		"mood": _mood(v, width)
+
+
+func refresh() -> void:
+	for c in live:
+		c.call()
+
+
+# --- Bausteine ----------------------------------------------------------------------------
+
+func _tile(to: Container, icon: String, text: String, get_: Callable, c: Color) -> void:
+	var p := UiKit.panel(c, 22, 12)
+	p.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	(p.get_theme_stylebox("panel") as StyleBoxFlat).shadow_size = 0
+	to.add_child(p)
+	var r := UiKit.row(10)
+	p.add_child(r)
+	var ic := UiKit.icon(icon, 54 if wide else 42)
+	r.add_child(ic)
+	var cv := UiKit.col(-4)
+	r.add_child(cv)
+	var n := UiKit.label("", 32 if wide else 26, UiKit.INK, UiKit.bold)
+	cv.add_child(n)
+	cv.add_child(UiKit.label(text, 17, UiKit.SOFT))
+	var f := func() -> void:
+		var o: Array = get_.call()
+		n.text = o[0]
+		if o.size() > 1:
+			ic.texture = Catalog.icon(o[1])
+	f.call()
+	live.push_back(f)
+
+
+func _advice(v: VBoxContainer) -> void:
+	var p := UiKit.panel(Color("fff1c4"), 22, 12)
+	(p.get_theme_stylebox("panel") as StyleBoxFlat).shadow_size = 0
+	v.add_child(p)
+	var r := UiKit.row(12)
+	p.add_child(r)
+	r.add_child(UiKit.pic(load("res://assets/thumbs/bommel.png"), 56))
+	var l := UiKit.label("", 20)
+	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	l.custom_minimum_size.x = 300
+	l.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	r.add_child(l)
+	var f := func() -> void: l.text = advice()
+	f.call()
+	live.push_back(f)
+
+
+## Bommels Rat: das Wichtigste zuerst.
+func advice() -> String:
+	var d := park.director
+	var w: Dictionary = d.today.get("wish", {})
+	if park.count_cat("ride", true) == 0:
+		return "Ohne Bahn kommt fast niemand. Bau zuerst ein Fahrgeschäft an den Weg!"
+	if park.desk.mood("day") == 3:
+		return "Der Eintritt ist viel zu teuer. Viele drehen an der Kasse wieder um!"
+	var broken := park.buildings.filter(func(b: Building) -> bool: return b is Ride and (b as Ride).state == Ride.BROKEN)
+	if broken.size() > 1:
+		return "%d Bahnen sind kaputt. Mit mehr Schraubis geht es schneller." % broken.size()
+	if park.litter_count() > 12:
+		return "Es liegt viel Müll herum. Ein Putzi mehr macht alle froher."
+	if park.desk.waiting() > 16 and park.desk.level < 3:
+		return "An der Kasse stehen %d Leute an. %s hilft!" % [park.desk.waiting(), ["", "Eine zweite Kasse", "Die Schnellkasse"][park.desk.level]]
+	var best := ""
+	for k: String in w:
+		if WISH.has(k) and (best == "" or w[k] > w[best]):
+			best = k
+	if best != "" and int(w[best]) > 6:
+		return "Einige Besucher %s. %s" % [WISH[best][1], WISH[best][2]]
+	if park.desk.mood("day") == 0 and Game.guests > 15:
+		return "Der Eintritt ist ein Schnäppchen. Du könntest ruhig etwas mehr nehmen."
+	if Game.happiness > 80.0:
+		return "Alles läuft prima! Deine Besucher sind richtig glücklich."
+	return "Sieht gut aus! Mit etwas mehr Deko und Abwechslung steigt die Laune noch weiter."
+
+
+func _chips(v: Container, opts: Array, now: String, cb: Callable) -> void:
+	var r := UiKit.row(8)
+	r.alignment = BoxContainer.ALIGNMENT_CENTER
+	v.add_child(r)
+	for o: Array in opts:
+		r.add_child(UiKit.button(o[1], o[2] if o.size() > 2 else "", UiKit.BLUE if o[0] == now else UiKit.PAPER, cb.bind(o[0]), Vector2(140 if wide else 118, 46), 18))
+
+
+# --- Heute ----------------------------------------------------------------------------------
+
+func _today(v: VBoxContainer, width: float) -> void:
+	var g := GridContainer.new()
+	g.columns = 4 if wide else 2
+	g.add_theme_constant_override("h_separation", 10)
+	g.add_theme_constant_override("v_separation", 10)
+	v.add_child(g)
+	var d := park.director
+	_tile(g, "people", "Besucher im Park", func() -> Array: return [str(Game.guests)], Color("dff1ff"))
+	_tile(g, "smile", "gute Laune", func() -> Array: return ["%d %%" % int(round(Game.happiness)), "smile" if Game.happiness > 62 else "meh" if Game.happiness > 38 else "sad"], Color("fff1c4"))
+	_tile(g, "ride", "Mal gefahren", func() -> Array:
+		var n := 0
+		for b in park.buildings:
+			if b is Ride:
+				n += b.visits - b.visits0
+		return [UiKit.num(n)], Color("ffe3ea"))
+	_tile(g, "coin", "heute übrig", func() -> Array:
+		var n := Director.total(d.today.get("in")) - Director.total(d.today.get("out"))
+		return [("+" if n > 0 else "") + UiKit.num(n)], Color("e2f7e4"))
+	v.add_child(UiKit.label("So viele Besucher waren heute da", 20, UiKit.INK, UiKit.bold))
+	var c := Chart.new("day", Vector2(0, 210 if wide else 230))
+	c.steps = int(Director.DAY / Director.CURVE)
+	v.add_child(c)
+	var f := func() -> void:
+		c.data = d.today.get("curve", [])
+		c.before = d.history[-1].get("curve", []) if not d.history.is_empty() else []
+		c.queue_redraw()
+	f.call()
+	live.push_back(f)
+	_advice(v)
+
+
+# --- Kasse ------------------------------------------------------------------------------------
+
+func _desk(v: VBoxContainer, width: float) -> void:
+	var d := park.desk
+	for id: String in Desk.TICKETS:
+		var t: Dictionary = Desk.TICKETS[id]
+		var p := UiKit.panel(Color("f7f3fd"), 20, 8)
+		(p.get_theme_stylebox("panel") as StyleBoxFlat).shadow_size = 0
+		v.add_child(p)
+		var box: BoxContainer = UiKit.row(10) if wide else UiKit.col(4)
+		p.add_child(box)
+		var a := UiKit.row(10)
+		a.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		box.add_child(a)
+		a.add_child(UiKit.icon(t.icon, 48))
+		var n := UiKit.col(-4)
+		n.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		n.alignment = BoxContainer.ALIGNMENT_CENTER
+		a.add_child(n)
+		n.add_child(UiKit.label(t.name, 23, UiKit.INK, UiKit.bold))
+		var sub := UiKit.label(t.text, 16, UiKit.SOFT)
+		n.add_child(sub)
+		var b := UiKit.row(8)
+		b.alignment = BoxContainer.ALIGNMENT_CENTER
+		box.add_child(b)
+		var face := UiKit.icon("smile", 40)
+		var word := UiKit.label("", 16, UiKit.SOFT)
+		word.custom_minimum_size.x = 130
+		var num := UiKit.label("", 30, UiKit.INK, UiKit.bold)
+		num.custom_minimum_size.x = 64
+		num.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		var st: int = t.step
+		var minus := UiKit.button("", "minus", UiKit.BLUE, func() -> void:
+			d.set_price(id, int(d.price[id]) - st)
+			refresh(), Vector2(56, 50))
+		var plus := UiKit.button("", "plus", UiKit.BLUE, func() -> void:
+			d.set_price(id, int(d.price[id]) + st)
+			refresh(), Vector2(56, 50))
+		b.add_child(minus)
+		b.add_child(num)
+		b.add_child(plus)
+		b.add_child(face)
+		b.add_child(word)
+		var tog: Button
+		if id != "day":
+			tog = UiKit.button("An", "", UiKit.GREEN, func() -> void:
+				d.on[id] = not d.on[id]
+				refresh(), Vector2(74, 50), 19)
+			b.add_child(tog)
+		elif wide:
+			var gap := Control.new()
+			gap.custom_minimum_size.x = 74
+			b.add_child(gap)
+		var f := func() -> void:
+			var m := d.mood(id)
+			num.text = str(d.price[id])
+			face.texture = Catalog.icon(FACE[m])
+			word.text = WORD[m]
+			sub.text = "%s  Heute: %d" % [t.text, int(d.today.get(id, 0))]
+			var on: bool = d.on[id]
+			for c: Control in [minus, plus, num, face, word]:
+				c.modulate.a = 1.0 if on else 0.35
+			if tog and tog.text != ("An" if on else "Aus"):
+				tog.text = "An" if on else "Aus"
+				UiKit.style_button(tog, UiKit.GREEN if on else UiKit.GREY)
+		f.call()
+		live.push_back(f)
+	var info := UiKit.label("", 18, UiKit.SOFT)
+	info.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	v.add_child(info)
+	var fi := func() -> void:
+		var s := "Gerade stehen %d Leute an." % d.waiting()
+		if int(d.today.get("away", 0)) > 0:
+			s += " %d fanden es heute zu teuer und sind umgekehrt." % int(d.today.away)
+		info.text = s
+	fi.call()
+	live.push_back(fi)
+	var r: BoxContainer = UiKit.row(10) if wide else UiKit.col(8)
+	r.alignment = BoxContainer.ALIGNMENT_CENTER
+	v.add_child(r)
+	r.add_child(UiKit.button("Selbst kassieren!", "coin", UiKit.PINK, hud.start_till, Vector2(260, 62), 22))
+	r.add_child(UiKit.button("Preise wie Bommel", "magic", UiKit.YELLOW, func() -> void:
+		d.use_tips()
+		refresh(), Vector2(260, 62), 21, "Bommel stellt faire Preise ein"))
+	if d.level < 3:
+		r.add_child(UiKit.button("%s  %s" % [["", "Zweite Kasse", "Schnellkasse"][d.level], UiKit.num(Desk.COST[d.level])], "level", UiKit.GREEN, func() -> void:
+			if not Game.can_pay(Desk.COST[d.level]):
+				hud.toast("Dafür brauchst du %s Münzen." % UiKit.num(Desk.COST[d.level]), "money")
+				Sfx.ui("error")
+			elif d.upgrade():
+				hud.toast("Jetzt geht es an der Kasse schneller!", "ticket")
+				hud.open_park_book.call_deferred("desk"), Vector2(290, 62), 21))
+
+
+# --- Geld --------------------------------------------------------------------------------------
+
+func _money(v: VBoxContainer, width: float) -> void:
+	var d := park.director
+	_chips(v, [["today", "Heute"], ["last", "Gestern"]], when, func(k: String) -> void:
+		when = k
+		hud.open_park_book("money"))
+	var get_ := func() -> Dictionary:
+		if when == "today":
+			return d.today
+		return d.history[-1] if not d.history.is_empty() else {}
+	var cols: BoxContainer = UiKit.row(16) if wide else UiKit.col(8)
+	v.add_child(cols)
+	for side: Array in [["in", "Das kam rein", IN, Color("2f7fd6")], ["out", "Das ging raus", OUT, Color("e2793a")]]:
+		var c := UiKit.col(5)
+		c.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		cols.add_child(c)
+		var hr := UiKit.row(8)
+		c.add_child(hr)
+		var h := UiKit.label(side[1], 21, UiKit.INK, UiKit.bold)
+		h.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		hr.add_child(h)
+		var sum := UiKit.label("", 23, UiKit.INK, UiKit.bold)
+		hr.add_child(sum)
+		live.push_back(func() -> void: sum.text = UiKit.num(Director.total(get_.call().get(side[0]))))
+		for e: Array in side[2]:
+			var r := UiKit.row(8)
+			c.add_child(r)
+			r.add_child(UiKit.icon(e[2], 30))
+			var l := UiKit.label(e[1], 18)
+			l.custom_minimum_size.x = 112
+			r.add_child(l)
+			var b := UiKit.bar(0.0, side[3], 120, 18)
+			b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			r.add_child(b)
+			var n := UiKit.label("", 18, UiKit.INK, UiKit.bold)
+			n.custom_minimum_size.x = 66
+			n.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+			r.add_child(n)
+			live.push_back(func() -> void:
+				# beide Seiten mit demselben Maßstab, damit man sie vergleichen kann
+				var big := 1.0
+				for q: String in ["in", "out"]:
+					var dd: Variant = get_.call().get(q)
+					if dd is Dictionary:
+						for k: String in dd:
+							big = maxf(big, dd[k])
+				var x := int((get_.call().get(side[0], {}) as Dictionary).get(e[0], 0))
+				b.value = x / big
+				n.text = UiKit.num(x))
+	var p := UiKit.panel(Color("e2f7e4"), 20, 8)
+	(p.get_theme_stylebox("panel") as StyleBoxFlat).shadow_size = 0
+	v.add_child(p)
+	var pr := UiKit.row(10)
+	pr.alignment = BoxContainer.ALIGNMENT_CENTER
+	p.add_child(pr)
+	var face := UiKit.icon("smile", 40)
+	pr.add_child(face)
+	var left := UiKit.label("", 24, UiKit.INK, UiKit.bold)
+	pr.add_child(left)
+	live.push_back(func() -> void:
+		var n := Director.total(get_.call().get("in")) - Director.total(get_.call().get("out"))
+		face.texture = Catalog.icon("smile" if n >= 0 else "meh")
+		left.text = ("Übrig geblieben: %s Münzen" if n >= 0 else "Mehr ausgegeben als eingenommen: %s Münzen") % UiKit.num(absi(n)))
+	v.add_child(UiKit.label("Was an den letzten Tagen übrig blieb", 19, UiKit.INK, UiKit.bold))
+	var ch := Chart.new("cols", Vector2(0, 150))
+	for h: Dictionary in d.history.slice(-10):
+		ch.data.push_back({"day": int(h.day), "v": float(Director.total(h.get("in")) - Director.total(h.get("out")))})
+	v.add_child(ch)
+	refresh()
+
+
+# --- Hitliste ------------------------------------------------------------------------------------
+
+func _top(v: VBoxContainer, width: float) -> void:
+	_chips(v, [["ride", "Bahnen", "ride"], ["shop", "Buden", "burger"], ["sad", "Leer", "sleepy"]], list, func(k: String) -> void:
+		list = k
+		hud.open_park_book("top"))
+	var all := park.buildings.filter(func(b: Building) -> bool: return (b is Ride if list == "ride" else b is Shop if list == "shop" else (b is Ride or b is Shop)) and b.id != "toilet")
+	var count := func(b: Building) -> int: return b.visits if ever else b.visits - b.visits0
+	all.sort_custom(func(a: Building, b: Building) -> bool: return count.call(a) > count.call(b) if list != "sad" else count.call(a) < count.call(b))
+	if all.is_empty():
+		var l := UiKit.label("Hier ist noch nichts gebaut.", 22, UiKit.SOFT)
+		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		v.add_child(l)
+	var most := 1.0
+	for b: Building in all:
+		most = maxf(most, count.call(b))
+	for i in mini(5, all.size()):
+		var b: Building = all[i]
+		var r := UiKit.row(10)
+		v.add_child(r)
+		var place := UiKit.label("%d." % (i + 1), 26, UiKit.INK, UiKit.bold)
+		place.custom_minimum_size.x = 38
+		if list == "sad":
+			r.add_child(UiKit.icon("sleepy", 38))
+		elif i == 0:
+			r.add_child(UiKit.icon("trophy", 38))
+		else:
+			r.add_child(place)
+		r.add_child(UiKit.pic(load("res://assets/thumbs/%s.png" % b.id), 58))
+		var c := UiKit.col(1)
+		c.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		c.alignment = BoxContainer.ALIGNMENT_CENTER
+		r.add_child(c)
+		c.add_child(UiKit.label(b.title(), 20, UiKit.INK, UiKit.bold))
+		var bar := UiKit.bar(0.0, Color("2f7fd6"), 120, 14)
+		bar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		c.add_child(bar)
+		var n := UiKit.label("", 18)
+		n.custom_minimum_size.x = 96
+		n.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+		r.add_child(n)
+		if wide:
+			r.add_child(UiKit.icon("coin", 26))
+			var m := UiKit.label("", 18)
+			m.custom_minimum_size.x = 66
+			r.add_child(m)
+			live.push_back(func() -> void:
+				if is_instance_valid(b):
+					m.text = UiKit.num(b.income if ever else b.income - b.income0))
+		live.push_back(func() -> void:
+			if is_instance_valid(b):
+				var x: int = count.call(b)
+				bar.value = x / most
+				n.text = "%s %s" % [UiKit.num(x), "Gast" if x == 1 else "Gäste"])
+		r.add_child(UiKit.button("", "search", UiKit.PAPER, func() -> void:
+			if is_instance_valid(b):
+				hud.close_park_book()
+				hud.rig.focus = b.position
+				hud.rig.dist = minf(hud.rig.dist, 30.0)
+				hud.show_building(b), Vector2(50, 46), 18, "Hinfliegen"))
+	_chips(v, [["today", "Heute"], ["ever", "Seit Eröffnung"]], "ever" if ever else "today", func(k: String) -> void:
+		ever = k == "ever"
+		hud.open_park_book("top"))
+	refresh()
+
+
+# --- Stimmung ---------------------------------------------------------------------------------------
+
+func _mood(v: VBoxContainer, width: float) -> void:
+	v.add_child(UiKit.label("So geht es deinen Besuchern gerade", 20, UiKit.INK, UiKit.bold))
+	var g := GridContainer.new()
+	g.columns = 20 if wide else 10
+	g.add_theme_constant_override("h_separation", 4)
+	g.add_theme_constant_override("v_separation", 4)
+	v.add_child(g)
+	var faces: Array[TextureRect] = []
+	for i in 20:
+		var ic := UiKit.icon("smile", 38 if wide else 46)
+		ic.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		faces.push_back(ic)
+		g.add_child(ic)
+	var l := UiKit.label("", 18, UiKit.SOFT)
+	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	v.add_child(l)
+	var f := func() -> void:
+		var n := [0, 0, 0]
+		for q in park.crowd.list:
+			if q.inside() and not q.is_player:
+				n[0 if q.happy > 62.0 else 1 if q.happy > 38.0 else 2] += 1
+		var all: int = maxi(1, n[0] + n[1] + n[2])
+		var a := int(round(20.0 * n[0] / all))
+		var b := mini(20 - a, int(ceil(20.0 * n[1] / all)))
+		for i in 20:
+			faces[i].texture = Catalog.icon("smile" if i < a else "meh" if i < a + b else "sad")
+		l.text = "%d sind fröhlich, %d geht so, %d sind traurig" % n
+	f.call()
+	live.push_back(f)
+	v.add_child(UiKit.label("Das wünschen sie sich heute", 20, UiKit.INK, UiKit.bold))
+	var box := UiKit.col(7)
+	v.add_child(box)
+	var w: Dictionary = park.director.today.get("wish", {})
+	var keys := w.keys().filter(func(k: String) -> bool: return WISH.has(k))
+	keys.sort_custom(func(a: String, b: String) -> bool: return w[a] > w[b])
+	if keys.is_empty():
+		box.add_child(UiKit.label("Niemand beschwert sich. Super gemacht!", 20, UiKit.SOFT))
+	for k: String in keys.slice(0, 5):
+		var r := UiKit.row(10)
+		box.add_child(r)
+		r.add_child(UiKit.icon(WISH[k][0], 40))
+		var n := UiKit.label("%s-mal" % UiKit.num(int(w[k])), 21, UiKit.INK, UiKit.bold)
+		n.custom_minimum_size.x = 84
+		n.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+		r.add_child(n)
+		var c := UiKit.col(-3)
+		c.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		r.add_child(c)
+		c.add_child(UiKit.label("Besucher %s" % WISH[k][1], 19))
+		c.add_child(UiKit.label(WISH[k][2], 16, UiKit.SOFT))
+	_advice(v)

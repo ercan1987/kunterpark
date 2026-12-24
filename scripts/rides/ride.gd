@@ -121,6 +121,7 @@ func tick(dt: float) -> void:
 			var slow: float = dt * CALM[level - 1]
 			run_t += slow
 			_run(slow)
+			_voices(dt)
 			if _finished():
 				state = UNLOAD
 				timer = 0.0
@@ -135,6 +136,19 @@ func tick(dt: float) -> void:
 				var g: Guest = queue.pop_back()
 				g.leave_queue()
 				g.feel(-6.0, "sad")
+
+
+## Freude hört man nur hier an der Bahn, mal lauter, mal leiser, mal gar nicht.
+func _voices(dt: float) -> void:
+	if id == "carousel":
+		Sfx.tune(global_position)
+	if rider_count() == 0:
+		return
+	var p := global_position + Vector3.UP * minf(4.0, float(def.h) * 0.5)
+	if arms_up and thrill > 0.25 and randf() < dt * 0.35:
+		Sfx.at("whee", p, 0.35 + thrill * 0.35)
+	elif randf() < dt * 0.09:
+		Sfx.at("giggle", p, 0.5)
 
 
 # --- Umbauten ---------------------------------------------------------------------------
@@ -229,8 +243,8 @@ func _loading() -> void:
 			if cnt == 0:
 				_first = timer
 			g.board(self, i)
-			if price > 0:
-				Game.earn(price)
+			if price > 0 and g.ticket != "band":
+				Game.earn(price, "ride")
 				income += price
 			visits += 1
 			_cool = 0.28
@@ -250,7 +264,10 @@ func _loading() -> void:
 		timer = 0.0
 		pw = 0.0
 		_start()
-		Sfx.at("bell", global_position)
+		if id == "carousel":
+			Sfx.tune_start(global_position)
+		else:
+			Sfx.at("bell", global_position, 0.6)
 
 
 func _unloading() -> void:
@@ -263,6 +280,8 @@ func _unloading() -> void:
 				riders[i] = null
 				g.unboard(self)
 				_cool = 0.1
+				if randf() < 0.12:
+					Sfx.at("giggle" if thrill < 0.6 else ["giggle", "cheer"].pick_random(), g.pos, 0.55)
 			return
 	# leer: neue Runde oder Panne
 	timer = 0.0

@@ -1,0 +1,341 @@
+class_name Desk
+extends Node3D
+## Die Kasse am Tor: Karten, Preise, Schlange und die Leute, die bezahlen.
+##
+## Jeder Besucher hat eine eigene Schmerzgrenze rund um fair(). Er nimmt die Karte, die sich für ihn
+## am meisten lohnt. Ist alles zu teuer, dreht er um und geht wieder nach Hause.
+
+signal changed
+
+const COST: Array[int] = [0, 4000, 15000]     ## zweite Kasse, Schnellkasse
+const NAMES := ["Kasse", "Zwei Kassen", "Schnellkassen"]
+const SPEED := [1.0, 1.0, 1.65]
+const MAX_LINE := 34
+## Reihenfolge wie auf der Tafel: Name, Bild, größter Preis, Schritt, Erklärung
+const TICKETS := {
+	"day": {"name": "Eintritt", "icon": "ticket", "max": 150, "step": 1, "text": "Bahnen kosten extra."},
+	"eve": {"name": "Abendkarte", "icon": "moon", "max": 100, "step": 1, "text": "Günstiger, wenn es Abend wird."},
+	"fam": {"name": "Familienkarte", "icon": "people", "max": 500, "step": 5, "text": "Für vier Leute zusammen."},
+	"band": {"name": "Alles-drin-Band", "icon": "star", "max": 500, "step": 5, "text": "Alle Bahnen sind gratis."},
+}
+
+var park: Park
+var level := 1
+var price := {"day": 10, "eve": 6, "fam": 30, "band": 30}
+var on := {"day": true, "eve": true, "fam": true, "band": true}
+var lines: Array = [[], []]        ## je Kasse die wartenden Gäste
+var today := {}                    ## Karte -> heute verkauft, "away" -> umgedreht
+var sold := {}                     ## seit Parkeröffnung
+var talk := 0.0                    ## 0 bis 1: „Der Park ist zu teuer!“ spricht sich herum
+var fast := 0.0                    ## Schwung, wenn der Parkchef selbst kassiert
+var _wait := [0.0, 0.0]            ## Zeit am Schalter
+var _deal: Array = [{}, {}]        ## was gerade verkauft wird
+var _booth: Array = []             ## {node, keeper, drawer, show, open, hop}
+var _arms: Array[Node3D] = []
+var _turn := [0.0, 0.0]
+var _fair := 10.0
+var _rides := 6.0
+var _fair_t := 0.0
+
+
+func setup(p: Park) -> void:
+	park = p
+	for lane in 2:
+		var s := side(lane)
+		var n := Node3D.new()
+		n.position = Vector3(s * 3.75, 0, 43.4)
+		n.rotation.y = -s * PI * 0.5
+		add_child(n)
+		_part("desk_booth", n)
+		var reg := _part("desk_register", n, Vector3(0.46, 1.04, 0.42))
+		reg.scale = Vector3.ONE * 0.92
+		var drawer := _part("desk_drawer", reg, Vector3(0, 0.17, 0.06))
+		var keeper := _part("desk_keeper", n, Vector3(-0.38, 0.78, -0.12))
+		var show := _label("0", 88, 0.0021, Color("7dff9a"))
+		show.position = Vector3(0, 0.735, 0.0)
+		reg.add_child(show)
+		var name_ := _label("KASSE", 150, 0.0034, Color("e2455a"))
+		name_.position = Vector3(0, 2.79, 1.36)
+		name_.rotation.x = deg_to_rad(-10)
+		n.add_child(name_)
+		_booth.push_back({"node": n, "keeper": keeper, "drawer": drawer, "show": show, "open": 0.0, "hop": 0.0})
+		_part("desk_post", self, Vector3(s * 2.05, 0, 41.95))
+		_arms.push_back(_part("desk_arms", self, Vector3(s * 2.05, 0.82, 41.95)))
+		_part("desk_rope1", self, Vector3(s * 0.8, 0, 43.3))
+		_part("desk_rope", self, Vector3(s * 0.8, 0, 48.9))
+	_apply()
+
+
+func _part(m: String, to: Node3D, pos := Vector3.ZERO) -> MeshInstance3D:
+	var i := MeshInstance3D.new()
+	i.mesh = Catalog.mesh(m)
+	i.material_override = park.world.toy
+	i.position = pos
+	to.add_child(i)
+	return i
+
+
+func _label(t: String, size_: int, px: float, c: Color) -> Label3D:
+	var l := Label3D.new()
+	l.text = t
+	l.font = UiKit.bold
+	l.font_size = size_
+	l.pixel_size = px
+	l.modulate = c
+	l.outline_size = 0
+	return l
+
+
+## Kasse 0 steht rechts vom Weg, Kasse 1 links.
+static func side(lane: int) -> float:
+	return 1.0 if lane == 0 else -1.0
+
+
+func lanes() -> int:
+	return 1 if level == 1 else 2
+
+
+func _apply() -> void:
+	for lane in 2:
+		(_booth[lane].node as Node3D).visible = lane < lanes()
+
+
+func upgrade() -> bool:
+	if level >= 3 or not Game.can_pay(COST[level]):
+		return false
+	Game.pay(COST[level], "build")
+	level += 1
+	_apply()
+	for lane in lanes():
+		var p: Vector3 = (_booth[lane].node as Node3D).position + Vector3.UP * 2.0
+		Fx.burst(park, p, "stars")
+		Fx.burst(park, p, "dust", 1.4)
+	Sfx.ui("fanfare")
+	changed.emit()
+	return true
+
+
+# --- Preise ------------------------------------------------------------------------------
+
+## Was der Eintritt gerade wert ist: viele verschiedene, ausgebaute Bahnen und ein schöner Park.
+func fair() -> float:
+	return _fair
+
+
+func _count_worth() -> void:
+	var kinds := {}
+	var cost := 0.0
+	var n := 0
+	for b in park.buildings:
+		if b is Ride and (b as Ride).state != Ride.BROKEN and b.is_open() and park.connected(b):
+			kinds[b.id] = maxi(int(kinds.get(b.id, 0)), b.level)
+			cost += b.price
+			n += 1
+		elif (b is Shop or b is Hotel) and not kinds.has(b.id):
+			kinds[b.id] = 0
+	var w := 8.0
+	for k: String in kinds:
+		var l: int = kinds[k]
+		w += 0.2 if l == 0 else (0.75 + float(Catalog.item(k).fun) * 0.004) * [1.0, 1.4, 1.9][l - 1]
+	w *= clampf(0.72 + Game.happiness / 260.0, 0.8, 1.08)
+	_fair = w / (1.0 + 0.1 * (park.director.level() - 1.0))
+	_rides = cost / n if n > 0 else 0.0
+
+
+## Bommels Vorschlag für alle Karten.
+func tip(id: String) -> int:
+	match id:
+		"eve": return maxi(1, int(round(_fair * 0.62)))
+		"fam": return maxi(5, int(round(_fair * 3.3 / 5.0)) * 5)
+		"band": return maxi(5, int(round((_fair + _rides * 3.6) / 5.0)) * 5)
+	return maxi(1, int(round(_fair)))
+
+
+## 0 = Schnäppchen, 1 = passt, 2 = ganz schön teuer, 3 = viel zu teuer
+func mood(id: String) -> int:
+	var r := float(price[id]) / float(tip(id))
+	return 0 if r < 0.82 else 1 if r <= 1.18 else 2 if r <= 1.5 else 3
+
+
+func set_price(id: String, v: int) -> void:
+	price[id] = clampi(v, 0, int(TICKETS[id].max))
+	changed.emit()
+
+
+func use_tips() -> void:
+	_count_worth()
+	for id: String in TICKETS:
+		price[id] = tip(id)
+	changed.emit()
+
+
+## Lockt oder schreckt ab: günstiger Eintritt spricht sich herum.
+func pull() -> float:
+	return clampf(1.24 - 0.24 * float(price.day) / maxf(1.0, _fair), 0.72, 1.12) * (1.0 - 0.6 * talk)
+
+
+func evening() -> bool:
+	return Game.day > 0.42 and Game.day < 0.95
+
+
+# --- Schlange ------------------------------------------------------------------------------
+
+func join(g: Guest) -> void:
+	var best := 0
+	for lane in lanes():
+		if lines[lane].size() < lines[best].size():
+			best = lane
+	lines[best].push_back(g)
+	g.place = best
+
+
+func leave(g: Guest) -> void:
+	for l: Array in lines:
+		l.erase(g)
+
+
+func waiting() -> int:
+	return lines[0].size() + lines[1].size()
+
+
+func slot(lane: int, i: int) -> Vector3:
+	var s := side(lane)
+	if i == 0:
+		return Vector3(s * 2.2, 0, 43.4)
+	var z := 44.0 + i * 0.68
+	return Vector3(s * (1.45 + 0.12 * sin(i * 2.3)), 0.29 if z > 57.5 else 0.0, z)
+
+
+func tick(dt: float) -> void:
+	_fair_t -= dt
+	if _fair_t <= 0.0:
+		_fair_t = 3.0
+		_count_worth()
+	fast = maxf(0.0, fast - dt)
+	talk = maxf(0.0, talk - dt * 0.0015)
+	for lane in 2:
+		_serve(lane, dt * (SPEED[level - 1] + (1.2 if fast > 0.0 else 0.0)))
+		var b: Dictionary = _booth[lane]
+		b.open = move_toward(b.open, 1.0 if not _deal[lane].is_empty() and _wait[lane] > 0.35 and _wait[lane] < 1.2 else 0.0, dt * 5.0)
+		(b.drawer as Node3D).position.z = 0.06 + smoothstep(0.0, 1.0, b.open) * 0.36
+		b.hop = maxf(0.0, b.hop - dt * 2.2)
+		(b.keeper as Node3D).position.y = 0.78 + absf(sin(b.hop * PI * 2.0)) * 0.13 + sin(Game.gtime * 2.0 + lane) * 0.012
+		_turn[lane] = maxf(0.0, _turn[lane] - dt * 2.4)
+		_arms[lane].rotation.y -= side(lane) * dt * 2.4 * TAU / 3.0 * float(_turn[lane] > 0.0)
+
+
+func _serve(lane: int, dt: float) -> void:
+	var line: Array = lines[lane]
+	if line.is_empty() or not (line[0] as Guest).at_slot():
+		_wait[lane] = 0.0
+		_deal[lane] = {}
+		return
+	var g: Guest = line[0]
+	var b: Dictionary = _booth[lane]
+	var was: float = _wait[lane]
+	_wait[lane] += dt
+	if _deal[lane].is_empty():
+		_deal[lane] = choose(g, line)
+		(b.show as Label3D).text = str(_deal[lane].cost) if _deal[lane].id != "" else "?"
+	var d: Dictionary = _deal[lane]
+	var at: Vector3 = (b.node as Node3D).global_transform * Vector3(0.4, 1.2, 0.55)
+	if d.id == "":
+		if _wait[lane] > 0.8:
+			_done(lane)
+			today["away"] = int(today.get("away", 0)) + 1
+			park.crowd.wish("price")
+			talk = minf(1.0, talk + 0.05)
+			g.turn_away()
+		return
+	if was < 0.3 and _wait[lane] >= 0.3:
+		park.crowd.toss("coin", g.hand_pos(), at, 0.35, 0.3)
+		Sfx.at("coin", at, 0.45)
+	if was < 0.75 and _wait[lane] >= 0.75:
+		b.hop = 1.0
+		Sfx.at("cash", at, 0.3)
+		park.crowd.toss("ticket", at, g.hand_pos(), 0.35, 0.3)
+	if _wait[lane] >= 1.25:
+		var n: int = d.n
+		var group: Array = line.slice(0, n)
+		_done(lane)
+		sell(d.id, d.cost)
+		park.crowd.price_tag(at + Vector3.UP * 1.6, d.cost)
+		for i in group.size():
+			(group[i] as Guest).admitted(d.id, float(d.cost) / n, lane, i)
+
+
+func _done(lane: int) -> void:
+	_wait[lane] = 0.0
+	_deal[lane] = {}
+
+
+func sell(id: String, cost: int) -> void:
+	today[id] = int(today.get(id, 0)) + 1
+	talk = maxf(0.0, talk - (0.03 if id != "fam" else 0.06))
+	sold[id] = int(sold.get(id, 0)) + 1
+	Game.count_stat("tickets")
+	if int(Game.stats.tickets) == 8:
+		Game.say.emit("Die ersten Gäste haben bezahlt! Tippe das Kassenhäuschen am Tor an, dann kannst du die Preise ändern.")
+	Game.earn(cost, "gate")
+
+
+## Wer durchs Drehkreuz geht, dreht es ein Stück weiter.
+func spin(lane: int) -> void:
+	_turn[lane] = 1.0
+
+
+## Welche Karte nimmt dieser Gast? {id, cost, n}, id "" heißt: alles zu teuer.
+func choose(g: Guest, line: Array) -> Dictionary:
+	var limit := _fair * g.purse
+	var day: int = price.day
+	var single := "day" if on.day else ""
+	if on.eve and evening() and (single == "" or price.eve < day):
+		single = "eve"
+	var best := {"id": "", "cost": 0, "n": 1}
+	var gain := 0.0
+	if single != "" and price[single] <= g.money:
+		gain = limit - price[single] + 0.01
+		if gain > 0.0:
+			best = {"id": single, "cost": int(price[single]), "n": 1}
+	if on.fam and line.size() >= 4 and g.family:
+		var together := range(1, 4).all(func(i: int) -> bool: return (line[i] as Guest).in_place())
+		var per := float(price.fam) / 4.0
+		if together and limit * 0.92 - per > maxf(0.0, gain - limit * 0.08) and price.fam <= g.money * 3:
+			gain = limit - per
+			best = {"id": "fam", "cost": int(price.fam), "n": 4}
+	if on.band and price.band <= g.money * 0.9:
+		var worth := limit + _rides * g.keen * (0.55 if evening() else 1.0)
+		if worth - price.band > maxf(0.0, gain):
+			best = {"id": "band", "cost": int(price.band), "n": 1}
+	return best
+
+
+## Liegt der Klick auf einem Kassenhäuschen?
+func hit(o: Vector3, d: Vector3) -> bool:
+	for lane in lanes():
+		var c: Vector3 = (_booth[lane].node as Node3D).position
+		if AABB(c + Vector3(-1.4, 0, -1.4), Vector3(2.8, 3.8, 2.8)).intersects_ray(o, d) != null:
+			return true
+	return false
+
+
+func to_dict() -> Dictionary:
+	return {"level": level, "price": price, "on": on, "today": today, "sold": sold, "talk": talk}
+
+
+func from_dict(d: Dictionary) -> void:
+	if d.is_empty():
+		# alter Spielstand ohne Kasse: faire Preise, zwei Kassen geschenkt, wenn der Park schon groß ist
+		level = 2 if park.count_kinds("ride") > 6 else 1
+		use_tips.call_deferred()
+	else:
+		level = clampi(int(d.level), 1, 3)
+		for id: String in TICKETS:
+			price[id] = int(d.price.get(id, price[id]))
+			on[id] = bool(d.on.get(id, true))
+		talk = float(d.get("talk", 0.0))
+		for k: String in d.get("today", {}):
+			today[k] = int(d.today[k])
+		for k: String in d.get("sold", {}):
+			sold[k] = int(d.sold[k])
+	_apply()

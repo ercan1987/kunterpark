@@ -50,7 +50,7 @@ func _run(_dt: float) -> void:
 		return
 	if not _boomed:
 		_boomed = true
-		Sfx.at("boom", global_position, 0.35)
+		Sfx.at("boom", global_position, 0.3, 1.2)
 		Sfx.at("whee", global_position, 0.6)
 		Fx.burst(park, global_transform * Vector3(0, 2.3, -1.4), "lava", 1.0)
 	var t := run_t - 2.0

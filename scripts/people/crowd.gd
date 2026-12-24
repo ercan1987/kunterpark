@@ -27,6 +27,8 @@ var inspector_due := false
 var _ins := {}
 var _stat_t := 0.0
 var _hint_t := 25.0
+var _near := 0.0
+var _near_t := -9999
 
 
 func _ready() -> void:
@@ -114,7 +116,20 @@ func wanted() -> int:
 		w += float(Catalog.item(e).draw)
 	if kinds.is_empty():
 		return 5
-	return mini(MAX - 10, int(w * clampf(Game.happiness / 62.0, 0.45, 1.3)))
+	return mini(MAX - 10, int(w * park.desk.pull() * clampf(Game.happiness / 62.0, 0.45, 1.3)))
+
+
+## Wie viele Leute sind im Umkreis? Für das Stimmengewirr.
+func near(p: Vector3, r: float) -> float:
+	var ms := Time.get_ticks_msec()
+	if ms - _near_t > 600:
+		_near_t = ms
+		_near = 0.0
+		for g in list:
+			var d := g.pos.distance_to(p)
+			if d < r:
+				_near += 1.0 - d / r * 0.6
+	return _near
 
 
 func ferry_arrived() -> void:
@@ -289,6 +304,7 @@ func prefill(n: int) -> void:
 		g.pos = Park.pos_of(g.cell)
 		g.target = g.pos
 		g.age = randf_range(0, 120)
+		g.ticket = "band" if randf() < 0.2 else "day"
 
 
 func forget(b: Building) -> void:
@@ -305,6 +321,7 @@ func forget(b: Building) -> void:
 
 func wish(what: String) -> void:
 	wishes[what] = int(wishes.get(what, 0)) + 1
+	park.director.note("wish", what)
 
 
 func cheer_all() -> void:
@@ -316,6 +333,7 @@ func cheer_all() -> void:
 
 
 func tick(dt: float) -> void:
+	park.desk.tick(dt)
 	for a: Dictionary in _coming.duplicate():
 		a.t -= dt
 		a.until -= dt
@@ -333,8 +351,6 @@ func tick(dt: float) -> void:
 			if a.cell in Park.GATE_CELLS:
 				var gx := signf(g.off.x) + g.off.x
 				g.cell = Park.GATE_CELLS[0] if gx < 0.0 else Park.GATE_CELLS[1]
-				g.way.push_back(Vector3(gx, 0, 43.0))
-				g.way.push_back(Vector3(gx, 0, 39.0))
 		if a.n <= 0 or a.until <= 0.0:
 			_coming.erase(a)
 	_fly(dt)
@@ -351,7 +367,7 @@ func tick(dt: float) -> void:
 		var s := 0.0
 		var n := 0
 		for g in list:
-			if g.state != Guest.ARRIVE and not g.is_player:
+			if g.inside() and not g.is_player:
 				s += g.happy
 				n += 1
 		Game.guests = n
@@ -379,7 +395,8 @@ func _hints() -> void:
 		"thirst": Game.say.emit("Viele Besucher haben Durst. Bau %s Limobude!" % ("noch eine" if park.count("drink") else "doch eine"))
 		"hunger": Game.say.emit("Die Bäuche knurren! Eine Eis- oder Pommesbude hilft.")
 		"bored": Game.say.emit("Einigen Besuchern ist langweilig. Eine neue Bahn oder eine Spielbude wäre toll!")
-		"price": Game.say.emit("Manche Fahrten sind den Besuchern zu teuer. Tippe die Bahn an und mach sie billiger.")
+		"price": Game.say.emit("Manchen Besuchern ist etwas zu teuer. Im Parkbuch siehst du die Preise von Kasse, Bahnen und Buden.")
+		"line": Game.say.emit("Die Schlangen sind lang! %s" % ("Eine zweite Kasse am Tor hilft." if park.desk.waiting() > 12 and park.desk.level < 3 else "Noch eine Bahn verteilt die Leute besser."))
 
 
 func pick(cam: Camera3D, screen: Vector2) -> Guest:

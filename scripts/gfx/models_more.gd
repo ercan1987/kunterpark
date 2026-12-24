@@ -760,7 +760,7 @@ static func _hand(k: MeshKit) -> void:
 
 
 static func _held(o: Dictionary) -> void:
-	var names := ["ice", "fries", "cup", "pizza", "burger", "donut", "floss", "popcorn", "pretzel", "fruit", "plush", "umbrella", "duck", "pinwheel", "lolly", "pokal", "trash", "map", "camera", "coin", "ball"]
+	var names := ["ice", "fries", "cup", "pizza", "burger", "donut", "floss", "popcorn", "pretzel", "fruit", "plush", "umbrella", "duck", "pinwheel", "lolly", "pokal", "trash", "map", "camera", "coin", "ball", "ticket"]
 	for both in names.size() * 2:
 		# held_ liegt in der Hand, toss_ fliegt durch die Luft
 		var n: String = names[both / 2]
@@ -849,6 +849,9 @@ static func _held(o: Dictionary) -> void:
 				k.paint(M.GOLD, 0.9, 0.4).push(Vector3(0, 0.02, 0), Vector3(90, 0, 0)).cyl(0.075, 0.025, 0.008, 14).pop()
 			"ball":
 				k.paint(M.CORAL, 0.6).push(Vector3(0, 0.05, 0)).ball(0.075, 12).pop()
+			"ticket":
+				k.paint(M.SUN, 0.5, 0.2).push(Vector3(0, 0.04, 0), Vector3(0, 0, 14)).rbox(Vector3(0.24, 0.13, 0.02), 0.01, 1).pop()
+				k.paint(M.RED, 0.5).push(Vector3(0.06, 0.055, 0), Vector3(0, 0, 14)).rbox(Vector3(0.03, 0.12, 0.024), 0.004, 1).pop()
 		o[("toss_" if toss else "held_") + n] = k
 	# Hüte
 	for h in 3:

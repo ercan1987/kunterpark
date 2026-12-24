@@ -1,123 +1,343 @@
 extends Node
-## Musik und Geräusche. at() wird mit der Entfernung zur Kamera leiser.
+## Töne im Park. Alles kommt aus echten Aufnahmen (tools/sounds.py, assets/audio/QUELLEN.md).
+##
+## Drei Regeln, damit es nicht nervt:
+## 1. Ortsgebunden: at() ist nur in der Nähe zu hören, mit Seite links/rechts. Ab hear() Metern ist Schluss.
+## 2. Nichts läuft im Kreis: von jedem Ton gibt es Fassungen, nie zweimal dieselbe hintereinander, und Pausen (WAIT).
+## 3. Aus der Vogelperspektive hört man vor allem Natur. Je näher man herangeht, desto mehr hört man die Leute.
 
-const MUSIC := ["music_waltz", "music_march"]
-var music_on := true
-var sound_on := true
+## Name -> wie viele Fassungen es gibt
+const TAKES := {
+	"giggle": 9, "cheer": 4, "whee": 5, "ooh": 2, "clap": 3, "sick": 3, "flush": 2, "splash": 3, "hammer": 4, "clank": 3, "clack": 4,
+	"break": 2, "bell": 2, "horn": 2, "bus": 1, "coin": 3, "paper": 3, "camera": 1, "door": 2, "bin": 2, "bump": 3, "boom": 4, "step": 5,
+	"grass": 4, "cash": 1, "drawer": 1, "printer": 1, "key": 3, "click": 3, "pop": 2, "place": 3, "error": 1, "page": 2, "swish": 2,
+	"star": 3, "fixed": 2, "fanfare": 2, "sweep": 3, "boo": 2, "hello": 1,
+	"birds": 5, "sea": 3, "crickets": 2, "crowd": 3, "rain": 3,
+}
+## So viele Sekunden bleibt ein Ton danach mindestens still.
+const WAIT := {
+	"giggle": 8.0, "cheer": 14.0, "whee": 8.0, "ooh": 7.0, "clap": 10.0, "sick": 6.0, "flush": 5.0, "splash": 3.0, "hammer": 0.45, "clank": 1.5,
+	"clack": 0.5, "break": 3.0, "bell": 14.0, "horn": 25.0, "bus": 8.0, "coin": 6.0, "paper": 2.5, "camera": 14.0, "door": 4.0, "bin": 8.0,
+	"bump": 2.6, "boom": 0.35, "step": 0.2, "grass": 0.2, "boo": 12.0, "sweep": 1.4, "pop": 1.5, "place": 1.5, "fixed": 3.0, "cash": 14.0, "drawer": 4.0, "printer": 6.0,
+}
+## Stimmen teilen sich eine Pause, sonst redet alles durcheinander.
+const VOICES := ["giggle", "cheer", "whee", "ooh", "clap", "sick"]
+## Wie weit ein Ton im Vergleich zu normalen Tönen trägt.
+const FAR := {"whee": 1.25, "cheer": 1.2, "horn": 1.8, "boom": 5.0, "break": 1.4, "bell": 1.1, "step": 0.6, "coin": 0.6, "paper": 0.6, "door": 0.7, "pop": 0.6}
+const CFG := "user://ton.cfg"
+const LEVELS := [0.0, 0.35, 0.65, 1.0]
+
+var music := 2                     ## Lautstärke 0 bis 3
+var sound := 3
 var listener := Vector3.ZERO
 var reach := 40.0
-var _pool: Array[AudioStreamPlayer] = []
-var _i := 0
-var _last := {}
-var _music := AudioStreamPlayer.new()
-var _crowd := AudioStreamPlayer.new()
-var _rumble := AudioStreamPlayer.new()
-var _rumble_v := 0.0
-var _rain := AudioStreamPlayer.new()
 var raining := false
-var _track := 0
-var _night := false
+var log_: Array = []               ## nur für Tests: was wann wo gespielt wurde
+var logging := false
+var _pool: Array[AudioStreamPlayer3D] = []
+var _flat: Array[AudioStreamPlayer] = []
+var _bag := {}                     ## Name -> Reihenfolge der Fassungen
+var _prev := {}
+var _last := {}                    ## Name -> [Zeit, Stärke]
+var _voice_t := -9.0
+var _now := 0.0
+var _music := AudioStreamPlayer.new()
+var _tune := AudioStreamPlayer3D.new()
+var _tune_v := 0.0
+var _roll := AudioStreamPlayer3D.new()
+var _roll_v := 0.0
+var _roll_p := Vector3.ZERO
+var _amb := {}                     ## Name -> {p, t, v}
+var _pause := 6.0
+var _song := 0
 var _started := false
 
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
-	for i in 14:
+	for i in 10:
+		_pool.push_back(_space(AudioStreamPlayer3D.new()))
+	for i in 6:
 		var p := AudioStreamPlayer.new()
 		add_child(p)
-		_pool.push_back(p)
+		_flat.push_back(p)
+	var c := ConfigFile.new()
+	if c.load(CFG) == OK:
+		music = clampi(int(c.get_value("ton", "musik", music)), 0, 3)
+		sound = clampi(int(c.get_value("ton", "sound", sound)), 0, 3)
 	add_child(_music)
-	add_child(_crowd)
-	add_child(_rumble)
-	add_child(_rain)
-	_music.finished.connect(_next)
+	_space(_tune)
+	_space(_roll)
+	for n: String in ["birds", "sea", "crickets", "crowd", "rain"]:
+		var p := AudioStreamPlayer.new()
+		p.volume_db = -60.0
+		add_child(p)
+		_amb[n] = {"p": p, "t": randf_range(1.0, 7.0), "v": 0.0}
+
+
+## Die Entfernung rechnen wir selbst, der Spieler sorgt nur für links und rechts.
+func _space(p: AudioStreamPlayer3D) -> AudioStreamPlayer3D:
+	p.attenuation_model = AudioStreamPlayer3D.ATTENUATION_DISABLED
+	p.attenuation_filter_cutoff_hz = 20500.0
+	p.max_db = 0.0
+	p.panning_strength = 0.8
+	add_child(p)
+	return p
 
 
 func start() -> void:
 	if _started:
 		return
 	_started = true
-	var c: AudioStreamOggVorbis = load("res://assets/audio/crowd.ogg")
-	c.loop = true
-	_crowd.stream = c
-	_crowd.volume_db = -60
-	_crowd.play()
-	var r: AudioStreamWAV = load("res://assets/audio/rumble.wav")
-	r.loop_mode = AudioStreamWAV.LOOP_FORWARD
-	r.loop_end = int(r.get_length() * r.mix_rate)
-	_rumble.stream = r
-	_rumble.volume_db = -60
-	_rumble.play()
-	var w: AudioStreamWAV = load("res://assets/audio/rain.wav")
-	w.loop_mode = AudioStreamWAV.LOOP_FORWARD
-	w.loop_end = int(w.get_length() * w.mix_rate)
-	_rain.stream = w
-	_rain.volume_db = -60
-	_rain.play()
-	_next()
+	_roll.stream = load("res://assets/audio/roll.ogg")
+	(_roll.stream as AudioStreamOggVorbis).loop = true
+	_pause = 1.5
 
 
-func _next() -> void:
-	if not music_on or not _started:
-		return
-	_night = Game.day > 0.6 and Game.day < 0.9
-	_track += 1
-	var n: String = "music_night" if _night else MUSIC[_track % MUSIC.size()]
-	_music.stream = load("res://assets/audio/%s.ogg" % n)
-	_music.volume_db = -13.0
-	_music.play()
+func remember() -> void:
+	var c := ConfigFile.new()
+	c.set_value("ton", "musik", music)
+	c.set_value("ton", "sound", sound)
+	c.save(CFG)
 
 
-func set_music(on: bool) -> void:
-	music_on = on
-	if on:
-		_next()
-	else:
+## So weit hört man, in Metern um die Bildmitte oder um die eigene Figur.
+func hear() -> float:
+	return clampf(8.0 + reach * 0.42, 14.0, 25.0)
+
+
+## Lautstärke eines Tons an diesem Ort: in der Nähe 1, am Rand der Hörweite 0, dahinter nichts.
+func gain(pos: Vector3, far := 1.0) -> float:
+	var d := listener.distance_to(pos)
+	var r := hear() * far
+	if d >= r:
+		return 0.0
+	var near := 1.0 - d / r
+	return near * near * (3.0 - 2.0 * near) * clampf(22.0 / reach, 0.3, 1.0)
+
+
+func set_music(v: int) -> void:
+	music = v
+	if v == 0:
 		_music.stop()
+		_tune.stop()
+		_pause = 4.0
+	else:
+		_music.volume_db = _music_db()
+		_pause = minf(_pause, 1.0)
 
 
-func set_sound(on: bool) -> void:
-	sound_on = on
+func set_sound(v: int) -> void:
+	sound = v
+	if v == 0:
+		_roll.stop()
 
 
+## Bedienung: leise und immer in der Mitte.
 func ui(name: String, vol := 1.0) -> void:
-	_play(name, vol)
-
-
-func at(name: String, pos: Vector3, vol := 1.0) -> void:
-	var d := listener.distance_to(pos)
-	var v := vol / (1.0 + pow(d / reach, 2.0) * 3.0)
-	if v < 0.05:
+	if sound == 0:
 		return
-	var now := Time.get_ticks_msec()
-	if now - int(_last.get(name, -9999)) < (90 if name == "clack" else 350):
+	var l: Array = _last.get("ui_" + name, [-9.0, 0.0])
+	if _now - float(l[0]) < (2.5 if name == "fanfare" else 0.07):
 		return
-	_last[name] = now
-	_play(name, v * 0.7, randf_range(0.93, 1.08))
-
-
-func rumble(pos: Vector3, speed: float) -> void:
-	var d := listener.distance_to(pos)
-	_rumble_v = maxf(_rumble_v, clampf(speed / 18.0, 0.0, 1.0) / (1.0 + pow(d / reach, 2.0) * 3.0))
-
-
-func _play(name: String, vol: float, pitch := 1.0) -> void:
-	if not sound_on or vol <= 0.0:
-		return
-	var p := _pool[_i]
-	_i = (_i + 1) % _pool.size()
-	p.stream = load("res://assets/audio/%s.wav" % name)
-	p.volume_db = linear_to_db(vol) - 4.0
-	p.pitch_scale = pitch
+	_last["ui_" + name] = [_now, vol]
+	var p := _free_flat()
+	p.stream = _take(name)
+	p.volume_db = linear_to_db(vol * 0.55 * LEVELS[sound])
+	p.pitch_scale = randf_range(0.97, 1.03)
 	p.play()
+	_note(name, listener, vol)
+
+
+## Ein Ton an einem Ort im Park.
+func at(name: String, pos: Vector3, vol := 1.0, far := 0.0) -> void:
+	var v := vol * gain(pos, far if far > 0.0 else float(FAR.get(name, 1.0)))
+	if v < 0.03 or sound == 0:
+		return
+	var l: Array = _last.get(name, [-99.0, 0.0])
+	var gone: float = _now - float(l[0])
+	# ein deutlich näherer Ton darf etwas früher
+	if gone < float(WAIT.get(name, 1.0)) * (0.5 if v > float(l[1]) * 2.5 else 1.0):
+		return
+	if name in VOICES:
+		if _now - _voice_t < 1.6:
+			return
+		_voice_t = _now
+	_last[name] = [_now, v]
+	_place(name, pos, v)
+
+
+## Was die eigene Figur tut, hört man immer.
+func own(name: String, pos: Vector3, vol := 1.0) -> void:
+	if sound > 0:
+		_last[name] = [_now, vol]
+		_place(name, pos, vol)
+
+
+func _place(name: String, pos: Vector3, v: float) -> void:
+	var p := _free()
+	p.stream = _take(name)
+	p.volume_db = linear_to_db(minf(1.0, v) * LEVELS[sound])
+	p.pitch_scale = randf_range(0.95, 1.06)
+	p.global_position = _ear(pos)
+	p.play()
+	_note(name, pos, v)
+
+
+## Lage im Verhältnis zur Kamera, damit links auch links klingt.
+func _ear(pos: Vector3) -> Vector3:
+	var c := get_viewport().get_camera_3d()
+	if c == null:
+		return pos
+	var side := clampf(c.global_basis.x.dot(pos - listener) / hear(), -1.0, 1.0)
+	return c.global_position + (c.global_basis.x * side - c.global_basis.z * 1.1) * 3.0
+
+
+func _free() -> AudioStreamPlayer3D:
+	for p in _pool:
+		if not p.playing:
+			return p
+	return _pool[randi() % _pool.size()]
+
+
+func _free_flat() -> AudioStreamPlayer:
+	for p in _flat:
+		if not p.playing:
+			return p
+	return _flat[randi() % _flat.size()]
+
+
+## Fassungen wie Karten ziehen: erst alle einmal, nie zweimal dieselbe hintereinander.
+func _take(name: String) -> AudioStream:
+	var n: int = TAKES.get(name, 1)
+	var bag: Array = _bag.get(name, [])
+	if bag.is_empty():
+		bag = range(n)
+		bag.shuffle()
+		if n > 1 and bag.back() == _prev.get(name, -1):
+			bag.push_front(bag.pop_back())
+		_bag[name] = bag
+	var i: int = bag.pop_back()
+	_prev[name] = i
+	return load("res://assets/audio/%s_%d.ogg" % [name, i])
+
+
+func _note(name: String, pos: Vector3, v: float) -> void:
+	if logging:
+		log_.push_back([_now, name, int(_prev.get(name, 0)), listener.distance_to(pos), v])
+
+
+## Rollen auf Schienen: klingt nur, solange wirklich etwas in der Nähe fährt.
+func rumble(pos: Vector3, speed: float) -> void:
+	var v := clampf(speed / 9.0, 0.0, 1.0) * gain(pos, 1.2)
+	if v > _roll_v:
+		_roll_v = v
+		_roll_p = pos
+
+
+## Drehorgel am Karussell. Spielt die Melodie einmal je Fahrt, nur dort.
+func tune(pos: Vector3) -> void:
+	var v := gain(pos, 0.9)
+	if v > _tune_v:
+		_tune_v = v
+		_roll_tune(pos)
+
+
+func _roll_tune(pos: Vector3) -> void:
+	_tune.global_position = _ear(pos)
+
+
+func tune_start(pos: Vector3) -> void:
+	if _started and music > 0 and sound > 0 and gain(pos, 0.9) > 0.05 and not _tune.playing and _now - float(_last.get("tune", -99.0)) > 25.0:
+		_last["tune"] = _now
+		_tune.stream = load("res://assets/audio/music_waltz.ogg")
+		_tune.volume_db = -60.0
+		_tune.play()
+
+
+func _music_db() -> float:
+	return linear_to_db(0.4 * LEVELS[music])
 
 
 func _process(dt: float) -> void:
+	_now += dt
 	if not _started:
 		return
-	var run := Game.speed > 0.0 and sound_on
-	var c := clampf(Game.guests / 90.0, 0.0, 1.0) * clampf(38.0 / reach, 0.25, 1.0) * 0.5 if run else 0.0
-	_crowd.volume_db = linear_to_db(maxf(0.001, lerpf(db_to_linear(_crowd.volume_db), c, dt)))
-	_rumble.volume_db = linear_to_db(maxf(0.001, lerpf(db_to_linear(_rumble.volume_db), _rumble_v * 0.9 if run else 0.0, minf(1.0, dt * 6.0))))
-	_rumble_v = 0.0
-	_rain.volume_db = linear_to_db(maxf(0.001, lerpf(db_to_linear(_rain.volume_db), 0.22 if raining and run else 0.0, minf(1.0, dt * 1.5))))
+	var run := Game.speed > 0.0 and sound > 0
+	_fade(_roll, _roll_v * 0.55 * LEVELS[sound] if run else 0.0, dt * 4.0, true)
+	if _roll_v > 0.0:
+		_roll.global_position = _ear(_roll_p)
+		_roll.pitch_scale = lerpf(0.85, 1.12, minf(1.0, _roll_v))
+	_roll_v = 0.0
+	if _tune.playing:
+		_fade(_tune, _tune_v * 0.4 * LEVELS[music] if run else 0.0, dt * 2.0)
+	_tune_v = 0.0
+	_songs(dt)
+	_nature(dt, run)
+
+
+## Gleitet auf die Lautstärke. auto: schaltet den Ton ganz ab, wenn er nicht gebraucht wird.
+func _fade(p: Node, v: float, k: float, auto := false) -> void:
+	var now := lerpf(db_to_linear(p.volume_db), v, minf(1.0, k))
+	if auto:
+		if v > 0.02 and not p.playing:
+			p.play(randf_range(0.0, 8.0))
+			now = 0.01
+		elif p.playing and v <= 0.0 and now < 0.01:
+			p.stop()
+	p.volume_db = linear_to_db(maxf(0.001, now))
+
+
+## Ab und zu ein Lied, dazwischen lange Ruhe: zwei bis vier Minuten.
+func _songs(dt: float) -> void:
+	if music == 0:
+		return
+	if _music.playing:
+		# am Karussell macht die Parkmusik Platz
+		_music.volume_db = lerpf(_music.volume_db, _music_db() - (24.0 if _tune.playing and db_to_linear(_tune.volume_db) > 0.05 else 0.0), minf(1.0, dt * 2.0))
+		return
+	_pause -= dt
+	if _pause > 0.0:
+		return
+	_pause = randf_range(120.0, 240.0)
+	var night := Game.day > 0.6 and Game.day < 0.9
+	_song += 1
+	_music.stream = load("res://assets/audio/%s.ogg" % ("music_night" if night else ["music_waltz", "music_stroll"][_song % 2]))
+	_music.volume_db = _music_db()
+	_music.play()
+
+
+## Natur und Stimmengewirr kommen in einzelnen, langen Stücken mit Pausen dazwischen.
+func _nature(dt: float, run: bool) -> void:
+	var dark := Game.day > 0.55 and Game.day < 0.95
+	var far := clampf((reach - 14.0) / 40.0, 0.0, 1.0)
+	var coast := 0.0
+	var people := 0.0
+	if Game.park:
+		var e := Island.edge(listener.x, listener.z, Island.shape(Park.land))
+		coast = clampf(1.0 - e / 26.0, 0.0, 1.0)
+		if Game.park.crowd:
+			people = Game.park.crowd.near(listener, hear())
+	else:
+		coast = 0.5
+	var want := {
+		"birds": 0.0 if dark or raining else lerpf(0.22, 0.3, far),
+		"crickets": 0.3 if dark and not raining else 0.0,
+		"sea": 0.5 * coast,
+		"crowd": 0.55 * clampf(people / 28.0, 0.0, 1.0) * lerpf(1.0, 0.45, far),
+		"rain": 0.42 if raining else 0.0,
+	}
+	for n: String in _amb:
+		var a: Dictionary = _amb[n]
+		var p: AudioStreamPlayer = a.p
+		var v: float = want[n] * LEVELS[sound] if run else 0.0
+		if p.playing:
+			_fade(p, v, dt * 1.2)
+			continue
+		a.t -= dt * (1.0 if v > 0.02 else 0.0)
+		if a.t <= 0.0:
+			a.t = {"birds": randf_range(7.0, 24.0), "sea": randf_range(2.0, 9.0), "crickets": randf_range(5.0, 14.0), "crowd": randf_range(3.0, 10.0), "rain": 0.05}[n]
+			p.stream = _take(n)
+			p.pitch_scale = randf_range(0.94, 1.06)
+			p.volume_db = linear_to_db(maxf(0.001, v))
+			p.play()

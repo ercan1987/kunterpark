@@ -47,6 +47,7 @@ const MISSIONS := [
 	{"k": "stat", "id": "rides", "need": 1, "reward": 600, "text": "Stell dich an und fahre selbst mit!", "tip": "Lauf als Besucher zum Eingang einer Bahn und drücke „Anstellen“."},
 	{"k": "guests", "need": 60, "reward": 1500, "text": "Hab 60 Besucher auf einmal im Park", "tip": "Mehr Fahrgeschäfte und mehr verschiedene Buden locken mehr Besucher an."},
 	{"k": "hotels", "need": 1, "reward": 2000, "text": "Baue eine Unterkunft für müde Besucher", "tip": "Im Menü „Hotel & Reise“ gibt es Zeltplatz, Pilzpension und Schlosshotel."},
+	{"k": "stat", "id": "cashed", "need": 3, "reward": 900, "text": "Kassiere selbst 3 Gäste am Tor", "tip": "Tippe das Kassenhäuschen am Tor an und drücke „Selbst kassieren“. Vergiss das Wechselgeld nicht!"},
 	{"k": "games", "need": 1, "reward": 700, "text": "Baue eine Spielbude", "tip": "Entenangeln macht auch dir Spaß. Du kannst nämlich selbst mitspielen!"},
 	{"k": "stat", "id": "wins", "need": 1, "reward": 700, "text": "Gewinne selbst an einer Spielbude", "tip": "Lauf als Besucher zu einer Spielbude und spiel eine Runde."},
 	{"k": "loops", "need": 1, "reward": 1500, "text": "Baue eine Achterbahn mit Looping", "tip": "Beim Bauen gibt es einen Looping-Knopf. Drück ihn und tippe auf die Wiese."},
@@ -105,18 +106,24 @@ func can_pay(amount: int) -> bool:
 	return free_mode() or money >= amount
 
 
-func pay(amount: int) -> void:
+## wofür: build, wages, upkeep, other
+func pay(amount: int, what := "build") -> void:
 	if amount == 0:
 		return
 	if not free_mode():
 		money -= amount
+	if park and park.director:
+		park.director.note("out", what, amount)
 	money_changed.emit(money, -amount)
 
 
-func earn(amount: int) -> void:
+## woher: gate, ride, food, game, hotel, prize
+func earn(amount: int, from := "prize") -> void:
 	if amount <= 0:
 		return
 	earned += amount
+	if park and park.director:
+		park.director.note("in", from, amount)
 	if park and park.director and park.director.debt > 0:
 		var back := mini(park.director.debt, int(ceil(amount * 0.2)))
 		park.director.debt -= back
@@ -252,7 +259,7 @@ func save_game() -> bool:
 	if f == null:
 		return false
 	f.store_string(JSON.stringify({
-		"v": 3, "mode": mode, "money": money, "stars": stars, "mission": mission, "difficulty": difficulty,
+		"v": 4, "mode": mode, "money": money, "stars": stars, "mission": mission, "difficulty": difficulty,
 		"earned": earned, "stats": stats, "stamps": stamps, "pocket": pocket, "look": look, "bag": bag, "home": home,
 		"director": park.director.to_dict(), "park": park.to_dict(),
 	}))
@@ -293,6 +300,8 @@ func apply(d: Dictionary) -> void:
 		for at: int in [8, 18, 23, 36]:
 			if mission >= at:
 				mission += 1
+	if int(d.get("v", 2)) < 4 and mission >= 9:
+		mission += 1     # „Kassiere selbst“ ist neu
 	earned = int(d.get("earned", 0))
 	difficulty = str(d.get("difficulty", "normal"))
 	stats = d.get("stats", {})

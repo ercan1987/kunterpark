@@ -124,6 +124,8 @@ func buy(id: String) -> bool:
 func bot() -> void:
 	# spielt wie ein halbwegs vernuenftiges Kind
 	var pk: Park = main.park
+	if randf() < 0.2: pk.desk.use_tips()
+	if pk.desk.level < 3 and pk.desk.waiting() > 16 and Game.money > Desk.COST[pk.desk.level] + 1000: pk.desk.upgrade(); return
 	if pk.count("coaster") == 0 and Game.is_unlocked("coaster") and Game.money > 6500 and spot("coaster"):
 		var co: Coaster = pk.buildings[-1]
 		co.points = CoasterTrack.magic(co); co.rebuild(); co.finished_track = co.valid(); pk.update_low(co); Game.pay(int(co.track.length * 6)); co.price = int(Guest.fair_price(co))
@@ -157,16 +159,16 @@ func bot() -> void:
 		if b is Ride and b.level < 3 and (best == null or b.upgrade_cost() < best.upgrade_cost()): best = b
 	if best and Game.money > best.upgrade_cost() + 1500:
 		var of: float = Guest.fair_price(best); Game.pay(best.upgrade_cost()); best.set_level(best.level + 1)
-		best.price = clampi(int(round(best.price * Guest.fair_price(best) / of)), 0, 40); Game.count_stat("upgrades")
+		best.price = clampi(int(round(best.price * Guest.fair_price(best) / of)), 0, 90); Game.count_stat("upgrades")
 		print("   Umbau ", best.title(), " neuer Preis ", best.price)
 func story() -> void:
 	H = 0.1
 	seed(5)
-	for id in ["snacks", "rides", "wins", "photos", "trash", "bumps"]: Game.stats[id] = 99
+	for id in ["snacks", "rides", "wins", "photos", "trash", "bumps", "cashed"]: Game.stats[id] = 99
 	Game.toast.connect(func(t, _i): if "Tagesziel" in t: print("  ", t))
 	Game.say.connect(func(t): if "Penibel gibt" in t or "Trudel" in t: print("  ", t))
 	main.park.director.day_over.connect(func(r):
-		print("Tag %2d  Schwere %.2f  Einnahmen %5d  Kosten %5d  Gaeste %3d  Laune %2d  Ziel %s  Note %d  Kasse %6d  Sterne %2d  Bahnen %d Buden %d kaputt %d Muell %d" % [r.day, main.park.director.level(), r.earn, r.costs, Game.guests, r.mood, r.goal, r.grade, Game.money, Game.stars, main.park.count_kinds("ride"), main.park.count_kinds("shop"), main.park.buildings.filter(func(b): return b is Ride and b.state == 3).size(), main.park.litter_count()]))
+		print("Tag %2d  Schwere %.2f  Einnahmen %5d  Kosten %5d  Gaeste %3d  Laune %2d  Ziel %s  Note %d  Kasse %6d  Eintritt %3d Band %3d Karten %s Herkunft %s  Sterne %2d  Bahnen %d Buden %d kaputt %d Muell %d" % [r.day, main.park.director.level(), r.earn, r.costs, Game.guests, r.mood, r.goal, r.grade, Game.money, main.park.desk.price.day, main.park.desk.price.band, str(main.park.director.history[-1].came) + "/" + str(main.park.desk.level), str(main.park.director.history[-1]["in"]) + str(main.park.director.history[-1].out), Game.stars, main.park.count_kinds("ride"), main.park.count_kinds("shop"), main.park.buildings.filter(func(b): return b is Ride and b.state == 3).size(), main.park.litter_count()]))
 	road(10, 13, 30, 14); road(10, 15, 11, 28); road(29, 15, 30, 28); road(12, 27, 14, 28); road(25, 27, 28, 28); road(19, 15, 20, 28); road(19, 7, 20, 12); road(4, 7, 35, 8)
 	Game.money = 8000; Game.stats["days"] = 1
 	var days := int(OS.get_cmdline_user_args()[2]) if OS.get_cmdline_user_args().size() > 2 else 15
@@ -680,7 +682,7 @@ func leben() -> void:
 		print(e[0], " ", pk.can_place(e[0], Vector2i(e[1], e[2]), 0))
 		if pk.can_place(e[0], Vector2i(e[1], e[2]), 0) == "": pk.place(e[0], Vector2i(e[1], e[2]), 0, true)
 	var seen := {}; var maxt := {}; var since := {}; var names := Guest.new()
-	var S := ["ARRIVE", "WALK", "QUEUE", "BOARD", "RIDE", "LAND", "SHOP", "LEAVE", "CHEER", "SICK", "GONE", "FREE", "SIT", "EMOTE", "LINE", "SERVE", "INSIDE", "PLAY", "SPOT", "OOPS", "SLEEP"]
+	var S := ["ARRIVE", "WALK", "QUEUE", "BOARD", "RIDE", "LAND", "SHOP", "LEAVE", "CHEER", "SICK", "GONE", "FREE", "SIT", "EMOTE", "LINE", "SERVE", "INSIDE", "PLAY", "SPOT", "OOPS", "SLEEP", "TICKET"]
 	var spots := {}; var lit := {}; var broke := {}; var arr := {}
 	for i in 1200:
 		sim(0.5)
@@ -994,3 +996,136 @@ func besucht() -> void:
 	sim(300)
 	for b in main.park.buildings:
 		if b.def.cat != "deco": print("%-14s L%d Preis %2d fair %4.1f  Gäste %3d  offen %s verbunden %s Schlange %d" % [b.id, b.level, b.price, Guest.fair_price(b) if b is Ride else 0.0, b.visits, b.is_open(), main.park.connected(b), b.queue.size() if b is Ride else (b.line.size() if b is Shop else 0)])
+
+func toene() -> void:
+	# Welche Töne hört man wo? Läuft in echter Spielzeit (Bilder mit festem Takt).
+	Sfx.start(); sim(60); Sfx.logging = true
+	var co: Building = null
+	for b in main.park.buildings:
+		if b.id == "coaster": co = b
+	for v in [["Übersicht", Vector3(0, 0, 8), 60.0], ["Achterbahn", co.position, 22.0], ["andere Ecke", Vector3(-co.position.x, 0, -co.position.z), 22.0], ["Tor", Vector3(0, 0, 38), 20.0]]:
+		main.rig.jump(v[1], 0.3, 0.6, v[2])
+		for i in 30: await get_tree().process_frame
+		Sfx.log_.clear(); var t0: float = Sfx._now; var doubles := 0
+		for i in 2400: await get_tree().process_frame
+		var c := {}; var far := {}; var last := {}
+		for e in Sfx.log_:
+			c[e[1]] = int(c.get(e[1], 0)) + 1; far[e[1]] = maxf(far.get(e[1], 0.0), e[3])
+			if last.get(e[1], -1) == e[2] and Sfx.TAKES[e[1]] > 1: doubles += 1
+			last[e[1]] = e[2]
+		print("%-12s %3.0f s, Hörweite %.0f m, %d Töne, gleiche Fassung nacheinander: %d" % [v[0], Sfx._now - t0, Sfx.hear(), Sfx.log_.size(), doubles])
+		for k in c: print("      %-8s %3dx  weitester %4.1f m" % [k, c[k], far[k]])
+
+func tor() -> void:
+	sim(70)
+	main.rig.jump(Vector3(0, 0, 41), 0.35, 0.5, 17); await shot("tor1", 8)
+	main.rig.jump(Vector3(0, 0, 46), 0.0, 0.85, 26); await shot("tor2", 6)
+	main.rig.jump(Vector3(-3, 0, 41), -0.6, 0.3, 11); await shot("tor3", 6)
+
+func buch() -> void:
+	sim(int(OS.get_cmdline_user_args()[2]) if OS.get_cmdline_user_args().size() > 2 else 420)
+	print(main.park.desk.to_dict(), " fair ", main.park.desk.fair())
+	print("in ", main.park.director.today["in"], " out ", main.park.director.today["out"], " Wünsche ", main.park.director.today.wish, " Tage ", main.park.director.history.size())
+	for e in ParkBook.TABS:
+		main.hud.open_park_book(e[0]); await shot("buch_" + e[0], 12)
+	main.hud.close_park_book()
+
+func till() -> void:
+	seed(4); sim(20)
+	main.hud.start_till(); await shot("till0", 6)
+	var m: TillGame = main.hud._mini
+	m.press(Vector2(450, 490)); m.release(Vector2(450, 490))
+	var n := 0
+	while m.phase == MiniGame.PLAY and n < 4000:
+		n += 1
+		m.step(0.05)
+		if n % 14: continue
+		if m._part == 0:
+			if m._n == 4 and not m._typed.is_empty() or m._n == 2: await shot("till1_%d" % m._n, 2)
+			for i in m._prices.size():
+				var id: String = m._prices.keys()[i]
+				if int(m._typed.get(id, 0)) < int(m._want.get(id, 0)): m.press(m._key(i).get_center()); m.release(Vector2.ZERO); break
+		elif m._part == 1:
+			for i in 6:
+				if m._laid() + TillGame.CASH[i] <= m._change(): m.press(m._money_rect(i).get_center()); m.release(Vector2.ZERO); break
+			if m._n == 3 or m._n == 5: await shot("till2_%d" % m._n, 2)
+		elif m._n == 3: await shot("till3", 2)
+	print("Runde fertig: Punkte ", m._score, " Sterne ", m._stars, " Gäste ", m._ok, " Zeit ", n * 0.05)
+	for i in 60: m.step(0.05)
+	await shot("till4", 2)
+	var g := Game.earned
+	m._btns[1].cb.call(); print("Trinkgeld ", Game.earned - g)
+
+func tarif() -> void:
+	# Jede Bahn mit gleicher Stufe: wie viele fahren, was bringt sie?
+	var l := int(OS.get_cmdline_user_args()[2])
+	Game.money = 999999
+	for b in main.park.buildings:
+		if b is Ride and b.level != l: b.set_level(l)
+		if b is Ride: b.price = int(round(Guest.fair_price(b)))
+	main.park.desk.use_tips()
+	sim(120)
+	for b in main.park.buildings: b.visits = 0; b.income = 0
+	var e: Dictionary = main.park.director.today["in"].duplicate(); sim(200)
+	var sum := 0
+	for b in main.park.buildings:
+		if b is Ride: print("%-13s L%d Preis %3d  Gäste/min %5.1f  Geld/min %5d  Plätze %d" % [b.id, b.level, b.price, b.visits * 0.3, b.income * 0.3, b.riders.size()]); sum += b.visits
+	print("Bahnen gesamt %d Fahrten, Besucher %d, Laune %d, Eintritt %d, Band %d, Kasten: %s" % [sum, Game.guests, Game.happiness, main.park.desk.price.day, main.park.desk.price.band, main.park.director.today["in"]])
+
+func womit() -> void:
+	# Womit verbringen die Besucher ihre Zeit?
+	var n := {}; var all := 0
+	var names := ["ARRIVE","WALK","QUEUE","BOARD","RIDE","LAND","SHOP","LEAVE","CHEER","SICK","GONE","FREE","SIT","EMOTE","LINE","SERVE","INSIDE","PLAY","SPOT","OOPS","SLEEP","TICKET"]
+	sim(100)
+	for i in 40:
+		sim(5)
+		for g in main.park.crowd.list:
+			var k: String = names[g.state]
+			if k == "WALK": k += "->" + (g.goal.def.cat if g.goal and is_instance_valid(g.goal) else "Müll" if g.held == "trash" else "Ziel" if not g.spot.is_empty() else "bummelt")
+			n[k] = int(n.get(k, 0)) + 1; all += 1
+	var ks := n.keys(); ks.sort_custom(func(a, b): return n[a] > n[b])
+	for k in ks: print("%-18s %4.1f %%" % [k, 100.0 * n[k] / all])
+
+func preis() -> void:
+	# Lohnt sich ein fairer Preis? Eintritt in Vielfachen von Bommels Vorschlag.
+	var f := float(OS.get_cmdline_user_args()[2]); var d: Desk = main.park.desk
+	seed(3); d.use_tips()
+	for id in Desk.TICKETS: d.price[id] = int(d.tip(id) * f)
+	sim(500); d.today = {}; main.park.director.today["in"] = {}; main.park.director.today["came"] = 0
+	var worst := 0
+	for i in 80: sim(7.5); worst = maxi(worst, d.waiting())
+	print("x%.2f  Eintritt %3d  Karten %s  gekommen %d  Besucher %d  Laune %d  längste Schlange %d  Geld %s = %d" % [f, d.price.day, d.today, main.park.director.today.came, Game.guests, Game.happiness, worst, main.park.director.today["in"], Director.total(main.park.director.today["in"])])
+
+func hoerprobe() -> void:
+	# Mit --write-movie laufen lassen: nimmt den gemischten Ton an vier Orten auf, je 40 s.
+	sim(60); Sfx.start(); Sfx.set_music(0); main.visible = false; main.park.visible = false; main.world.visible = false; main.hud.visible = false
+	get_viewport().scaling_3d_scale = 0.25
+	var co: Building = null; var ka: Building = null
+	for b in main.park.buildings:
+		if b.id == "coaster": co = b
+		if b.id == "carousel": ka = b
+	for v in [[Vector3(0, 0, 8), 60.0], [co.position, 20.0], [Vector3(0, 0, 41), 16.0], [ka.position, 14.0]]:
+		if v[1] == 14.0: Sfx.set_music(2); Sfx._pause = 999.0
+		main.rig.jump(v[0], 0.3, 0.6, v[1])
+		for i in 800: await get_tree().process_frame
+	Sfx.set_sound(0); Sfx.set_music(2); Sfx._pause = 0.0
+	for i in 800: await get_tree().process_frame
+
+func kasse() -> void:
+	main.park.desk.level = 2; main.park.desk._apply()
+	for i in 200:
+		sim(0.5)
+		if main.park.desk.waiting() > 14: break
+	print("Schlange ", main.park.desk.waiting())
+	main.rig.jump(Vector3(2.6, 0.6, 43.6), -1.35, 0.2, 5.5); main.hud._top.visible = false; main.hud._bottom.visible = false; main.hud._bommel.visible = false
+	sim(3.0); await shot("k1", 8)
+	main.rig.jump(Vector3(0, 0, 46), 0.0, 0.5, 20); sim(0.5); await shot("k2", 8)
+	main.hud._enter_walk(); main.rig.player.pos = Vector3(0.5, 0, 38.5); main.rig.player.cell = Park.cell_of(main.rig.player.pos)
+	main.hud._refresh_guest(); await shot("k3", 8)
+	print(main.hud._acts.map(func(a): return a.text)); main.hud._do_act(0); print("Kassenspiel offen: ", main.hud._mini != null)
+	main.hud._mini.queue_free(); await get_tree().process_frame; main.hud.leave_special()
+	Game.day = 0.72; main.rig.jump(Vector3(0, 0, 44), 0.5, 0.45, 16); await shot("k4", 8)
+
+func einst() -> void:
+	main.hud.open_settings(); await shot("einst", 8)
+	Sfx.set_sound(1); Sfx.set_music(0); print(Sfx.music, Sfx.sound)

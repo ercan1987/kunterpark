@@ -6,6 +6,7 @@ signal play_game(shop: Shop)
 signal said(who: String, text: String)
 signal open_stall(shop: Shop)
 signal go_home
+signal cashier
 
 var move := Vector2.ZERO           ## Steuerung, x rechts, y vorwärts
 var cam_yaw := 0.0
@@ -271,6 +272,7 @@ func actions() -> Array:
 	if not state in [FREE, SIT, EMOTE]:
 		return o
 	if cell.y >= 38 and absi(cell.x * 2 - 39) <= 3:
+		o.push_back({"text": "An der Kasse helfen", "icon": "ticket", "do": func() -> void: cashier.emit()})
 		o.push_back({"text": "Nach Hause gehen", "icon": "home", "do": func() -> void: go_home.emit()})
 	for b in park.buildings:
 		if b is Ride or b is Shop or b is Hotel:
@@ -352,7 +354,7 @@ func buy(s: Shop, i: int) -> void:
 	s._bounce = 1.0
 	s.visits += 1
 	s.income += cost
-	Game.earn(cost)
+	Game.earn(cost, "game" if s.def.cat == "game" else "food")
 	park.director.sold(s.id)
 	Game.stamp(s.id)
 	yaw = s.rotation.y + PI
@@ -488,7 +490,7 @@ func _feed_bin(b: Building) -> void:
 	crowd.toss("trash", hand_pos(), b.position + Vector3.UP * 0.75, 0.45, 0.6)
 	held = ""
 	park.feed_bin(b)
-	Sfx.at("bubble", b.position)
+	Sfx.own("bin", b.position, 0.7)
 	Fx.burst(park, b.position + Vector3.UP * 1.4, "stars")
 	money += 2
 	Game.count_stat("trash")
@@ -505,7 +507,7 @@ func _pick_up(c: Vector2i) -> void:
 	park.clean(c)
 	money += n
 	Game.count_stat("trash", n)
-	Sfx.at("sweep", pos)
+	Sfx.own("sweep", pos, 0.8)
 	Game.toast.emit("Sauber! +%d Taschengeld" % n, "broom")
 
 
@@ -551,7 +553,7 @@ func _bite() -> void:
 func _let_go() -> void:
 	balloon = false
 	Fx.balloon(park, pos + Vector3.UP * 1.6, balloon_col)
-	Sfx.ui("whee", 0.5)
+	Sfx.ui("swish")
 
 
 func _nearest_guest(r: float) -> Guest:
@@ -571,7 +573,7 @@ func _talk(g: Guest) -> void:
 		g.state = CHEER
 		g.t = 1.5
 	g.feel(4.0, "heart")
-	Sfx.ui("bubble", 0.5)
+	Sfx.ui("swish")
 
 
 func _repair(b: Building) -> void:
@@ -579,7 +581,7 @@ func _repair(b: Building) -> void:
 	_hammer[k] = int(_hammer.get(k, 0)) + 1
 	var scrub := b is Shop and not (b as Shop).broken
 	do_emote(5, 0.5)
-	Sfx.at("sweep" if scrub else "clack", pos, 2.0)
+	Sfx.own("sweep" if scrub else "hammer", pos, 0.8)
 	yaw = atan2(b.position.x - pos.x, b.position.z - pos.z)
 	Fx.burst(park, pos + Vector3(sin(yaw) * 0.6, 0.7, cos(yaw) * 0.6), "foam" if scrub else "sparks")
 	b.fix = _hammer[k] / 5.0
@@ -642,7 +644,7 @@ func do_emote(e: int, secs := 2.4) -> void:
 func hop() -> void:
 	if state == FREE and jump <= 0.0:
 		jump = 1.0
-		Sfx.ui("boing", 0.35)
+		Sfx.ui("swish", 0.6)
 
 
 func in_hand() -> String:

@@ -64,7 +64,7 @@ func wages() -> int:
 
 func hire(type: String, free := false) -> void:
 	if not free:
-		Game.pay(Catalog.item(type).cost)
+		Game.pay(Catalog.item(type).cost, "wages")
 	var h := Helper.new()
 	h.type = type
 	h.cell = Park.GATE_CELLS[randi() % 2]
@@ -242,7 +242,7 @@ func _done(h: Helper) -> void:
 				(h.job as Shop).repair()
 			else:
 				park.empty_bin(h.job)
-				Sfx.at("bubble", h.pos, 0.5)
+				Sfx.at("bin", h.pos, 0.5)
 				Fx.burst(park, h.job.position + Vector3.UP * 1.2, "stars", 0.5)
 		else:
 			park.clean(h.cell)
@@ -321,7 +321,7 @@ func _mend(h: Helper, dt: float) -> void:
 	h.hits -= dt
 	if h.hits <= 0.0:
 		h.hits = 0.5
-		Sfx.at("clack", h.pos, 1.6)
+		Sfx.at("hammer", h.pos, 0.7)
 		Fx.burst(park, h.pos + Vector3(sin(h.yaw) * 0.6, 0.7, cos(h.yaw) * 0.6), "sparks")
 	b.fix = clampf(1.0 - h.work / h.total, 0.02, 1.0)
 	if h.work <= float(h.way.size() - 1) * each:

@@ -54,7 +54,7 @@ func _run(dt: float) -> void:
 	_boo -= dt
 	if inside and _boo <= 0.0:
 		_boo = 4.5
-		Sfx.at("boo", global_position, 0.7)
+		Sfx.at("boo" if randf() < 0.5 else "ooh", global_position, 0.6)
 
 
 func _idle(_dt: float) -> void:

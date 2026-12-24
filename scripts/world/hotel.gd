@@ -53,7 +53,7 @@ func check_in(g: Guest) -> void:
 	sleepers.push_back(g)
 	visits += 1
 	income += price
-	Game.earn(price)
+	Game.earn(price, "hotel")
 	Sfx.at("coin", global_position, 0.5)
 
 

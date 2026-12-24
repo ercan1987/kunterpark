@@ -95,7 +95,7 @@ func _begin() -> void:
 	_btns = []
 	_score = 0
 	_pops.clear()
-	Sfx.ui("bell")
+	Sfx.ui("page")
 	match kind:
 		"game_ducks":
 			_left = 25.0
@@ -117,6 +117,32 @@ func _begin() -> void:
 			_puck = 0.0
 			_puck_v = 0.0
 			_zone = randf_range(0.62, 0.86)
+		_: _begin_more()
+
+
+# Für weitere Spiele auf demselben Feld, siehe TillGame.
+func _begin_more() -> void:
+	pass
+
+
+func _press_more(_p: Vector2) -> void:
+	pass
+
+
+func _step_more(_dt: float) -> void:
+	pass
+
+
+func _draw_more() -> void:
+	pass
+
+
+func _title() -> String:
+	return Catalog.item(kind).name
+
+
+func _rules() -> Array:
+	return RULES_TOUCH.get(kind, RULES[kind]) if _touch else RULES[kind]
 
 
 func _btn(r: Rect2, text: String, col: Color, cb: Callable, pic: Texture2D = null) -> Dictionary:
@@ -172,6 +198,7 @@ func press(p: Vector2) -> void:
 				_grab_a = (p - _wheel_c()).angle()
 		"game_strong":
 			_strike()
+		_: _press_more(p)
 
 
 func release(p: Vector2) -> void:
@@ -196,7 +223,7 @@ func release(p: Vector2) -> void:
 					_spin = randf_range(8.0, 12.0)
 				_spin = clampf(_spin, -17.0, 17.0)
 				_spun = true
-				Sfx.ui("whee", 0.4)
+				Sfx.ui("swish")
 
 
 func _dragged() -> void:
@@ -239,6 +266,7 @@ func step(dt: float) -> void:
 			"game_cans": _step_cans(dt)
 			"game_wheel": _step_wheel(dt)
 			"game_strong": _step_strong(dt)
+			_: _step_more(dt)
 	elif phase == STARS and _pt > 0.6 + _stars * 0.45 and _btns.is_empty():
 		_offer()
 
@@ -261,7 +289,7 @@ func _finish(stars: int, text: String) -> void:
 	_stars = stars
 	_msg = text
 	_btns = []
-	Sfx.ui("fanfare" if stars > 1 else "star" if stars == 1 else "coin")
+	Sfx.ui("fanfare" if stars > 1 else "star" if stars == 1 else "page")
 	if stars > 0:
 		_party(Vector2(450, 240), 26 * stars)
 
@@ -339,12 +367,12 @@ func _step_ducks(dt: float) -> void:
 					bd = q
 					best = d
 			if best.is_empty():
-				Sfx.ui("bubble", 0.5)
+				Sfx.ui("splash", 0.5)
 				_pop(_hook, "Platsch", Color("2b86c5"))
 			else:
 				_catch = best
 				_ducks.erase(best)
-				Sfx.ui("star" if best.gold else "pop")
+				Sfx.ui("star" if best.gold else "splash")
 		if _dip >= 1.0:
 			_dipping = false
 	else:
@@ -441,7 +469,7 @@ func _target() -> Vector2:
 func _throw(to: Vector2) -> void:
 	_balls -= 1
 	_ball = {"to": to, "t": 0.0}
-	Sfx.ui("boing", 0.45)
+	Sfx.ui("swish")
 
 
 func _step_cans(dt: float) -> void:
@@ -479,7 +507,7 @@ func _step_cans(dt: float) -> void:
 				_round = 1
 				_stack()
 				_next_t = 0.0
-				Sfx.ui("bell")
+				Sfx.ui("star")
 				_pop(Vector2(450, 200), "Super! Nächster Turm!", UiKit.PINK)
 			else:
 				_finish(3, "Alle Dosen abgeräumt!")
@@ -506,9 +534,9 @@ func _impact(p: Vector2) -> void:
 				_topple(c, Vector2(d.x * 7.0, -130.0 - randf() * 120.0))
 				any = true
 	_shake = 1.0 if any else 0.25
-	Sfx.ui("clack" if any else "pop")
+	Sfx.ui("bin" if any else "pop")
 	if any:
-		Sfx.ui("break", 0.35)
+		Sfx.ui("clank", 0.6)
 	else:
 		_pop(p, "Daneben!", UiKit.SOFT)
 
@@ -573,7 +601,7 @@ func _step_wheel(dt: float) -> void:
 		_peg = peg
 		_flap = signf(_spin) if _spin != 0.0 else 1.0
 		if absf(_spin) > 0.05:
-			Sfx.ui("clack", 0.4)
+			Sfx.ui("key", 0.5)
 			# die Stifte bremsen ein bisschen
 			_spin *= 0.985
 	if _spun and _spin == 0.0:
@@ -646,7 +674,7 @@ func _strike() -> void:
 	_puck_v = sqrt(2.0 * 1.9 * _last)
 	_best = maxf(_best, _last)
 	_shake = _last
-	Sfx.ui("place")
+	Sfx.ui("hammer")
 
 
 func _zone_w() -> float:
@@ -756,16 +784,17 @@ func _draw() -> void:
 	draw_set_transform_matrix(_base)
 	_box(Rect2(-6, -6, 912, 612), UiKit.YELLOW, 44)
 	_box(Rect2(6, 6, 888, 588), UiKit.PAPER, 36)
-	_text(Vector2(450, 48), Catalog.item(kind).name, 40)
+	_text(Vector2(450, 48), _title(), 40)
 	match kind:
 		"game_ducks": _draw_ducks()
 		"game_cans": _draw_cans()
 		"game_wheel": _draw_wheel()
 		"game_strong": _draw_strong()
+		_: _draw_more()
 	if phase == INTRO:
 		_box(Rect2(120, 150, 660, 400), Color(1.0, 0.99, 0.94, 0.97), 34)
 		_text(Vector2(450, 205), "So geht's", 38, UiKit.PINK)
-		var rules: Array = RULES_TOUCH.get(kind, RULES[kind]) if _touch else RULES[kind]
+		var rules := _rules()
 		for i in rules.size():
 			_text(Vector2(450, 272 + i * 52), rules[i], 26)
 	elif phase == STARS:

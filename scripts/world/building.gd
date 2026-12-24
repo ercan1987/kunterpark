@@ -10,6 +10,8 @@ var size := Vector2i.ONE
 var price := 0
 var visits := 0
 var income := 0
+var visits0 := 0                 ## Stand heute früh, für die Tageshitliste
+var income0 := 0
 var hue := 0.0
 var closed := false
 var level := 1                   ## 1 bis 3, kauft man mit „Verbessern“
@@ -47,7 +49,7 @@ func setup(p: Park, item: String, o: Vector2i, r: int) -> void:
 	origin = o
 	rot = posmod(r, 4)
 	size = rotated_size(def, rot)
-	price = def.get("price", 0)
+	price = def.get("price", 0) if def.cat != "ride" else int(round(Guest.price_for(float(def.fun), 1)))
 	position = center_of(origin, size)
 	rotation.y = rot * PI * 0.5
 	mat = ShaderMaterial.new()
@@ -92,7 +94,7 @@ func tick_works(dt: float) -> void:
 	if int(before * 1.6) != int(works * 1.6):
 		var s := maxf(size.x, size.y)
 		Fx.burst(park, position + Vector3(randf_range(-1, 1) * s * 0.7, randf_range(0.3, 2.5), randf_range(-1, 1) * s * 0.7), "dust", 1.4)
-		Sfx.at("clack" if randf() < 0.6 else "place", position, 1.2)
+		Sfx.at("hammer" if randf() < 0.6 else "clank", position, 0.7)
 	if works <= 0.0:
 		works = 0.0
 		if works_done.is_valid():
@@ -292,13 +294,15 @@ static func _beam_mat(second: bool) -> ShaderMaterial:
 
 
 func to_dict() -> Dictionary:
-	return {"cl": closed, "l": mini(Catalog.MAX_LEVEL, level + int(works > 0.0)), "id": id, "x": origin.x, "y": origin.y, "r": rot, "p": price, "h": hue, "v": visits, "i": income}
+	return {"cl": closed, "l": mini(Catalog.MAX_LEVEL, level + int(works > 0.0)), "id": id, "x": origin.x, "y": origin.y, "r": rot, "p": price, "h": hue, "v": visits, "i": income, "v0": visits0, "i0": income0}
 
 
 func from_dict(d: Dictionary) -> void:
 	price = int(d.get("p", price))
 	visits = int(d.get("v", 0))
 	income = int(d.get("i", 0))
+	visits0 = int(d.get("v0", visits))
+	income0 = int(d.get("i0", income))
 	set_hue(float(d.get("h", 0.0)))
 	closed = bool(d.get("cl", d.get("c", false)))
 	set_level(int(d.get("l", 1)))

@@ -85,7 +85,7 @@ func _run(dt: float) -> void:
 					if hit > 1.0:
 						a.yaw += randf_range(-0.4, 0.4)
 						b.yaw += randf_range(-0.4, 0.4)
-						Sfx.at("boing", global_transform * a.node.position, minf(0.8, hit * 0.2))
+						Sfx.at("bump", global_transform * a.node.position, minf(0.8, hit * 0.2))
 						if player_index() in [i, j]:
 							bumps += 1
 	_place()

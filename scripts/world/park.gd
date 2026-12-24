@@ -27,6 +27,7 @@ var crowd: Crowd
 var staff: Staff
 var world: World
 var director: Director
+var desk: Desk
 
 var _dist := {}
 var _img: Image
@@ -54,6 +55,9 @@ func _ready() -> void:
 	_img = Image.create(N, N, false, Image.FORMAT_RG8)
 	_tex = ImageTexture.create_from_image(_img)
 	world.ground_mat.set_shader_parameter("paths", _tex)
+	desk = Desk.new()
+	add_child(desk)
+	desk.setup(self)
 	crowd = Crowd.new()
 	crowd.park = self
 	add_child(crowd)
@@ -661,7 +665,7 @@ func to_dict() -> Dictionary:
 			var c := at_ix(i)
 			p.push_back(c.x)
 			p.push_back(c.y)
-	return {"land": land, "extras": extras.keys(), "way": p, "b": buildings.map(func(b: Building) -> Dictionary: return b.to_dict()), "staff": staff.to_dict(), "guests": crowd.list.size() - (1 if crowd.player else 0)}
+	return {"land": land, "extras": extras.keys(), "way": p, "b": buildings.map(func(b: Building) -> Dictionary: return b.to_dict()), "staff": staff.to_dict(), "desk": desk.to_dict(), "guests": crowd.list.size() - (1 if crowd.player else 0)}
 
 
 func from_dict(d: Dictionary) -> void:
@@ -686,4 +690,5 @@ func from_dict(d: Dictionary) -> void:
 			(b as Coaster).rebuild()
 			update_low(b as Coaster)
 	staff.from_dict(d.get("staff", {}))
+	desk.from_dict(d.get("desk", {}))
 	crowd.prefill(int(d.get("guests", 0)))

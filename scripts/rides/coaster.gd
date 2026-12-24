@@ -88,7 +88,7 @@ func _place_train() -> void:
 
 func _start() -> void:
 	s = PARK_S
-	Sfx.at("whee", global_position, 0.5)
+	pass
 
 
 func _run(dt: float) -> void:
@@ -100,13 +100,13 @@ func _run(dt: float) -> void:
 	s += v * dt
 	var i := int(fposmod(s, track.length) / track.length * track.pos.size()) % track.pos.size()
 	arms_up = track.tan_[i].y < -0.25 or track.in_loop[i] == 1
-	if arms_up and randf() < dt * 0.9:
+	if arms_up and randf() < dt * 0.8:
 		Sfx.at("whee", _train[0].global_position, 0.9)
 	if track.lift[i] == 1:
 		_clack -= dt
 		if _clack <= 0.0:
 			_clack = 0.16
-			Sfx.at("clack", _train[0].global_position, 0.35)
+			Sfx.at("clack", _train[0].global_position, 0.25)
 	else:
 		Sfx.rumble(_train[0].global_position, v)
 	_place_train()

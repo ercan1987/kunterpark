@@ -58,6 +58,8 @@ var _act_key := ""
 var _acts: Array = []
 var _book: Control
 var _mini: MiniGame
+var _pages: ParkBook
+var _ledger: Control               ## offenes Parkbuch
 var _stall: Control                ## Speisekarte einer Bude
 var _stall_shop: Shop
 var _dark: ColorRect               ## Nacht im Hotel
@@ -92,6 +94,7 @@ func _ready() -> void:
 	tools.coaster_changed.connect(_refresh_track_bar)
 	tools.selected.connect(show_building)
 	tools.guest_selected.connect(show_guest)
+	tools.desk_selected.connect(func() -> void: open_park_book("desk"))
 	park.director.day_over.connect(_on_day_over)
 	park.director.goal_changed.connect(_refresh_day)
 	park.director.weather_changed.connect(func(_k: String) -> void: _refresh_day())
@@ -201,6 +204,7 @@ func _build_top() -> void:
 		b.set_meta("v", v)
 		_speed.push_back(b)
 		right.add_child(b)
+	right.add_child(UiKit.button("", "chart", UiKit.PAPER, func() -> void: open_park_book("today"), Vector2(58, 58), 20, "Parkbuch: Kasse, Geld, Hitliste (B)"))
 	right.add_child(UiKit.button("", "firework", UiKit.PAPER, _firework, Vector2(58, 58), 20, "Feuerwerk (200)"))
 	right.add_child(UiKit.button("", "scooter", UiKit.PAPER, func() -> void: _enter_walk(), Vector2(58, 58), 20, "Selbst Besucher sein"))
 	right.add_child(UiKit.button("", "menu", UiKit.PAPER, func() -> void: open_settings(), Vector2(58, 58), 20, "Einstellungen"))
@@ -237,7 +241,7 @@ func _firework() -> void:
 	if not Game.can_pay(200):
 		toast("Dafür reicht das Geld noch nicht!", "money")
 		return
-	Game.pay(200)
+	Game.pay(200, "other")
 	Fx.fireworks(park, 9, rig.focus)
 	park.crowd.cheer_all()
 
@@ -670,7 +674,7 @@ func _build_bommel() -> void:
 	face.mouse_filter = Control.MOUSE_FILTER_STOP
 	face.gui_input.connect(func(e: InputEvent) -> void:
 		if e is InputEventMouseButton and e.pressed:
-			Sfx.ui("boing", 0.5)
+			Sfx.ui("swish")
 			UiKit.bounce(face)
 			if Game.mission < Game.MISSIONS.size() and not Game.free_mode():
 				say(Game.MISSIONS[Game.mission].tip)
@@ -757,7 +761,7 @@ func _on_unlocked(ids: Array) -> void:
 	for id: String in ids:
 		names.push_back(Catalog.item(id).name)
 	toast("Neu freigeschaltet: " + ", ".join(names), "gift", 6.0)
-	Sfx.ui("star")
+	Sfx.ui("page")
 
 
 func toast(text: String, icon: String, secs := 3.0) -> void:
@@ -964,7 +968,7 @@ func _upgraded(b: Building, mega: bool) -> void:
 	b.set_level(b.level + 1)
 	var now := Guest.fair_price(b as Ride) if b is Ride else 1.4 + 0.7 * (b.level - 1)
 	if b.price > 0:
-		b.price = clampi(int(round(b.price * now / old)), 1, 40)
+		b.price = clampi(int(round(b.price * now / old)), 1, 90)
 	if b is Ride:
 		(b as Ride).wear *= 0.3
 	b.cordon("")
@@ -1001,7 +1005,7 @@ func _price_row(b: Building) -> Control:
 	l.custom_minimum_size.x = 58
 	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	var ch := func(d: int) -> void:
-		b.price = clampi(b.price + d, 0, 40)
+		b.price = clampi(b.price + d, 0, 90)
 		_update_info()
 	p.add_child(UiKit.button("", "minus", UiKit.PAPER, func() -> void: ch.call(-1), Vector2(54, 50)))
 	p.add_child(UiKit.icon("coin", 34))
@@ -1024,7 +1028,7 @@ var _taps := 0
 
 func _tap_repair(r: Building) -> void:
 	_taps += 1
-	Sfx.at("clack", rig.focus, 2.0)
+	Sfx.own("sweep" if r is Shop and not (r as Shop).broken else "hammer", rig.focus, 0.8)
 	var w := minf(2.0, r.def.w * 0.5)
 	Fx.burst(park, r.global_transform * Vector3(randf_range(-w, w), 1.2, float(r.def.d) - 1.0), "sparks")
 	r.fix = _taps / 5.0
@@ -1066,6 +1070,9 @@ func show_guest(g: Guest) -> void:
 	mr.add_child(UiKit.icon("coin", 28))
 	var ml := UiKit.label("", 19)
 	mr.add_child(ml)
+	if g.ticket != "":
+		mr.add_child(UiKit.icon(Desk.TICKETS[g.ticket].icon, 28))
+		mr.add_child(UiKit.label(Desk.TICKETS[g.ticket].name, 17, UiKit.SOFT))
 	v.add_child(mr)
 	_info_live.push_back(func() -> void:
 		if g.state == Guest.GONE:
@@ -1145,6 +1152,7 @@ func _enter_walk() -> void:
 	rig.start_walk()
 	rig.player.said.connect(_guest_said)
 	rig.player.play_game.connect(_start_mini)
+	rig.player.cashier.connect(start_till)
 	rig.player.open_stall.connect(open_stall)
 	rig.player.go_home.connect(_go_home)
 	_build_guest()
@@ -1335,6 +1343,80 @@ func _start_mini(shop: Shop) -> void:
 		await old.tree_exited
 		if rig.player and is_instance_valid(shop):
 			rig.player._play(shop))
+
+
+# --- Parkbuch und Kasse -----------------------------------------------------------------
+
+func close_park_book() -> void:
+	if _ledger:
+		_ledger.queue_free()
+		_ledger = null
+
+
+func open_park_book(tab: String) -> void:
+	var fresh := _ledger == null
+	close_park_book()
+	close_tray()
+	show_building(null)
+	if _pages == null:
+		_pages = ParkBook.new(self)
+	_ledger = _dim()
+	var width := minf(root.size.x - 36.0, 980.0)
+	var p := UiKit.panel(UiKit.PAPER, 32, 18)
+	p.set_anchors_preset(Control.PRESET_CENTER)
+	p.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	p.grow_vertical = Control.GROW_DIRECTION_BOTH
+	p.custom_minimum_size.x = width
+	_ledger.add_child(p)
+	var v := UiKit.col(12)
+	p.add_child(v)
+	var tr := UiKit.row(8)
+	tr.alignment = BoxContainer.ALIGNMENT_CENTER
+	v.add_child(tr)
+	var slim := width < 820.0
+	for e: Array in ParkBook.TABS:
+		tr.add_child(UiKit.button("" if slim else e[1], e[2], UiKit.YELLOW if e[0] == tab else UiKit.PAPER, open_park_book.bind(e[0]), Vector2(92 if slim else 158, 56), 20, e[1]))
+	tr.add_child(UiKit.button("", "cancel", UiKit.PAPER, close_park_book, Vector2(56, 56)))
+	if slim:
+		var t := UiKit.label(str(ParkBook.TABS.filter(func(e: Array) -> bool: return e[0] == tab)[0][1]), 28, UiKit.INK, UiKit.bold)
+		t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		v.add_child(t)
+	var sc := ScrollContainer.new()
+	sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	v.add_child(sc)
+	var page := UiKit.col(10)
+	page.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	sc.add_child(page)
+	_pages.fill(page, tab, width)
+	sc.custom_minimum_size = Vector2(width - 36.0, minf(page.get_combined_minimum_size().y + 4.0, root.size.y - (190.0 if slim else 140.0)))
+	if fresh:
+		Sfx.ui("page")
+		UiKit.bounce.call_deferred(p)
+
+
+## Selbst an die Kasse: als Parkchef oder als Besucher.
+func start_till() -> void:
+	if _mini and is_instance_valid(_mini):
+		return
+	close_park_book()
+	close_stall()
+	_mini = TillGame.new()
+	_mini.setup("till", park.director.level())
+	root.add_child(_mini)
+	_mini.tree_exited.connect(func() -> void: _mini = null)
+	_mini.finished.connect(func(prize: Dictionary) -> void:
+		var n := int(prize.get("money", 0))
+		if rig.player:
+			rig.player.money += maxi(1, n / 8)
+			toast("Du bekommst %d Taschengeld fürs Kassieren!" % maxi(1, n / 8), "coin")
+		else:
+			Game.earn(n, "gate")
+			toast("%d Münzen Trinkgeld für die Parkkasse!" % n, "coin"))
+	_mini.again.connect(func() -> void:
+		var old := _mini
+		old.queue_free()
+		await old.tree_exited
+		start_till())
 
 
 # --- Bude: Speisekarte ----------------------------------------------------------------
@@ -1542,7 +1624,7 @@ func _photo() -> void:
 		DirAccess.remove_absolute(PHOTOS + "/" + files.pop_front())
 	img.save_jpg("%s/%d.jpg" % [PHOTOS, int(Time.get_unix_time_from_system() * 10.0)], 0.85)
 	Game.count_stat("photos")
-	Sfx.ui("clack")
+	Sfx.ui("camera")
 	var flash := ColorRect.new()
 	flash.color = Color.WHITE
 	flash.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -1768,7 +1850,7 @@ func _on_day_over(rep: Dictionary) -> void:
 	var b := UiKit.button("Auf in den neuen Tag!", "sun", UiKit.GREEN, _close_day, Vector2(330, 66), 24)
 	b.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	v.add_child(b)
-	Sfx.ui("fanfare")
+	Sfx.ui("clap", 0.6)
 	var pn := _day_panel
 	await get_tree().create_timer(25.0).timeout
 	if is_instance_valid(pn) and pn == _day_panel:
@@ -1933,8 +2015,8 @@ func open_settings() -> void:
 	var t := UiKit.label("Einstellungen", 34, UiKit.INK, UiKit.bold)
 	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	v.add_child(t)
-	_toggle(v, "Musik", "music", func() -> bool: return Sfx.music_on, func(on: bool) -> void: Sfx.set_music(on))
-	_toggle(v, "Geräusche", "sound", func() -> bool: return Sfx.sound_on, func(on: bool) -> void: Sfx.set_sound(on))
+	_loud(v, "Musik", "music", func() -> int: return Sfx.music, Sfx.set_music)
+	_loud(v, "Geräusche", "sound", func() -> int: return Sfx.sound, Sfx.set_sound)
 	_toggle(v, "Bommel liest vor", "talk", func() -> bool: return Game.voice, func(on: bool) -> void:
 		Game.voice = on
 		if on:
@@ -1977,6 +2059,26 @@ func apply_quality() -> void:
 	RenderingServer.directional_shadow_atlas_set_size(4096 if hi else 2048, true)
 
 
+## Lautstärke in vier Stufen: aus, leise, mittel, laut.
+func _loud(v: VBoxContainer, text: String, icon: String, get_: Callable, set_: Callable) -> void:
+	var r := UiKit.row(6)
+	r.add_child(UiKit.icon(icon, 40))
+	var l := UiKit.label(text, 23)
+	l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	r.add_child(l)
+	var bs: Array[Button] = []
+	for i in 4:
+		var b := UiKit.button(["Aus", "I", "II", "III"][i], "", UiKit.GREY, func() -> void:
+			set_.call(i)
+			Sfx.remember()
+			for k in 4:
+				UiKit.style_button(bs[k], UiKit.GREEN if k == int(get_.call()) else UiKit.PAPER), Vector2(68 if i == 0 else 54, 52), 21)
+		UiKit.style_button(b, UiKit.GREEN if i == int(get_.call()) else UiKit.PAPER)
+		bs.push_back(b)
+		r.add_child(b)
+	v.add_child(r)
+
+
 func _toggle(v: VBoxContainer, text: String, icon: String, get_: Callable, set_: Callable) -> void:
 	var r := UiKit.row(12)
 	r.add_child(UiKit.icon(icon, 40))
@@ -2010,11 +2112,23 @@ func _process(dt: float) -> void:
 			show_building(null)
 		if _info:
 			_update_info()
+		if _ledger and _pages:
+			_pages.refresh()
 	if rig.mode == CamRig.ORBIT and _special.get_child_count() > 0 and not _top.visible:
 		leave_special()
 
 
 func _unhandled_key_input(e: InputEvent) -> void:
+	if e is InputEventKey and e.pressed and not e.echo and rig.mode == CamRig.ORBIT and _top.visible and not _mini:
+		if e.physical_keycode == KEY_B:
+			if _ledger:
+				close_park_book()
+			else:
+				open_park_book("today")
+			return
+		if e.physical_keycode == KEY_ESCAPE and _ledger:
+			close_park_book()
+			return
 	if rig.mode == CamRig.WALK and rig.player and e is InputEventKey and e.pressed and not e.echo and not _mini and not _book:
 		match e.physical_keycode:
 			KEY_E, KEY_ENTER, KEY_1: _do_act(0)

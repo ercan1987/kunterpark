@@ -46,6 +46,9 @@ func _ready() -> void:
 		if job.demo:
 			demo_park()
 			park.crowd.prefill(110)
+			park.desk.level = 2
+			park.desk._apply()
+			park.desk.use_tips()
 		else:
 			park.start_layout()
 		_play()

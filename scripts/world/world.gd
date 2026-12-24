@@ -368,7 +368,7 @@ func _ride_lines(dt: float) -> void:
 					crowd.arrived(12, Vector3(12.0, 0.1, 47.6), [Vector3(8.5, 0, 46.2)], Park.GATE_CELLS[1], 4.5)
 				else:
 					crowd.arrived(18, Vector3(-17.0, 1.24, 48.0), [Vector3(-12.9, 1.24, 47.95), Vector3(-8.8, 0.02, 47.95)], Park.GATE_CELLS[0], 5.5)
-			Sfx.at("horn", n.position, 0.35)
+			Sfx.at("bus" if id == "travel_bus" else "horn", n.position, 0.5)
 
 
 ## Kann man gerade einsteigen?
@@ -387,11 +387,11 @@ func way_out(_side: float) -> String:
 
 
 func home_way(how: String, off: Vector2) -> Array[Vector3]:
-	var a: Array[Vector3] = [Vector3(signf(off.x) * 1.0 + off.x, 0, 43.5)]
+	var a: Array[Vector3] = [Vector3(off.x * 0.7, 0, 43.5)]
 	match how:
-		"travel_bus": a.append_array([Vector3(8.5 + off.x, 0, 46.2 + off.y * 0.6), Vector3(12.2 + off.x * 2.4, 0.05, 47.4 + off.y * 0.4), Vector3(12.6 + off.x, 0.4, 49.6)])
-		"travel_train": a.append_array([Vector3(-8.8, 0.02, 47.95 + off.y * 0.5), Vector3(-12.9, 1.22, 47.95 + off.y * 0.5), Vector3(-17.0 + off.x * 5.0, 1.22, 47.9 + off.y * 0.7), Vector3(-17.0 + off.x * 5.0, 1.22, 49.7)])
-		_: a.append_array([Vector3(off.x * 2.0, 0.0, 56.0), Vector3(off.x * 2.0, 0.29, 58.0), Vector3(off.x * 2.6, 0.29, 69.0 + off.y * 2.6), Vector3(off.x * 2.0, 0.29, 72.4)])
+		"travel_bus": a.append_array([Vector3(off.x * 0.7, 0, 45.9), Vector3(8.5 + off.x, 0, 46.2 + off.y * 0.6), Vector3(12.2 + off.x * 2.4, 0.05, 47.4 + off.y * 0.4), Vector3(12.6 + off.x, 0.4, 49.6)])
+		"travel_train": a.append_array([Vector3(off.x * 0.7, 0, 47.4), Vector3(-8.8, 0.02, 47.95 + off.y * 0.5), Vector3(-12.9, 1.22, 47.95 + off.y * 0.5), Vector3(-17.0 + off.x * 5.0, 1.22, 47.9 + off.y * 0.7), Vector3(-17.0 + off.x * 5.0, 1.22, 49.7)])
+		_: a.append_array([Vector3(off.x * 0.7, 0.0, 56.0), Vector3(off.x * 0.7, 0.29, 58.0), Vector3(off.x * 2.6, 0.29, 69.0 + off.y * 2.6), Vector3(off.x * 2.0, 0.29, 72.4)])
 	return a
 
 
