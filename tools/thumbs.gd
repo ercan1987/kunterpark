@@ -62,6 +62,12 @@ func _ready() -> void:
 				box = AABB(Vector3(-d.w, 0, -d.d), Vector3(d.w * 2, d.h * 0.92, d.d * 2))
 				if id == "coaster":
 					box = AABB(Vector3(-8, 0, -10), Vector3(16, 8, 13))
+			"deco" when d.has("mark"):
+				var lm := Park.make(id) as Landmark
+				lm.setup(pk, id, Vector2i(18, 18), 0)
+				n.add_child(lm)
+				lm.position = Vector3.ZERO
+				box = AABB(Vector3(-3, 0, -3), Vector3(6, d.h, 6))
 			_:
 				var m := MeshInstance3D.new()
 				var file: String = {"travel_bus": "travel_bus_car", "travel_train": "travel_train_car", "travel_ship": "world_ship", "travel_zeppelin": "zeppelin"}.get(id, id)

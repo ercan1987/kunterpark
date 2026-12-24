@@ -2,6 +2,7 @@ shader_type spatial;
 render_mode diffuse_lambert_wrap, specular_disabled;
 // Wiese, Strand und Wege. Die Wege kommen aus einer kleinen Karte (1 Pixel = 1 Kachel).
 global uniform float night;
+uniform sampler2D zones : filter_linear, repeat_disable, hint_default_transparent;   // Themenwelten: Piraten, Dschungel, Weltall, Märchen
 uniform sampler2D paths : filter_linear, repeat_disable;
 uniform float grid = 0.0;
 uniform vec4 area = vec4(0.0, 0.0, 40.0, 40.0);   // bebaubare Kacheln
@@ -51,10 +52,45 @@ void fragment() {
 	sc = mix(sc, vec3(0.80, 0.68, 0.48), smoothstep(-0.55, -0.95, wp.y));
 	col = mix(col, sc, sand);
 
-	// Wege
 	vec2 t = p / 2.0 + 20.0;
 	vec2 uv = (t + vec2(16.0, 32.0)) / 72.0;
 	float inside = step(0.0, uv.x) * step(uv.x, 1.0) * step(0.0, uv.y) * step(uv.y, 1.017);
+	vec3 neon = vec3(0.0);
+	vec4 zo = texture(zones, uv) * inside;
+	zo = smoothstep(0.34, 0.5, zo + (n2 - 0.5) * 0.34);
+	if (zo.r > 0.0) {   // Sand mit Wellenmuster und Muscheln
+		float wave = sin(p.x * 1.3 + p.y * 3.4 + n1 * 9.0) * 0.5 + 0.5;
+		vec3 z = mix(vec3(0.97, 0.86, 0.60), vec3(1.0, 0.92, 0.70), wave * 0.6 + n2 * 0.4);
+		if (h > 0.93) { z = mix(z, vec3(1.0, 0.66, 0.60), smoothstep(0.12, 0.09, d)); }
+		col = mix(col, z + (n3 - 0.5) * 0.05, zo.r);
+	}
+	if (zo.g > 0.0) {   // sattes Moos mit dunklen Farnen
+		vec3 z = mix(vec3(0.24, 0.55, 0.26), vec3(0.38, 0.68, 0.30), n2);
+		if (h > 0.5) { z = mix(z, vec3(0.14, 0.42, 0.20), smoothstep(0.24, 0.12, d) * 0.8); }
+		if (h < 0.05) { z = mix(z, vec3(1.0, 0.45, 0.55), smoothstep(0.13, 0.09, d)); }
+		col = mix(col, z + (n3 - 0.5) * 0.06, zo.g);
+	}
+	if (zo.b > 0.0) {   // Mondstaub mit Kratern
+		vec3 z = mix(vec3(0.52, 0.50, 0.74), vec3(0.66, 0.63, 0.86), n1 * 0.5 + n2 * 0.5);
+		vec2 kc = floor(p * 0.55); vec2 kf = fract(p * 0.55) - 0.5;
+		float kd = length(kf - (vec2(hash(kc + 1.3), hash(kc + 5.9)) - 0.5) * 0.4);
+		float kr = 0.12 + hash(kc + 2.7) * 0.16;
+		z *= 1.0 - 0.22 * smoothstep(kr, kr - 0.06, kd);
+		z += 0.13 * smoothstep(0.05, 0.0, abs(kd - kr));
+		if (h > 0.95) { neon += vec3(0.4, 1.0, 1.0) * smoothstep(0.09, 0.04, d) * zo.b * (0.6 + 0.4 * sin(TIME * 2.0 + h * 90.0)); }
+		col = mix(col, z + (n3 - 0.5) * 0.04, zo.b);
+	}
+	if (zo.a > 0.0) {   // rosa Wiese mit vielen Blüten
+		vec3 z = mix(vec3(0.72, 0.86, 0.55), vec3(0.98, 0.74, 0.88), smoothstep(0.35, 0.65, n1 * 0.5 + n2 * 0.5));
+		if (h < 0.30) {
+			vec3 bl = h < 0.1 ? vec3(1.0) : h < 0.2 ? vec3(0.78, 0.62, 1.0) : vec3(1.0, 0.86, 0.45);
+			z = mix(z, bl, smoothstep(0.12, 0.09, d));
+			z = mix(z, vec3(1.0, 0.75, 0.2), smoothstep(0.045, 0.03, d));
+		}
+		col = mix(col, z + (n3 - 0.5) * 0.04, zo.a);
+	}
+
+	// Wege
 	vec2 pl = texture(paths, uv).rg * inside;
 	float m = pl.r;
 	// Zubringer vom Steg zum Tor
@@ -78,6 +114,27 @@ void fragment() {
 		if (hh < 0.10) { s1 = vec3(0.72, 0.89, 0.92); }
 		vec3 pav = mix(vec3(0.86, 0.72, 0.56), s1, stone);
 		pav += smoothstep(-0.12, 0.02, r) * stone * 0.03;
+		if (zo.r > 0.0) {   // Schiffsplanken
+			float pk = floor(p.y * 1.8); float pf = fract(p.y * 1.8);
+			float seam = smoothstep(0.03, 0.09, pf) * smoothstep(0.02, 0.05, abs(fract(p.x * 0.25 + hash(vec2(pk, 3.0))) - 0.5));
+			vec3 wd = mix(vec3(0.72, 0.48, 0.30), vec3(0.84, 0.60, 0.38), hash(vec2(pk, 7.0))) + sin(p.x * 5.0 + pk * 9.0 + n2 * 6.0) * 0.025;
+			pav = mix(pav, mix(vec3(0.38, 0.24, 0.16), wd, seam), zo.r);
+		}
+		if (zo.g > 0.0) {   // moosige Tempelsteine
+			vec3 sg = mix(vec3(0.66, 0.65, 0.55), vec3(0.78, 0.75, 0.62), hh);
+			pav = mix(pav, mix(vec3(0.33, 0.52, 0.26), mix(sg, vec3(0.45, 0.66, 0.33), smoothstep(0.55, 0.8, n2)), stone), zo.g);
+		}
+		if (zo.b > 0.0) {   // Metallplatten mit Leuchtfugen
+			vec2 pp = abs(fract(p * 0.5) - 0.5);
+			float ed = smoothstep(0.455, 0.485, max(pp.x, pp.y));
+			vec3 mt = mix(vec3(0.60, 0.65, 0.82), vec3(0.74, 0.78, 0.93), hash(floor(p * 0.5)));
+			pav = mix(pav, mix(mt, vec3(0.35, 0.85, 0.95), ed), zo.b);
+			neon += vec3(0.25, 0.85, 1.0) * ed * zo.b * 0.45 * smoothstep(0.60, 0.64, m);
+		}
+		if (zo.a > 0.0) {   // Bonbonpflaster
+			vec3 bn = hh < 0.33 ? vec3(1.0, 0.80, 0.90) : hh < 0.66 ? vec3(0.86, 0.80, 1.0) : vec3(1.0, 0.95, 0.82);
+			pav = mix(pav, mix(vec3(0.88, 0.62, 0.78), bn, stone), zo.a);
+		}
 		float aa = fwidth(m) * 0.8 + 0.004;
 		col = mix(col, vec3(1.0, 0.97, 0.90), smoothstep(0.5 - aa, 0.5 + aa, m));
 		col = mix(col, vec3(0.80, 0.66, 0.52), smoothstep(0.585 - aa, 0.585 + aa, m) * 0.8);
@@ -92,6 +149,6 @@ void fragment() {
 	}
 	ALBEDO = pow(col, vec3(2.2));
 	// warmer Lichtschein von Laternen, Buden und Bahnen
-	EMISSION = ALBEDO * vec3(1.0, 0.72, 0.42) * pl.g * night * 1.5;
+	EMISSION = ALBEDO * vec3(1.0, 0.72, 0.42) * pl.g * night * 1.5 + pow(neon, vec3(2.2)) * (0.35 + night);
 	ROUGHNESS = rough;
 }

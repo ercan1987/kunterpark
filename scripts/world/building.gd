@@ -25,6 +25,7 @@ var works := 0.0                 ## so lange wird noch umgebaut
 var works_done: Callable
 var fix := 0.0                   ## Fortschritt einer Reparatur, 0 bis 1
 var _cordon: Node3D
+var world: Landmark              ## Themenwelt, in der es steht
 var _cordon_kind := ""
 var _board_text: Label3D
 

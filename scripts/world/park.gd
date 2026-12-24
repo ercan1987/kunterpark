@@ -28,6 +28,8 @@ var staff: Staff
 var world: World
 var director: Director
 var desk: Desk
+var themes: Themes
+var _zones_dirty := true
 
 var _dist := {}
 var _img: Image
@@ -55,6 +57,7 @@ func _ready() -> void:
 	_img = Image.create(N, N, false, Image.FORMAT_RG8)
 	_tex = ImageTexture.create_from_image(_img)
 	world.ground_mat.set_shader_parameter("paths", _tex)
+	themes = Themes.new(self)
 	desk = Desk.new()
 	add_child(desk)
 	desk.setup(self)
@@ -259,6 +262,8 @@ func _track_hits(co: Coaster, c: Vector2i, h: float) -> bool:
 
 ## Einzige Stelle, die weiß, welche Klasse zu welchem Bauteil gehört.
 static func make(id: String) -> Building:
+	if Catalog.item(id).has("mark"):
+		return Landmark.new()
 	match id:
 		"carousel": return Carousel.new()
 		"ferris": return FerrisWheel.new()
@@ -307,7 +312,11 @@ func place(id: String, o: Vector2i, rot: int, free := false) -> Building:
 	if d.cat == "deco":
 		_deco_dirty = true
 		_add_beauty(b, 1.0)
+		if b is Landmark:
+			themes.marks.push_back(b)
+			_zones_dirty = true
 	else:
+		_deco_dirty = true
 		var g := b.gate()
 		if inside(g) and not is_path(g) and building_at(g) == null:
 			set_path(g, true)
@@ -333,6 +342,11 @@ func remove(b: Building, refund := true) -> void:
 	if b.def.cat == "deco":
 		_deco_dirty = true
 		_add_beauty(b, -1.0)
+		if b is Landmark:
+			themes.marks.erase(b)
+			_zones_dirty = true
+	else:
+		_deco_dirty = true
 	if refund:
 		Game.earn(int(b.def.cost) / 2)
 		Game.earned -= int(b.def.cost) / 2
@@ -527,11 +541,16 @@ func _process(dt: float) -> void:
 			b.tick(h)
 		crowd.tick(h)
 		staff.tick(h)
+		themes.tick(h)
 	crowd.draw()
 	staff.draw()
 	if _deco_dirty:
 		_deco_dirty = false
 		_draw_deco()
+		themes.dress()
+	if _zones_dirty:
+		_zones_dirty = false
+		themes.paint()
 	if _glow_dirty:
 		_glow_dirty = false
 		_light_map()
@@ -598,7 +617,7 @@ func _light_map() -> void:
 func _draw_deco() -> void:
 	var by := {}
 	for b in buildings:
-		if b.def.cat == "deco":
+		if b.def.cat == "deco" and not b is Landmark:
 			if not by.has(b.id):
 				by[b.id] = []
 			by[b.id].push_back(b.transform)

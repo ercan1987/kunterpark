@@ -48,7 +48,7 @@ var _day_text: Label
 var _day_bar: ProgressBar
 var _day_icon: TextureRect
 var _day_panel: Control
-var _groups := {"shop": "food", "ride": "spin"}   ## gewählte Untergruppe im Baumenü
+var _groups := {"shop": "food", "ride": "spin", "deco": "park"}   ## gewählte Untergruppe im Baumenü
 var _chips: HBoxContainer
 var _arrow_l: Button
 var _arrow_r: Button
@@ -360,10 +360,10 @@ func open_tray(c: String) -> void:
 	for k in _chips.get_children():
 		k.queue_free()
 		_chips.remove_child(k)
-	var groups: Dictionary = {"shop": Catalog.GROUPS, "ride": Catalog.RIDE_GROUPS}.get(c, {})
+	var groups: Dictionary = {"shop": Catalog.GROUPS, "ride": Catalog.RIDE_GROUPS, "deco": Catalog.DECO_GROUPS}.get(c, {})
 	_chips.visible = not groups.is_empty()
 	for g: String in groups:
-		var fresh := Catalog.ids(c).filter(func(k: String) -> bool: return Catalog.item(k).group == g and Game.is_unlocked(k)).size()
+		var fresh := Catalog.ids(c).filter(func(k: String) -> bool: return Catalog.item(k).get("group", "park") == g and Game.is_unlocked(k)).size()
 		var chip := UiKit.button("%s %d" % [groups[g], fresh], "", UiKit.YELLOW if g == _groups[c] else UiKit.PAPER, func() -> void:
 			_groups[c] = g
 			open_tray(c), Vector2(130, 48), 20)
@@ -371,7 +371,7 @@ func open_tray(c: String) -> void:
 		_chips.add_child(chip)
 	var ids := Catalog.ids(c)
 	if not groups.is_empty():
-		ids = ids.filter(func(k: String) -> bool: return Catalog.item(k).group == _groups[c])
+		ids = ids.filter(func(k: String) -> bool: return Catalog.item(k).get("group", "park") == _groups[c])
 	# Freigeschaltetes zuerst
 	ids.sort_custom(func(x: String, y: String) -> bool: return Catalog.item(x).get("stars", 0) < Catalog.item(y).get("stars", 0))
 	for id: String in ids:
@@ -826,6 +826,8 @@ func show_building(b: Building) -> void:
 		_info.queue_free()
 		_info = null
 	if _info_b and is_instance_valid(_info_b):
+		if _info_b is Landmark:
+			(_info_b as Landmark).ring(false)
 		_info_b.mat.set_shader_parameter("flash", 0.0)
 	_info_b = b
 	_info_g = null
@@ -855,6 +857,9 @@ func show_building(b: Building) -> void:
 	var x := UiKit.button("", "cancel", UiKit.PAPER, func() -> void: show_building(null), Vector2(46, 46))
 	x.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 	head.add_child(x)
+	if b is Landmark:
+		_landmark_info(v, b as Landmark, stl)
+		return
 	if b is Ride:
 		var r := b as Ride
 		var fix := UiKit.button("Selbst reparieren!", "repair", UiKit.ORANGE, func() -> void: _tap_repair(r), Vector2(286, 66))
@@ -995,6 +1000,54 @@ func _upgraded(b: Building, mega: bool) -> void:
 	toast("%s ist fertig!" % b.title(), "level", 5.0)
 	Game.speak("%s ist fertig!" % b.title())
 	Game.save_game()
+
+
+## Themenwelt: Sterne, was noch fehlt und welche Bahnen gut passen.
+func _landmark_info(v: VBoxContainer, m: Landmark, sub: Label) -> void:
+	m.ring(true)
+	var t: Dictionary = Themes.T[m.theme]
+	sub.text = "Themenwelt"
+	var sr := UiKit.row(4)
+	sr.alignment = BoxContainer.ALIGNMENT_CENTER
+	v.add_child(sr)
+	var st: Array[TextureRect] = []
+	for i in 5:
+		st.push_back(UiKit.icon("star", 44))
+		sr.add_child(st[i])
+	var rows := []
+	for g: Array in Themes.GOALS:
+		var r := UiKit.row(8)
+		v.add_child(r)
+		var ic := UiKit.icon("ok", 28)
+		r.add_child(ic)
+		var l := UiKit.label(g[2], 18)
+		l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		r.add_child(l)
+		var n := UiKit.label("", 18, UiKit.SOFT, UiKit.bold)
+		r.add_child(n)
+		rows.push_back([ic, n, g])
+	_info_live.push_back(func() -> void:
+		for i in 5:
+			st[i].modulate = Color.WHITE if i < m.stars else Color(0.4, 0.35, 0.5, 0.22)
+		for e: Array in rows:
+			var have := int(m.have.get(e[2][0], 0))
+			e[0].modulate = Color.WHITE if have >= e[2][1] else Color(0.4, 0.35, 0.5, 0.22)
+			e[1].text = "%d/%d" % [mini(have, e[2][1]), e[2][1]])
+	v.add_child(UiKit.label("Das passt hier besonders gut:", 17, UiKit.SOFT))
+	var g := GridContainer.new()
+	g.columns = 6
+	v.add_child(g)
+	for id: String in t.fits:
+		var p := UiKit.pic(load("res://assets/thumbs/%s.png" % id), 44)
+		p.tooltip_text = Catalog.item(id).name
+		p.mouse_filter = Control.MOUSE_FILTER_PASS
+		p.modulate.a = 1.0 if Game.is_unlocked(id) else 0.35
+		g.add_child(p)
+	v.add_child(UiKit.button("Passende Deko", "deco", UiKit.GREEN, func() -> void:
+		show_building(null)
+		_groups["deco"] = m.theme
+		open_tray("deco"), Vector2(286, 54), 20))
+	_update_info()
 
 
 func _stat_row(v: VBoxContainer, text: String, c: Color) -> ProgressBar:

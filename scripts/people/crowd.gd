@@ -112,6 +112,7 @@ func wanted() -> int:
 		elif b is AirPad and park.connected(b):
 			w += b.def.draw * (0.4 if kinds.has(b.id) else 1.0)
 			kinds[b.id] = true
+	w += park.themes.stars() * 2.5
 	for e: String in park.extras:
 		w += float(Catalog.item(e).draw)
 	if kinds.is_empty():

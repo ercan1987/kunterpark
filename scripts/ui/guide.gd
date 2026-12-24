@@ -153,9 +153,9 @@ func _aim_build(id: String) -> Vector2:
 		return _mid(hud._bar_done)
 	if not hud._tray.visible or hud._cat != d.cat:
 		return _mid(hud._cat_buttons[d.cat])
-	if hud._groups.has(d.cat) and hud._groups[d.cat] != d.group:
+	if hud._groups.has(d.cat) and hud._groups[d.cat] != d.get("group", "park"):
 		for b in hud._chips.get_children():
-			if b.get_meta("group", "") == d.group:
+			if b.get_meta("group", "") == d.get("group", "park"):
 				return _mid(b)
 	for b in hud._tray_box.get_children():
 		if b.get_meta("id", "") == id:

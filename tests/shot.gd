@@ -1148,3 +1148,33 @@ func fuehrung() -> void:
 		main.rig.stick = Vector2.ZERO
 		if g._at.x > -900: await click(get_viewport().get_final_transform() * g._at)
 	print("fertig: ", main.hud._guide == null, " nach ", n, " Runden, Bahnen ", main.park.count_cat("ride"), " Buden ", main.park.count_cat("shop"), " Helfer ", main.park.staff.list.size())
+
+func welten() -> void:
+	# vier Welten in den fertigen Park setzen
+	var pk: Park = main.park
+	for b in pk.buildings.duplicate():
+		if b.def.cat == "deco" and b.id != "bin": pk.remove(b, false)
+	seed(8)
+	for e in [["pirate", 12, 12], ["jungle", 27, 11], ["space", 11, 26], ["fairy", 28, 25]]:
+		var best := Vector2i(-99, 0); var bd := 99.0
+		for y in range(2, 37):
+			for x in range(2, 37):
+				if pk.can_place("mark_" + e[0], Vector2i(x, y), 0) == "":
+					var d := Vector2(x + 1.5, y + 1.5).distance_to(Vector2(e[1], e[2]))
+					if d < bd: bd = d; best = Vector2i(x, y)
+		if best.x < 0: print("kein Platz ", e); continue
+		var m: Landmark = pk.place("mark_" + e[0], best, 0, true); var n := 0
+		for k in 900:
+			var c := best + Vector2i(randi_range(-7, 9), randi_range(-7, 9)); var id: String = Themes.T[e[0]].deco[n % 6]
+			var near := false
+			for d in Park.DIRS: near = near or pk.is_path(c + d)
+			if n < 22 and (near or k > 500) and pk.can_place(id, c, 0) == "" and pk.themes.near(Vector2(c) + Vector2(0.5, 0.5)) == m: pk.place(id, c, randi() % 4, true); n += 1
+	sim(30)
+	pk.themes.count()
+	for m in pk.themes.marks: print(m.theme, " ", m.stars, " Sterne ", m.have, " bei ", m.position)
+	main.hud._bommel.visible = false
+	for m in pk.themes.marks:
+		main.rig.jump(m.position + Vector3(0, 1, 2), 0.5, 0.52, 34); await shot("t_" + m.theme, 6)
+	main.hud.show_building(pk.themes.marks[0]); await shot("t_info", 6); main.hud.show_building(null)
+	main.rig.jump(Vector3(0, 0, 0), 0.0, 0.9, 80); await shot("t_alle", 6)
+	Game.day = 0.74; main.rig.jump(pk.themes.marks[2].position, 0.3, 0.45, 28); await shot("t_nacht", 8)
