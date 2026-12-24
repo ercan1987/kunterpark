@@ -1758,3 +1758,36 @@ func aufbild() -> void:
 		if k == "gulls": main.rig.jump(pk.trouble.spots[0].p, 0.35, 0.5, 18.0)
 		sim(2.0 if k != "strike" else 30.0); await get_tree().create_timer(0.3).timeout; await shot("tr_%s_b" % k)
 		pk.trouble.end(false); pk.director.buffs.clear()
+
+func aufklein() -> void:
+	# kleine Bildschirme: Entscheidung und Einstellungen
+	sim(30); Game.money = 20000
+	var w := str(int(main.hud.root.size.x))
+	main.park.trouble.start("strike"); sim(1.0); main.hud.trouble.open()
+	await get_tree().create_timer(0.6).timeout; await shot("ak_%s_a" % w)
+	main.hud.saves.close(); main.park.trouble.hold = false; main.park.trouble.t = 9.0
+	main.rig.jump(Vector3(0, 0, 29), 0.35, 0.5, 22.0); sim(25.0); await get_tree().create_timer(0.4).timeout; await shot("ak_%s_b" % w)
+	main.park.trouble.end(true)
+	main.hud.open_settings(); await get_tree().create_timer(0.6).timeout; await shot("ak_%s_c" % w)
+
+func lehreplatz() -> void:
+	# findet die Hand auch im vollen Park einen Platz? Heilt die Zauber-Hilfe die Bahn?
+	var pk: Park = main.park; var h: Hud = main.hud
+	Game.money = 90000
+	h.start_guide("crew")
+	var g: Guide = h._guide
+	for id in ["crew", "bench", "carousel", "drink"]:
+		var c := g.suggest(id)
+		print(id, " ", c, " '", [0, 1, 2, 3].map(func(r): return pk.can_place(id, c, r)))
+	h.tools.set_tool(BuildTools.PLACE, "crew") if h.tools.has_method("set_tool") else null
+	for i in 5: await get_tree().process_frame
+	var c := g.suggest("crew")
+	h.tools.cell = c; h.tools._move_ghost()
+	print("Geist ", h.tools.ghost.origin if h.tools.ghost else null, " Ziel ", c, " Hand ", g._aim_build("crew"), " Dist ", main.rig.dist, " Fokus ", main.rig.focus)
+	h.tools.confirm(); print("gebaut ", pk.count("crew"))
+	h.tools.set_tool(0)
+	main.tools.edit_track(pk.place("coaster", Vector2i(24, 16), 2, true))
+	for k in ["up", "left", "left", "left", "home"]: main.tools.track_piece(k)
+	print("schlecht ", main.tools.coaster.track.bad_count)
+	main.tools.track_heal(); print("nach Hilfe ", main.tools.coaster.track.bad_count, " gültig ", main.tools.coaster.valid())
+	main.tools.track_magic(); print("nach Zauberstab ", main.tools.coaster.track.bad_count); main.tools.finish_track(); print("Werkzeug ", main.tools.tool)

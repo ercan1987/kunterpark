@@ -403,7 +403,7 @@ func prefill(n: int) -> void:
 	for i in Park.N * Park.N:
 		if park.path[i]:
 			spots.push_back(Park.at_ix(i))
-	for i in mini(n, MAX - 20):
+	for i in clampi(MAX - 20 - list.size(), 0, n):
 		var g := spawn_any(n - i)
 		g.state = Guest.WALK
 		g.cell = spots.pick_random() if g.fam == null or g.fam.lead == g else g.fam.lead.cell
@@ -447,7 +447,7 @@ func tick(dt: float) -> void:
 	for a: Dictionary in _coming.duplicate():
 		a.t -= dt
 		a.until -= dt
-		if a.t <= 0.0 and list.size() < MAX:
+		if a.t <= 0.0 and list.size() < MAX - 2:
 			a.t = 0.22
 			a.n -= 1
 			var g := spawn_any(a.n + 1)
@@ -542,7 +542,7 @@ func pick(cam: Camera3D, screen: Vector2) -> Guest:
 
 
 func draw() -> void:
-	var n := list.size()
+	var n := mini(list.size(), MAX)
 	var buf := PackedFloat32Array()
 	buf.resize(MAX * 20)
 	var hb: Array[PackedFloat32Array] = []

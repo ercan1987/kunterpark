@@ -86,6 +86,8 @@ var _stats: HBoxContainer
 var _box: Control
 var _mode := "-"
 var _undo: Button
+var wand: Button
+var heal_btn: Button                ## nur da, solange etwas im Weg ist
 var finish: Button
 
 
@@ -122,7 +124,8 @@ func build(to: Control) -> void:
 	r.alignment = BoxContainer.ALIGNMENT_CENTER
 	lines.add_child(r)
 	var h := 82.0
-	r.add_child(UiKit.button("", "wand", Color("b388ff"), tools.track_magic, Vector2(74, h), 20, "Zauberstab: baut dir eine fertige Strecke"))
+	wand = UiKit.button("", "wand", Color("b388ff"), tools.track_magic, Vector2(74, h), 20, "Zauberstab: baut dir eine fertige Strecke")
+	r.add_child(wand)
 	_undo = UiKit.button("", "undo", UiKit.ORANGE, tools.track_undo, Vector2(74, h), 20, "Einen Schritt zurück")
 	r.add_child(_undo)
 	finish = UiKit.button("Fertig", "", UiKit.GREEN, tools.finish_track, Vector2(112, h), 23)
@@ -189,7 +192,8 @@ func refresh() -> void:
 	elif c.track.bad_count > 0:
 		_stats.add_child(UiKit.icon("warn", 34))
 		_stats.add_child(UiKit.label("Rot: Hier ist etwas im Weg.", 20, Color("d8354f"), UiKit.bold))
-		_stats.add_child(UiKit.button("Zauber-Hilfe", "magic", Color("b388ff"), tools.track_heal, Vector2(196, 48), 19))
+		heal_btn = UiKit.button("Zauber-Hilfe", "magic", Color("b388ff"), tools.track_heal, Vector2(196, 48), 19)
+		_stats.add_child(heal_btn)
 	else:
 		var side := Side.new()
 		side.co = c

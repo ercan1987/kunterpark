@@ -598,7 +598,7 @@ func _start_mend(h: Helper, b: Building) -> void:
 	var broken := b.shut_reason() == "broken"
 	var spots: Array[Vector3] = []
 	if h.site:
-		spots = [Vector3(-w + 0.75, 0, d - 0.3)] if w > 1.0 else [Vector3(0.75, 0, 1.25)]
+		spots = [Vector3(-w + 0.75, 0, d - 0.3) if w > 1.0 else Vector3(0.75, 0, 1.25)]
 	elif w > 1.0:
 		spots = [Vector3(-w + 0.75, 0, d - 2.2), Vector3(w - 0.75, 0, d - 2.2), Vector3(0.9, 0, d - 1.7)]
 		if not broken:

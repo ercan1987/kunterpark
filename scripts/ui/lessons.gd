@@ -79,7 +79,7 @@ static func steps(g: Guide, k: String) -> Array:
 				{"text": "Super! Der rosa Pfeil zeigt, wo es weitergeht. Jetzt ein paar Kurven nach links.", "while": on, "aim": func() -> Vector2: return piece.call("left"), "done": func() -> bool: return n.call() >= 4},
 				{"text": "Mit „Heim“ findet die Bahn von selbst in den Bahnhof zurück.", "while": on, "aim": func() -> Vector2: return piece.call("home"), "done": func() -> bool: return t.homed},
 				{"text": "Tippe einen gelben Ball an. Zieh am Pfeil darüber, dann wird die Bahn höher oder tiefer.", "while": on, "aim": func() -> Vector2: return g._screen(t.coaster.points[mini(1, n.call() - 1)].p) if n.call() > 0 else NO, "done": func() -> bool: return t.sel >= 0},
-				{"text": "Zufrieden? Dann tippe auf „Fertig“. Der Zauberstab daneben baut auch mal alles allein.", "while": on, "aim": func() -> Vector2: return g._mid(h.track.finish), "done": func() -> bool: return t.tool != BuildTools.TRACK},
+				{"text": "Zufrieden? Dann tippe auf „Fertig“. Der Zauberstab daneben baut auch mal alles allein.", "while": on, "aim": func() -> Vector2: return g._mid(h.track.finish if t.coaster.valid() else (h.track.wand if t.stuck or not is_instance_valid(h.track.heal_btn) else h.track.heal_btn)), "done": func() -> bool: return t.tool != BuildTools.TRACK},
 			]
 		"works":
 			var b := h._info_b

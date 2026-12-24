@@ -215,15 +215,19 @@ func suggest(id: String) -> Vector2i:
 					return _spot[id]
 	var best := Vector2i(19, 24)
 	var bd := 9999.0
-	for y in range(18, 38):
-		for x in range(8, 32):
-			var o := Vector2i(x, y)
-			for r in 4:
-				if hud.park.is_path(Building.gate_of(d, o, r)) and hud.park.can_place(id, o, r) == "":
-					var e := Building.center_of(o, Building.rotated_size(d, r)).distance_to(Vector3(0, 0, 24))
-					if e < bd:
-						bd = e
-						best = o
+	for area: Rect2i in [Rect2i(8, 18, 24, 20), Rect2i(1, 1, Park.N - 2, Park.N - 2)]:
+		for y in range(area.position.y, area.end.y):
+			for x in range(area.position.x, area.end.x):
+				var o := Vector2i(x, y)
+				for r in 4:
+					if hud.park.is_path(Building.gate_of(d, o, r)) and hud.park.can_place(id, o, r) == "":
+						var e := Building.center_of(o, Building.rotated_size(d, r)).distance_to(Vector3(0, 0, 24))
+						if e < bd:
+							bd = e
+							best = o
+		# erst wenn am Hauptweg alles voll ist, im ganzen Park suchen
+		if bd < 9000.0:
+			break
 	_spot[id] = best
 	return best
 

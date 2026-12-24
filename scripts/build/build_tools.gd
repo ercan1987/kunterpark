@@ -34,6 +34,7 @@ var cur_h := 4.0
 var sel := -1
 var _hist: Array = []             ## frühere Fassungen der Strecke zum Zurücknehmen
 var _orig: Array = []
+var stuck := false                ## auch die Zauber-Hilfe wusste nicht weiter
 var homed := false                ## „Heim“ wurde schon benutzt
 var _orig_ok := false
 var _lever := false               ## der Höhenpfeil wird gezogen
@@ -456,6 +457,7 @@ func track_heal() -> void:
 		return
 	_keep()
 	var ok := CoasterTrack.heal(coaster)
+	stuck = not ok
 	sel = -1
 	Sfx.ui("star" if ok else "error")
 	if not ok:
