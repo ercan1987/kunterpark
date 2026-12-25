@@ -57,7 +57,11 @@ func _ready() -> void:
 			break
 	var m := ShaderMaterial.new()
 	m.shader = preload("res://shaders/crowd.gdshader")
-	_part("guest_body" if hair.a > 0.0 else "tale_" + who, m, d[0])
+	if hair.a > 0.0:
+		_part("guest_body", m, d[0])
+	else:                              # Farbe nur auf Kleid und Fell, sonst färbt sie Schürze und Mütze mit
+		m.set_shader_parameter("shirt", d[0])
+		_part("tale_" + who, m, Color.WHITE)
 	if hair.a > 0.0:
 		_part("guest_hair%d" % style, m, hair)
 	set_meta("skin", d[1])

@@ -53,7 +53,7 @@ func _free() -> bool:
 func tick(dt: float) -> void:
 	if playing:
 		if _prop:
-			_prop.rotation.y += dt * 0.8
+			_prop.rotation.y = sin(Game.gtime * 1.5) * 0.55
 		for i in _extra.size():
 			if _extra[i].has_meta("orbit"):
 				var a := Game.gtime * 0.9 + TAU * i / _extra.size()
@@ -217,9 +217,9 @@ func play(b: Dictionary, again := false, after := Callable()) -> void:
 		Tale.advance()
 		stage.refresh()
 	await _fade(1.0, 0.35)
-	for a: Actor in _cast.values():
-		if is_instance_valid(a):
-			a.queue_free()
+	for c in stage.get_children():         # auch wer gerade noch weggeht
+		if c is Actor:
+			c.queue_free()
 	_cast.clear()
 	_drop_prop()
 	for e in _extra:
@@ -378,6 +378,8 @@ func _line(line: Array, again: bool) -> void:
 		Game.tale.picks[o.pick] = pick
 	if _cast.has("du"):
 		(_cast.du as Actor).pose = 4
+	if _cast.has("bommel"):                # ein liebes Wort hilft immer
+		_cast.bommel.mood = 2
 	if o.opts[pick][1] != "":
 		for a: Actor in _cast.values():
 			a.talking = a.who == who
@@ -525,7 +527,7 @@ func _act(what: String, again: bool) -> void:
 				Game.earn(3000)
 		"hug":
 			var mid := TaleStage.PLACE + Vector3(-1.3, 0, 0.25)
-			for e: Array in [["trudel", -0.27], ["gerti", 0.27]]:
+			for e: Array in [["trudel", -0.42], ["gerti", 0.42]]:
 				if _cast.has(e[0]):
 					_cast[e[0]].walk(mid + Vector3(e[1], 0, 0))
 			Fx.burst(stage, mid + Vector3.UP * 1.6, "hearts", 1.2)

@@ -2347,7 +2347,8 @@ func bauregeln() -> void:
 
 
 func figuren() -> void:
-	# Figuren der Geschichte und der Laternenturm (Modus free oder story)
+	# Figuren der Geschichte und der Laternenturm (Modus story)
+	await tale_skip()
 	main.hud._show_game(false); main.hud._toasts.visible = false; if main.hud._guide: main.hud._guide.queue_free()
 	var st: TaleStage = main.park.tale; var i := 0
 	for w in ["trudel", "gerti", "uhu", "bommel", "fennek", "pinguin", "faultier", "schaf"]:
@@ -2409,3 +2410,70 @@ func tale_skip() -> void:
 		ui._skip = true; ui.go.emit(0); await get_tree().create_timer(0.1).timeout
 	if is_instance_valid(main.hud._guide): main.hud._guide.queue_free(); main.hud._guide = null
 	main.hud._show_game(true)
+
+
+func erzaehlt(bild := "") -> void:
+	# offene Szenen dieser Insel wirklich spielen: warten, antippen, durchklicken, suchen
+	var ui: TaleUi = main.hud.tale; var guard := 0
+	while guard < 60:
+		guard += 1; ui = main.hud.tale
+		var b := Tale.next()
+		if Tale.task().is_empty() and not Tale.due(): break
+		if not Tale.task().is_empty():
+			var t := Tale.task(); ui._t = 0.0; await get_tree().create_timer(0.2).timeout
+			if t.k == "crowd": Game.guests = 95; Game.happiness = 80.0; ui._t = 0.0; ui._task(t); print("   Wette offen ", not Tale.task().is_empty()); continue
+			var spots: Array = main.park.tale.things.map(func(m): return Vector2i(m.position.x, m.position.z)); print("   suche ", t.name, " liegen ", spots)
+			if bild != "": main.rig.focus = main.park.tale.things[0].position; main.rig.dist = 15.0; await get_tree().create_timer(0.8).timeout; await shot("%s_such_%s" % [bild, b.id], 4); ui._help(); await get_tree().create_timer(1.0).timeout; await shot("%s_hilfe_%s" % [bild, b.id], 4)
+			var spot: Vector3 = main.park.tale.things[0].position; ui.tap(spot)
+			continue
+		if main.hud._day_panel: main.hud._close_day()
+		ui._wait = 0.0; ui._t = 0.0; await get_tree().create_timer(0.5).timeout
+		if main.park.tale.waiting == null: print("   niemand da? ", b.id, " frei ", ui._free()); await get_tree().create_timer(1.0).timeout; continue
+		if bild != "": main.rig.focus = TaleStage.PLACE; main.rig.dist = 15.0; await get_tree().create_timer(1.2).timeout; await shot("%s_wartet_%s" % [bild, b.id], 4)
+		var geld := Game.money
+		if not ui.tap(main.park.tale.waiting.position): print("   Tipp daneben"); break
+		if not ui.playing: print("   startet nicht ", b.id); break
+		while ui.playing:
+			await get_tree().create_timer(0.12).timeout
+			if ui._ui and is_instance_valid(ui._opts) and ui._opts.visible and ui._opts.get_child_count() > 0: ui.go.emit(100)
+			else: ui.go.emit(0)
+		print("  ", b.id, " erzählt, Münzen ", geld, " > ", Game.money, "  Laterne ", Tale.lit(), " Splitter ", Tale.shards(), " | ", ui.line_now())
+
+
+func durchlauf() -> void:
+	# die ganze Geschichte von vorn bis hinten, über alle Inseln
+	Saves.use(3); H = 0.1; await tale_skip(); print("nach h1: ", Tale.at("home"), " ", main.hud.tale.line_now())
+	road(19, 15, 20, 28); road(10, 20, 30, 21)
+	Game.money = 200000; await erzaehlt()
+	for m in [3, 7, 12, 17, 22, 30, 34, 40]: Game.mission = m; await erzaehlt("dl" if m == 7 else "")
+	Game.stars = 60; print("Kapitel ", range(11).map(func(i): return Tale.state(i)), " Zeile: ", main.hud.tale.line_now())
+	for isle in ["desert", "snow", "jungle", "cloud"]:
+		Game.stars = 60; Game.money = 900000; print("Reise ", isle, " ", Game.travel(isle)); await _reload(); await get_tree().process_frame; main.hud.saves.close()
+		await get_tree().create_timer(1.0).timeout; Game.money = 50000
+		await erzaehlt("dl"); Game.mission = 3; await erzaehlt("dl" if isle in ["desert", "cloud"] else "")
+	print("Heim ", Game.travel("home")); await _reload(); main.hud.saves.close(); await get_tree().create_timer(1.0).timeout
+	await erzaehlt("dl"); print("Kapitel ", range(11).map(func(i): return Tale.state(i)), " Laterne frei ", Game.is_unlocked("lantern"), " Zug ", main.park.crowd.wanted())
+	await get_tree().create_timer(1.0).timeout; await shot("dl_fertig", 4)
+	Game.save_game(); var t0 := str(Game.tale); await _reload(); print("nach Laden gleich: ", t0 == str(Game.tale), " ", Game.tale)
+	main.hud.saves.close(); main.hud.open_more(); await shot("dl_menue", 6); main.hud.tale.open_book(); await shot("dl_buch", 6); main.hud.tale._open_chapter(3); await shot("dl_kapitel", 6)
+
+
+func kapitelbilder() -> void:
+	# Bilder fürs Geschichtenbuch: k_1 … k_11 (danach verkleinern nach assets/tale/chN.jpg)
+	Saves.use(3); await tale_skip(); Game.stars = 60; Game.money = 90000
+	var L := {"home": [[1, ["trudel", "du", "bommel"], "", [9, 0, 0]], [2, ["gerti", "du"], "", [25, 0]], [3, ["trudel", "du", "bommel"], "find_photo", [25, 0, 0]], [4, ["uhu", "du", "bommel"], "find_dust", [25, 0, 0]], [5, ["trudel", "du"], "letter", [4, 0]], [6, ["gerti", "du", "trudel", "bommel"], "", [25, 0, 25, 15]], [11, [], "", []]],
+		"desert": [[7, ["fennek", "du"], "shard0", [4, 0]]], "snow": [[8, ["pinguin", "du"], "shard1", [9, 0]]], "jungle": [[9, ["faultier", "du"], "shard2", [9, 0]]], "cloud": [[10, ["schaf", "du"], "shard3", [4, 0]]]}
+	for isle in L:
+		if isle != "home":
+			Game.stars = 60; Game.money = 900000; print("Reise ", isle, " ", Game.travel(isle)); await _reload(); main.hud.saves.close(); await get_tree().create_timer(0.6).timeout
+		var ui: TaleUi = main.hud.tale
+		for e in L[isle]:
+			main.hud._show_game(false); main.hud._toasts.visible = false; Game.day_auto = false; Game.day = 0.26
+			for a in ui._cast.values(): a.queue_free()
+			ui._cast.clear(); ui._slot.clear(); ui._drop_prop()
+			for i in e[1].size():
+				ui._slot[e[1][i]] = TaleUi.SLOTS[i]; ui._enter(e[1][i], false); ui._cast[e[1][i]].pose = e[3][i]; ui._cast[e[1][i]].mood = 0 if e[3][i] == 15 else 2
+			if e[2] != "": ui._show(e[2])
+			if e[0] == 11: main.park.tale.refresh(true); ui._frame_lamp(true)
+			else: main.rig.film(TaleStage.PLACE + Vector3(0.1, 1.2, 5.0 if e[1].size() < 4 else 6.4), TaleStage.PLACE + Vector3(-0.05 if e[1].size() < 3 else -0.45 if e[1].size() == 3 else 0.0, 0.72, 0), 28.0, true)
+			await get_tree().create_timer(1.0).timeout; await shot("k_%d" % e[0], 4)

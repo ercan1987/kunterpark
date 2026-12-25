@@ -45,7 +45,7 @@ const BEATS := {
 	],
 	"desert": [
 		{"id": "d1", "ch": 6, "at": 0, "who": "fennek"},
-		{"id": "d2", "ch": 6, "at": 3, "who": "fennek", "task": {"k": "hunt", "thing": "jar", "n": 5, "name": "alte Krüge", "icon": "search"}},
+		{"id": "d2", "ch": 6, "at": 3, "who": "fennek", "task": {"k": "hunt", "thing": "jar", "n": 5, "name": "Alte Krüge", "icon": "search"}},
 		{"id": "d3", "ch": 6, "at": 3, "who": "fennek"},
 	],
 	"snow": [
