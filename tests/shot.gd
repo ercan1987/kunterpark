@@ -8,7 +8,10 @@ func _ready() -> void:
 	main = load("res://scenes/main.tscn").instantiate()
 	var trip := Meet.role in ["platz", "gast"]
 	if not trip: (load("res://scripts/main.gd") as GDScript).set("next", {} if a[0] == "menu" else {"mode": "story" if a[0] == "story" else "free", "demo": a[0] == "demo", "diff": OS.get_environment("DIFF") if OS.get_environment("DIFF") != "" else "normal"})
+	Look.mode = "test"; Look.level = int(OS.get_environment("STUFE")) if OS.get_environment("STUFE") != "" else 3
 	add_child(main)
+	Look.mode = "test"; Look.level = int(OS.get_environment("STUFE")) if OS.get_environment("STUFE") != "" else 3; main.hud.apply_quality()
+	main.park.season.fix = OS.get_environment("ZEIT") if OS.get_environment("ZEIT") != "" else "summer"; main.park.season.update(true)
 	if a.size() > 1:
 		await call(a[1] + ("_da" if trip else ""))
 	get_tree().quit()
@@ -2078,3 +2081,124 @@ func wiese() -> void:
 	for f in main.meadow._fields:
 		var e = main.meadow._fields[f]
 		print(f, " ", e.grass.multimesh.instance_count, " ", e.bloom.multimesh.instance_count, " ", e.grass.get_aabb(), " ", e.sig.slice(0, 64))
+
+## Schaufenster: jede Bahn normal, Super und Mega nebeneinander, in Fahrt. Env NUR="whale,frog", TAG.
+func schau() -> void:
+	Look.mode = "test"; Look.level = 3; main.hud.apply_quality()
+	main.park.season.fix = "summer"; main.park.season.update(true); Game.day = 0.3
+	main.hud.root.visible = false
+	main.world.ferry.position.x = 900.0; main.world.set_process(false)
+	var ids: Array = Array(OS.get_environment("NUR").split(",")) if OS.get_environment("NUR") != "" else Catalog.ITEMS.keys().filter(func(i): return Catalog.item(i).cat == "ride")
+	for id: String in ids:
+		var d := Catalog.item(id)
+		var made := []
+		for l in 3:
+			var x := 20 - int(d.w * 1.6) + (l - 1) * (int(d.w) + 3) + int(d.w * 1.6) - int(d.w) / 2
+			var b: Building = main.park.place(id, Vector2i(x, 18), 0, true)
+			b.set_level(l + 1); made.push_back(b)
+		if main.meadow: main.meadow.all_now()
+		for b in made:
+			if b is Ride and not b.valid_now() if b.has_method("valid_now") else false: pass
+			if b is Ride and d.cat == "ride":
+				b._start(); b.state = Ride.RUN; b.run_t = 0.0
+		for i in 160:
+			for b in made:
+				if b is Ride:
+					b.pw = 1.0; b._run(0.05); b.run_t += 0.05
+			Game.gtime += 0.05
+		Game.day = 0.3
+		var w := float(d.w) * 3.0 + 6.0
+		main.rig.jump(Vector3(0, float(d.h) * 0.42, 0.0), 0.0, 0.30, maxf(w * 0.92, float(d.h) * 1.75)); main.process_mode = Node.PROCESS_MODE_DISABLED; main.rig.process_mode = Node.PROCESS_MODE_ALWAYS
+		await shot("sch_" + id, 5)
+		main.process_mode = Node.PROCESS_MODE_INHERIT
+		for b in made: main.park.remove(b, false)
+
+func masse() -> void:
+	for id: String in Catalog.ITEMS:
+		if Catalog.item(id).cat != "ride": continue
+		var b: Building = main.park.place(id, Vector2i(14, 14), 0, true)
+		if b == null: print(id, " ?"); continue
+		await get_tree().process_frame
+		print("== %s %dx%d h%.1f" % [id, b.def.w, b.def.d, b.def.h])
+		var seen := {}
+		_walk(b, b, seen, 0)
+		main.park.remove(b, false)
+func _walk(root: Node3D, n: Node, seen: Dictionary, deep: int) -> void:
+	for c in n.get_children():
+		if c is MeshInstance3D and c.mesh:
+			var nm: String = c.mesh.resource_path.get_file().get_basename()
+			if not seen.has(nm):
+				seen[nm] = true
+				var a: AABB = c.mesh.get_aabb()
+				var o: Vector3 = root.global_transform.affine_inverse() * c.global_position
+				print("  %s at %.1v box %.1v .. %.1v parent %s" % [nm, o, a.position, a.end, c.get_parent().get_index() if c.get_parent() != root else -1])
+		if c is Node3D: _walk(root, c, seen, deep + 1)
+
+func abend() -> void:
+	main.hud.root.visible = false; sim(20); Game.speed = 0.0; main.process_mode = Node.PROCESS_MODE_DISABLED; main.rig.process_mode = Node.PROCESS_MODE_ALWAYS
+	for e in [["ab_1", 0.55, Vector3(-13, 2, 20), 0.6, 0.36, 28.0], ["ab_2", 0.75, Vector3(-13, 2, 20), 0.6, 0.36, 28.0], ["ab_3", 0.75, Vector3(0, 0, 4), 0.5, 0.6, 60.0], ["ab_4", 0.3, Vector3(24, 1, 8), -0.9, 0.35, 17.0], ["ab_5", 0.3, Vector3(16, 3, 27), 0.3, 0.3, 22.0], ["ab_6", 0.3, Vector3(4, 2, 2), 0.5, 0.35, 24.0]]:
+		Game.day = e[1]; main.world._update_day(); main.rig.jump(e[2], e[3], e[4], e[5]); await shot(e[0], 5)
+
+## Stößt jemand während der Fahrt an etwas Neues? Prüft Kopf und Bauch aller Sitze gegen die Aufbauten.
+func frei() -> void:
+	for id: String in Catalog.ITEMS:
+		if Catalog.item(id).cat != "ride": continue
+		for lvl in [2, 3]:
+			var b: Ride = main.park.place(id, Vector2i(14, 14), 0, true)
+			b.set_level(lvl)
+			var pts := PackedVector3Array(); var tri: Array[TriangleMesh] = []
+			for n in b._dress:
+				if n is MeshInstance3D and n.get_parent() == b and n.mesh and (n.mesh.resource_path.contains("grow_") or true):
+					if n.has_meta("w"): continue
+					var f: PackedVector3Array = n.mesh.get_faces(); var o := PackedVector3Array()
+					for v in f: o.push_back(n.transform * v)
+					var tm := TriangleMesh.new(); tm.create_from_faces(o); tri.push_back(tm); pts.append_array(o)
+			var grid := {}
+			for v in pts: grid[Vector3i((v * 2.0).floor())] = true
+			b._start(); b.state = Ride.RUN; b.run_t = 0.0
+			var bad := {}; var last := {}
+			for i in 900:
+				b.pw = 1.0; b._run(0.06); b.run_t += 0.06; Game.gtime += 0.06
+				if i % 2: continue
+				for s in b.seats.size():
+					var t := b.global_transform.affine_inverse() * b.seat_transform(s)
+					for h in [0.35, 0.85]:
+						var p: Vector3 = t * Vector3(0, h, 0)
+						for dv in [Vector3(0.3, 0, 0), Vector3(-0.3, 0, 0), Vector3(0, 0.3, 0), Vector3(0, 0, 0.3), Vector3(0, 0, -0.3)]:
+							for tm in tri:
+								if not tm.intersect_segment(p, p + dv).is_empty(): bad[Vector3i((p).round())] = bad.get(Vector3i(p.round()), 0) + 1
+			if not bad.is_empty(): print("STOSS ", id, " ", lvl, " ", bad)
+			main.park.remove(b, false)
+	print("fertig")
+
+func mega() -> void:
+	main.world.ferry.position.x = 900.0; main.hud.root.visible = false
+	var ids: Array = Array(OS.get_environment("NUR").split(",")) if OS.get_environment("NUR") != "" else Catalog.ITEMS.keys().filter(func(i): return Catalog.item(i).cat == "ride")
+	for id: String in ids:
+		var d := Catalog.item(id)
+		var b: Ride = main.park.place(id, Vector2i(17, 17), 0, true); b.set_level(3)
+		main.meadow.all_now()
+		b._start(); b.state = Ride.RUN; b.run_t = 0.0
+		for i in 140: b.pw = 1.0; b._run(0.05); b.run_t += 0.05; Game.gtime += 0.05
+		main.process_mode = Node.PROCESS_MODE_DISABLED; main.rig.process_mode = Node.PROCESS_MODE_ALWAYS; Game.day = 0.33
+		main.rig.jump(b.position + Vector3(0, float(d.h) * 0.55, 0), 0.45, 0.32, maxf(d.w * 2.6, float(d.h) * 2.0)); await shot("mg_" + id, 4)
+		main.process_mode = Node.PROCESS_MODE_INHERIT; main.park.remove(b, false)
+
+func bahnkarte() -> void:
+	for id: String in OS.get_environment("NUR").split(","):
+		var b: Ride = main.park.place(id, Vector2i(14, 14), 0, true); b.set_level(3)
+		var low := {}
+		b._start(); b.state = Ride.RUN; b.run_t = 0.0
+		for i in 1500:
+			b.pw = 1.0; b._run(0.05); b.run_t += 0.05; Game.gtime += 0.05
+			for s in b.seats:
+				var t := b.global_transform.affine_inverse() * s.global_transform
+				for q in [Vector3(0, 0, 0), Vector3(0.5, 0, 0), Vector3(-0.5, 0, 0), Vector3(0, 0, 0.8), Vector3(0, 0, -0.8)]:
+					var p: Vector3 = t * q; var c := Vector2i(floori(p.x), floori(p.z))
+					low[c] = minf(low.get(c, 99.0), p.y)
+		print("== ", id, "  Spalten x von ", -b.def.w, " bis ", b.def.w - 1, ", Zahl = tiefster Sitz")
+		for z in range(-int(b.def.d) - 1, int(b.def.d) + 1):
+			var l := "%3d |" % z
+			for x in range(-int(b.def.w), int(b.def.w)): l += (" %3.1f" % low[Vector2i(x, z)]) if low.has(Vector2i(x, z)) else "  . "
+			print(l)
+		main.park.remove(b, false)

@@ -1,8 +1,7 @@
 class_name ModelsFilm
 extends RefCounted
-## Neuer Look („Animationsfilm“): Figuren mit Gesicht, Bäume aus Blättern, Buden aus Holz und Stoff,
-## Umbauten, die aus der Bahn selbst wachsen. Alle Namen beginnen mit film_ und ersetzen in Catalog.mesh()
-## das gleichnamige alte Modell, sobald Look.film an ist.
+## Der Look „Animationsfilm“: Figuren mit Gesicht, Bäume aus Blättern, Buden aus Holz und Stoff,
+## dazu die Farben, aus denen alles gemacht ist.
 
 const M := preload("res://scripts/gfx/models.gd")
 const CREAM := Color("fbeed3")
@@ -25,20 +24,16 @@ static func add(o: Dictionary) -> void:
 	_ferris(o)
 	_info(o)
 	_street(o)
-	# Buden und Figuren entstehen aus den bekannten Bauplänen, nur mit neuen Bausteinen
-	M.film = true
-	var p := {}
-	M._shops(p)
-	M._people(p)
-	ModelsMore._shops(p)
-	M.film = false
 	var far := MeshKit.new()
 	body_far(far)
-	o["film_guest_simple"] = far
-	for n: String in p:
-		if n.begins_with("shop_") and not n in ["shop_info", "shop_atm", "shop_toilet"] or n.begins_with("guest_") or n.begins_with("staff_"):
-			if n != "guest_shadow":
-				o["film_" + n] = p[n]
+	o["guest_simple"] = far
+	# Hüte gehören zum Kopf und behalten ihre eigenen Farben
+	for n: String in o:
+		if n.begins_with("hat"):
+			var h: MeshKit = o[n]
+			for i in h.uv2.size():
+				if h.uv2[i] == Vector2.ZERO:
+					h.uv2[i] = Vector2(5, 6)
 
 
 # --- Bäume -------------------------------------------------------------------
@@ -127,12 +122,12 @@ static func _trees(o: Dictionary) -> void:
 	for i in 8:
 		var a := i * 2.4 + 0.3
 		k.paint(Color("e2574c"), 0.6).push(Vector3(cos(a) * 0.82, 1.35 + (i % 4) * 0.24, sin(a) * 0.80)).ball(0.085, 9).pop()
-	o["film_deco_tree"] = k
+	o["deco_tree"] = k
 
 	k = MeshKit.new()
 	_trunk(k, 1.1, 0.17, 6)
 	_crown(k, [[Vector3(0, 1.72, 0), 0.80], [Vector3(0.45, 1.45, 0.2), 0.52], [Vector3(-0.35, 1.6, -0.25), 0.5], [Vector3(-0.05, 2.28, 0), 0.52]], 150, 0.36, low, high, 7)
-	o["film_world_tree"] = k
+	o["world_tree"] = k
 
 	for far in 2:
 		k = MeshKit.new()
@@ -167,7 +162,7 @@ static func _trees(o: Dictionary) -> void:
 				k._tri(v0, v1, v2)
 				k._tri(v1, v3, v2)
 			k.paint(Color("33604a"), 0.05).push(Vector3(0, y + 0.16, 0)).lathe([Vector2(0, 0.0), Vector2(r * 0.66, 0.0), Vector2(0.05, h * 0.9)], 9 if far == 0 else 6).pop()
-		o["film_deco_pine" if far == 0 else "film_world_pine"] = k
+		o["deco_pine" if far == 0 else "film_world_pine"] = k
 
 
 # --- Eingang: Holzsteg und Seil, der Bogen kommt erst mit dem Umbau --------------------
@@ -198,13 +193,15 @@ static func queue(k: MeshKit, w: int, d: int, c1: Color, _c2: Color) -> void:
 
 static func _dome(k: MeshKit, r: float, h: float, y: float, c1: Color, c2: Color, panels := 16) -> void:
 	# geschwungenes Zeltdach mit hängendem Saum
+	var small := r < 2.0
+	var steps := 5 if small else 8
 	var prof := []
-	for i in 9:
-		var t := i / 8.0
+	for i in steps + 1:
+		var t := float(i) / steps
 		prof.push_back(Vector2(lerpf(r, 0.16, t), h * (0.30 * t + 0.70 * pow(t, 2.4))))
 	for x in panels:
 		var c := c1 if x % 2 == 0 else c2
-		for i in 8:
+		for i in steps:
 			var first := k.v.size()
 			for j in 2:
 				var p: Vector2 = prof[i + j]
@@ -215,27 +212,27 @@ static func _dome(k: MeshKit, r: float, h: float, y: float, c1: Color, c2: Color
 					var sl := Vector2(h, r).normalized()
 					var nn := Vector3(cos(a) * sl.x, sl.y, sin(a) * sl.x)
 					nn = (nn + Vector3(-sin(a), 0, cos(a)) * (e / 3.0 - 0.5) * 0.7).normalized()
-					k.paint(c.darkened(0.10 * (1.0 - float(i + j) / 8.0) * 0.6), 0.12)
+					k.paint(c.darkened(0.10 * (1.0 - float(i + j) / steps) * 0.6), 0.12)
 					k._vert(Vector3(cos(a) * rr, y + p.y, sin(a) * rr), nn)
 			k._grid(first, 4, 2)
 		# Saum aus Stoff, unten rund
 		var am := TAU * (x + 0.5) / panels
 		k.paint(c2 if x % 2 == 0 else c1, 0.12).push(Vector3(cos(am) * (r + 0.01), y - 0.08, sin(am) * (r + 0.01)), Vector3(0, 90 - rad_to_deg(am), 0))
-		k.sph(Vector3(PI * r / panels * 1.02, 0.36 * minf(1.0, r / 3.0), 0.045), 14, 8).pop()
-		k.paint(GOLD, 0.8).push(Vector3(cos(am) * (r + 0.03), y - 0.45 * minf(1.0, r / 3.0), sin(am) * (r + 0.03))).ball(0.055, 7).pop()
-	k.paint(CREAM.darkened(0.08), 0.1).push(Vector3(0, y, 0)).lathe([Vector2(0, -0.04), Vector2(r - 0.05, -0.04), Vector2(r, 0.02)], 32).pop()
-	k.paint(GOLD, 0.85).push(Vector3(0, y + 0.03, 0)).torus(r + 0.03, 0.075, 48, 7).pop()
+		k.sph(Vector3(PI * r / panels * 1.02, 0.36 * minf(1.0, r / 3.0), 0.045), 7 if small else 12, 6).pop()
+		k.paint(GOLD, 0.8).push(Vector3(cos(am) * (r + 0.03), y - 0.45 * minf(1.0, r / 3.0), sin(am) * (r + 0.03))).sph(Vector3.ONE * 0.055, 6, 4).pop()
+	k.paint(CREAM.darkened(0.08), 0.1).push(Vector3(0, y, 0)).lathe([Vector2(0, -0.04), Vector2(r - 0.05, -0.04), Vector2(r, 0.02)], 18 if small else 32).pop()
+	k.paint(GOLD, 0.85).push(Vector3(0, y + 0.03, 0)).torus(r + 0.03, 0.075, 20 if small else 44, 6).pop()
 
 
 static func _bulb_ring(k: MeshKit, r: float, y: float, n: int, s := 0.075) -> void:
 	for i in n:
 		var a := TAU * i / n
-		k.paint(GLOW, 0.6, 1.5).push(Vector3(cos(a) * r, y, sin(a) * r)).ball(s, 7).pop()
+		k.paint(GLOW, 0.6, 1.5).push(Vector3(cos(a) * r, y, sin(a) * r)).sph(Vector3.ONE * s, 6, 4).pop()
 
 
 static func _finial(k: MeshKit, y: float, s: float) -> void:
 	k.push(Vector3(0, y, 0), Vector3.ZERO, Vector3.ONE * s)
-	k.paint(GOLD, 0.9).lathe([Vector2(0.2, 0), Vector2(0.26, 0.06), Vector2(0.1, 0.16), Vector2(0.08, 0.3), Vector2(0.24, 0.46), Vector2(0.24, 0.54), Vector2(0.09, 0.72), Vector2(0.045, 0.9), Vector2(0.0, 1.5)], 16)
+	k.paint(GOLD, 0.9).lathe([Vector2(0.2, 0), Vector2(0.26, 0.06), Vector2(0.1, 0.16), Vector2(0.08, 0.3), Vector2(0.24, 0.46), Vector2(0.24, 0.54), Vector2(0.09, 0.72), Vector2(0.045, 0.9), Vector2(0.0, 1.5)], 10)
 	k.pop()
 
 
@@ -252,7 +249,7 @@ static func _carousel(o: Dictionary) -> void:
 	k.paint(Color("e8dcc4"), 0.2).push(Vector3(0, 0.14, 0)).cyl(3.86, 0.14, 0.04, 44).pop()
 	k.paint(GOLD, 0.8).push(Vector3(0, 0.27, 0)).torus(3.82, 0.05, 48, 6).pop()
 	k.pop()
-	o["film_carousel_base"] = k
+	o["carousel_base"] = k
 
 	for lvl in 3:
 		k = MeshKit.new()
@@ -307,7 +304,7 @@ static func _carousel(o: Dictionary) -> void:
 						var t := j / 8.0
 						var r := lerpf(3.05, 4.25, t)
 						k.paint(GLOW, 0.6, 1.6).push(Vector3(cos(a) * r, lerpf(5.45, 3.35, t) - sin(t * PI) * 0.18, sin(a) * r)).ball(0.05, 6).pop()
-		o["film_carousel_spin" + ["", "2", "3"][lvl]] = k
+		o["carousel_spin" + ["", "2", "3"][lvl]] = k
 
 
 ## Runder Aufbau mit Säulen und warm leuchtenden Fenstern.
@@ -352,7 +349,7 @@ static func _ferris(o: Dictionary) -> void:
 		k.paint(ROSE, 0.5).push(Vector3(0, 0, f * 0.05)).sph(Vector3(0.28, 0.28, 0.17), 14, 9).pop()
 		k.pop()
 	k.pop()
-	o["film_ferris_base"] = k
+	o["ferris_base"] = k
 
 	var pal := [ROSE, HONEY, SAGE, DUSK, LAV]
 	for lvl in 3:
@@ -395,7 +392,7 @@ static func _ferris(o: Dictionary) -> void:
 			var d := Vector3(cos(a), sin(a), 0) * R
 			k.paint(GOLD, 0.7).rod(d + Vector3(0, 0, -0.85), d + Vector3(0, 0, 0.85), 0.07)
 		k.push(Vector3(0, 0, -1.1), Vector3(90, 0, 0)).paint(DUSK, 0.4).cyl(0.34, 2.2, 0.06).pop()
-		o["film_ferris_wheel" + ["", "2", "3"][lvl]] = k
+		o["ferris_wheel" + ["", "2", "3"][lvl]] = k
 
 	k = MeshKit.new()
 	k.push(Vector3(0, -1.75, 0))
@@ -410,7 +407,7 @@ static func _ferris(o: Dictionary) -> void:
 	k.push(Vector3(0, 1.7, 0)).sph(Vector3(0.2, 0.18, 0.2)).pop()
 	k.paint(BERRY, 0.8).push(Vector3(0, 1.9, 0)).ball(0.12).pop()
 	k.pop()
-	o["film_ferris_gondola"] = k
+	o["ferris_gondola"] = k
 
 
 # --- Buden -----------------------------------------------------------------------
@@ -537,7 +534,7 @@ static func _info(o: Dictionary) -> void:
 	for f: float in [1.0, -1.0]:
 		k.paint(Color.WHITE, 0.3, 0.4).push(Vector3(0, 2.9, f * 0.13)).rbox(Vector3(0.08, 0.22, 0.05), 0.02, 1).pop()
 		k.push(Vector3(0, 3.08, f * 0.12)).ball(0.05, 7).pop()
-	o["film_shop_info"] = k
+	o["shop_info"] = k
 
 
 # --- Straße: Bank, Laterne, Müllmonster, Blumen ---------------------------------------
@@ -553,7 +550,7 @@ static func _street(o: Dictionary) -> void:
 		k.tube([Vector3(s * 0.62, 0.0, 0.32), Vector3(s * 0.62, 0.2, 0.22), Vector3(s * 0.62, 0.38, 0.26), Vector3(s * 0.62, 0.40, -0.2), Vector3(s * 0.62, 0.66, -0.36), Vector3(s * 0.62, 1.0, -0.45)], 0.04, 7)
 		k.tube([Vector3(s * 0.62, 0.0, -0.36), Vector3(s * 0.62, 0.2, -0.26), Vector3(s * 0.62, 0.40, -0.2)], 0.04, 7)
 		k.tube([Vector3(s * 0.66, 0.40, 0.24), Vector3(s * 0.68, 0.62, 0.27), Vector3(s * 0.68, 0.66, 0.1), Vector3(s * 0.66, 0.68, -0.35)], 0.032, 7)
-	o["film_deco_bench"] = k
+	o["deco_bench"] = k
 
 	k = MeshKit.new()
 	k.paint(Color("4f7d74"), 0.4).lathe([Vector2(0.24, 0), Vector2(0.24, 0.08), Vector2(0.13, 0.2), Vector2(0.10, 0.5), Vector2(0.13, 0.56), Vector2(0.07, 0.64), Vector2(0.055, 2.05), Vector2(0.10, 2.12), Vector2(0.05, 2.2)], 14)
@@ -572,7 +569,7 @@ static func _street(o: Dictionary) -> void:
 		k.paint(PINE.lightened(0.05 * (i % 3)), 0.05).push(Vector3(cos(a) * r, 1.55 - r * 0.35, -0.36 + sin(a) * r)).ball(0.075, 6).pop()
 		if i % 2:
 			k.paint([ROSE, CREAM, LAV][i % 3], 0.2).push(Vector3(cos(a) * (r + 0.03), 1.61 - r * 0.45, -0.36 + sin(a) * (r + 0.03))).ball(0.045, 6).pop()
-	o["film_deco_lamp"] = k
+	o["deco_lamp"] = k
 
 	# Müllmonster: pelzig-rund, freundlich
 	k = MeshKit.new()
@@ -592,7 +589,7 @@ static func _street(o: Dictionary) -> void:
 		k.paint(Color("3a6b7a"), 0.6, -0.01).push(Vector3(s * 0.155, 1.105, 0.335)).sph(Vector3(0.062, 0.066, 0.036), 12, 8).pop()
 		k.paint(Color("201a28"), 0.8, -0.01).push(Vector3(s * 0.152, 1.105, 0.352)).sph(Vector3(0.036, 0.040, 0.026), 10, 7).pop()
 		k.paint(Color.WHITE, 0.3, 0.6).push(Vector3(s * 0.152 + 0.022, 1.13, 0.375)).ball(0.015, 6).pop()
-	o["film_deco_bin"] = k
+	o["deco_bin"] = k
 
 	# Blumenbeet, rund und üppig
 	k = MeshKit.new()
@@ -616,7 +613,7 @@ static func _street(o: Dictionary) -> void:
 			k.paint(c, 0.2).push(Vector3(cos(b) * 0.07, 0, sin(b) * 0.07)).sph(Vector3(0.062, 0.03, 0.062), 5, 2).pop()
 		k.paint(HONEY if c != HONEY else TIMBER, 0.2).push(Vector3(0, 0.025, 0)).ball(0.04, 6).pop()
 		k.pop()
-	o["film_deco_flowers"] = k
+	o["deco_flowers"] = k
 
 
 # --- Figuren -------------------------------------------------------------------------

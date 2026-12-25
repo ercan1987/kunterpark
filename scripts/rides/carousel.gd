@@ -38,8 +38,7 @@ func _idle(dt: float) -> void:
 
 
 func _upgrade_parts() -> void:
-	if Look.film:
-		_look.mesh = Catalog.mesh("carousel_spin" + ["", "2", "3"][level - 1])
+	_look.mesh = Catalog.mesh("carousel_spin" + ["", "2", "3"][level - 1])
 	if level > 1:
 		_col = _column(Vector3(0, 0.1, -1.0), 2.4)
 

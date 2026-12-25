@@ -6,7 +6,6 @@ render_mode diffuse_lambert_wrap, specular_schlick_ggx;
 // 10 reicht hin, 11 muss dringend (steht), 12 muss dringend (geht), 13 beugt sich vor, 14 fotografiert, 16/17 trägt und beißt ab
 global uniform float gtime;
 global uniform float night;
-global uniform float film;
 varying float mat;
 varying vec4 cust;
 varying vec3 lp;
@@ -35,7 +34,7 @@ void vertex() {
 	tone = 0.0;
 	body_part = part;
 	idh = floor(cust.x * 97.0) + floor(cust.w * 13.0) * 1.7;
-	if (film > 0.5) {
+	{
 		bool laugh = st == 3.0 || st == 4.0 || st == 8.0;
 		bool cry = st == 15.0;
 		if (part == 5.0 && UV.x > 0.85) {   // blinzeln, beim Lachen und Weinen kneifen
@@ -160,7 +159,7 @@ void fragment() {
 	else if (m == 3.0) { a = vec3(0.2, 0.17, 0.28); }
 	else if (m == 4.0) { a = vec3(1.0); }
 	else if (m == 5.0) { a = vec3(1.0, 0.56, 0.6); }
-	if (film > 0.5) {
+	{
 		float id = idh;
 		vec3 skin = mix(vec3(0.98, 0.80, 0.67), vec3(0.60, 0.41, 0.31), cust.z >= 2.0 ? cust.z - 2.0 : cust.z);
 		if (m == 0.0 || m == 10.0) {
@@ -173,7 +172,7 @@ void fragment() {
 				else if (k < 0.28) { a = mix(a, b, step(0.5, fract(lp.y * 11.0))); }
 				else if (k < 0.45) { a = mix(a, b, step(0.51, lp.y) * step(body_part, 0.5)); }
 				else if (k < 0.62 && body_part < 0.5) { vec2 q = fract(lp.xy * 13.0) - 0.5; a = mix(a, b, 1.0 - smoothstep(0.20, 0.26, length(q))); }
-			} else { a = mix(vec3(dot(a, vec3(0.3, 0.55, 0.15))), a, 0.74) * 0.90 + vec3(0.055, 0.040, 0.035); }
+			} else { a = mix(vec3(dot(a, vec3(0.3, 0.55, 0.15))), a, 0.74) * 0.86 + vec3(0.10, 0.080, 0.075); }
 		}
 		else if (m == 1.0 && cust.z < 2.0) { a = skin; }
 		else if (m == 2.0 || m == 11.0) {
@@ -199,7 +198,7 @@ void fragment() {
 	SPECULAR = 0.3;
 	float rim = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 3.0);
 	EMISSION = a * (rim * 0.3 + night * 0.16);
-	if (film > 0.5) {
+	{
 		ROUGHNESS = 0.8;
 		SPECULAR = (m == 8.0 || m == 3.0) ? 0.6 : 0.15;
 		ALBEDO *= 1.62;

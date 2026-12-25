@@ -49,8 +49,7 @@ func _ready() -> void:
 	var m := ShaderMaterial.new()
 	m.shader = preload("res://shaders/crowd.gdshader")
 	_body = _mm("guest_body", m, false)
-	if Look.film:
-		_far = _mm("guest_simple", m, false)
+	_far = _mm("guest_simple", m, false)
 	_shadow = _mm("guest_shadow", m, true)
 	(get_child(-1) as MultiMeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
 	for h in 4:
@@ -569,11 +568,10 @@ func draw() -> void:
 	var fn := 0
 	var nn := 0
 	var eye := Vector3.ZERO
-	if _far:
-		fb.resize(MAX * 20)
-		nb.resize(MAX * 20)
-		var cam := get_viewport().get_camera_3d()
-		eye = cam.global_position if cam else Vector3.ZERO
+	fb.resize(MAX * 20)
+	nb.resize(MAX * 20)
+	var cam := get_viewport().get_camera_3d()
+	eye = cam.global_position if cam else Vector3.ZERO
 	for i in n:
 		var g := list[i]
 		var b: Basis
@@ -608,13 +606,12 @@ func draw() -> void:
 			tc[g.hat] += 1
 		var o := i * 20
 		_put(buf, o, b, g.pos, g.shirt, g)
-		if _far:
-			if g.pos.distance_squared_to(eye) > 324.0:
-				_put(fb, fn * 20, b, g.pos, g.shirt, g)
-				fn += 1
-			else:
-				_put(nb, nn * 20, b, g.pos, g.shirt, g)
-				nn += 1
+		if g.pos.distance_squared_to(eye) > 324.0:
+			_put(fb, fn * 20, b, g.pos, g.shirt, g)
+			fn += 1
+		else:
+			_put(nb, nn * 20, b, g.pos, g.shirt, g)
+			nn += 1
 		var ho: int = hn[g.hair_type] * 20
 		hn[g.hair_type] += 1
 		_put(hb[g.hair_type], ho, b, g.pos, g.hair, g)
@@ -636,11 +633,10 @@ func draw() -> void:
 		_held[h].visible_instance_count = hc[h]
 	for h in HATS:
 		_hats[h].visible_instance_count = tc[h]
-	_body.buffer = nb if _far else buf
-	_body.visible_instance_count = nn if _far else n
-	if _far:
-		_far.buffer = fb
-		_far.visible_instance_count = fn
+	_body.buffer = nb
+	_body.visible_instance_count = nn
+	_far.buffer = fb
+	_far.visible_instance_count = fn
 	_shadow.buffer = buf
 	_shadow.visible_instance_count = n
 	for h in 4:

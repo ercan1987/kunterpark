@@ -47,7 +47,7 @@ func _ready() -> void:
 		Game.isle = "home"
 	add_child(world)
 	park.world = world
-	if Look.film and Game.isle == "home":
+	if Game.isle == "home":
 		meadow = Meadow.new()
 		add_child(meadow)
 		meadow.setup(park)
@@ -224,7 +224,7 @@ func demo_park() -> void:
 		_squeeze(id)
 	if park.can_place("fountain", Vector2i(17, 26), 0) == "":
 		put.call("fountain", 17, 26, 0)
-	var kinds := ["flowers", "tree", "palm", "lamp", "hedge", "mushroom", "flag", "bench", "flowers", "gnome", "bin", "lamp", "cane", "picnic", "dino", "speaker", "pine", "mill", "flowers", "snowman"]
+	var kinds := ["flowers", "tree", "palm", "lamp", "hedge", "mushroom", "flag", "bench", "flowers", "gnome", "bin", "lamp", "bench", "picnic", "dino", "speaker", "pine", "mill", "flowers", "tree"]
 	for i in 260:
 		var c := Vector2i(randi_range(3, 36), randi_range(8, 38))
 		var id: String = kinds[i % kinds.size()]

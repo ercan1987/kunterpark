@@ -8,9 +8,9 @@ vec3 meadow_col(vec2 p) {
 	float a = mnoise(p * 0.055 + 3.0);
 	float b = mnoise(p * 0.21 + 11.0);
 	float c = mnoise(p * 0.8);
-	vec3 col = mix(vec3(0.50, 0.63, 0.36), vec3(0.64, 0.73, 0.43), smoothstep(0.25, 0.75, a * 0.6 + b * 0.4));
-	col = mix(col, vec3(0.79, 0.80, 0.52), smoothstep(0.55, 0.85, b * 0.55 + a * 0.45) * 0.55);
-	col = mix(col, vec3(0.42, 0.57, 0.36), smoothstep(0.62, 0.30, c) * 0.22);
+	vec3 col = mix(vec3(0.53, 0.63, 0.39), vec3(0.67, 0.73, 0.47), smoothstep(0.25, 0.75, a * 0.6 + b * 0.4));
+	col = mix(col, vec3(0.80, 0.80, 0.56), smoothstep(0.55, 0.85, b * 0.55 + a * 0.45) * 0.55);
+	col = mix(col, vec3(0.46, 0.58, 0.39), smoothstep(0.62, 0.30, c) * 0.22);
 	return col;
 }
 // langsam ziehende Wolkenschatten, 1 = Sonne

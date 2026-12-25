@@ -72,5 +72,4 @@ func _idle(dt: float) -> void:
 
 
 func _upgrade_parts() -> void:
-	if Look.film:
-		_look.mesh = Catalog.mesh("ferris_wheel" + ["", "2", "3"][level - 1])
+	_look.mesh = Catalog.mesh("ferris_wheel" + ["", "2", "3"][level - 1])

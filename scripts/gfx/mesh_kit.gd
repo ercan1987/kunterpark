@@ -32,8 +32,46 @@ func pop() -> MeshKit:
 	return self
 
 
+# Farbwelt: Die Modelle sind in kräftigen Grundfarben beschrieben, hier werden sie aufeinander abgestimmt.
+const PALETTE := {
+	"ff6b5e": "ea7d6b", "f0474f": "cf5558", "ffc832": "f2c75c", "ff9838": "ee9f5a", "4fd8b8": "86cdb4", "18a5a7": "4c9497",
+	"45b4ff": "7db8dc", "3a78f0": "5f82c6", "a77bff": "b39ad6", "ff86c0": "eb9dbb", "63c74f": "8bb35c", "3fa95a": "5f9a58",
+	"6fd3f2": "8cc9da", "5cc8ee": "8cc9da", "b7ec8a": "abc07c",
+	"c98a55": "b98658", "9a6240": "8d6446", "38304f": "443a4a", "cfd3e6": "d9cbb4", "ffbf2b": "e9b34a", "ffffff": "fffaf0", "fff3d9": "fbeed3"}
+static var recolor := false
+static var _tuned := {}
+
+
+static func tune(c: Color) -> Color:
+	var key := c.to_rgba32()
+	if _tuned.has(key):
+		return _tuned[key]
+	var at := Vector3(c.r, c.g, c.b)
+	var move := Vector3.ZERO
+	var sum := 0.0
+	for a: String in PALETTE:
+		var p := Color(a)
+		var q := Color(PALETTE[a])
+		var w := exp(-at.distance_squared_to(Vector3(p.r, p.g, p.b)) / 0.022)
+		move += Vector3(q.r - p.r, q.g - p.g, q.b - p.b) * w
+		sum += w
+	at += move / (sum + 0.05)
+	# Obergrenze für Buntheit, Grün am ruhigsten, dazu kein hartes Schwarz
+	var hi := maxf(at.x, maxf(at.y, at.z))
+	var lo := minf(at.x, minf(at.y, at.z))
+	var sat := (hi - lo) / maxf(hi, 0.01)
+	var cap := 0.46 if at.y >= hi - 0.001 and at.y > at.z + 0.06 else 0.62
+	if sat > cap and hi > 0.45:
+		var grey := Vector3.ONE * hi
+		at = grey.lerp(at, lerpf(1.0, cap / sat, 0.8))
+	at += Vector3(0.055, 0.045, 0.06) * clampf(1.0 - hi / 0.35, 0.0, 1.0)
+	var o := Color(clampf(at.x, 0, 1), clampf(at.y, 0, 1), clampf(at.z, 0, 1), c.a)
+	_tuned[key] = o
+	return o
+
+
 func paint(color: Color, gloss_amount := 0.25, glow_amount := 0.0) -> MeshKit:
-	col = color
+	col = tune(color) if recolor else color
 	gloss = gloss_amount
 	glow = glow_amount
 	_lo = 0.25
@@ -152,6 +190,8 @@ func lathe(prof: Array, segs := 24, colors: Array = []) -> MeshKit:
 		else:
 			for x in segs:
 				col = colors[x * colors.size() / segs] if colors.size() > 4 else colors[(x / 2) % colors.size()]
+				if recolor:
+					col = tune(col)
 				var first := v.size()
 				for k in 2:
 					var p: Vector2 = prof[i + k]
@@ -178,6 +218,8 @@ func torus(big: float, small: float, segs := 28, sides := 8, colors: Array = [])
 	for x in segs:
 		if not colors.is_empty():
 			col = colors[(x * colors.size() * 4 / segs) % colors.size()]
+			if recolor:
+				col = tune(col)
 		var first := v.size()
 		for e in 2:
 			var a := TAU * (x + e) / segs

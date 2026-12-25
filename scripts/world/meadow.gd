@@ -110,6 +110,8 @@ func _kind(c: Vector2i) -> int:      # 0 Wiese, 1 Weg, 2 bebaut, 3 kleine Deko
 		return 0
 	if park.is_path(c):
 		return 1
+	if park.themes.near(Vector2(c) + Vector2(0.5, 0.5)) != null:
+		return 2                     # Themenwelten haben ihren eigenen Boden
 	var b := park.building_at(c)
 	if b == null:
 		return 2 if park.low.has(c) else 0
@@ -151,7 +153,7 @@ func _field(f: Vector2i) -> void:
 			# am Wegrand und an Sockeln steht es dichter
 			for d: Vector2i in Park.DIRS:
 				var o := _kind(c + d)
-				if o == 1 or o == 2:
+				if o == 1 or o == 2 and Park.inside(c + d):
 					for i in 7:
 						var t := rng.randf_range(-0.98, 0.98)
 						var off := Vector3(d.x, 0, d.y) * rng.randf_range(0.84, 0.99) + Vector3(d.y, 0, d.x) * t

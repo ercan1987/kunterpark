@@ -15,11 +15,12 @@ func _ready() -> void:
 	env.environment.background_color = Color(0, 0, 0, 0)
 	env.environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	env.environment.ambient_light_color = Color("d5e2fa")
-	env.environment.ambient_light_energy = 0.7
+	env.environment.ambient_light_energy = 0.08
 	vp.add_child(env)
 	var sun := DirectionalLight3D.new()
-	sun.rotation_degrees = Vector3(-45, 40, 0)
-	sun.light_energy = 0.9
+	sun.rotation_degrees = Vector3(-34, 34, 0)
+	sun.light_color = Color("fff0dc")
+	sun.light_energy = 0.62
 	sun.shadow_enabled = true
 	vp.add_child(sun)
 	var cam := Camera3D.new()
@@ -81,7 +82,7 @@ func _ready() -> void:
 					mm.instance_count = 1
 					mm.set_instance_transform(0, Transform3D.IDENTITY)
 					mm.set_instance_color(0, part[1])
-					mm.set_instance_custom_data(0, Color(0.2, 9, 0.15, 0.4))
+					mm.set_instance_custom_data(0, Color(2.0 + float(absi(id.hash()) % 97) / 97.0, 9, 0.15, 0.4))
 					var mi := MultiMeshInstance3D.new()
 					mi.multimesh = mm
 					mi.material_override = cm

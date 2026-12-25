@@ -3,7 +3,6 @@ render_mode diffuse_lambert_wrap, specular_disabled;
 // Wiese, Strand und Wege. Die Wege kommen aus einer kleinen Karte (1 Pixel = 1 Kachel).
 #include "res://shaders/meadow.gdshaderinc"
 global uniform float night;
-global uniform float film;
 global uniform float gtime;
 global uniform float spring;
 global uniform float autumn;
@@ -58,14 +57,14 @@ void fragment() {
 		col = mix(col, h < 0.018 ? vec3(1.0) : vec3(1.0, 0.72, 0.85), smoothstep(0.11, 0.08, d));
 		col = mix(col, vec3(1.0, 0.85, 0.25), smoothstep(0.045, 0.03, d));
 	}
-	if (film > 0.5 && biome == 0) {
+	if (biome == 0) {
 		col = meadow_col(p);
 		// Pinselstriche statt Punkte
 		float st = mnoise(vec2(p.x * 5.0 + n2 * 3.0, p.y * 1.7)) - 0.5;
 		col += st * vec3(0.07, 0.07, 0.03) + (n3 - 0.5) * 0.02;
 	}
 	if (autumn > 0.0) {   // goldene Wiese mit Laub
-		vec3 z = mix(vec3(0.68, 0.74, 0.38), vec3(0.88, 0.82, 0.46), n1 * 0.6 + n2 * 0.4) + (n3 - 0.5) * 0.05;
+		vec3 z = mix(vec3(0.68, 0.64, 0.38), vec3(0.83, 0.72, 0.46), n1 * 0.6 + n2 * 0.4) + (n3 - 0.5) * 0.05;
 		vec2 lc = floor(p * 2.3); vec2 lf = fract(p * 2.3) - 0.5;
 		float lh = hash(lc + 4.4);
 		float ld = length((lf - (vec2(hash(lc + 6.1), hash(lc + 2.9)) - 0.5) * 0.5) * vec2(1.0, 1.6));
@@ -74,7 +73,7 @@ void fragment() {
 		col = mix(col, z, autumn);
 	}
 	if (spring > 0.0) {   // frisches Grün mit vielen Blümchen
-		vec3 z = mix(vec3(0.50, 0.82, 0.38), vec3(0.68, 0.92, 0.46), n1 * 0.65 + n2 * 0.35) + (n3 - 0.5) * 0.04;
+		vec3 z = mix(meadow_col(p), vec3(0.72, 0.80, 0.50), 0.45) + (n3 - 0.5) * 0.04;
 		if (h < 0.05 + n1 * 0.14) {
 			vec3 bl = fract(h * 91.0) < 0.34 ? vec3(1.0) : fract(h * 91.0) < 0.67 ? vec3(1.0, 0.66, 0.82) : vec3(0.80, 0.68, 1.0);
 			z = mix(z, bl, smoothstep(0.13, 0.10, d));
@@ -84,27 +83,27 @@ void fragment() {
 	}
 	if (biome == 1) {   // Dünen
 		float wave = sin(p.x * 0.9 + p.y * 2.3 + n1 * 11.0) * 0.5 + 0.5;
-		col = mix(vec3(0.93, 0.74, 0.47), vec3(0.99, 0.86, 0.60), wave * 0.45 + n1 * 0.55) + (n3 - 0.5) * 0.04;
+		col = mix(vec3(0.88, 0.74, 0.52), vec3(0.95, 0.84, 0.64), wave * 0.45 + n1 * 0.55) + (n3 - 0.5) * 0.04;
 		if (h > 0.955) { col = mix(col, vec3(0.80, 0.55, 0.38), smoothstep(0.13, 0.09, d)); }
 		if (h < 0.02) { col = mix(col, vec3(0.55, 0.70, 0.38), smoothstep(0.17, 0.08, d)); }
 	} else if (biome == 3) {   // Urwaldboden
-		col = mix(vec3(0.40, 0.70, 0.36), vec3(0.56, 0.82, 0.42), n1 * 0.55 + n2 * 0.45) + (n3 - 0.5) * 0.06;
-		if (h > 0.62) { col = mix(col, vec3(0.28, 0.58, 0.30), smoothstep(0.24, 0.10, d) * 0.7); }
+		col = mix(vec3(0.40, 0.55, 0.34), vec3(0.57, 0.67, 0.40), n1 * 0.55 + n2 * 0.45) + (n3 - 0.5) * 0.05;
+		if (h > 0.62) { col = mix(col, vec3(0.33, 0.50, 0.32), smoothstep(0.24, 0.10, d) * 0.6); }
 		if (h < 0.04) { col = mix(col, h < 0.02 ? vec3(1.0, 0.45, 0.55) : vec3(1.0, 0.80, 0.25), smoothstep(0.13, 0.09, d)); }
 	} else if (biome == 4) {   // Zuckerwatte
 		float puff = smoothstep(0.25, 0.75, n1 * 0.45 + n2 * 0.55);
-		col = mix(vec3(0.86, 0.84, 0.97), vec3(0.98, 0.92, 0.96), puff) + (n3 - 0.5) * 0.02;
+		col = mix(vec3(0.78, 0.77, 0.89), vec3(0.90, 0.85, 0.89), puff) + (n3 - 0.5) * 0.02;
 		if (h < 0.03) { col = mix(col, vec3(1.0, 0.85, 0.35), smoothstep(0.09, 0.05, d)); }
 	}
-	vec3 snc = mix(vec3(0.80, 0.87, 0.97), vec3(0.91, 0.94, 0.99), smoothstep(0.2, 0.8, n1 * 0.5 + n2 * 0.5)) + (n3 - 0.5) * 0.025;
+	vec3 snc = mix(vec3(0.70, 0.78, 0.89), vec3(0.82, 0.87, 0.93), smoothstep(0.2, 0.8, n1 * 0.5 + n2 * 0.5)) + (n3 - 0.5) * 0.025;
 	// Hügel oben heller
-	if (film > 0.5 && biome == 0) { col = mix(col, vec3(0.80, 0.84, 0.50), clamp(wp.y * 0.06, 0.0, 0.45)); }
+	if (biome == 0) { col = mix(col, vec3(0.80, 0.84, 0.50), clamp(wp.y * 0.06, 0.0, 0.45)); }
 	else if (biome == 0 || biome == 2) { col = mix(col, vec3(0.70, 0.92, 0.45), clamp(wp.y * 0.07, 0.0, 0.5)); }
 	else if (biome == 1) { col = mix(col, vec3(0.90, 0.60, 0.40), clamp(wp.y * 0.09, 0.0, 0.55)); }
 	// Strand
 	float e = edge(p);
 	float sand = smoothstep(9.0, 6.5, e + n2 * 2.5 - max(wp.y, 0.0) * 2.0);
-	vec3 sc = mix(vec3(0.99, 0.89, 0.66), vec3(0.95, 0.82, 0.57), n2) + (n3 - 0.5) * 0.03;
+	vec3 sc = mix(vec3(0.94, 0.86, 0.68), vec3(0.89, 0.79, 0.60), n2) + (n3 - 0.5) * 0.03;
 	sc = mix(sc, vec3(0.80, 0.68, 0.48), smoothstep(-0.55, -0.95, wp.y));
 	if (biome == 4) { sc = vec3(0.95, 0.93, 1.0) + (n2 - 0.5) * 0.06; }
 	sc = mix(sc, vec3(0.93, 0.93, 0.95), snow * 0.45 * smoothstep(0.3, 0.7, n2 + clamp(wp.y, -0.3, 0.3)));
@@ -119,18 +118,18 @@ void fragment() {
 	zo = smoothstep(0.34, 0.5, zo + (n2 - 0.5) * 0.34);
 	if (zo.r > 0.0) {   // Sand mit Wellenmuster und Muscheln
 		float wave = sin(p.x * 1.3 + p.y * 3.4 + n1 * 9.0) * 0.5 + 0.5;
-		vec3 z = mix(vec3(0.97, 0.86, 0.60), vec3(1.0, 0.92, 0.70), wave * 0.6 + n2 * 0.4);
+		vec3 z = mix(vec3(0.90, 0.80, 0.60), vec3(0.95, 0.87, 0.69), wave * 0.6 + n2 * 0.4);
 		if (h > 0.93) { z = mix(z, vec3(1.0, 0.66, 0.60), smoothstep(0.12, 0.09, d)); }
 		col = mix(col, z + (n3 - 0.5) * 0.05, zo.r);
 	}
 	if (zo.g > 0.0) {   // sattes Moos mit dunklen Farnen
-		vec3 z = mix(vec3(0.24, 0.55, 0.26), vec3(0.38, 0.68, 0.30), n2);
-		if (h > 0.5) { z = mix(z, vec3(0.14, 0.42, 0.20), smoothstep(0.24, 0.12, d) * 0.8); }
+		vec3 z = mix(vec3(0.33, 0.49, 0.30), vec3(0.46, 0.60, 0.36), n2);
+		if (h > 0.5) { z = mix(z, vec3(0.26, 0.42, 0.27), smoothstep(0.24, 0.12, d) * 0.7); }
 		if (h < 0.05) { z = mix(z, vec3(1.0, 0.45, 0.55), smoothstep(0.13, 0.09, d)); }
 		col = mix(col, z + (n3 - 0.5) * 0.06, zo.g);
 	}
 	if (zo.b > 0.0) {   // Mondstaub mit Kratern
-		vec3 z = mix(vec3(0.52, 0.50, 0.74), vec3(0.66, 0.63, 0.86), n1 * 0.5 + n2 * 0.5);
+		vec3 z = mix(vec3(0.56, 0.54, 0.69), vec3(0.68, 0.66, 0.79), n1 * 0.5 + n2 * 0.5);
 		vec2 kc = floor(p * 0.55); vec2 kf = fract(p * 0.55) - 0.5;
 		float kd = length(kf - (vec2(hash(kc + 1.3), hash(kc + 5.9)) - 0.5) * 0.4);
 		float kr = 0.12 + hash(kc + 2.7) * 0.16;
@@ -140,7 +139,7 @@ void fragment() {
 		col = mix(col, z + (n3 - 0.5) * 0.04, zo.b);
 	}
 	if (zo.a > 0.0) {   // rosa Wiese mit vielen Blüten
-		vec3 z = mix(vec3(0.72, 0.86, 0.55), vec3(0.98, 0.74, 0.88), smoothstep(0.35, 0.65, n1 * 0.5 + n2 * 0.5));
+		vec3 z = mix(vec3(0.67, 0.76, 0.52), vec3(0.90, 0.72, 0.80), smoothstep(0.35, 0.65, n1 * 0.5 + n2 * 0.5));
 		if (h < 0.30) {
 			vec3 bl = h < 0.1 ? vec3(1.0) : h < 0.2 ? vec3(0.78, 0.62, 1.0) : vec3(1.0, 0.86, 0.45);
 			z = mix(z, bl, smoothstep(0.12, 0.09, d));
@@ -164,13 +163,13 @@ void fragment() {
 		float inner = min(length(f - vec2(-0.5 + knob * 0.75, 0.0)), length(f - vec2(0.0, -0.5 + knob * 0.75)));
 		float line = min(inner < knob ? 1.0 : edge_, kn);
 		float pick = mod(id.x + id.y * 2.0, 4.0);
-		vec3 z = pick < 0.5 ? vec3(1.0, 0.60, 0.55) : pick < 1.5 ? vec3(1.0, 0.84, 0.45) : pick < 2.5 ? vec3(0.52, 0.80, 0.98) : vec3(0.58, 0.88, 0.70);
+		vec3 z = pick < 0.5 ? vec3(0.92, 0.65, 0.60) : pick < 1.5 ? vec3(0.95, 0.83, 0.56) : pick < 2.5 ? vec3(0.62, 0.78, 0.88) : vec3(0.67, 0.83, 0.71);
 		z *= 1.0 - 0.20 * smoothstep(0.022, 0.008, line);
 		z += (hash(floor(p * 9.0)) - 0.5) * 0.025;
 		col = mix(col, z, zq.r);
 	}
 	if (zq.g > 0.0) {   // Erde mit Krümeln so groß wie Steine, dazwischen Klee
-		vec3 z = mix(vec3(0.60, 0.43, 0.29), vec3(0.72, 0.54, 0.37), n2);
+		vec3 z = mix(vec3(0.60, 0.47, 0.35), vec3(0.72, 0.58, 0.44), n2);
 		vec2 kc = floor(p * 0.95); vec2 kf = fract(p * 0.95) - 0.5;
 		float kh = hash(kc + 8.8);
 		float kd = length((kf - (vec2(hash(kc + 1.3), hash(kc + 5.9)) - 0.5) * 0.4) * vec2(1.0, 1.25));
@@ -181,15 +180,15 @@ void fragment() {
 		} else if (kh < 0.2) {   // Kleeblatt
 			vec2 c = kf - (vec2(hash(kc + 1.3), hash(kc + 5.9)) - 0.5) * 0.3;
 			float cl = min(min(length(c - vec2(0.0, 0.11)), length(c - vec2(0.105, -0.06))), length(c - vec2(-0.105, -0.06)));
-			z = mix(z, vec3(0.42, 0.74, 0.32), smoothstep(0.115, 0.095, cl));
+			z = mix(z, vec3(0.48, 0.62, 0.36), smoothstep(0.115, 0.095, cl));
 			z = mix(z, vec3(0.66, 0.88, 0.50), smoothstep(0.02, 0.0, abs(cl - 0.062)) * 0.6);
 		}
-		z = mix(z, vec3(0.46, 0.76, 0.36), smoothstep(0.52, 0.66, n1) * 0.75);
+		z = mix(z, vec3(0.52, 0.62, 0.38), smoothstep(0.52, 0.66, n1) * 0.75);
 		col = mix(col, z + (n3 - 0.5) * 0.06, zq.g);
 	}
 	if (zq.b > 0.0) {   // Meeresboden, darüber tanzt das Licht
 		float wave = sin(p.x * 1.1 + p.y * 2.9 + n1 * 8.0) * 0.5 + 0.5;
-		vec3 z = mix(vec3(0.42, 0.72, 0.80), vec3(0.62, 0.86, 0.86), wave * 0.5 + n2 * 0.5);
+		vec3 z = mix(vec3(0.46, 0.68, 0.76), vec3(0.62, 0.80, 0.82), wave * 0.5 + n2 * 0.5);
 		if (h > 0.95) { z = mix(z, h > 0.975 ? vec3(1.0, 0.72, 0.66) : vec3(1.0, 0.95, 0.85), smoothstep(0.13, 0.09, d)); }
 		vec2 w = p * 0.75;
 		float la = abs(sin(w.x + sin(w.y * 1.3 + TIME * 0.5) + TIME * 0.35)) * abs(sin(w.y * 1.1 + sin(w.x * 1.2 - TIME * 0.45)));
@@ -210,7 +209,7 @@ void fragment() {
 	if (biome == 4 && inside > 0.5 && t.x > area.x && t.y > area.y && t.x < area.z && t.y < area.w && m < 0.5 && in_hole(t)) { discard; }
 	if (m > 0.3) {
 		float shade = smoothstep(0.3, 0.49, m);
-		col *= mix(1.0, mix(0.72, 0.86, film), shade);
+		col *= mix(1.0, 0.86, shade);
 		// Pflaster: versetzte runde Steine
 		vec2 q = p * vec2(1.0, 1.0) * 1.0;
 		q.x += mod(floor(q.y), 2.0) * 0.5;
@@ -222,7 +221,7 @@ void fragment() {
 		if (hh > 0.86) { s1 = vec3(1.0, 0.72, 0.62); }
 		if (hh < 0.10) { s1 = vec3(0.72, 0.89, 0.92); }
 		vec3 pav = mix(vec3(0.86, 0.72, 0.56), s1, stone);
-		if (film > 0.5) {   // Sandstein: ruhig, warm, leicht abgelaufen
+		{   // Sandstein: ruhig, warm, leicht abgelaufen
 			s1 = mix(vec3(0.95, 0.85, 0.70), vec3(0.89, 0.77, 0.61), hh);
 			if (hh > 0.88) { s1 = vec3(0.86, 0.68, 0.56); }
 			if (hh < 0.10) { s1 = vec3(0.80, 0.77, 0.70); }
@@ -238,7 +237,7 @@ void fragment() {
 		}
 		if (zo.g > 0.0) {   // moosige Tempelsteine
 			vec3 sg = mix(vec3(0.66, 0.65, 0.55), vec3(0.78, 0.75, 0.62), hh);
-			pav = mix(pav, mix(vec3(0.33, 0.52, 0.26), mix(sg, vec3(0.45, 0.66, 0.33), smoothstep(0.55, 0.8, n2)), stone), zo.g);
+			pav = mix(pav, mix(vec3(0.38, 0.48, 0.32), mix(sg, vec3(0.50, 0.60, 0.40), smoothstep(0.55, 0.8, n2)), stone), zo.g);
 		}
 		if (zo.b > 0.0) {   // Metallplatten mit Leuchtfugen
 			vec2 pp = abs(fract(p * 0.5) - 0.5);
@@ -253,12 +252,12 @@ void fragment() {
 		}
 		if (biome == 4) {   // Regenbogenbrett
 			vec3 bn = hh < 0.25 ? vec3(1.0, 0.80, 0.88) : hh < 0.5 ? vec3(0.80, 0.88, 1.0) : hh < 0.75 ? vec3(1.0, 0.94, 0.75) : vec3(0.82, 0.96, 0.86);
-			pav = mix(vec3(0.72, 0.66, 0.90), bn, stone);
-		} else if (biome == 1) { pav = mix(vec3(0.72, 0.50, 0.34), mix(vec3(0.96, 0.80, 0.60), vec3(0.90, 0.68, 0.50), hh), stone); }
-		else if (biome == 3) { pav = mix(vec3(0.33, 0.50, 0.26), mix(mix(vec3(0.70, 0.68, 0.56), vec3(0.80, 0.77, 0.63), hh), vec3(0.45, 0.66, 0.33), smoothstep(0.58, 0.8, n2)), stone); }
+			pav = mix(vec3(0.66, 0.62, 0.80), bn * 0.92, stone);
+		} else if (biome == 1) { pav = mix(vec3(0.72, 0.50, 0.34), mix(vec3(0.90, 0.77, 0.61), vec3(0.83, 0.67, 0.52), hh), stone); }
+		else if (biome == 3) { pav = mix(vec3(0.38, 0.47, 0.32), mix(mix(vec3(0.70, 0.68, 0.56), vec3(0.80, 0.77, 0.63), hh), vec3(0.50, 0.60, 0.40), smoothstep(0.58, 0.8, n2)), stone); }
 		pav = mix(pav, snc, snow * (0.16 + 0.6 * smoothstep(0.62, 0.8, n2)));
 		float aa = fwidth(m) * 0.8 + 0.004;
-		if (film > 0.5 && biome == 0) {   // Das Gras wächst über den Rand, dahinter helle Randsteine
+		if (biome == 0) {   // Das Gras wächst über den Rand, dahinter helle Randsteine
 			float wob = (mnoise(p * 2.6) - 0.5) * 0.10 + (mnoise(p * 7.0) - 0.5) * 0.05;
 			float me = m + wob;
 			vec3 kerb = mix(vec3(0.88, 0.82, 0.70), vec3(0.80, 0.72, 0.60), hash(floor(p * 1.7)));
@@ -279,9 +278,9 @@ void fragment() {
 		col = mix(col, vec3(1.0), line * 0.42 * grid);
 	}
 	ALBEDO = pow(col, vec3(2.2));
-	if (film > 0.5) { ALBEDO *= cloud_sun(p, gtime); }
+	{ ALBEDO *= cloud_sun(p, gtime); }
 	// warmer Lichtschein von Laternen, Buden und Bahnen
 	EMISSION = ALBEDO * vec3(1.0, 0.72, 0.42) * pl.g * night * 1.5 + pow(neon, vec3(2.2)) * (0.35 + night);
-	if (film > 0.5) { EMISSION += ALBEDO * vec3(0.50, 0.58, 0.70) * (1.0 - night * 0.75); rough = 0.6; ALBEDO *= 1.6; }
+	{ EMISSION += ALBEDO * vec3(0.50, 0.58, 0.70) * (1.0 - night * 0.75); rough = 0.6; ALBEDO *= 1.6; }
 	ROUGHNESS = rough;
 }

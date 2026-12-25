@@ -64,8 +64,9 @@ static func _land(o: Dictionary) -> void:
 	for i in 4:
 		var a := i * TAU / 4.0
 		k.rod(Vector3(cos(a) * 0.62, 0, sin(a) * 0.62), Vector3(cos(a) * 0.1, 0.7, sin(a) * 0.1), 0.09, 5)
-	for e: Array in [[0.0, 2.9, 0.0, 1.25, 0.62], [0.8, 2.4, 0.3, 0.8, 0.42], [-0.75, 2.5, -0.2, 0.85, 0.45], [0.1, 3.5, -0.1, 0.8, 0.5]]:
-		k.paint(FERN.lerp(JADE, e[1] - 2.4), 0.15).push(Vector3(e[0], e[1], e[2])).sph(Vector3(e[3], e[4], e[3]), 10, 7).pop()
+	MeshKit.recolor = false
+	ModelsFilm._crown(k, [[Vector3(0, 2.95, 0), 1.15], [Vector3(0.95, 2.5, 0.35), 0.75], [Vector3(-0.9, 2.6, -0.25), 0.8], [Vector3(0.1, 3.45, -0.1), 0.75]], 170, 0.46, Color("3f7350"), Color("a3bf62"), 7, 0.55)
+	MeshKit.recolor = true
 	for i in 4:
 		var a := i * 1.7 + 0.4
 		k.paint(M.LEAF, 0.2).tube([Vector3(cos(a) * 0.9, 2.5, sin(a) * 0.9), Vector3(cos(a) * 0.98, 1.7, sin(a) * 0.98), Vector3(cos(a) * 0.92, 1.1, sin(a) * 0.92)], 0.035, 4)

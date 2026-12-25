@@ -324,7 +324,6 @@ func title() -> String:
 
 func set_level(l: int) -> void:
 	level = clampi(l, 1, Catalog.MAX_LEVEL)
-	mat.set_shader_parameter("tier", level - 1.0)
 	for n in _dress:
 		n.queue_free()
 	_dress.clear()
@@ -347,42 +346,10 @@ func _deco(m: Mesh, parent: Node3D = null) -> MeshInstance3D:
 	return n
 
 
+## Beet und Laternen rundherum. Die Bahn selbst wächst in den Unterklassen (siehe ModelsGrow).
 func _decorate() -> void:
 	var small: bool = def.cat != "ride"
-	if Look.film:
-		_film_dress(small)
-		return
-	_deco(UpgradeKit.frame(def.w, def.d, level, small)).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	if small:
-		_deco_top = _deco(UpgradeKit.star())
-		_deco_top.position = Vector3(0, float(def.h) * (1.0 + 0.13 * (level - 1)) + 0.55, 0)
-		_deco_top.scale = Vector3.ONE * (1.0 if level == 2 else 1.6)
-	else:
-		var sg := _deco(UpgradeKit.sign_board(level))
-		sg.position = Vector3(0, 2.95 if level == 2 else 3.3, def.d - 0.14)
-		var l := Label3D.new()
-		l.text = UpgradeKit.TITLES[level]
-		l.font = UiKit.bold
-		l.font_size = 120
-		l.outline_size = 26
-		l.outline_modulate = Color("2b1a4d")
-		l.modulate = Color("ffffff") if level == 2 else Color("ffd84a")
-		l.pixel_size = 0.0052 if level == 2 else 0.0074
-		l.position = Vector3(0, 0, 0.12)
-		sg.add_child(l)
-	if level == 3 and Look.level > 0 and not small:
-		for s: float in [-1.0, 1.0]:
-			var b := _deco(UpgradeKit.beam())
-			b.material_override = _beam_mat(s > 0.0)
-			b.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-			b.position = Vector3(s * (def.w - 0.4), 6.7, -def.d + 0.4)
-			b.set_script(preload("res://scripts/gfx/beam.gd"))
-			b.set("phase", s)
-
-
-## Neuer Look: Beet und Laternen statt Türmen, die Bahn selbst wächst (siehe _refit der Bahnen).
-func _film_dress(small: bool) -> void:
-	_deco(UpgradeKit.garden(def.w, def.d, level, small))
+	_deco(UpgradeKit.garden(def.w, def.d, level, small, def.has("style")))
 	if small:
 		_deco_top = _deco(UpgradeKit.star())
 		_deco_top.position = Vector3(0, float(def.h) * (1.0 + 0.13 * (level - 1)) + 0.35, 0)
@@ -401,18 +368,6 @@ func _film_dress(small: bool) -> void:
 		l.position = Vector3(0, 3.08 if level == 2 else 3.34, f * 0.12)
 		l.rotation.y = 0.0 if f > 0.0 else PI
 		sg.add_child(l)
-
-
-static var _beams: Array[ShaderMaterial] = []
-
-static func _beam_mat(second: bool) -> ShaderMaterial:
-	if _beams.is_empty():
-		for c: Color in [Color("ffd35c"), Color("ff7ad0")]:
-			var m := ShaderMaterial.new()
-			m.shader = preload("res://shaders/beam.gdshader")
-			m.set_shader_parameter("tint", c)
-			_beams.push_back(m)
-	return _beams[int(second)]
 
 
 func to_dict() -> Dictionary:
