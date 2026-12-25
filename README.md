@@ -27,6 +27,7 @@ Ein 3D-Freizeitpark-Aufbauspiel für Kinder, gebaut mit Godot 4.8 (Compatibility
 - **Töne am Ort:** Lachen, Jubel, Husten oder Hämmern hört man nur in der Nähe, links oder rechts, in wechselnden Fassungen und mit Pausen. Musik spielt ab und zu ein Lied, dazwischen ist Ruhe.
 - **Hotels:** Zeltplatz, Pilzpension und Schlosshotel. Wer müde ist, übernachtet und bleibt länger.
 - **Bahn-Baukasten:** Achterbahn, Panoramabahn und Kanufahrt baut man Teil für Teil: Gerade, Links, Rechts, Hoch, Runter, Buckel, Looping, Heim. Punkte ziehen, Höhe am Pfeil ändern, auf die Schiene tippen für einen neuen Punkt, mehrere Schritte zurück. Ein Probezug fährt mit. Zauberstab baut alles allein, Zauber-Hilfe räumt rote Stellen weg.
+- **Zusammen bauen:** Freunde kommen mit vier Bildern als Schlüssel in den Park und bauen mit. Der Parkchef bezahlt, bei teuren Sachen wird er gefragt. Kein Chat, keine freien Texte.
 - **Vor dem Tor:** Rechts Straße (bis zur Autobahn), Parkplatz bis Parkhaus mit Schranke und Gebühr, Bushaltestelle bis Busbahnhof. Links Hafen, Hangar mit Wasserflugzeugen, Bahnhof. Acht feste Bauplätze, je drei Stufen. Dazu Fähre und Luftschiff.
 - **Helfer:** Putzi, Schraubi, Flausch und Winki haben Namen, Tempo, Können, Ausdauer und Energie. Man wählt aus drei Bewerbern, schickt sie zum Kurs und baut ihnen ein Pausenhaus.
 - **Umbauten dauern:** Gerüst, Absperrung, Prozentschild. Schraubis helfen, man kann selbst mithämmern.
@@ -73,6 +74,7 @@ Was zuletzt gebaut wurde, was geprüft ist und was noch fehlt, steht in [STAND.m
 | `scripts/people/staff.gd`, `scripts/world/crew_house.gd`, `scripts/ui/team_ui.gd` | Helfer, Pausenhaus, Bewerber |
 | `scripts/core/bank.gd` | Kredit |
 | `scripts/core/net.gd`, `meet.gd`, `platz.gd`, `gifts.gd`, `scripts/people/buddy.gd`, `scripts/ui/meet_ui.gd` | Freunde treffen und Geschenke |
+| `scripts/core/together.gd` | Zusammen bauen: Anfragen, Regeln des Parkchefs, Abgleich |
 | `scripts/gfx/models_worlds.gd` | Modelle der drei eigenen Welten |
 | `backend/kunterpark_online.sql` | Datenbank für den Briefkasten (Supabase-Projekt „games“) |
 | `scripts/core/trouble.gd`, `scripts/ui/trouble_ui.gd` | Aufregungen mit Entscheidungen |

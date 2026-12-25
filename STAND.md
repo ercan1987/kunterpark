@@ -15,6 +15,7 @@ Zum Weiterarbeiten zuerst hier lesen, dann `README.md` (Aufbau, Dateien). Zuletz
 10. Download fast halbiert (rund 24 MB), Grafik passt sich dem Gerät an; kurze Einführungen für neue Funktionen; Aufregungen mit Entscheidungen (Stromausfall, Sturm, Rohrbruch, Möwen, Streik, Werbeballon), Kosten wachsen mit dem Park. `scripts/build/` war bis hierher versehentlich von `.gitignore` ausgeschlossen und ist jetzt im Repo.
 11. Eigenständiger als das Vorbild: drei eigene Welten (Riesen-Kinderzimmer, Ameisengarten, Unterwasserstadt) kommen zuerst, die vier bekannten später (ab 16 Sternen). Freunde treffen im Internet: Treffpunkt, eigener Park mit vier Bildern als Schlüssel, gemeinsame Sternensuche, Geschenke live oder als Link. Vorschlag „lebendige Bahnen und Nacht“ wollte der Auftraggeber **nicht**.
 12. Neuer Look „Animationsfilm“ für den ganzen Park (Probe-Ecke gezeigt, dann freigegeben): neue Farben, Licht, Wolken und echtes Gras, Bäume mit Blättern, Gäste mit Mimik. Alle 41 Bahnen wachsen bei Super und Mega selbst (neue Bauteile, Garten und Torbogen statt Lichttürme). Alle Menübilder neu.
+13. Zusammen bauen: Ein Freund kommt mit den vier Bildern in den Park und baut mit (Bahnen samt Baukasten, Buden, Spiele, Hotels, Deko, Wege, Umbauten vorschlagen). Bezahlt wird aus der Kasse des Parkchefs, Teures braucht sein Ja. Nach zehn gemeinsamen Sachen wird gefeiert.
 
 ## Vorgaben des Auftraggebers
 - Für Kinder: bunt, einfach, wenig Text. Vorlage ist Theme Park World.
@@ -49,6 +50,7 @@ Zum Weiterarbeiten zuerst hier lesen, dann `README.md` (Aufbau, Dateien). Zuletz
 - Download: `tools/pack.py` packt `docs/index.pck.z` und `index.wasm.z`, `web/shell.html` entpackt; braucht `pip install numpy deflate`
 - Eigene Welten: Modelle in `ModelsWorlds`, Bewohner (Eisenbahn, Ameisen, Fische) in `Themes.LIFE`, Boden über die zweite Karte `zones2` in `ground.gdshader`
 - Treffen: `Net` (Autoload, Realtime-Protokoll von Supabase, Projekt „games“), `Meet` (Regeln), `Buddy` (fremde Figur), `MeetUi` (Fenster). Es gehen nur Zahlen, Gesten und Park-Codes über die Leitung, alles Ankommende wird geprüft. Kein Chat, keine freien Texte
+- Zusammen bauen: `Together` (`meet.co`). Gebaut wird immer beim Wirt: Der Helfer schickt Anfragen (`do`: `put`, `way`, `del`, `tint`, `rail`, `up`), der Wirt prüft in `_price()`, führt in `_do()` aus und antwortet (`done`). Alle sehen das Ergebnis über den alten Abgleich in `Meet._catch_up()`, geänderte Gebäude baut `_alter()` um statt sie neu zu setzen. Alle drei Sekunden geht eine Prüfsumme herum (`sum`), bei Abweichung holt sich der Helfer den ganzen Stand (`full`). Regeln: gefragt wird ab 1.500 Münzen oder 30 % der Kasse (`request()`), abreißen darf ein Helfer nur Eigenes, volle Erstattung, höchstens `MOST` Bauten, Bremse von 5 Anfragen je Sekunde, nie Namen oder Stufen von außen. Achtung: Der Schlüssel `i` in Nachrichten gehört dem Absender (`Net.send`)
 - Treffpunkt: `Platz.CODE`, gebaut mit `free platzbau`; danach `Platz.VERSION` erhöhen. Höchstens `Net.MOST` Leute je Raum, je voller, desto seltener wird gesendet (freie Stufe: 100 Nachrichten je Sekunde für alle Spiele zusammen)
 - Geschenke: `Gifts` (Kiste auf dem Gerät, Prüfung, Link `#g=`). Briefkasten auf dem Server für Freunde, die gerade nicht spielen: seit 25.12.2026 im Supabase-Projekt „games“, Bereich `kunterpark` (SQL in `backend/kunterpark_online.sql`), im Spiel `Net.fetch()` und `Net.post()`. Die Adresse des Kastens steht als `m` im Park-Code, aber nur mit Erlaubnis der Eltern; das Geheimnis bleibt auf dem Gerät. Höchstens 20 Geschenke je Kasten, 3 je Besuch, nach 90 Tagen gelöscht
 - Töne: Tabellen `WAIT`, `FAR` und `TAKES` in `sfx.gd`
@@ -69,6 +71,7 @@ Zum Weiterarbeiten zuerst hier lesen, dann `README.md` (Aufbau, Dateien). Zuletz
 - Tests: `godot --headless --path . res://tests/shot.tscn -- demo <name>`, zum Beispiel `story 20`, `tarif 1`, `preis 1.3`, `toene`, `kasse`, `buch`, `till`, `pruef`, `alt`, `fuehrung`, `welten`, `shows`, `star`, `forschung`, `familien`, `verlaufen`, `jahr`, `suchen`, `klein` und `handy2` (Handygrößen), `plaetze`, `karte`, `inselspiel desert 7`, `tagui`, `freunde`, `teilen`, `team`, `vortor`, `nahtor`, `flaeche <vorsilbe>` (alle neuen Tafeln), `baukasten coaster|mono|river`, `ziehen` (Baukasten mit der Maus), `moebel`
 - Neu in Runde 10: `aufregung` (jeder Ausweg), `aufbild`, `aufklein` (Bilder), `lehreplatz`, `last` (Zeichenlast je Grafikstufe); `lehre <track|works|outside|crew|school|bench>` nur mit Bild (xvfb) und im Modus `free`, nicht `demo`. `story 15` mit den Umgebungswerten `DIFF=easy|normal|hard` und `WAHL=0|1|2`
 - Neu in Runde 11: `eigene` (Bilder der Welten), `treffklein` (alle Fenster), `briefkasten` (mit Testserver). Treffen zu zweit ohne Internet: `node tools/treffen_server.js 8791`, dann zwei Spiele mit `demo wirt` und `menu kommt` (oder zweimal `menu platz`) und `--relay=ws://127.0.0.1:8791/`, je mit eigenem `HOME`
+- Neu in Runde 13: `demo bauregeln` (Regeln des Wirts und Fenster, auch in Handygröße). Zu zweit mit Testserver: `story bauwirt` und `menu helfer` (rund 4 Minuten, spielt alles durch, auch Verbotenes und einen absichtlich kaputten Stand)
 - Export: `tools/build.sh` baut `docs/` und `build/web` (Artefakt, 3 Datendateien)
 - Online über GitHub Pages aus `main`, Ordner `docs/`
 
@@ -87,4 +90,4 @@ Echte Handys und Tablets, Bildrate auf fremden Geräten, Töne mit dem Ohr (nur 
 Strafen fürs Nichtspielen, Glückskisten, Countdowns, tägliche Pflichtbelohnungen, Chat und Konten.
 
 ## Ideen, noch nicht gebaut
-Aufgaben für Album, Haustier und Freunde; Gruß an den Besitzer eines besuchten Parks; zweite Sprache.
+Als Nächstes vereinbart: Geschichte in Kapiteln. Aufgaben für Album, Haustier und Freunde; Gruß an den Besitzer eines besuchten Parks; zweite Sprache.
