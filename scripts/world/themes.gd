@@ -145,6 +145,8 @@ func paint() -> void:
 			park.world.ground_mat.set_shader_parameter(["zones", "zones2"][i], _tex[i])
 		else:
 			_tex[i].update(img)
+	if park.world and park.world.meadow:
+		park.world.meadow.refresh()
 
 
 ## Gebäude verkleiden: Fässer, Fackeln, Antennen oder Pilze an den Ecken.

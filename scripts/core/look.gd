@@ -15,6 +15,7 @@ static var _sum := 0.0
 static var _n := 0
 static var _slow := 0
 static var _fast := 0
+static var _keep := -1             ## Stufe zum Merken, solange die aktuelle nur geschätzt ist
 static var _rest := 5.0            ## nach jedem Wechsel erst zur Ruhe kommen
 
 
@@ -26,7 +27,7 @@ static func start() -> void:
 	learned = c.get_value("bild", "learned", [])
 	var phone := DisplayServer.is_touchscreen_available()
 	_cap = 2 if phone else 3
-	level = clampi(int(c.get_value("bild", "level", 1 if phone else 3)), 0, _cap) if known or phone else 3
+	level = clampi(int(c.get_value("bild", "stufe", 1 if phone else 3)), 0, _cap) if known or phone else 3
 	if mode != "auto":
 		level = 3 if mode == "schoen" else 1
 
@@ -34,7 +35,7 @@ static func start() -> void:
 static func save() -> void:
 	var c := ConfigFile.new()
 	c.set_value("bild", "mode", mode)
-	c.set_value("bild", "level", level)
+	c.set_value("bild", "stufe", _keep if _keep >= 0 else level)   # hieß früher „level“ und war oft im Hintergrund falsch gemessen
 	c.set_value("bild", "voice", Game.voice)
 	c.set_value("bild", "learned", learned)
 	c.save(CFG)
@@ -84,13 +85,25 @@ static func tick(dt: float) -> bool:
 	var ms := _sum / _n * 1000.0
 	_sum = 0.0
 	_n = 0
+	# Verdeckte oder nicht angeklickte Fenster bremst der Browser stark aus, das sagt nichts über das Gerät.
+	if not Web.watched():
+		_slow = 0
+		_fast = 0
+		return false
+	var odd := ms > 250.0          # so langsam ist fast nur ein gebremstes Fenster: helfen, aber nicht merken
 	_slow = _slow + 1 if ms > 31.0 else 0
 	_fast = _fast + 1 if ms < 18.0 else 0
 	if (_slow >= 2 or ms > 60.0) and level > 0:
+		if odd:
+			_keep = maxi(level, _keep)
+		else:
+			_cap = level - 1       # höher geht es in dieser Sitzung nicht mehr
+			_keep = -1
 		level -= 1
-		_cap = level               # höher geht es in dieser Sitzung nicht mehr
 	elif _fast >= 6 and level < _cap:
 		level += 1
+		if level >= _keep:
+			_keep = -1
 	else:
 		return false
 	_reset()

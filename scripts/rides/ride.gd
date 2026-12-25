@@ -173,6 +173,20 @@ func _wagons() -> Dictionary:
 
 func _decorate() -> void:
 	super()
+	# Was an der Bahn selbst dazukommt
+	for l in range(2, level + 1):
+		if l < level and id in ModelsGrow.SWAP:
+			continue
+		var n := "grow_%s_%d" % [id, l]
+		if ResourceLoader.exists("res://assets/meshes/%s.res" % n):
+			_deco(Catalog.mesh(n))
+		if ResourceLoader.exists("res://assets/meshes/%s_on.res" % n):
+			var at := _part_named(self, ModelsGrow.ON[id])
+			if at:
+				_deco(Catalog.mesh(n + "_on"), at)
+	# Wagen bekommen Zierleisten und eine Fahne
+	if id in ["carousel", "ferris"]:
+		return
 	var w := _wagons()
 	for p: Node3D in w:
 		var l: Array = w[p]
@@ -189,11 +203,19 @@ func _decorate() -> void:
 				var q: Vector3 = b.inverse() * (s.position - c)
 				hw = maxf(hw, absf(q.x))
 				back = minf(back, q.z)
-			hw += 0.3
-			var t := Transform3D(b, c + Vector3.UP * 0.35 + b.z * minf(0.0, back * 0.6))
-			var pod := _deco(UpgradeKit.pods(hw, level), p)
-			pod.transform = t
+			var pod := _deco(UpgradeKit.pods(hw + 0.3, level), p)
+			pod.transform = Transform3D(b, c + Vector3.UP * 0.35 + b.z * minf(0.0, back * 0.6))
 			pod.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+
+
+func _part_named(n: Node, mesh_name: String) -> MeshInstance3D:
+	for c in n.get_children():
+		if c is MeshInstance3D and c.mesh and c.mesh.resource_path.get_file() == mesh_name + ".res":
+			return c
+		var f := _part_named(c, mesh_name)
+		if f:
+			return f
+	return null
 
 
 ## Hubsäule, die unter gehobenen Teilen mitwächst.

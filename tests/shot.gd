@@ -8,7 +8,10 @@ func _ready() -> void:
 	main = load("res://scenes/main.tscn").instantiate()
 	var trip := Meet.role in ["platz", "gast"]
 	if not trip: (load("res://scripts/main.gd") as GDScript).set("next", {} if a[0] == "menu" else {"mode": "story" if a[0] == "story" else "free", "demo": a[0] == "demo", "diff": OS.get_environment("DIFF") if OS.get_environment("DIFF") != "" else "normal"})
+	Look.mode = "test"; Look.level = int(OS.get_environment("STUFE")) if OS.get_environment("STUFE") != "" else 3
 	add_child(main)
+	Look.mode = "test"; Look.level = int(OS.get_environment("STUFE")) if OS.get_environment("STUFE") != "" else 3; main.hud.apply_quality()
+	main.park.season.fix = OS.get_environment("ZEIT") if OS.get_environment("ZEIT") != "" else "summer"; main.park.season.update(true)
 	if a.size() > 1:
 		await call(a[1] + ("_da" if trip else ""))
 	get_tree().quit()
@@ -597,7 +600,7 @@ func umbau() -> void:
 				break
 		sim(0.8); main.rig._blend = 1.0
 		for i in 6: await get_tree().process_frame
-		print(id, " Turbo gedrückt ", pressed, " Schub ", r.turbo, " Tempo ", r.speed, " Hinweis ", r.steer)
+		print(id, " Turbo gedrückt ", pressed, " Schub ", r.get("turbo"), " Tempo ", r.get("speed"), " Hinweis ", r.get("steer"))
 		await shot("x_mit_" + id, 2)
 		for i in 2000:
 			sim(0.05)
@@ -2021,3 +2024,190 @@ func briefkasten() -> void:
 	print("Kiste ", Gifts.all())
 	h.meet.box(); await shot("b_box", 6)
 	Net._mail = "http://127.0.0.1:1/"; Net.post("0".repeat(64), {}, func(r): print("Störung '", r, "'")); Net.fetch(func(l): print("Störung Liste ", l)); await get_tree().create_timer(2.0).timeout
+
+func blick() -> void:
+	# ehrlicher Blick aufs Gesamtbild: Sommer, drei Entfernungen
+	main.park.season.fix = "summer"; main.park.season.update(true); Game.day = 0.3; sim(20)
+	main.hud.root.visible = false
+	main.rig.jump(Vector3(0, 0, 10), 0.35, 0.62, 58.0); await shot("bl_weit", 8)
+	main.rig.jump(Vector3(-6, 0, 22), 0.5, 0.45, 26.0); await shot("bl_mittel", 8)
+	main.rig.jump(Vector3(0, 0, 26), 0.3, 0.25, 11.0); await shot("bl_nah", 8)
+
+## Probe-Ecke: immer dieselben Kameras, damit Vorher und Nachher vergleichbar sind. STUFE=3 schön … 0 Notfall
+func ecke() -> void:
+	seed(5)
+	Look.mode = "test"; Look.level = int(OS.get_environment("STUFE")) if OS.get_environment("STUFE") != "" else 3
+	main.hud.apply_quality()
+	main.park.season.fix = "summer"; main.park.season.update(true); Game.day = 0.36
+	sim(24)
+	Game.day = 0.36; main.world._update_day()
+	main.hud.root.visible = false
+	if main.meadow: main.meadow.all_now()
+	var tag := OS.get_environment("TAG")
+	if OS.get_environment("GLOW") != "": main.world.env.glow_enabled = OS.get_environment("GLOW") == "1"
+	var cams := {"a": [Vector3(-15.5, 2.2, 21), 0.62, 0.36, 26.0], "b": [Vector3(-14, 1.2, 20.0), 1.30, 0.17, 15.0], "c": [Vector3(-21.5, 1.9, 25.5), 2.35, 0.17, 12.0], "d": [Vector3(-9, 0.6, 20), 0.9, 0.10, 4.0], "e": [Vector3(-15, 0, 20), 3.5, 0.5, 30.0]}
+	for c: String in cams:
+		if OS.get_environment("NUR") == "" or c in OS.get_environment("NUR"):
+			main.rig.jump.callv(cams[c]); await shot(tag + "_" + c, 6)
+			print("LAST ", c, " Dreiecke ", RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME), " Aufrufe ", RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME))
+
+## Nahaufnahme von Gästen, von vorn und mit der Sonne.
+func leute() -> void:
+	seed(5)
+	Look.mode = "test"; Look.level = 3; main.hud.apply_quality()
+	main.park.season.fix = "summer"; main.park.season.update(true); Game.day = 0.36
+	sim(24); Game.day = 0.36; main.world._update_day()
+	main.hud.root.visible = false
+	if main.meadow: main.meadow.all_now()
+	var tag := OS.get_environment("TAG")
+	var l: Array = main.park.crowd.list.filter(func(g): return g.state == Guest.WALK or g.state == Guest.ARRIVE)
+	for i in 6:
+		var g: Guest = l[i]
+		g.pos = Vector3(-10.6 + i * 0.72, 0, 20.6 + 0.25 * (i % 2)); g.yaw = 0.5 + 0.1 * i
+		g.pose = [0, 4, 9, 0, 3, 0][i]; g.held = ""; g.balloon = i == 3; g.hidden = false; g.happy = [80, 90, 80, 55, 90, 25][i]
+		g.skin = [0.0, 1.0, 0.45, 0.1, 0.7, 0.0][i]; g.shirt = Guest.SHIRTS[[0, 1, 2, 3, 5, 9][i]]; g.hair = Guest.HAIRS[[3, 1, 0, 2, 1, 5][i]]; g.hair_type = [2, 1, 0, 1, 2, 0][i]; g.hat = -1; g.painted = false; g.scale = [0.82, 0.86, 1.1, 0.95, 0.8, 1.0][i]; g.pants = [0.1, 0.4, 0.6, 0.3, 0.8, 0.15][i]; g.phase = 0.13 * i + 0.07; g.fam = null
+	Game.speed = 0.0
+	main.set_process(false); main.park.crowd.set_process(false)
+	main.rig.jump(Vector3(-8.7, 0.75, 20.8), 0.55, 0.07, 4.4)
+	get_tree().paused = false
+	main.process_mode = Node.PROCESS_MODE_DISABLED
+	main.rig.process_mode = Node.PROCESS_MODE_ALWAYS
+	for i in 3: await get_tree().process_frame
+	main.park.crowd.draw()
+	await shot(tag + "_p", 5)
+
+func wiese() -> void:
+	sim(1); main.meadow.all_now()
+	for f in main.meadow._fields:
+		var e = main.meadow._fields[f]
+		print(f, " ", e.grass.multimesh.instance_count, " ", e.bloom.multimesh.instance_count, " ", e.grass.get_aabb(), " ", e.sig.slice(0, 64))
+
+## Schaufenster: jede Bahn normal, Super und Mega nebeneinander, in Fahrt. Env NUR="whale,frog", TAG.
+func schau() -> void:
+	Look.mode = "test"; Look.level = 3; main.hud.apply_quality()
+	main.park.season.fix = "summer"; main.park.season.update(true); Game.day = 0.3
+	main.hud.root.visible = false
+	main.world.ferry.position.x = 900.0; main.world.set_process(false)
+	var ids: Array = Array(OS.get_environment("NUR").split(",")) if OS.get_environment("NUR") != "" else Catalog.ITEMS.keys().filter(func(i): return Catalog.item(i).cat == "ride")
+	for id: String in ids:
+		var d := Catalog.item(id)
+		var made := []
+		for l in 3:
+			var x := 20 - int(d.w * 1.6) + (l - 1) * (int(d.w) + 3) + int(d.w * 1.6) - int(d.w) / 2
+			var b: Building = main.park.place(id, Vector2i(x, 18), 0, true)
+			b.set_level(l + 1); made.push_back(b)
+		if main.meadow: main.meadow.all_now()
+		for b in made:
+			if b is Ride and not b.valid_now() if b.has_method("valid_now") else false: pass
+			if b is Ride and d.cat == "ride":
+				b._start(); b.state = Ride.RUN; b.run_t = 0.0
+		for i in 160:
+			for b in made:
+				if b is Ride:
+					b.pw = 1.0; b._run(0.05); b.run_t += 0.05
+			Game.gtime += 0.05
+		Game.day = 0.3
+		var w := float(d.w) * 3.0 + 6.0
+		main.rig.jump(Vector3(0, float(d.h) * 0.42, 0.0), 0.0, 0.30, maxf(w * 0.92, float(d.h) * 1.75)); main.process_mode = Node.PROCESS_MODE_DISABLED; main.rig.process_mode = Node.PROCESS_MODE_ALWAYS
+		await shot("sch_" + id, 5)
+		main.process_mode = Node.PROCESS_MODE_INHERIT
+		for b in made: main.park.remove(b, false)
+
+func masse() -> void:
+	for id: String in Catalog.ITEMS:
+		if Catalog.item(id).cat != "ride": continue
+		var b: Building = main.park.place(id, Vector2i(14, 14), 0, true)
+		if b == null: print(id, " ?"); continue
+		await get_tree().process_frame
+		print("== %s %dx%d h%.1f" % [id, b.def.w, b.def.d, b.def.h])
+		var seen := {}
+		_walk(b, b, seen, 0)
+		main.park.remove(b, false)
+func _walk(root: Node3D, n: Node, seen: Dictionary, deep: int) -> void:
+	for c in n.get_children():
+		if c is MeshInstance3D and c.mesh:
+			var nm: String = c.mesh.resource_path.get_file().get_basename()
+			if not seen.has(nm):
+				seen[nm] = true
+				var a: AABB = c.mesh.get_aabb()
+				var o: Vector3 = root.global_transform.affine_inverse() * c.global_position
+				print("  %s at %.1v box %.1v .. %.1v parent %s" % [nm, o, a.position, a.end, c.get_parent().get_index() if c.get_parent() != root else -1])
+		if c is Node3D: _walk(root, c, seen, deep + 1)
+
+func abend() -> void:
+	main.hud.root.visible = false; sim(20); Game.speed = 0.0; main.process_mode = Node.PROCESS_MODE_DISABLED; main.rig.process_mode = Node.PROCESS_MODE_ALWAYS
+	for e in [["ab_1", 0.55, Vector3(-13, 2, 20), 0.6, 0.36, 28.0], ["ab_2", 0.75, Vector3(-13, 2, 20), 0.6, 0.36, 28.0], ["ab_3", 0.75, Vector3(0, 0, 4), 0.5, 0.6, 60.0], ["ab_4", 0.3, Vector3(24, 1, 8), -0.9, 0.35, 17.0], ["ab_5", 0.3, Vector3(16, 3, 27), 0.3, 0.3, 22.0], ["ab_6", 0.3, Vector3(4, 2, 2), 0.5, 0.35, 24.0]]:
+		Game.day = e[1]; main.world._update_day(); main.rig.jump(e[2], e[3], e[4], e[5]); await shot(e[0], 5)
+
+## Stößt jemand während der Fahrt an etwas Neues? Prüft Kopf und Bauch aller Sitze gegen die Aufbauten.
+func frei() -> void:
+	for id: String in Catalog.ITEMS:
+		if Catalog.item(id).cat != "ride": continue
+		for lvl in [2, 3]:
+			var b: Ride = main.park.place(id, Vector2i(14, 14), 0, true)
+			b.set_level(lvl)
+			var pts := PackedVector3Array(); var tri: Array[TriangleMesh] = []
+			for n in b._dress:
+				if n is MeshInstance3D and n.get_parent() == b and n.mesh and (n.mesh.resource_path.contains("grow_") or true):
+					if n.has_meta("w"): continue
+					var f: PackedVector3Array = n.mesh.get_faces(); var o := PackedVector3Array()
+					for v in f: o.push_back(n.transform * v)
+					var tm := TriangleMesh.new(); tm.create_from_faces(o); tri.push_back(tm); pts.append_array(o)
+			var grid := {}
+			for v in pts: grid[Vector3i((v * 2.0).floor())] = true
+			b._start(); b.state = Ride.RUN; b.run_t = 0.0
+			var bad := {}; var last := {}
+			for i in 900:
+				b.pw = 1.0; b._run(0.06); b.run_t += 0.06; Game.gtime += 0.06
+				if i % 2: continue
+				for s in b.seats.size():
+					var t := b.global_transform.affine_inverse() * b.seat_transform(s)
+					for h in [0.35, 0.85]:
+						var p: Vector3 = t * Vector3(0, h, 0)
+						for dv in [Vector3(0.3, 0, 0), Vector3(-0.3, 0, 0), Vector3(0, 0.3, 0), Vector3(0, 0, 0.3), Vector3(0, 0, -0.3)]:
+							for tm in tri:
+								if not tm.intersect_segment(p, p + dv).is_empty(): bad[Vector3i((p).round())] = bad.get(Vector3i(p.round()), 0) + 1
+			if not bad.is_empty(): print("STOSS ", id, " ", lvl, " ", bad)
+			main.park.remove(b, false)
+	print("fertig")
+
+func mega() -> void:
+	main.world.ferry.position.x = 900.0; main.hud.root.visible = false
+	var ids: Array = Array(OS.get_environment("NUR").split(",")) if OS.get_environment("NUR") != "" else Catalog.ITEMS.keys().filter(func(i): return Catalog.item(i).cat == "ride")
+	for id: String in ids:
+		var d := Catalog.item(id)
+		var b: Ride = main.park.place(id, Vector2i(17, 17), 0, true); b.set_level(3)
+		main.meadow.all_now()
+		b._start(); b.state = Ride.RUN; b.run_t = 0.0
+		for i in 140: b.pw = 1.0; b._run(0.05); b.run_t += 0.05; Game.gtime += 0.05
+		main.process_mode = Node.PROCESS_MODE_DISABLED; main.rig.process_mode = Node.PROCESS_MODE_ALWAYS; Game.day = 0.33
+		main.rig.jump(b.position + Vector3(0, float(d.h) * 0.55, 0), 0.45, 0.32, maxf(d.w * 2.6, float(d.h) * 2.0)); await shot("mg_" + id, 4)
+		main.process_mode = Node.PROCESS_MODE_INHERIT; main.park.remove(b, false)
+
+func bahnkarte() -> void:
+	for id: String in OS.get_environment("NUR").split(","):
+		var b: Ride = main.park.place(id, Vector2i(14, 14), 0, true); b.set_level(3)
+		var low := {}
+		b._start(); b.state = Ride.RUN; b.run_t = 0.0
+		for i in 1500:
+			b.pw = 1.0; b._run(0.05); b.run_t += 0.05; Game.gtime += 0.05
+			for s in b.seats:
+				var t := b.global_transform.affine_inverse() * s.global_transform
+				for q in [Vector3(0, 0, 0), Vector3(0.5, 0, 0), Vector3(-0.5, 0, 0), Vector3(0, 0, 0.8), Vector3(0, 0, -0.8)]:
+					var p: Vector3 = t * q; var c := Vector2i(floori(p.x), floori(p.z))
+					low[c] = minf(low.get(c, 99.0), p.y)
+		print("== ", id, "  Spalten x von ", -b.def.w, " bis ", b.def.w - 1, ", Zahl = tiefster Sitz")
+		for z in range(-int(b.def.d) - 1, int(b.def.d) + 1):
+			var l := "%3d |" % z
+			for x in range(-int(b.def.w), int(b.def.w)): l += (" %3.1f" % low[Vector2i(x, z)]) if low.has(Vector2i(x, z)) else "  . "
+			print(l)
+		main.park.remove(b, false)
+
+
+func grafikstufe() -> void:
+	# Automatische Grafikstufe: gebremst (Hintergrund), flüssig, mäßig, wieder flüssig
+	Look.mode = "auto"; Look.level = 3; Look._cap = 3; Look._rest = 0.0
+	for w in [[0.6, 40.0], [0.016, 90.0], [0.04, 40.0], [0.016, 60.0]]:
+		var t := 0.0
+		while t < w[1]: Look.tick(w[0]); t += w[0]
+		print("Bild alle %d ms, %d s: Stufe %d, höchstens %d, merken %d" % [w[0] * 1000, w[1], Look.level, Look._cap, Look._keep])

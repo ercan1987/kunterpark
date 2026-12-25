@@ -13,7 +13,7 @@ Ein 3D-Freizeitpark-Aufbauspiel für Kinder, gebaut mit Godot 4.8 (Compatibility
   - *Schienen:* Rasende Raupe und Panoramabahn (beide aus dem Baukasten), Käsemaus, Bummelbahn, Himmelsräder, Spukvilla
   - *Wasser:* Kanufahrt (aus dem Baukasten), Biberbahn, Strudel-Rafting, Piratenspritzer (selbst spritzen)
   - *Quatsch:* Riesenrutsche, Krabbenscooter (selbst lenken), Rollpizza, Waschtrommel, Verrückter Bus, Lachhaus
-- **22 Buden** (Essen, Trinken, Andenken, Service) und **4 Spielbuden**, dazu 20 allgemeine Deko-Teile und 24 für die Themenwelten. Alles lässt sich zu **Super** (Chrom, Lauflichter) und **Mega** (Gold, Lichttürme) umbauen.
+- **22 Buden** (Essen, Trinken, Andenken, Service) und **4 Spielbuden**, dazu 20 allgemeine Deko-Teile und 24 für die Themenwelten. Alles lässt sich zu **Super** und **Mega** umbauen: Die Bahn selbst wächst, bekommt neue Bauteile, einen Garten und einen Torbogen.
 - **Ruhige Fahrten:** Alle Bahnen fahren gemütlich, jede Stufe ist nur ein wenig flotter. Die Mitfahr-Kamera hält den Horizont immer gerade. Der Umbau kostet das 2,5-Fache und dann das 6-Fache des Kaufpreises.
 - **Man sieht, was passiert:** Gäste stehen an der Theke an, zahlen, beißen ab, gehen durch die Klotür, werfen Müll ins Müllmonster, sitzen auf Bänken und fotografieren. Müll, Kotzflecken und Pfützen liegen sichtbar auf den Wegen, Putzi schrubbt sie weg. Kaputte und geschlossene Gebäude bekommen Absperrband, Schranke und Schild, Schraubi repariert mit Leiter und Funken.
 - **Geführter Einstieg:** Eine Hand zeigt in elf Schritten, wo man tippt. Lässt sich in den Einstellungen wiederholen.
@@ -88,7 +88,9 @@ Was zuletzt gebaut wurde, was geprüft ist und was noch fehlt, steht in [STAND.m
 | `scripts/people/family.gd`, `lost_guide.gd` | Familien, verlorenes Kind, Wegpfeil |
 | `scripts/ui/guide.gd`, `star_game.gd` | Einführung mit Hand, Auftritt auf der Bühne |
 | `scripts/people/player_guest.gd` | Eigene Figur im Besuchermodus |
-| `scripts/gfx/upgrade_kit.gd` | Türme, Lichter und Schilder der Umbauten |
+| `scripts/gfx/upgrade_kit.gd` | Garten, Torbogen, Lichter und Schilder der Umbauten |
+| `scripts/gfx/models_grow.gd`, `models_film.gd` | Wie jede Bahn bei Super und Mega wächst; Bäume, Figuren und Möbel im neuen Look |
+| `scripts/world/meadow.gd` | Gras und Blumen auf der Wiese |
 | `scripts/ui/minigame.gd` | Die vier Spielbuden-Spiele |
 | `scripts/ui/till_game.gd` | Selbst kassieren |
 | `scripts/ui/park_book.gd`, `chart.gd` | Parkbuch und Schaubilder |

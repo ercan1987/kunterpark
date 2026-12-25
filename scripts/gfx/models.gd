@@ -29,8 +29,8 @@ static var fmap: Dictionary = {}
 
 static func all() -> Dictionary:
 	var o := {}
+	MeshKit.recolor = true
 	_carousel(o)
-	_ferris(o)
 	_whale(o)
 	_frog(o)
 	_coaster(o)
@@ -51,6 +51,9 @@ static func all() -> Dictionary:
 	ModelsPet.add(o)
 	ModelsTown.add(o)
 	ModelsTrack.add(o)
+	MeshKit.recolor = false
+	ModelsFilm.add(o)
+	ModelsGrow.add(o)
 	return o
 
 
@@ -71,37 +74,7 @@ static func smile(k: MeshKit, p: Vector3, w: float, r: float, dep := 0.12) -> vo
 
 
 static func queue(k: MeshKit, w: int, d: int, c1: Color, c2: Color) -> void:
-	var hw := w * 1.0
-	var zf := d * 1.0
-	k.paint(CREAM, 0.2).push(Vector3(0, 0.05, zf - 1.0)).rbox(Vector3(w * 2 - 0.12, 0.1, 1.9), 0.05).pop()
-	k.paint(c2.lerp(CREAM, 0.55), 0.2)
-	for i in w * 2:
-		if i % 2 == 0:
-			k.push(Vector3(-hw + 0.5 + i, 0.075, zf - 1.0)).rbox(Vector3(0.9, 0.08, 1.8), 0.03, 1).pop()
-	# Seilpfosten als Zuckerstangen
-	var posts: Array[Vector3] = []
-	for s: float in [-1.0, 1.0]:
-		posts.assign([])
-		var x := 1.05
-		while x <= hw - 0.05:
-			posts.push_back(Vector3(s * x, 0.1, zf - 0.14))
-			x += (hw - 1.2) / maxf(1.0, roundf((hw - 1.2) / 1.4)) if hw > 1.8 else 9.0
-		if posts.size() < 2:
-			posts.push_back(Vector3(s * (hw - 0.15), 0.1, zf - 0.14))
-		for i in posts.size():
-			_candy_post(k, posts[i], 0.62, c1)
-			if i > 0:
-				_rope(k, posts[i - 1] + Vector3.UP * 0.55, posts[i] + Vector3.UP * 0.55, c2)
-	# Eingangsbogen
-	for s: float in [-1.0, 1.0]:
-		k.paint(c1, 0.5).push(Vector3(s * 0.86, 0.08, zf - 0.14)).cyl(0.11, 1.75, 0.04, 12).pop()
-		k.paint(GOLD, 0.7).push(Vector3(s * 0.86, 1.92, zf - 0.14)).ball(0.16, 12).pop()
-	var arch := []
-	for i in 13:
-		var a := PI * i / 12.0
-		arch.push_back(Vector3(-cos(a) * 0.86, 1.7 + sin(a) * 0.55, zf - 0.14))
-	k.paint(c2, 0.5).tube(arch, 0.12, 8)
-	k.paint(GOLD, 0.7, 0.6).push(Vector3(0, 2.38, zf - 0.12)).prism(MeshKit.star(5, 0.3, 0.15), 0.14).pop()
+	ModelsFilm.queue(k, w, d, c1, c2)
 
 
 static func _candy_post(k: MeshKit, p: Vector3, h: float, c1: Color) -> void:
@@ -128,37 +101,7 @@ static func _bulbs(k: MeshKit, r: float, y: float, cnt: int, size := 0.09) -> vo
 # --- Karussell ---------------------------------------------------------------
 
 static func _carousel(o: Dictionary) -> void:
-	var k := MeshKit.new()
-	queue(k, 5, 5, CORAL, SKY)
-	k.push(Vector3(0, 0, -1.0))
-	k.paint(LILAC, 0.3).cyl(3.95, 0.22, 0.08, 40)
-	k.paint(CREAM, 0.3).push(Vector3(0, 0.2, 0)).cyl(3.75, 0.1, 0.04, 40).pop()
-	k.pop()
-	o["carousel_base"] = k
-
-	k = MeshKit.new()
-	k.push(Vector3(0, 0.3, 0)).lathe([Vector2(0, 0.14), Vector2(3.4, 0.14), Vector2(3.55, 0.1), Vector2(3.6, 0.0)], 40, [SUN, CREAM]).pop()
-	# Mittelsäule mit Spiegeln
-	k.push(Vector3(0, 0.42, 0)).lathe([Vector2(1.15, 0), Vector2(1.15, 0.35), Vector2(0.95, 0.5), Vector2(0.95, 2.5), Vector2(1.25, 2.85)], 16, [CORAL, CREAM]).pop()
-	for i in 8:
-		var a := TAU * (i + 0.5) / 8
-		k.push(Vector3(sin(a) * 0.96, 1.85, cos(a) * 0.96), Vector3(0, rad_to_deg(a), 0))
-		k.paint(GOLD, 0.8).rbox(Vector3(0.52, 1.1, 0.1), 0.05, 1)
-		k.paint(Color("c9f1ff"), 1.0, 0.35).push(Vector3(0, 0, 0.04)).rbox(Vector3(0.38, 0.94, 0.08), 0.04, 1).pop()
-		k.pop()
-	# Dach
-	k.push(Vector3(0, 3.2, 0))
-	k.lathe([Vector2(3.85, 0.0), Vector2(3.0, 0.62), Vector2(1.9, 1.15), Vector2(0.9, 1.65), Vector2(0.28, 2.3), Vector2(0.0, 2.4)], 40, [CORAL, CREAM])
-	k.paint(SUN, 0.4).lathe([Vector2(0, -0.05), Vector2(3.7, -0.05), Vector2(3.86, 0.0)], 40)
-	for i in 20:
-		var a := TAU * (i + 0.5) / 20
-		k.paint(SUN if i % 2 == 0 else SKY, 0.35).push(Vector3(cos(a) * 3.8, -0.06, sin(a) * 3.8), Vector3(0, 90 - rad_to_deg(a), 0))
-		k.sph(Vector3(0.6, 0.38, 0.07), 14, 8).pop()
-	_bulbs(k, 3.92, 0.08, 30, 0.085)
-	k.paint(GOLD, 0.8, 0.5).push(Vector3(0, 2.75, 0)).prism(MeshKit.star(5, 0.48, 0.24), 0.2).pop()
-	k.paint(GOLD, 0.8).push(Vector3(0, 2.25, 0)).ball(0.2).pop()
-	k.pop()
-	o["carousel_spin"] = k
+	var k: MeshKit
 
 	# Schnecke
 	k = MeshKit.new()
@@ -222,61 +165,6 @@ static func _pole(k: MeshKit) -> void:
 
 const FERRIS_R := 4.3
 const FERRIS_Y := 5.5
-
-static func _ferris(o: Dictionary) -> void:
-	var k := MeshKit.new()
-	queue(k, 5, 3, LILAC, PINK)
-	k.push(Vector3(0, 0, -1.0))
-	k.paint(Color("8fdcf5"), 0.3).push(Vector3(0, 0.08, 0)).rbox(Vector3(9.8, 0.16, 3.8), 0.08).pop()
-	k.paint(CREAM, 0.3).push(Vector3(0, 0.2, 0)).rbox(Vector3(4.6, 0.16, 3.2), 0.08).pop()
-	for z: float in [-1.35, 1.35]:
-		for s: float in [-1.0, 1.0]:
-			k.paint(LILAC, 0.4).tube([Vector3(s * 2.6, 0.2, z * 1.05), Vector3(0, FERRIS_Y, z * 0.82)], [0.24, 0.17], 10)
-			k.paint(GOLD, 0.7).push(Vector3(s * 2.6, 0.15, z * 1.05)).cyl(0.38, 0.22, 0.06, 14).pop()
-		k.paint(CREAM, 0.4).rod(Vector3(-1.5, 2.45, z * 0.95), Vector3(1.5, 2.45, z * 0.95), 0.12)
-		k.paint(SUN, 0.6, 0.35).push(Vector3(0, FERRIS_Y, z * 0.82 + signf(z) * 0.2)).prism(MeshKit.star(8, 0.72, 0.5), 0.16).pop()
-		k.paint(CORAL, 0.6).push(Vector3(0, FERRIS_Y, z * 0.82 + signf(z) * 0.28)).ball(0.3).pop()
-	k.pop()
-	o["ferris_base"] = k
-
-	k = MeshKit.new()
-	for z: float in [-0.72, 0.72]:
-		k.push(Vector3(0, 0, z), Vector3(90, 0, 0))
-		k.torus(FERRIS_R, 0.11, 60, 8, [PINK, CREAM])
-		k.paint(SUN, 0.5).torus(FERRIS_R * 0.55, 0.07, 40, 6)
-		_bulbs(k, FERRIS_R, signf(z) * 0.14, 40, 0.09)
-		k.pop()
-		for i in 10:
-			var a := TAU * i / 10
-			var d := Vector3(cos(a), sin(a), 0)
-			k.paint(CREAM if i % 2 else MINT, 0.4).rod(d * 0.3 + Vector3(0, 0, z), d * FERRIS_R + Vector3(0, 0, z), 0.06, 6)
-	for i in 10:
-		var a := TAU * i / 10
-		var d := Vector3(cos(a), sin(a), 0) * FERRIS_R
-		k.paint(GOLD, 0.7).rod(d + Vector3(0, 0, -0.85), d + Vector3(0, 0, 0.85), 0.07)
-	k.push(Vector3(0, 0, -1.1), Vector3(90, 0, 0)).paint(LILAC, 0.5).cyl(0.34, 2.2, 0.06).pop()
-	o["ferris_wheel"] = k
-
-	# Gondel als Törtchen, Aufhängung im Ursprung
-	k = MeshKit.new()
-	k.push(Vector3(0, -1.75, 0))
-	k.lathe([Vector2(0, 0), Vector2(0.46, 0), Vector2(0.68, 0.62), Vector2(0.6, 0.62), Vector2(0.44, 0.12), Vector2(0, 0.12)], 28, [WHITE, Color("ffd9ea")])
-	k.paint(WOOD, 0.3).push(Vector3(0, 0.3, 0)).rbox(Vector3(1.0, 0.08, 0.36), 0.04).pop()
-	for s: float in [-1.0, 1.0]:
-		k.paint(GOLD, 0.7).rod(Vector3(s * 0.6, 0.55, 0), Vector3(s * 0.5, 1.35, 0), 0.03, 6)
-	k.paint(WHITE, 0.45)
-	k.push(Vector3(0, 1.3, 0)).torus(0.42, 0.2, 24, 10).sph(Vector3(0.45, 0.14, 0.45)).pop()
-	k.push(Vector3(0, 1.52, 0)).torus(0.24, 0.17, 20, 10).pop()
-	k.push(Vector3(0, 1.7, 0)).sph(Vector3(0.2, 0.18, 0.2)).pop()
-	k.paint(RED, 0.9).push(Vector3(0, 1.9, 0)).ball(0.12).pop()
-	var sp := [SUN, SKY, LILAC, MINT, CORAL]
-	for i in 14:
-		var a := i * 2.4
-		var r := 0.52 - (i % 3) * 0.14
-		k.paint(sp[i % 5], 0.5).push(Vector3(cos(a) * r, 1.44 + (i % 3) * 0.13, sin(a) * r), Vector3(40, rad_to_deg(-a), 60)).rbox(Vector3(0.12, 0.035, 0.035), 0.017, 1).pop()
-	k.pop()
-	o["ferris_gondola"] = k
-
 
 # --- Schaukelwal ---------------------------------------------------------------
 
@@ -546,33 +434,15 @@ static func _bogie(k: MeshKit) -> void:
 # --- Buden ---------------------------------------------------------------------
 
 static func _counter(k: MeshKit, c1: Color, c2: Color) -> void:
-	k.paint(STONE.lerp(CREAM, 0.6), 0.2).push(Vector3(0, 0.05, 0)).rbox(Vector3(1.92, 0.1, 1.92), 0.05).pop()
-	k.paint(c1, 0.4).push(Vector3(0, 0.45, -0.1)).rbox(Vector3(1.6, 0.8, 1.4), 0.14, 3).pop()
-	for i in 4:
-		k.paint(c2 if i % 2 == 0 else CREAM, 0.4).push(Vector3(-0.54 + i * 0.36, 0.45, 0.6)).rbox(Vector3(0.36, 0.7, 0.06), 0.025, 1).pop()
-	k.paint(CREAM, 0.5).push(Vector3(0, 0.88, 0.32)).rbox(Vector3(1.72, 0.1, 0.85), 0.05).pop()
+	ModelsFilm.counter(k, c1, c2)
 
 
 static func _seller(k: MeshKit, hat: Color) -> void:
-	k.push(Vector3(0, 0.9, -0.3))
-	k.paint(CREAM, 0.3).push(Vector3(0, 0.12, 0)).sph(Vector3(0.24, 0.32, 0.2)).pop()
-	k.paint(Color("f2b48a"), 0.35).push(Vector3(0, 0.56, 0)).ball(0.24, 16).pop()
-	k.paint(hat, 0.35).push(Vector3(0, 0.72, 0)).cyl(0.2, 0.16, 0.05).pop()
-	for s: float in [-1.0, 1.0]:
-		k.paint(DARK, 0.8).push(Vector3(s * 0.085, 0.58, 0.215)).ball(0.035, 8).pop()
-	smile(k, Vector3(0, 0.47, 0.225), 0.06, 0.012, 0.02)
-	k.pop()
+	ModelsFilm.seller(k, hat)
 
 
 static func _awning(k: MeshKit, y: float, c1: Color, c2: Color) -> void:
-	for x: float in [-0.76, 0.76]:
-		for z: float in [-0.7, 0.66]:
-			k.paint(CREAM, 0.5).push(Vector3(x, 0.8, z)).cyl(0.045, y - 0.8, 0.01, 8).pop()
-	for i in 6:
-		var x := -0.8 + i * 0.32
-		k.paint(c1 if i % 2 == 0 else c2, 0.35)
-		k.push(Vector3(x, y, 0.05), Vector3(9, 0, 0)).rbox(Vector3(0.32, 0.09, 1.8), 0.03, 1).pop()
-		k.push(Vector3(x, y - 0.18, 0.95)).sph(Vector3(0.16, 0.18, 0.04), 12, 6).pop()
+	ModelsFilm.awning(k, y, c1, c2)
 
 
 static func _shops(o: Dictionary) -> void:
@@ -648,39 +518,7 @@ static func _tuft(k: MeshKit, p: Vector3, r: float, color: Color, segs := 14) ->
 
 
 static func _deco(o: Dictionary) -> void:
-	var k := MeshKit.new()
-	k.paint(WOOD2, 0.15).tube([Vector3(0, 0, 0), Vector3(0, 0.5, 0), Vector3(0.04, 1.1, 0)], [0.26, 0.17, 0.14], 9)
-	_tuft(k, Vector3(0, 1.7, 0), 0.85, LEAF)
-	_tuft(k, Vector3(0.45, 1.45, 0.25), 0.55, LEAF.darkened(0.05))
-	_tuft(k, Vector3(-0.45, 1.5, 0.1), 0.52, LEAF.lightened(0.06))
-	_tuft(k, Vector3(0.05, 2.25, -0.05), 0.55, LEAF.lightened(0.12))
-	for i in 7:
-		var a := i * 2.4
-		k.paint(RED, 0.7).push(Vector3(cos(a) * 0.76, 1.55 + (i % 3) * 0.28, sin(a) * 0.76)).ball(0.1, 8).pop()
-	o["deco_tree"] = k
-
-	k = MeshKit.new()
-	k.paint(WOOD2, 0.15).cyl(0.16, 0.6, 0.03, 9)
-	for i in 4:
-		k.paint(LEAF2.lerp(LEAF, i * 0.18), 0.12).push(Vector3(0, 0.42 + i * 0.52, 0)).lathe([Vector2(0, 0.05), Vector2(0.82 - i * 0.17, 0), Vector2(0.86 - i * 0.17, 0.08), Vector2(0.3 - i * 0.06, 0.75), Vector2(0.0, 0.9)], 14).pop()
-	k.paint(GOLD, 0.7, 0.5).push(Vector3(0, 2.98, 0)).prism(MeshKit.star(5, 0.2, 0.1), 0.09).pop()
-	o["deco_pine"] = k
-
-	k = MeshKit.new()
-	k.paint(WHITE, 0.3).push(Vector3(0, 0.12, 0)).rbox(Vector3(1.8, 0.24, 1.8), 0.1).pop()
-	k.paint(Color("8a5a3c"), 0.1).push(Vector3(0, 0.2, 0)).rbox(Vector3(1.56, 0.14, 1.56), 0.05).pop()
-	var cs := [PINK, SUN, CORAL, LILAC, WHITE]
-	for i in 13:
-		var x := -0.58 + (i % 4) * 0.39 + (0.19 if (i / 4) % 2 else 0.0)
-		var p := Vector3(minf(x, 0.62), 0.27, -0.56 + (i / 4) * 0.37)
-		var h := 0.24 + (i * 7 % 5) * 0.05
-		k.paint(LEAF2, 0.2).rod(p, p + Vector3(0, h, 0), 0.025, 5)
-		k.push(p + Vector3(0.05, 0.08, 0), Vector3(0, i * 40, 30)).sph(Vector3(0.12, 0.03, 0.06), 8, 5).pop()
-		for j in 5:
-			var a := TAU * j / 5
-			k.paint(cs[i % 5], 0.35).push(p + Vector3(cos(a) * 0.085, h + 0.02, sin(a) * 0.085)).sph(Vector3(0.075, 0.045, 0.075), 6, 3).pop()
-		k.paint(ORANGE if i % 5 == 1 else SUN, 0.4).push(p + Vector3(0, h + 0.05, 0)).ball(0.055, 6).pop()
-	o["deco_flowers"] = k
+	var k: MeshKit
 
 	# Heckenhase
 	k = MeshKit.new()
@@ -695,34 +533,6 @@ static func _deco(o: Dictionary) -> void:
 	k.paint(PINK, 0.4).push(Vector3(0, 1.42, 0.5)).ball(0.06, 8).pop()
 	o["deco_hedge"] = k
 
-	k = MeshKit.new()
-	k.paint(TEAL, 0.5).cyl(0.24, 0.2, 0.06, 14)
-	k.cyl(0.07, 2.2, 0.02, 10)
-	k.tube([Vector3(0, 2.1, 0), Vector3(0, 2.45, 0.05), Vector3(0, 2.55, 0.3), Vector3(0, 2.4, 0.5)], 0.055, 7)
-	k.paint(TEAL, 0.5).push(Vector3(0, 2.32, 0.5)).cyl(0.18, 0.1, 0.03, 12).pop()
-	k.paint(BULB, 0.6, 1.6).push(Vector3(0, 2.15, 0.5)).ball(0.21).pop()
-	k.paint(PINK, 0.4).push(Vector3(0, 1.5, 0)).torus(0.1, 0.05, 12, 6).pop()
-	o["deco_lamp"] = k
-
-	k = MeshKit.new()
-	for i in 3:
-		k.paint([CORAL, SUN, SKY][i], 0.4).push(Vector3(0, 0.42, 0.24 - i * 0.2)).rbox(Vector3(1.5, 0.08, 0.17), 0.04).pop()
-		k.push(Vector3(0, 0.6 + i * 0.17, -0.3 - i * 0.04), Vector3(-12, 0, 0)).rbox(Vector3(1.5, 0.14, 0.08), 0.04).pop()
-	for s: float in [-1.0, 1.0]:
-		k.paint(TEAL, 0.5).push(Vector3(s * 0.6, 0.2, 0.0)).rbox(Vector3(0.1, 0.4, 0.6), 0.04).pop()
-		k.push(Vector3(s * 0.6, 0.68, -0.36), Vector3(-12, 0, 0)).rbox(Vector3(0.1, 0.62, 0.08), 0.03).pop()
-	o["deco_bench"] = k
-
-	# Mülleimer als Monster
-	k = MeshKit.new()
-	k.paint(MINT, 0.45).cyl(0.38, 0.85, 0.1, 20, 0.46)
-	k.paint(DARK, 0.2).push(Vector3(0, 0.62, 0.38)).sph(Vector3(0.3, 0.16, 0.1), 14, 8).pop()
-	for i in 4:
-		k.paint(WHITE, 0.6).push(Vector3(-0.17 + i * 0.115, 0.72, 0.45), Vector3(0, 0, 180)).lathe([Vector2(0.05, 0), Vector2(0, 0.1)], 6).pop()
-	k.paint(MINT.darkened(0.08), 0.45).push(Vector3(0, 0.83, 0)).lathe([Vector2(0.5, 0), Vector2(0.52, 0.06), Vector2(0.35, 0.22), Vector2(0, 0.28)], 20).pop()
-	for s: float in [-1.0, 1.0]:
-		eye(k, Vector3(s * 0.17, 1.12, 0.22), 0.14)
-	o["deco_bin"] = k
 
 	# Springbrunnen (2x2)
 	k = MeshKit.new()
@@ -768,18 +578,6 @@ static func _deco(o: Dictionary) -> void:
 # --- Welt ----------------------------------------------------------------------
 
 static func _world(o: Dictionary) -> void:
-	# Leichte Bäume für draußen
-	var k0 := MeshKit.new()
-	k0.paint(WOOD2, 0.15).tube([Vector3(0, 0, 0), Vector3(0.04, 1.1, 0)], [0.24, 0.14], 6, false)
-	_tuft(k0, Vector3(0, 1.7, 0), 0.9, LEAF, 9)
-	_tuft(k0, Vector3(0.45, 1.45, 0.25), 0.55, LEAF.darkened(0.05), 7)
-	_tuft(k0, Vector3(-0.1, 2.3, -0.05), 0.6, LEAF.lightened(0.12), 8)
-	o["world_tree"] = k0
-	k0 = MeshKit.new()
-	k0.paint(WOOD2, 0.15).cyl(0.16, 0.6, 0.03, 6)
-	for i in 4:
-		k0.paint(LEAF2.lerp(LEAF, i * 0.18), 0.12).push(Vector3(0, 0.42 + i * 0.52, 0)).lathe([Vector2(0.82 - i * 0.17, 0), Vector2(0.86 - i * 0.17, 0.08), Vector2(0.3 - i * 0.06, 0.75), Vector2(0.0, 0.9)], 9).pop()
-	o["world_pine"] = k0
 	# Zaunfeld (2 m)
 	var k := MeshKit.new()
 	for y: float in [0.3, 0.62]:
@@ -880,41 +678,7 @@ static func _world(o: Dictionary) -> void:
 # part.x: 0 Rumpf, 1/2 Beine, 3/4 Arme, 5 Kopf   part.y: 0 Shirt, 1 Haut, 2 Hose, 3 dunkel, 4 weiß, 5 rosa, 6 Vertexfarbe
 
 static func _body(k: MeshKit, mascot := false) -> void:
-	for s in 2:
-		var x := -0.105 + s * 0.21
-		k.part = Vector2(1 + s, 2)
-		k.push(Vector3(x, 0, 0)).tube([Vector3(0, 0.34, 0), Vector3(0, 0.1, 0)], [0.1, 0.085], 7, false).pop()
-		k.part = Vector2(1 + s, 4)
-		k.push(Vector3(x, 0.055, 0.035)).sph(Vector3(0.088, 0.062, 0.13), 8, 5).pop()
-	k.part = Vector2(0, 0)
-	k.push(Vector3(0, 0.47, 0)).sph(Vector3(0.215, 0.215, 0.175), 12, 8).pop()
-	k.part = Vector2(0, 2)
-	k.push(Vector3(0, 0.345, 0)).sph(Vector3(0.2, 0.115, 0.168), 10, 5).pop()
-	for s in 2:
-		var sg := -1.0 + s * 2.0
-		k.part = Vector2(3 + s, 0)
-		k.tube([Vector3(sg * 0.17, 0.56, 0), Vector3(sg * 0.255, 0.45, 0.0)], [0.075, 0.062], 6, false)
-		k.part = Vector2(3 + s, 1 if not mascot else 0)
-		k.tube([Vector3(sg * 0.255, 0.45, 0), Vector3(sg * 0.29, 0.35, 0.02)], [0.052, 0.06], 6)
-	k.part = Vector2(5, 1 if not mascot else 0)
-	k.push(Vector3(0, 0.82, 0)).sph(Vector3(0.235, 0.225, 0.22), 14, 10).pop()
-	if not mascot:
-		k.push(Vector3(0, 0.79, 0.215)).ball(0.035, 6).pop()
-		for s: float in [-1.0, 1.0]:
-			k.push(Vector3(s * 0.23, 0.81, 0)).ball(0.045, 6).pop()
-	for s: float in [-1.0, 1.0]:
-		k.part = Vector2(5, 3)
-		k.push(Vector3(s * 0.085, 0.845, 0.2)).sph(Vector3(0.032, 0.045, 0.02), 7, 5).pop()
-		k.part = Vector2(5, 4)
-		k.push(Vector3(s * 0.085 + 0.01, 0.862, 0.217)).ball(0.011, 4).pop()
-		k.part = Vector2(5, 5)
-		k.push(Vector3(s * 0.145, 0.775, 0.17)).sph(Vector3(0.035, 0.022, 0.015), 6, 4).pop()
-	k.part = Vector2(5, 3)
-	var pts := []
-	for i in 5:
-		var t := i / 4.0 * 2.0 - 1.0
-		pts.push_back(Vector3(t * 0.055, 0.735 + t * t * 0.025, 0.205 - t * t * 0.01))
-	k.tube(pts, 0.009, 4, false)
+	ModelsFilm.body(k, mascot)
 
 
 static func _people(o: Dictionary) -> void:
@@ -931,24 +695,7 @@ static func _people(o: Dictionary) -> void:
 	# Haare (Instanzfarbe) – vier Frisuren
 	for h in 4:
 		k = MeshKit.new()
-		k.part = Vector2(5, 0)
-		k.push(Vector3(0, 0.875, -0.035)).sph(Vector3(0.25, 0.2, 0.225), 12, 7).pop()
-		match h:
-			0:
-				for i in 5:
-					k.push(Vector3(-0.14 + i * 0.07, 0.98, 0.13 - absf(i - 2) * 0.02), Vector3(30, 0, 0)).ball(0.065, 8).pop()
-			1:
-				k.push(Vector3(0, 0.78, -0.09)).sph(Vector3(0.265, 0.24, 0.18), 10, 7).pop()
-				k.push(Vector3(0.05, 0.99, 0.12)).sph(Vector3(0.17, 0.06, 0.08), 10, 7).pop()
-			2:
-				for s: float in [-1.0, 1.0]:
-					k.push(Vector3(s * 0.28, 0.9, -0.05)).ball(0.105, 12).pop()
-					k.push(Vector3(s * 0.31, 0.76, -0.05)).sph(Vector3(0.07, 0.1, 0.07), 10, 8).pop()
-				k.push(Vector3(0, 0.985, 0.12)).sph(Vector3(0.17, 0.055, 0.075), 10, 7).pop()
-			3:
-				k.push(Vector3(0, 0.93, 0.0)).sph(Vector3(0.255, 0.165, 0.245), 12, 6).pop()
-				k.push(Vector3(0, 0.915, 0.24), Vector3(10, 0, 0)).sph(Vector3(0.17, 0.025, 0.14), 14, 6).pop()
-				k.push(Vector3(0, 1.1, 0)).ball(0.035, 8).pop()
+		ModelsFilm.hair(k, h)
 		o["guest_hair%d" % h] = k
 	# Luftballon zum Festhalten
 	k = MeshKit.new()
