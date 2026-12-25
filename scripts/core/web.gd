@@ -99,6 +99,11 @@ static func take_hash() -> String:
 	return str(JavaScriptBridge.eval("KP.hash()", true))
 
 
+## Schaut gerade jemand auf dieses Fenster? Verdeckte Fenster laufen gebremst.
+static func watched() -> bool:
+	return not on() or bool(JavaScriptBridge.eval("!document.hidden && document.hasFocus()", true))
+
+
 ## Bittet den Browser, den Spielstand nicht von selbst zu löschen.
 static func keep() -> void:
 	if on():

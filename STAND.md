@@ -1,6 +1,6 @@
 # Stand von Kunterpark
 
-Zum Weiterarbeiten zuerst hier lesen, dann `README.md` (Aufbau, Dateien). Zuletzt geändert: 24.12.2026.
+Zum Weiterarbeiten zuerst hier lesen, dann `README.md` (Aufbau, Dateien). Zuletzt geändert: 25.12.2026.
 
 ## Runden bisher
 1. Aufbauspiel mit 5 Fahrgeschäften, Achterbahn-Baukasten, Besuchern, Personal
@@ -14,6 +14,7 @@ Zum Weiterarbeiten zuerst hier lesen, dann `README.md` (Aufbau, Dateien). Zuletz
 9. Viel mehr Geräusche, Möbel auf Wegen, Müdigkeit; Helfer mit Namen, Werten, Kursen und Pausenhaus; Umbauten dauern und sperren; Sparschwein-Bank; Gelände vor dem Tor (Straße bis Autobahn, Parkhaus, Bus, Hafen, Hangar, Bahnhof); Bahn-Baukasten mit drei Bahnarten; Oberfläche neu geordnet
 10. Download fast halbiert (rund 24 MB), Grafik passt sich dem Gerät an; kurze Einführungen für neue Funktionen; Aufregungen mit Entscheidungen (Stromausfall, Sturm, Rohrbruch, Möwen, Streik, Werbeballon), Kosten wachsen mit dem Park. `scripts/build/` war bis hierher versehentlich von `.gitignore` ausgeschlossen und ist jetzt im Repo.
 11. Eigenständiger als das Vorbild: drei eigene Welten (Riesen-Kinderzimmer, Ameisengarten, Unterwasserstadt) kommen zuerst, die vier bekannten später (ab 16 Sternen). Freunde treffen im Internet: Treffpunkt, eigener Park mit vier Bildern als Schlüssel, gemeinsame Sternensuche, Geschenke live oder als Link. Vorschlag „lebendige Bahnen und Nacht“ wollte der Auftraggeber **nicht**.
+12. Neuer Look „Animationsfilm“ für den ganzen Park (Probe-Ecke gezeigt, dann freigegeben): neue Farben, Licht, Wolken und echtes Gras, Bäume mit Blättern, Gäste mit Mimik. Alle 41 Bahnen wachsen bei Super und Mega selbst (neue Bauteile, Garten und Torbogen statt Lichttürme). Alle Menübilder neu.
 
 ## Vorgaben des Auftraggebers
 - Für Kinder: bunt, einfach, wenig Text. Vorlage ist Theme Park World.
@@ -71,14 +72,13 @@ Zum Weiterarbeiten zuerst hier lesen, dann `README.md` (Aufbau, Dateien). Zuletz
 - Export: `tools/build.sh` baut `docs/` und `build/web` (Artefakt, 3 Datendateien)
 - Online über GitHub Pages aus `main`, Ordner `docs/`
 
-## Neuer Look, Probe-Ecke (25.12.2026, Zweig `neuer-look`, NICHT online)
-Wartet auf die Freigabe des Stils. Einschalten: Umgebungsvariable `FILM=1` (`Look.film`), ohne sie bleibt alles beim alten Look.
-- `scripts/gfx/models_film.gd`: neue Modelle, gebacken als `film_*`; `Catalog.mesh()` nimmt sie automatisch. `shaders/meadow.gdshaderinc`, `blade.gdshader`, `scripts/world/meadow.gd`: Gras. Farben zentral in `grade()` in `toy.gdshader`, Licht in `World._film_light()`.
-- Umbauten: `UpgradeKit.garden/arch` statt Türme; fertig gewachsen sind nur Karussell und Riesenrad (`film_carousel_spin2/3`, `film_ferris_wheel2/3`).
-- Leute: Mimik im `crowd.gdshader` (Stimmung steckt in CUSTOM.x), Ferne ab 18 m mit `film_guest_simple`.
-- Bilder: `tests/shot.gd` `ecke` und `leute` (TAG, FILM, STUFE 0–3, NUR). Achtung: ohne STUFE-Setzen fallen Testbilder auf Stufe 0 ohne Schatten.
-- Last in der Probe-Ecke: 12 bis 34 % mehr Dreiecke auf „Schön“, gleich viele Zeichenaufrufe. Bildrate auf echten Geräten nicht gemessen.
-- Offen nach Freigabe: übrige Bahnen samt Super/Mega, alte Deko, andere Inseln, Jahreszeiten und Nacht im neuen Look prüfen, Kachelbilder neu, Ladegröße (11 MB neue Modelle ungepackt), Schalter fest einschalten.
+## Neuer Look (Runde 12)
+- Farben: `MeshKit.PALETTE` und `tune()` beim Backen (Models und alle Zusatzdateien; `models_film.gd` und `models_grow.gd` bringen fertige Farben mit). Gesamtton in `grade()` in `shaders/toy.gdshader`, Licht in `World._film_light()`. `adjustment_enabled` muss an bleiben, sonst rechnet Godot ohne HDR und die Farben werden grell.
+- Umbauten: `scripts/gfx/models_grow.gd` (`grow_<id>_2`, `_3`, `_on` am beweglichen Teil; `SWAP` = Mega ersetzt Super), angehängt in `Ride._decorate()`. Garten, Torbogen, Schilder: `UpgradeKit`.
+- Wiese: `scripts/world/meadow.gd` (nur Heimatinsel), `blade.gdshader`, `meadow.gdshaderinc`. Leute: Mimik in `crowd.gdshader`, ab 18 m Entfernung einfache Figuren.
+- Bilder prüfen: `tests/shot.gd` `mega`, `bahnkarte`, `schau`, `wiese`, `leute`, `ecke`, `abend`; `frei` meldet Bauteile, die Mitfahrern im Weg sind (`free frei`; Rest sind Berührungen von 1 bis 3 Punkten). Umgebungswerte `STUFE` (0 bis 3) und `ZEIT` (Jahreszeit).
+- Last auf „Schön“: höchstens rund 20 % mehr Dreiecke als vorher, gleich viele Zeichenaufrufe. Download 27,2 MB (vorher 25,2).
+- Automatische Grafikstufe misst nur noch, wenn das Fenster wirklich angeschaut wird (`Web.watched()`), sonst merkte sie sich auf schnellen Geräten die Notstufe. Test: `free grafikstufe`.
 
 ## Nie geprüft
 Echte Handys und Tablets, Bildrate auf fremden Geräten, Töne mit dem Ohr (nur gemessen: Lautstärke, Tonhöhe, Abstände).

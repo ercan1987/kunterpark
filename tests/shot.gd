@@ -600,7 +600,7 @@ func umbau() -> void:
 				break
 		sim(0.8); main.rig._blend = 1.0
 		for i in 6: await get_tree().process_frame
-		print(id, " Turbo gedrückt ", pressed, " Schub ", r.turbo, " Tempo ", r.speed, " Hinweis ", r.steer)
+		print(id, " Turbo gedrückt ", pressed, " Schub ", r.get("turbo"), " Tempo ", r.get("speed"), " Hinweis ", r.get("steer"))
 		await shot("x_mit_" + id, 2)
 		for i in 2000:
 			sim(0.05)
@@ -2202,3 +2202,12 @@ func bahnkarte() -> void:
 			for x in range(-int(b.def.w), int(b.def.w)): l += (" %3.1f" % low[Vector2i(x, z)]) if low.has(Vector2i(x, z)) else "  . "
 			print(l)
 		main.park.remove(b, false)
+
+
+func grafikstufe() -> void:
+	# Automatische Grafikstufe: gebremst (Hintergrund), flüssig, mäßig, wieder flüssig
+	Look.mode = "auto"; Look.level = 3; Look._cap = 3; Look._rest = 0.0
+	for w in [[0.6, 40.0], [0.016, 90.0], [0.04, 40.0], [0.016, 60.0]]:
+		var t := 0.0
+		while t < w[1]: Look.tick(w[0]); t += w[0]
+		print("Bild alle %d ms, %d s: Stufe %d, höchstens %d, merken %d" % [w[0] * 1000, w[1], Look.level, Look._cap, Look._keep])
