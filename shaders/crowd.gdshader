@@ -3,6 +3,7 @@ render_mode diffuse_lambert_wrap, specular_schlick_ggx;
 // Bewegt alle Figuren direkt auf der Grafikkarte.
 // CUSTOM: x Phase, y Haltung, z Hautton, w Hosenfarbe
 // Haltung: 0 steht, 1 geht, 2 sitzt, 3 Arme hoch, 4 jubelt, 5 putzt, 6/7 trägt etwas, 8 tanzt, 9 winkt,
+// 24 hört zu, 25 erzählt (Geschichte)
 // 10 reicht hin, 11 muss dringend (steht), 12 muss dringend (geht), 13 beugt sich vor, 14 fotografiert, 16/17 trägt und beißt ab
 global uniform float gtime;
 global uniform float night;
@@ -45,7 +46,7 @@ void vertex() {
 		if (mat > 6.5 && mat < 7.5) {
 			float m = cry ? -1.0 : laugh ? 1.0 : (st == 11.0 || st == 12.0) ? -0.6 : mood < 0.5 ? -0.75 : mood < 1.5 ? 0.45 : 0.9;
 			float chat = smoothstep(0.35, 0.9, sin(gtime * 0.9 + cust.x * 50.0)) * (0.5 + 0.5 * sin(gtime * 7.0 + cust.x * 9.0));
-			float open = laugh ? 1.0 : cry ? 0.55 : st == 9.0 ? 0.7 : mood > 1.5 ? 0.45 + chat * 0.35 : chat * 0.3;
+			float open = st == 24.0 ? 0.0 : st == 25.0 ? abs(sin(gtime * 9.0)) * 0.55 + abs(sin(gtime * 5.3)) * 0.4 : laugh ? 1.0 : cry ? 0.55 : st == 9.0 ? 0.7 : mood > 1.5 ? 0.45 + chat * 0.35 : chat * 0.3;
 			float u = p.x / 0.070;
 			p.x *= 1.0 - open * 0.14;
 			p.y += (u * u - 0.35) * mix(0.020, 0.013, open) * m - UV.y * open * 0.058;
@@ -114,7 +115,13 @@ void vertex() {
 		hop = abs(sin(t * 0.55)) * 0.02;
 		if (part == 3.0 || part == 4.0) { piv = vec3(sign(p.x) * 0.17, 0.56, 0.0); r = rz(sd * -0.42) * rx(-2.35 + sin(t * 0.8) * 0.12); }
 		if (part == 5.0) { piv = vec3(0.0, 0.62, 0.0); r = rx(0.22 + abs(sin(t * 0.55)) * 0.1); }
-	} else if (st >= 18.0) {
+	} else if (st == 25.0) {
+		// erzählt: eine Hand spricht mit
+		hop = abs(sin(t * 0.3)) * 0.012;
+		if (part == 4.0) { piv = vec3(0.17, 0.56, 0.0); r = rz(0.25 + sin(t * 0.21) * 0.18) * rx(-0.95 + sin(t * 0.33) * 0.38); }
+		if (part == 3.0) { piv = vec3(-0.17, 0.56, 0.0); r = rx(-0.25 + sin(t * 0.19) * 0.2); }
+		if (part == 5.0) { piv = vec3(0.0, 0.62, 0.0); r = rx(sin(t * 0.37) * 0.06) * rz(sin(t * 0.23) * 0.07); }
+	} else if (st >= 18.0 && st < 24.0) {
 		// geht Hand in Hand: 18 links, 19 rechts, 20 beide; ab 21 dasselbe für Kinder
 		float kid = step(20.5, st);
 		float h = st - 17.0 - kid * 3.0;

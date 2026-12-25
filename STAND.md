@@ -16,6 +16,7 @@ Zum Weiterarbeiten zuerst hier lesen, dann `README.md` (Aufbau, Dateien). Zuletz
 11. Eigenständiger als das Vorbild: drei eigene Welten (Riesen-Kinderzimmer, Ameisengarten, Unterwasserstadt) kommen zuerst, die vier bekannten später (ab 16 Sternen). Freunde treffen im Internet: Treffpunkt, eigener Park mit vier Bildern als Schlüssel, gemeinsame Sternensuche, Geschenke live oder als Link. Vorschlag „lebendige Bahnen und Nacht“ wollte der Auftraggeber **nicht**.
 12. Neuer Look „Animationsfilm“ für den ganzen Park (Probe-Ecke gezeigt, dann freigegeben): neue Farben, Licht, Wolken und echtes Gras, Bäume mit Blättern, Gäste mit Mimik. Alle 41 Bahnen wachsen bei Super und Mega selbst (neue Bauteile, Garten und Torbogen statt Lichttürme). Alle Menübilder neu.
 13. Zusammen bauen: Ein Freund kommt mit den vier Bildern in den Park und baut mit (Bahnen samt Baukasten, Buden, Spiele, Hotels, Deko, Wege, Umbauten vorschlagen). Bezahlt wird aus der Kasse des Parkchefs, Teures braucht sein Ja. Nach zehn gemeinsamen Sachen wird gefeiert.
+14. Geschichte in Kapiteln: 11 Kapitel, 24 kleine Filmszenen: Tante Trudel, Gräfin Glitzer (= ihre alte Freundin Gerti), Professor Uhu, Bommel als Laternengeist, vier Lichtsplitter auf Wüste, Schnee, Dschungel und Wolken, am Ende brennt die Lachlaterne. Such-Aufgaben, eine Wette, Geschichtenbuch zum Nochmal-Ansehen, Lachlaterne als Deko. Läuft neben den Aufgaben her, auch in alten Spielständen; nicht im freien Bauen.
 
 ## Vorgaben des Auftraggebers
 - Für Kinder: bunt, einfach, wenig Text. Vorlage ist Theme Park World.
@@ -83,6 +84,15 @@ Zum Weiterarbeiten zuerst hier lesen, dann `README.md` (Aufbau, Dateien). Zuletz
 - Last auf „Schön“: höchstens rund 20 % mehr Dreiecke als vorher, gleich viele Zeichenaufrufe. Download 27,2 MB (vorher 25,2).
 - Automatische Grafikstufe misst nur noch, wenn das Fenster wirklich angeschaut wird (`Web.watched()`), sonst merkte sie sich auf schnellen Geräten die Notstufe. Test: `free grafikstufe`.
 
+## Geschichte (Runde 14)
+- Ablauf und Aufgaben: `scripts/core/tale.gd` (`BEATS` je Insel: ab welcher Aufgabe, wer wartet, was zu suchen ist), Texte: `tale_text.gd` (Zeile = wer, Text, Extras; Erklärung oben in der Datei). Stand im Spielstand unter `tale`.
+- Figuren: `scripts/gfx/models_tale.gd`, `scripts/people/actor.gd` (Kleiderfarbe über `shirt`, nie über die Instanzfarbe, sonst färbt sie alles ein). Bühne vor dem Tor, Hügel und Suchdinge: `scripts/world/tale_stage.gd`. Szenen, Knopf und Buch: `scripts/ui/tale_ui.gd`, Kamera: `CamRig.film()`.
+- Szenen starten nur auf Antippen (Ausnahme: die allererste), sind überspringbar, die Parkuhr steht solange.
+- Belohnung: Kapitelnummer mal 1000 Münzen, Finale 40000, danach 10 % mehr Zulauf (`Tale.PULL`).
+- Prüfen: `story durchlauf` (ganze Geschichte über alle Inseln, rund 9 Minuten), `story szenen h1,h4` (Bilder je Zeile), `story altegeschichte`, `story figuren`, `free laterne`. Bilder neu: `story erzaehl_foto`, `story kapitelbilder`, dann verkleinert nach `assets/tale/`.
+- Immer auch über das Hauptmenü im Browser starten: Der Test springt sonst am Menü vorbei (so fiel auf, dass die Laterne zu früh brannte).
+- Download jetzt 29,5 MB.
+
 ## Nie geprüft
 Echte Handys und Tablets, Bildrate auf fremden Geräten, Töne mit dem Ohr (nur gemessen: Lautstärke, Tonhöhe, Abstände).
 
@@ -90,4 +100,4 @@ Echte Handys und Tablets, Bildrate auf fremden Geräten, Töne mit dem Ohr (nur 
 Strafen fürs Nichtspielen, Glückskisten, Countdowns, tägliche Pflichtbelohnungen, Chat und Konten.
 
 ## Ideen, noch nicht gebaut
-Als Nächstes vereinbart: Geschichte in Kapiteln. Aufgaben für Album, Haustier und Freunde; Gruß an den Besitzer eines besuchten Parks; zweite Sprache.
+Die drei vereinbarten großen Schritte (Aussehen, zusammen bauen, Geschichte) sind fertig. Aufgaben für Album, Haustier und Freunde; Gruß an den Besitzer eines besuchten Parks; zweite Sprache.

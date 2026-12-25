@@ -35,6 +35,7 @@ var _cost_t := 60.0
 var _rush := 0
 var _rain: CPUParticles3D
 var running := false
+var hold := false                  ## Uhr steht, solange eine Szene der Geschichte läuft
 var history: Array = []         ## je Tag {day, in, out, came, peak, mood, visits}, höchstens 14
 var _curve_t := 0.0
 const CURVE := 10.0             ## alle zehn Sekunden ein Punkt für die Tageskurve
@@ -300,6 +301,8 @@ func _process(dt: float) -> void:
 
 
 func advance(dt: float) -> void:
+	if hold:
+		return
 	t += dt
 	if not running:
 		if t > DAY:

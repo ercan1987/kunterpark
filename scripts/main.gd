@@ -151,7 +151,7 @@ func _welcome(job: Dictionary) -> void:
 	elif job.mode == "free":
 		Game.say.emit("Hallo, ich bin Bommel! Hier darfst du alles bauen, was du willst.")
 	else:
-		hud.start_guide()
+		hud.tale.begin()
 
 
 func _process(dt: float) -> void:

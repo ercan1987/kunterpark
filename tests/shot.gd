@@ -2344,3 +2344,166 @@ func bauregeln() -> void:
 	main.hud.saves.close(); main.hud.meet._door("a"); await shot("b%s_tuer" % w, 6); main.hud.meet._party(); await shot("b%s_wer" % w, 6)
 	co.wishes = [{"id": "a", "q": 1, "a": "up", "e": [ride.origin.x, ride.origin.y, ride.id], "cost": 5000, "t": 90.0}]; main.hud.meet._wish(); await shot("b%s_frage" % w, 6); main.hud.saves.close(); main.hud.meet.refresh(); await shot("b%s_noten" % w, 8)
 	co.wishes = []; co.made[tree] = ["a", 5]; main.hud.meet._switch("a"); await shot("b%s_aus" % w, 6)
+
+
+func figuren() -> void:
+	# Figuren der Geschichte und der Laternenturm (Modus story)
+	await tale_skip()
+	main.hud._show_game(false); main.hud._toasts.visible = false; if main.hud._guide: main.hud._guide.queue_free()
+	var st: TaleStage = main.park.tale; var i := 0
+	for w in ["trudel", "gerti", "uhu", "bommel", "fennek", "pinguin", "faultier", "schaf"]:
+		var a := Actor.new(w); a.position = TaleStage.PLACE + Vector3(-3.9 + i * 1.1, 0, 1.2); a.mood = 2; a.talking = i % 2 == 0; st.add_child(a); i += 1
+	main.rig.film(TaleStage.PLACE + Vector3(0, 1.3, 9.0), TaleStage.PLACE + Vector3(0, 0.8, 0), 34.0, true); await get_tree().create_timer(1.0).timeout; await shot("t_figuren", 6)
+	for k in 4: main.rig.film(TaleStage.PLACE + Vector3(-2.8 + k * 2.2, 1.1, 4.4), TaleStage.PLACE + Vector3(-3.35 + k * 2.2, 0.78, 0), 32.0, true); await shot("t_nah%d" % k, 6)
+	main.hud.tale._frame_lamp(true); await shot("t_lampe1", 6)
+	st._parts.lamp0.visible = true; st._parts.lamp1.visible = false; st._parts.party.visible = false; st._parts.ivy.visible = true; for q in 4: st._parts["shard%d" % q].visible = false
+	await shot("t_lampe0", 6)
+	main.rig.end_film(Vector3(0, 0, 16), 0.32, 0.74, 44.0); await shot("t_blick", 8)
+	i = 0
+	for k in ["photo", "dust", "jar", "mitten", "coco", "lamb"]: st._parts["x" + k] = main.hud.tale._mesh("find_" + k, TaleStage.PLACE + Vector3(-2.5 + i, 0, 2), 1.4); i += 1
+	i = 0
+	for k in ["locket", "letter", "shard0", "shard1", "shard2", "shard3"]: main.hud.tale._mesh(k, TaleStage.PLACE + Vector3(-2.5 + i, 1.2, 2), 0.95); i += 1
+	main.rig.film(TaleStage.PLACE + Vector3(0, 1.6, 8.0), TaleStage.PLACE + Vector3(0, 1.0, 2), 34.0, true); await shot("t_dinge", 6)
+
+
+func erzaehl_foto() -> void:
+	# altes Foto: zwei Mädchen vor der Laterne (Hintergrund: Hügel). Danach assets/tale/foto.jpg
+	await tale_skip(); main.hud._show_game(false); main.hud._toasts.visible = false; if main.hud._guide: main.hud._guide.queue_free()
+	var st: TaleStage = main.park.tale; st.refresh(true); st._parts.party.visible = false; for q in 4: st._parts["shard%d" % q].scale = Vector3.ZERO
+	var f := st.tower.global_basis.z.normalized(); var r := f.cross(Vector3.UP); var c := st.tower.global_position + f * 3.7
+	for e in [["kid_trudel", -0.62], ["kid_gerti", 0.62]]:
+		var a := Actor.new(e[0]); a.position = c + r * e[1]; a.position.y = st.tower.global_position.y + 0.55; st.add_child(a); a.face = atan2(f.x, f.z) - e[1] * 0.3; a.rotation.y = a.face; a.mood = 2; a.pose = 4 if e[1] > 0 else 9
+	main.rig.film(c + f * 4.6 + Vector3(0, 1.3, 0), c + Vector3(0, 3.0, 0), 76.0, true); await get_tree().create_timer(0.7).timeout; await shot("t_foto", 6)
+
+
+func szenen() -> void:
+	var a := OS.get_cmdline_user_args(); var which: String = a[2] if a.size() > 2 else ""
+	# alle Szenen der Geschichte abspielen, je Zeile ein Bild (ohne "which" nur die erste und letzte Zeile)
+	var ui: TaleUi = main.hud.tale
+	await tale_skip()
+	for isle in Tale.BEATS:
+		for b in Tale.BEATS[isle]:
+			if which != "" and not b.id in which.split(","): continue
+			ui.play(b, true)
+			while ui._box == null or not ui.playing: await get_tree().process_frame
+			await get_tree().create_timer(0.4).timeout; ui.go.emit(0)
+			var n := 0; var last := ""
+			while ui.playing:
+				await get_tree().create_timer(0.25).timeout
+				if not ui.playing or not is_instance_valid(ui._text) or ui._ui == null: break
+				if ui._text.text != last and ui._box.visible:
+					last = ui._text.text; await get_tree().create_timer(0.75).timeout
+					if ui._text.visible_ratio < 1.0: ui.go.emit(0)
+					await get_tree().process_frame
+					if which != "": await shot("z_%s_%02d" % [b.id, n], 3)
+					n += 1
+				if not is_instance_valid(ui._opts): break
+				if ui._opts.visible and ui._opts.get_child_count() > 0: ui.go.emit(100 + n % ui._opts.get_child_count())
+				else: ui.go.emit(0)
+			print("SZENE ", b.id, " Zeilen ", n, " Kamera ", main.rig.mode, " angehalten ", main.park.director.hold)
+
+
+func tale_skip() -> void:
+	# laufende Szene überspringen und den geführten Einstieg wegräumen
+	var ui: TaleUi = main.hud.tale
+	while ui.playing:
+		ui._skip = true; ui.go.emit(0); await get_tree().create_timer(0.1).timeout
+	if is_instance_valid(main.hud._guide): main.hud._guide.queue_free(); main.hud._guide = null
+	main.hud._show_game(true)
+
+
+func erzaehlt(bild := "") -> void:
+	# offene Szenen dieser Insel wirklich spielen: warten, antippen, durchklicken, suchen
+	var ui: TaleUi = main.hud.tale; var guard := 0
+	while guard < 60:
+		guard += 1; ui = main.hud.tale
+		var b := Tale.next()
+		if Tale.task().is_empty() and not Tale.due(): break
+		if not Tale.task().is_empty():
+			var t := Tale.task(); ui._t = 0.0; await get_tree().create_timer(0.2).timeout
+			if t.k == "crowd": Game.guests = 95; Game.happiness = 80.0; ui._t = 0.0; ui._task(t); print("   Wette offen ", not Tale.task().is_empty()); continue
+			var spots: Array = main.park.tale.things.map(func(m): return Vector2i(m.position.x, m.position.z)); print("   suche ", t.name, " liegen ", spots)
+			if bild != "": main.rig.focus = main.park.tale.things[0].position; main.rig.dist = 15.0; await get_tree().create_timer(0.8).timeout; await shot("%s_such_%s" % [bild, b.id], 4); ui._help(); await get_tree().create_timer(1.0).timeout; await shot("%s_hilfe_%s" % [bild, b.id], 4)
+			var spot: Vector3 = main.park.tale.things[0].position; ui.tap(spot)
+			continue
+		if main.hud._day_panel: main.hud._close_day()
+		ui._wait = 0.0; ui._t = 0.0; await get_tree().create_timer(0.5).timeout
+		if main.park.tale.waiting == null: print("   niemand da? ", b.id, " frei ", ui._free()); await get_tree().create_timer(1.0).timeout; continue
+		if bild != "": main.rig.focus = TaleStage.PLACE; main.rig.dist = 15.0; await get_tree().create_timer(1.2).timeout; await shot("%s_wartet_%s" % [bild, b.id], 4)
+		var geld := Game.money
+		if not ui.tap(main.park.tale.waiting.position): print("   Tipp daneben"); break
+		if not ui.playing: print("   startet nicht ", b.id); break
+		while ui.playing:
+			await get_tree().create_timer(0.12).timeout
+			if ui._ui and is_instance_valid(ui._opts) and ui._opts.visible and ui._opts.get_child_count() > 0: ui.go.emit(100)
+			else: ui.go.emit(0)
+		print("  ", b.id, " erzählt, Münzen ", geld, " > ", Game.money, "  Laterne ", Tale.lit(), " Splitter ", Tale.shards(), " | ", ui.line_now())
+
+
+func durchlauf() -> void:
+	# die ganze Geschichte von vorn bis hinten, über alle Inseln
+	Saves.use(3); H = 0.1; await tale_skip(); print("nach h1: ", Tale.at("home"), " ", main.hud.tale.line_now())
+	road(19, 15, 20, 28); road(10, 20, 30, 21)
+	Game.money = 200000; await erzaehlt()
+	for m in [3, 7, 12, 17, 22, 30, 34, 40]: Game.mission = m; await erzaehlt("dl" if m == 7 else "")
+	Game.stars = 60; print("Kapitel ", range(11).map(func(i): return Tale.state(i)), " Zeile: ", main.hud.tale.line_now())
+	for isle in ["desert", "snow", "jungle", "cloud"]:
+		Game.stars = 60; Game.money = 900000; print("Reise ", isle, " ", Game.travel(isle)); await _reload(); await get_tree().process_frame; main.hud.saves.close()
+		await get_tree().create_timer(1.0).timeout; Game.money = 50000
+		await erzaehlt("dl"); Game.mission = 3; await erzaehlt("dl" if isle in ["desert", "cloud"] else "")
+	print("Heim ", Game.travel("home")); await _reload(); main.hud.saves.close(); await get_tree().create_timer(1.0).timeout
+	await erzaehlt("dl"); print("Kapitel ", range(11).map(func(i): return Tale.state(i)), " Laterne frei ", Game.is_unlocked("lantern"), " Zug ", main.park.crowd.wanted())
+	await get_tree().create_timer(1.0).timeout; await shot("dl_fertig", 4)
+	Game.save_game(); var t0 := str(Game.tale); await _reload(); print("nach Laden gleich: ", t0 == str(Game.tale), " ", Game.tale)
+	main.hud.saves.close(); main.hud.open_more(); await shot("dl_menue", 6); main.hud.tale.open_book(); await shot("dl_buch", 6); main.hud.tale._open_chapter(3); await shot("dl_kapitel", 6)
+
+
+func kapitelbilder() -> void:
+	# Bilder fürs Geschichtenbuch: k_1 … k_11 (danach verkleinern nach assets/tale/chN.jpg)
+	Saves.use(3); await tale_skip(); Game.stars = 60; Game.money = 90000
+	var L := {"home": [[1, ["trudel", "du", "bommel"], "", [9, 0, 0]], [2, ["gerti", "du"], "", [25, 0]], [3, ["trudel", "du", "bommel"], "find_photo", [25, 0, 0]], [4, ["uhu", "du", "bommel"], "find_dust", [25, 0, 0]], [5, ["trudel", "du"], "letter", [4, 0]], [6, ["gerti", "du", "trudel", "bommel"], "", [25, 0, 25, 15]], [11, [], "", []]],
+		"desert": [[7, ["fennek", "du"], "shard0", [4, 0]]], "snow": [[8, ["pinguin", "du"], "shard1", [9, 0]]], "jungle": [[9, ["faultier", "du"], "shard2", [9, 0]]], "cloud": [[10, ["schaf", "du"], "shard3", [4, 0]]]}
+	for isle in L:
+		if isle != "home":
+			Game.stars = 60; Game.money = 900000; print("Reise ", isle, " ", Game.travel(isle)); await _reload(); main.hud.saves.close(); await get_tree().create_timer(0.6).timeout
+		var ui: TaleUi = main.hud.tale
+		for e in L[isle]:
+			main.hud._show_game(false); main.hud._toasts.visible = false; Game.day_auto = false; Game.day = 0.26
+			for a in ui._cast.values(): a.queue_free()
+			ui._cast.clear(); ui._slot.clear(); ui._drop_prop()
+			for i in e[1].size():
+				ui._slot[e[1][i]] = TaleUi.SLOTS[i]; ui._enter(e[1][i], false); ui._cast[e[1][i]].pose = e[3][i]; ui._cast[e[1][i]].mood = 0 if e[3][i] == 15 else 2
+			if e[2] != "": ui._show(e[2])
+			if e[0] == 11: main.park.tale.refresh(true); ui._frame_lamp(true)
+			else: main.rig.film(TaleStage.PLACE + Vector3(0.1, 1.2, 5.0 if e[1].size() < 4 else 6.4), TaleStage.PLACE + Vector3(-0.05 if e[1].size() < 3 else -0.45 if e[1].size() == 3 else 0.0, 0.72, 0), 28.0, true)
+			await get_tree().create_timer(1.0).timeout; await shot("k_%d" % e[0], 4)
+
+
+func laterne() -> void:
+	# kleine Lachlaternen im Park (Modus free), Turm im freien Spiel, eine Figur suchen im Besuchermodus
+	var h: Hud = main.hud; print("frei ", Game.is_unlocked("lantern")); road(16, 20, 24, 21)
+	for i in 5: main.park.place("lantern", Vector2i(16 + i * 2, 19), 0)
+	main.rig.focus = Vector3(0.5, 0, 0); main.rig.dist = 16.0; main.rig.pitch = 0.6; Game.day_auto = false; Game.day = 0.3; await get_tree().create_timer(1.0).timeout; await shot("la_tag", 6)
+	Game.day = 0.83; await get_tree().create_timer(1.0).timeout; await shot("la_nacht", 6)
+	h.open_tray("deco"); await shot("la_menue", 6)
+
+
+func altegeschichte() -> void:
+	# alter Spielstand ohne Geschichte, Beginn mit Übersprungenem, Einsammeln zu Fuß, kein Start bei offenen Fenstern
+	Saves.use(3); await get_tree().create_timer(1.0).timeout
+	print("neu: Szene läuft ", main.hud.tale.playing, " Uhr hält ", main.park.director.hold); var ui: TaleUi = main.hud.tale
+	while ui.playing: ui._skip = true; ui.go.emit(0); await get_tree().create_timer(0.1).timeout
+	await get_tree().create_timer(0.3).timeout; print("danach Einstieg ", is_instance_valid(main.hud._guide), " Uhr hält ", main.park.director.hold, " Szene 1 gesehen ", Tale.seen("h1")); await shot("ag_einstieg", 6)
+	if is_instance_valid(main.hud._guide): main.hud._guide.queue_free(); main.hud._guide = null
+	Game.mission = 25; Game.stars = 20; Game.tale = {}; road(19, 15, 20, 28); Game.save_game()
+	await _reload(); main.hud.saves.close(); ui = main.hud.tale; await get_tree().create_timer(1.0).timeout
+	print("alt: läuft von selbst ", ui.playing, " fällig ", Tale.due(), " ", Tale.next().get("id"), " Text ", TaleText.scene("h1")[0][1])
+	ui._wait = 0.0; ui._t = 0.0; await get_tree().create_timer(0.6).timeout; main.hud.open_more(); ui.start(); print("bei offenem Menü gestartet ", ui.playing); main.hud.saves.close()
+	Game.tale = {"at": {"home": 3}, "task": {"home": 0}}; main.park.tale.dismiss(); ui._t = 0.0; await get_tree().create_timer(0.6).timeout
+	main.hud._enter_walk(); await get_tree().create_timer(1.0).timeout
+	var p := main.park.crowd.player as PlayerGuest; print("Spieler ", p != null, " Dinge ", main.park.tale.things.size())
+	if p:
+		p.pos = main.park.tale.things[0].position; await get_tree().create_timer(1.0).timeout; print("zu Fuß gefunden: ", Tale.got()); await shot("ag_zufuss", 4)
+		Game.tale = {"at": {"home": 3}}; main.park.tale.clear(); ui._wait = 0.0; await get_tree().create_timer(1.0).timeout
+		p.pos = TaleStage.PLACE + Vector3(0.6, 0, 1.0); print("Aktionen ", p.actions().map(func(x): return x.text)); await get_tree().create_timer(0.6).timeout; await shot("ag_reden", 4)
+	print("kaputt gelesen ", Tale.clean({"at": {"home": 99, "x": 3, "snow": "a"}, "task": {"home": -4, "desert": 7}, "picks": {"b1": 7}}), " Brief ", TaleText.fill("{1}"))

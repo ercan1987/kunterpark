@@ -36,6 +36,7 @@ var parade: Parade
 var research: Research
 var league: League
 var pet: Pet
+var tale: TaleStage                ## Laternenturm und wartende Figuren der Geschichte
 var season: Season
 var _zones_dirty := true
 
@@ -698,7 +699,7 @@ func _light_map() -> void:
 	_glow.fill(0.0)
 	for b in buildings:
 		var r := 0.0
-		if b.id == "lamp":
+		if b.id in ["lamp", "lantern"]:
 			r = 3.6
 		elif b.def.cat in ["shop", "game"]:
 			r = 2.6

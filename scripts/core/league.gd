@@ -111,6 +111,8 @@ func theirs() -> float:
 
 
 func say() -> String:
+	if foe == "glitz" and Tale.seen("h11"):
+		return ["Auf einen fairen Wettkampf! Der Verlierer backt Kuchen.", "Trudel drückt dir die Daumen. Ich ein bisschen auch.", "Möge der lustigere Park gewinnen!"][_line % 3]
 	return PARKS[foe][4][_line]
 
 

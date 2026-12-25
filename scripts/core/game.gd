@@ -44,6 +44,7 @@ var loan := {}                 ## offener Kredit, siehe Bank
 var floats: Array = []         ## selbst zusammengestellte Parade
 var away := {}                 ## Inseln, die gerade warten: Insel -> {park, director, money, mission, income}
 
+var tale := {}                     ## Stand der Geschichte, siehe Tale
 var helper := {}                   ## beim Mitbauen im Park eines Freundes: {money, free, ids}, siehe Together
 var park: Park
 var _voice_id := ""
@@ -140,6 +141,8 @@ func is_unlocked(id: String) -> bool:
 	var it := Catalog.item(id)
 	if it.has("isle") and not free_mode():
 		return isle_done(it.isle) >= int(it.isle_need)
+	if it.has("tale"):
+		return free_mode() or Tale.seen(it.tale)
 	return free_mode() or Catalog.item(id).get("stars", 0) <= stars or (park != null and park.research != null and (park.research.has(id) or park.research.has("mark_" + str(Catalog.item(id).get("group", "")))))
 
 
@@ -271,7 +274,7 @@ func check_mission() -> void:
 		stars += 1
 		earn(m.reward)
 		mission_done.emit(m.text, m.reward)
-		var news := Catalog.ITEMS.keys().filter(func(k: String) -> bool: return Catalog.ITEMS[k].get("stars", 0) == stars and stars > 0 and not Catalog.ITEMS[k].has("isle") or Catalog.ITEMS[k].get("isle", "") == isle and Catalog.ITEMS[k].isle_need == mission)
+		var news := Catalog.ITEMS.keys().filter(func(k: String) -> bool: return Catalog.ITEMS[k].get("stars", 0) == stars and stars > 0 and not Catalog.ITEMS[k].has("isle") and not Catalog.ITEMS[k].has("tale") or Catalog.ITEMS[k].get("isle", "") == isle and Catalog.ITEMS[k].isle_need == mission)
 		if not news.is_empty():
 			unlocked.emit(news)
 		mission_changed.emit()
@@ -283,7 +286,7 @@ func check_mission() -> void:
 
 # --- Vorlesen ----------------------------------------------------------------
 
-func speak(text: String) -> void:
+func speak(text: String, pitch := 1.15) -> void:
 	if not voice:
 		return
 	if _voice_id == "":
@@ -292,7 +295,7 @@ func speak(text: String) -> void:
 			return
 		_voice_id = v[0]
 	DisplayServer.tts_stop()
-	DisplayServer.tts_speak(text, _voice_id, 80, 1.15, 1.0)
+	DisplayServer.tts_speak(text, _voice_id, 80, clampf(pitch, 0.5, 2.0), 1.0)
 
 
 # --- Speichern ---------------------------------------------------------------
@@ -301,7 +304,7 @@ func to_dict() -> Dictionary:
 	return {
 		"v": 7, "name": park_name, "when": int(Time.get_unix_time_from_system()), "mode": mode, "money": money, "stars": stars, "mission": mission, "difficulty": difficulty,
 		"earned": earned, "stats": stats, "stamps": stamps, "pocket": pocket, "look": look, "bag": bag, "home": home,
-		"isle": isle, "away": away, "friends": friends, "friend_day": friend_day, "post": post, "album": album, "pet": pet, "floats": floats, "loan": loan,
+		"isle": isle, "away": away, "friends": friends, "friend_day": friend_day, "post": post, "album": album, "pet": pet, "floats": floats, "loan": loan, "tale": tale,
 		"director": park.director.to_dict(), "park": park.to_dict(),
 	}
 
@@ -353,6 +356,7 @@ func reset(new_mode: String) -> void:
 	album = {}
 	pet = {}
 	loan = {}
+	tale = {}
 	floats = []
 
 
@@ -401,6 +405,7 @@ func apply(d: Dictionary) -> void:
 	loan = d.get("loan", {})
 	if not (loan.has("left") and loan.has("rate")):
 		loan = {}
+	tale = Tale.clean(d.get("tale", {}))
 	floats = d.get("floats", []).filter(func(k: String) -> bool: return Parade.WAGONS.has(k))
 	earned = int(d.get("earned", 0))
 	difficulty = str(d.get("difficulty", "normal"))

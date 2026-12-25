@@ -8,6 +8,7 @@ signal open_stall(shop: Shop)
 signal go_home
 signal cashier
 signal perform
+signal tale                        ## mit der Figur am Tor reden
 
 var move := Vector2.ZERO           ## Steuerung, x rechts, y vorwärts
 var cam_yaw := 0.0
@@ -280,6 +281,8 @@ func actions() -> Array:
 	if cell.y >= 38 and absi(cell.x * 2 - 39) <= 3:
 		o.push_back({"text": "An der Kasse helfen", "icon": "ticket", "do": func() -> void: cashier.emit()})
 		o.push_back({"text": "Nach Hause gehen", "icon": "home", "do": func() -> void: go_home.emit()})
+	if park.tale and park.tale.waiting and park.tale.waiting.position.distance_to(pos) < 2.6:
+		o.push_front({"text": "Mit %s reden" % Tale.WHO[park.tale.waiting.who][0], "icon": "talk", "do": func() -> void: tale.emit()})
 	for b in park.buildings:
 		if b is Ride or b is Shop or b is Hotel:
 			var g := Park.pos_of(b.gate())

@@ -21,6 +21,8 @@ func setup() -> void:
 
 
 func _tap(at: Vector3) -> bool:
+	if hud.tale.tap(at):
+		return true
 	if park.pet.visible and Vector2(at.x - park.pet.position.x, at.z - park.pet.position.z).length() < 1.3:
 		if Pet.have():
 			open_pet()
