@@ -676,7 +676,7 @@ func line_now() -> String:
 		return Tale.task_text()
 	var b := Tale.next()
 	if b.is_empty():
-		return "Hier ist alles erzählt." if Game.isle != "home" or Tale.lit() else ""
+		return "Die Laterne lacht wieder!" if Tale.lit() else "Hier ist alles erzählt."
 	if Tale.due():
 		return "%s wartet am Tor!" % Tale.WHO[b.who][0]
 	if Game.mission >= int(b.at):

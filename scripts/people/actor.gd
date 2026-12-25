@@ -94,7 +94,8 @@ func sign_(icon: String) -> void:
 	if _icon == null:
 		_icon = Sprite3D.new()
 		_icon.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-		_icon.pixel_size = 0.0062
+		_icon.pixel_size = 0.0092
+		_icon.modulate = Color("ff9cc8")
 		add_child(_icon)
 	_icon.texture = Catalog.icon(icon)
 	_icon.visible = true

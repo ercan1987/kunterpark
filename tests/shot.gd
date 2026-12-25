@@ -2477,3 +2477,12 @@ func kapitelbilder() -> void:
 			if e[0] == 11: main.park.tale.refresh(true); ui._frame_lamp(true)
 			else: main.rig.film(TaleStage.PLACE + Vector3(0.1, 1.2, 5.0 if e[1].size() < 4 else 6.4), TaleStage.PLACE + Vector3(-0.05 if e[1].size() < 3 else -0.45 if e[1].size() == 3 else 0.0, 0.72, 0), 28.0, true)
 			await get_tree().create_timer(1.0).timeout; await shot("k_%d" % e[0], 4)
+
+
+func laterne() -> void:
+	# kleine Lachlaternen im Park (Modus free), Turm im freien Spiel, eine Figur suchen im Besuchermodus
+	var h: Hud = main.hud; print("frei ", Game.is_unlocked("lantern")); road(16, 20, 24, 21)
+	for i in 5: main.park.place("lantern", Vector2i(16 + i * 2, 19), 0)
+	main.rig.focus = Vector3(0.5, 0, 0); main.rig.dist = 16.0; main.rig.pitch = 0.6; Game.day_auto = false; Game.day = 0.3; await get_tree().create_timer(1.0).timeout; await shot("la_tag", 6)
+	Game.day = 0.83; await get_tree().create_timer(1.0).timeout; await shot("la_nacht", 6)
+	h.open_tray("deco"); await shot("la_menue", 6)
