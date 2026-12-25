@@ -207,6 +207,12 @@ func _scatter() -> void:
 			continue
 		var s := rng.randf_range(0.7, 2.2)
 		rocks.push_back(Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3(s, s, s)), Vector3(x, Island.height(x, z, land, sh) - 0.1, z)))
+	if Game.isle == "home":        # Platz für den Laternenhügel
+		var hill := TaleStage.hill(land)
+		var off := func(t: Transform3D) -> bool: return Vector2(t.origin.x - hill.x, t.origin.z - hill.z).length() > 10.5
+		trees = trees.filter(off)
+		pines = pines.filter(off)
+		rocks = rocks.filter(off)
 	# Zaun rund um den Park, Lücke am Tor
 	var f := []
 	var a := Park.area

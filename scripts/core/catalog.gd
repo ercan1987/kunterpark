@@ -168,6 +168,7 @@ const ITEMS := {
 	"signpost": {"name": "Wegweiser", "cat": "deco", "group": "way", "w": 1, "d": 1, "h": 2.2, "cost": 90, "beauty": 5, "stars": 2},
 	"lounger": {"name": "Liegestuhl", "cat": "deco", "group": "way", "w": 1, "d": 1, "h": 1.0, "cost": 120, "beauty": 6, "stars": 4, "text": "Hier werden müde Beine am schnellsten wieder munter."},
 	"swingseat": {"name": "Schaukelbank", "cat": "deco", "group": "way", "w": 1, "d": 1, "h": 1.9, "cost": 200, "beauty": 10, "stars": 6, "text": "Schaukeln und ausruhen für zwei."},
+	"lantern": {"name": "Lachlaterne", "cat": "deco", "group": "way", "w": 1, "d": 1, "h": 2.6, "cost": 400, "beauty": 9, "stars": 0, "tale": "h12"},
 	"lamp": {"name": "Laterne", "cat": "deco", "group": "way", "w": 1, "d": 1, "h": 2.6, "cost": 50, "beauty": 4, "stars": 0},
 	"hedge": {"name": "Heckenhase", "cat": "deco", "w": 1, "d": 1, "h": 2.4, "cost": 90, "beauty": 9, "stars": 1},
 	"flag": {"name": "Wimpel", "cat": "deco", "group": "way", "w": 1, "d": 1, "h": 3.5, "cost": 45, "beauty": 4, "stars": 1},

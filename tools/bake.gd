@@ -13,7 +13,7 @@ func _init() -> void:
 		if not (name in ["deco_tree", "world_tree", "deco_pine", "world_pine", "isle_jtree"] or name.begins_with("world_cloud") or name.begins_with("held_") or name.begins_with("toss_") or name.begins_with("litter_") or name.begins_with("hat")):
 			k.bake_ao(1.2 if k.v.size() > 1500 else 0.7, not name.begins_with("carousel_s") or name == "carousel_base")
 		total += k.idx.size() / 3
-		var err := ResourceSaver.save(k.commit_lods() if not (name.begins_with("guest") or name.begins_with("held_") or name.begins_with("hat")) else k.commit(true), "res://assets/meshes/%s.res" % name)
+		var err := ResourceSaver.save(k.commit_lods() if not (name.begins_with("guest") or name.begins_with("held_") or name.begins_with("hat") or name in ModelsTale.FIGURES.map(func(f: String) -> String: return "tale_" + f)) else k.commit(true), "res://assets/meshes/%s.res" % name)
 		if err != OK:
 			push_error("%s: %s" % [name, err])
 		print("%-20s %6d Dreiecke" % [name, k.idx.size() / 3])

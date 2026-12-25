@@ -2344,3 +2344,23 @@ func bauregeln() -> void:
 	main.hud.saves.close(); main.hud.meet._door("a"); await shot("b%s_tuer" % w, 6); main.hud.meet._party(); await shot("b%s_wer" % w, 6)
 	co.wishes = [{"id": "a", "q": 1, "a": "up", "e": [ride.origin.x, ride.origin.y, ride.id], "cost": 5000, "t": 90.0}]; main.hud.meet._wish(); await shot("b%s_frage" % w, 6); main.hud.saves.close(); main.hud.meet.refresh(); await shot("b%s_noten" % w, 8)
 	co.wishes = []; co.made[tree] = ["a", 5]; main.hud.meet._switch("a"); await shot("b%s_aus" % w, 6)
+
+
+func figuren() -> void:
+	# Figuren der Geschichte und der Laternenturm (Modus free oder story)
+	main.hud._show_game(false); main.hud._toasts.visible = false; if main.hud._guide: main.hud._guide.queue_free()
+	var st: TaleStage = main.park.tale; var i := 0
+	for w in ["trudel", "gerti", "uhu", "bommel", "fennek", "pinguin", "faultier", "schaf"]:
+		var a := Actor.new(w); a.position = TaleStage.PLACE + Vector3(-3.9 + i * 1.1, 0, 1.2); a.mood = 2; a.talking = i % 2 == 0; st.add_child(a); i += 1
+	main.rig.film(TaleStage.PLACE + Vector3(0, 1.3, 9.0), TaleStage.PLACE + Vector3(0, 0.8, 0), 34.0, true); await get_tree().create_timer(1.0).timeout; await shot("t_figuren", 6)
+	for k in 4: main.rig.film(TaleStage.PLACE + Vector3(-2.8 + k * 2.2, 1.1, 4.4), TaleStage.PLACE + Vector3(-3.35 + k * 2.2, 0.78, 0), 32.0, true); await shot("t_nah%d" % k, 6)
+	main.hud.tale._frame_lamp(true); await shot("t_lampe1", 6)
+	st._parts.lamp0.visible = true; st._parts.lamp1.visible = false; st._parts.party.visible = false; st._parts.ivy.visible = true; for q in 4: st._parts["shard%d" % q].visible = false
+	await shot("t_lampe0", 6)
+	main.rig.end_film(Vector3(0, 0, 16), 0.32, 0.74, 44.0); await shot("t_blick", 8)
+	i = 0
+	for k in ["photo", "dust", "jar", "mitten", "coco", "lamb"]: st._parts["x" + k] = main.hud.tale._mesh("find_" + k, TaleStage.PLACE + Vector3(-2.5 + i, 0, 2), 1.4); i += 1
+	i = 0
+	for k in ["locket", "letter", "shard0", "shard1", "shard2", "shard3"]: main.hud.tale._mesh(k, TaleStage.PLACE + Vector3(-2.5 + i, 1.2, 2), 0.95); i += 1
+	main.rig.film(TaleStage.PLACE + Vector3(0, 1.6, 8.0), TaleStage.PLACE + Vector3(0, 1.0, 2), 34.0, true); await shot("t_dinge", 6)
+

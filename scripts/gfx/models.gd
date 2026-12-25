@@ -54,6 +54,7 @@ static func all() -> Dictionary:
 	MeshKit.recolor = false
 	ModelsFilm.add(o)
 	ModelsGrow.add(o)
+	ModelsTale.add(o)
 	return o
 
 
@@ -746,7 +747,12 @@ static func _people(o: Dictionary) -> void:
 	o["staff_mascot"] = k
 
 	# Bommel, das Helferwesen (auch als Bild im HUD)
-	k = MeshKit.new()
+	bommel(o, "bommel", false)
+	bommel(o, "tale_bommel0", true)
+
+
+static func bommel(o: Dictionary, name: String, sad: bool) -> void:
+	var k := MeshKit.new()
 	var f := Color("ff8a4c")
 	k.paint(f, 0.3).push(Vector3(0, 0.6, 0)).sph(Vector3(0.56, 0.54, 0.5), 26, 18).pop()
 	for i in 60:
@@ -762,7 +768,12 @@ static func _people(o: Dictionary) -> void:
 		k.paint(PINK, 0.4).push(Vector3(s * 0.31, 0.52, 0.44)).sph(Vector3(0.07, 0.05, 0.04), 10, 6).pop()
 		k.paint(f.darkened(0.08), 0.3).push(Vector3(s * 0.2, 0.07, 0.12)).sph(Vector3(0.15, 0.09, 0.2), 12, 8).pop()
 		k.tube([Vector3(s * 0.5, 0.6, 0.1), Vector3(s * 0.7, 0.7 + s * 0.12, 0.2), Vector3(s * 0.74, 0.82 + s * 0.22, 0.24)], [0.09, 0.08, 0.1], 9)
-	smile(k, Vector3(0, 0.47, 0.55), 0.13, 0.022, 0.04)
+	if sad:
+		k.paint(DARK, 0.6).tube([Vector3(-0.11, 0.44, 0.535), Vector3(-0.05, 0.485, 0.55), Vector3(0.05, 0.485, 0.55), Vector3(0.11, 0.44, 0.535)], 0.022, 6)
+		for s: float in [-1.0, 1.0]:
+			k.paint(f.darkened(0.1), 0.2).push(Vector3(s * 0.18, 0.84, 0.5), Vector3(-10, 0, -s * 20)).sph(Vector3(0.13, 0.05, 0.08), 10, 6).pop()
+	else:
+		smile(k, Vector3(0, 0.47, 0.55), 0.13, 0.022, 0.04)
 	k.push(Vector3(0, 1.1, 0), Vector3(0, 0, -8)).lathe([Vector2(0.24, 0), Vector2(0.12, 0.35), Vector2(0, 0.7)], 16, [SKY, SUN]).pop()
 	k.paint(RED, 0.4).push(Vector3(0.1, 1.78, 0)).ball(0.09).pop()
-	o["bommel"] = k
+	o[name] = k

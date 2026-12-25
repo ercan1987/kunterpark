@@ -36,6 +36,7 @@ var parade: Parade
 var research: Research
 var league: League
 var pet: Pet
+var tale: TaleStage                ## Laternenturm und wartende Figuren der Geschichte
 var season: Season
 var _zones_dirty := true
 

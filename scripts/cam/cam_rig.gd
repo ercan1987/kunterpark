@@ -2,7 +2,7 @@ class_name CamRig
 extends Node3D
 ## Drei Kameras in einer: Übersicht, Mitfahren und Spazieren.
 
-enum { ORBIT, RIDE, WALK }
+enum { ORBIT, RIDE, WALK, SCENE }
 
 var cam := Camera3D.new()
 var mode := ORBIT
@@ -23,6 +23,11 @@ var follow_helper: Staff.Helper
 var park: Park
 var auto_spin := 0.0
 var first_person := false
+var scene_eye := Vector3.ZERO      ## Kamera in Szenen der Geschichte: steht ruhig und gleitet nur sanft
+var scene_at := Vector3.ZERO
+var scene_fov := 34.0
+var _s_eye := Vector3.ZERO
+var _s_at := Vector3.ZERO
 
 var _f := Vector3(0, 0, 18)
 var _y := 0.35
@@ -106,6 +111,29 @@ func start_walk() -> void:
 	walk_yaw = 0.0
 	walk_pitch = -0.22
 	_begin(WALK)
+
+
+## Szene zeigen. cut: sofort dort sein (dabei ist das Bild abgedunkelt), sonst langsam hingleiten.
+func film(eye: Vector3, at: Vector3, fov: float, cut: bool) -> void:
+	if mode != SCENE:
+		stop_special()
+		mode = SCENE
+		_blend = 1.0
+		cut = true
+	scene_eye = eye
+	scene_at = at
+	scene_fov = fov
+	if cut:
+		_s_eye = eye
+		_s_at = at
+		cam.fov = fov
+
+
+func end_film(f: Vector3, y: float, p: float, d: float) -> void:
+	mode = ORBIT
+	_blend = 1.0
+	jump(f, y, p, d)
+	cam.fov = 45.0
 
 
 func _begin(m: int) -> void:
@@ -198,6 +226,14 @@ func _process(dt: float) -> void:
 					t = Transform3D(b, head + Vector3.UP * 0.35 + b.z * _cam_d)
 					fov = 60.0
 			Sfx.listener = player.pos
+			Sfx.reach = 14.0
+		SCENE:
+			var k := 1.0 - exp(-dt * 1.7)
+			_s_eye = _s_eye.lerp(scene_eye, k)
+			_s_at = _s_at.lerp(scene_at, k)
+			t = Transform3D(Basis.IDENTITY, _s_eye).looking_at(_s_at, Vector3.UP)
+			fov = scene_fov
+			Sfx.listener = _s_at
 			Sfx.reach = 14.0
 	if _blend < 1.0:
 		_blend = minf(1.0, _blend + dt * 1.6)

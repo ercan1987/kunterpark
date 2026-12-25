@@ -79,6 +79,7 @@ var town := TownUi.new(self)
 var track := TrackUi.new(self)
 var trouble := TroubleUi.new(self)
 var meet := MeetUi.new(self)
+var tale := TaleUi.new(self)
 var _season_key := ""
 var _bar_done: Button
 var _bar_ok: Button
@@ -126,6 +127,7 @@ func _ready() -> void:
 	days.setup()
 	trouble.setup()
 	friends.setup()
+	tale.setup()
 	park.director.goal_changed.connect(_refresh_day)
 	park.research.finished.connect(_invented)
 	park.season.changed.connect(_season_news)
@@ -287,6 +289,9 @@ func open_more() -> void:
 		return
 	var wide := root.size.x > 900.0
 	var v := saves.page("Menü", 690 if wide else 600)
+	if Tale.active():
+		var line := tale.line_now()
+		v.add_child(UiKit.button("Geschichte" + (":  " + line if wide and line != "" else ""), "letter", Color("ffd9ec"), tale.open_book, Vector2(690 if wide else 600, 60), 20 if wide else 22))
 	var g := GridContainer.new()
 	g.columns = 3
 	g.add_theme_constant_override("h_separation", 12)
@@ -1384,6 +1389,7 @@ func _enter_walk() -> void:
 	rig.player.said.connect(_guest_said)
 	rig.player.play_game.connect(_start_mini)
 	rig.player.cashier.connect(start_till)
+	rig.player.tale.connect(tale.start)
 	rig.player.perform.connect(start_star)
 	rig.player.open_stall.connect(open_stall)
 	rig.player.go_home.connect(_go_home)
@@ -2484,6 +2490,7 @@ func _process(dt: float) -> void:
 	days.place()
 	trouble.tick()
 	meet.tick(get_process_delta_time())
+	tale.tick(dt)
 	if _say_t > 0.0:
 		_say_t -= dt
 		if _say_t <= 0.0:
