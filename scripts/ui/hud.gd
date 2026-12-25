@@ -118,10 +118,10 @@ func _ready() -> void:
 	tools.coaster_changed.connect(track.refresh)
 	tools.selected.connect(show_building)
 	tools.guest_selected.connect(show_guest)
-	tools.staff_selected.connect(team.show_helper)
-	tools.site_selected.connect(town.show_site)
+	tools.staff_selected.connect(func(h: Staff.Helper) -> void: if not guest_only(): team.show_helper(h))
+	tools.site_selected.connect(func(plot: String) -> void: if not guest_only(): town.show_site(plot))
 	tools.broke.connect(team.broke)
-	tools.desk_selected.connect(func() -> void: open_park_book("desk"))
+	tools.desk_selected.connect(func() -> void: if not guest_only(): open_park_book("desk"))
 	park.director.day_over.connect(days.report)
 	days.setup()
 	trouble.setup()
@@ -255,6 +255,10 @@ func set_speed(v: float) -> void:
 
 
 func _on_money(_a: int, delta: int) -> void:
+	if meet.building():
+		_money.text = "viel!" if Game.helper.get("free") else UiKit.num(int(Game.helper.get("money", 0)))
+		_refresh_cards()
+		return
 	_money.text = "viel!" if Game.free_mode() else UiKit.num(Game.money)
 	if delta <= -100:
 		UiKit.bounce(_money)
@@ -269,7 +273,7 @@ func _on_stats() -> void:
 	_guests.text = str(Game.guests)
 	_mood.text = "%d %%" % int(round(Game.happiness))
 	_mood_icon.texture = Catalog.icon("smile" if Game.happiness > 62 else "meh" if Game.happiness > 38 else "sad")
-	_stars.text = "alle" if Game.free_mode() else str(Game.stars)
+	_stars.text = "alle" if Game.free_mode() and not (meet.building() and not Game.helper.free) else str(Game.helper.get("stars", Game.stars))
 	_refresh_mission()
 	_refresh_day()
 
@@ -278,6 +282,9 @@ func _on_stats() -> void:
 func open_more() -> void:
 	close_tray()
 	show_building(null)
+	if meet.building():
+		meet.open()
+		return
 	var wide := root.size.x > 900.0
 	var v := saves.page("Menü", 690 if wide else 600)
 	var g := GridContainer.new()
@@ -509,7 +516,7 @@ func open_tray(c: String) -> void:
 	else:
 		_last_cat = c
 		for k: String in Catalog.CATS:
-			if not cat_open(k) and k != c:
+			if not cat_open(k) and k != c or k == "out" and meet.building():
 				continue
 			var d: Dictionary = Catalog.CATS[k]
 			var tab := UiKit.button(d.name if wide or k == c else "", d.icon, d.color if k == c else UiKit.PAPER, open_tray.bind(k), Vector2(UiKit.bold.get_string_size(d.name, HORIZONTAL_ALIGNMENT_LEFT, -1, 18).x + 66.0 if wide or k == c else 58.0, 52), 18, d.name)
@@ -944,6 +951,14 @@ func _new_info() -> VBoxContainer:
 	return v
 
 
+## Beim Mitbauen gehören Kasse, Helfer und Vorplatz dem Parkchef.
+func guest_only() -> bool:
+	if meet.building():
+		toast("Darum kümmert sich der Parkchef.", "crown")
+		return true
+	return false
+
+
 func show_building(b: Building) -> void:
 	if _info:
 		_info.queue_free()
@@ -983,6 +998,10 @@ func show_building(b: Building) -> void:
 	var x := UiKit.button("", "cancel", UiKit.PAPER, func() -> void: show_building(null), Vector2(46, 46))
 	x.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 	head.add_child(x)
+	if meet.building():
+		meet.info(v, b, stl)
+		_update_info()
+		return
 	if b is Landmark:
 		_landmark_info(v, b as Landmark, stl)
 		return
@@ -1422,7 +1441,10 @@ func _build_guest() -> void:
 	tr.add_child(bb)
 	_guest_ui["bag"] = bb
 	tr.add_child(UiKit.button("" if slim else "Mein Heft", "stamp", UiKit.YELLOW, func() -> void: open_book("stamps"), Vector2(64 if slim else 165, 60), 21, "Stempel, Fotos, Zimmer"))
-	_guest_ui["chef"] = UiKit.button("" if slim else "Parkchef" if Game.mode != "visit" else "Heimreise", "exit", UiKit.PINK, leave_special, Vector2(64 if slim else 165, 60), 21, "Zurück zum Bauen")
+	if meet.building():
+		_guest_ui["chef"] = UiKit.button("Bauen", "hammer", UiKit.GREEN, leave_special, Vector2(150, 60), 22, "Beim Bauen helfen")
+	else:
+		_guest_ui["chef"] = UiKit.button("" if slim else "Parkchef" if Game.mode != "visit" else "Heimreise", "exit", UiKit.PINK, leave_special, Vector2(64 if slim else 165, 60), 21, "Zurück zum Bauen")
 	tr.add_child(_guest_ui.chef)
 	# Aktionen rechts unten
 	var av := UiKit.col(8)
@@ -2211,7 +2233,7 @@ func _special_ui(text: String) -> void:
 
 
 func leave_special() -> void:
-	if Game.mode == "visit":
+	if Game.mode == "visit" and not meet.building():
 		friends.leave()
 		return
 	rig.stick = Vector2.ZERO
@@ -2486,7 +2508,7 @@ func _process(dt: float) -> void:
 
 func _unhandled_key_input(e: InputEvent) -> void:
 	if e is InputEventKey and e.pressed and not e.echo and rig.mode == CamRig.ORBIT and _top.visible and not _mini:
-		if e.physical_keycode == KEY_B:
+		if e.physical_keycode == KEY_B and Game.mode != "visit":
 			if _ledger:
 				close_park_book()
 			else:

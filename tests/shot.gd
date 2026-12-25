@@ -2211,3 +2211,136 @@ func grafikstufe() -> void:
 		var t := 0.0
 		while t < w[1]: Look.tick(w[0]); t += w[0]
 		print("Bild alle %d ms, %d s: Stufe %d, höchstens %d, merken %d" % [w[0] * 1000, w[1], Look.level, Look._cap, Look._keep])
+
+
+func bauwirt() -> void:
+	# Zusammen bauen, Teil 1 (Wirt, Modus story). Teil 2: menu helfer. Braucht tools/treffen_server.js und --relay=
+	var pk: Park = main.park; var h: Hud = main.hud; var co: Together = main.meet.co
+	if h._guide: h._guide.queue_free(); h._guide = null
+	Net.parents = true; Game.stars = 14; Game.money = 20000; h._on_money(0, 0); h._show_game(true)
+	main.meet.open_park(); Net.leave(); Meet.code = [4, 5, 6, 7]; Meet.role = "wirt"; Net.enter(Net.room_of([4, 5, 6, 7]), Meet.meta(true))
+	print("WIRT an ", await warte(func(): return Net.on()), " klopft ", await warte(func(): return not main.meet.asks.is_empty(), 90.0))
+	await get_tree().create_timer(0.6).timeout; await shot("z_klopf", 4)
+	var id: String = main.meet.asks[0]; h.saves.close(); main.meet.let_in(id, true, true)
+	print("WIRT Helfer ", co.helpers.keys().size())
+	var g0 := Game.money
+	print("WIRT sieht Bauplan ", await warte(func(): return main.meet.buddies.has(id) and main.meet.buddies[id].plan != null, 90.0))
+	if main.meet.buddies.has(id): main.rig.jump(main.meet.buddies[id]._dest, 0.3, 0.7, 26)
+	await get_tree().create_timer(0.5).timeout; await shot("z_plan", 4)
+	print("WIRT Bude da ", await warte(func(): return pk.count("ice") > 0, 60.0), " bezahlt ", g0 - Game.money); await shot("z_bude", 4)
+	var log_ := func(t: String) -> void: print("WIRT %.0fs " % (Time.get_ticks_msec() / 1000.0), t)
+	print("WIRT Wunsch ", await warte(func(): return not co.wishes.is_empty(), 90.0)); await get_tree().create_timer(0.6).timeout; await shot("z_wunsch", 4)
+	h.meet._wish(); await shot("z_frage", 6); h.saves.close()
+	# ab hier antwortet der Wirt von selbst: Tassen nein, alles andere ja
+	var auto := func(w: Dictionary) -> void:
+		var m0 := Game.money; var yes: bool = str(w.e[0]) != "cups"
+		log_.call("Wunsch %s %s Preis %d, Kasse %d" % [w.a, str(w.e.slice(0, 3)), w.cost, m0]); co.decide(w, yes); log_.call("  %s, bezahlt %d" % [yes, m0 - Game.money])
+	co.wish.connect(func(w): auto.call_deferred(w))
+	for w in co.wishes.duplicate(): auto.call(w)
+	log_.call("Achterbahn %s" % await warte(func(): return pk.count("coaster") > 0, 90.0))
+	log_.call("Bahn offen %s" % [pk.buildings.filter(func(b): return b is Coaster).map(func(c): return [c.finished_track, c.valid(), c.price, c.paid])])
+	# der Wirt baut auch: erst ohne, dann mit dem Bauwerkzeug
+	for n in 4:
+		var o := Vector2i(-1, 0)
+		for y in range(20, 36):
+			for x in range(3, 36):
+				if o.x < 0 and pk.can_place("tree", Vector2i(x, y), 0) == "": o = Vector2i(x, y)
+		main.tools.set_tool(BuildTools.PLACE, "tree"); main.tools.magnet = false; main.tools.cell = o; main.tools._move_ghost(); main.tools.confirm()
+	main.tools.set_tool(BuildTools.NONE); Game.money = 200000
+	var ka: Building = pk.buildings.filter(func(b): return b.id == "carousel")[0]
+	log_.call("eigene %d zusammen %d, Umbau %s" % [co.own, co.count(), await warte(func(): return ka.works > 0.0, 60.0)])
+	await get_tree().create_timer(5.0).timeout; ka.hurry(999.0); log_.call("Stufe %d" % ka.level)
+	print("WIRT gefeiert ", await warte(func(): return co.party, 60.0), " zusammen ", co.count(), " Kiste ", Gifts.all()); await shot("z_fest", 4)
+	h.meet._party(); await shot("z_wer", 6)
+	print("WIRT Stand ", co._mark(main.meet._state())); await get_tree().create_timer(12.0).timeout
+	print("WIRT Gebäude ", pk.buildings.size(), " Stand ", co._mark(main.meet._state()), " vom Helfer ", co.things_of(id))
+	h.meet._switch(id); await shot("z_aus", 6); h.saves.close(); g0 = Game.money; print("WIRT räumt ", co.clear(id), " zurück ", Game.money - g0, " Gebäude ", pk.buildings.size())
+	await get_tree().create_timer(8.0).timeout; main.meet.close_all(); print("WIRT Ende ", co.helpers, co.made.size())
+
+func helfer() -> void:
+	Net.parents = true; await get_tree().create_timer(3.0).timeout
+	main.hud.meet._tap = [4, 5, 6, 7]; main.hud.meet._go(); await get_tree().create_timer(150.0).timeout; print("GAST kam nie an")
+
+func helfer_da() -> void:
+	var pk: Park = main.park; var h: Hud = main.hud; var co: Together = main.meet.co; var t: BuildTools = main.tools
+	print("GAST %.0fs " % (Time.get_ticks_msec() / 1000.0), "darf bauen ", await warte(func(): return co.on, 40.0), " Kasse ", Game.helper.get("money"), " frei ", Game.helper.get("ids", []).size(), " alle ", Catalog.ITEMS.size())
+	await shot("y_laufen", 6); h.leave_special(); await get_tree().create_timer(1.5).timeout; await shot("y_bauen", 6)
+	h._on_cat("build"); await shot("y_menue", 6); h.close_tray()
+	var spot := func(id: String) -> Array:
+		for r in 4:
+			for y in range(18, 37):
+				for x in range(3, 36):
+					var o := Vector2i(x, y)
+					if pk.can_place(id, o, r) == "" and pk.is_path(Building.gate_of(Catalog.item(id), o, r)): return [o, r]
+		return []
+	var put := func(id: String, s: Array) -> void:
+		t.set_tool(BuildTools.PLACE, id); t.magnet = false; t.rot = s[1]; t.cell = s[0] + Building.rotated_size(Catalog.item(id), s[1]) / 2; t._move_ghost()
+	var s: Array = spot.call("ice"); put.call("ice", s); await get_tree().create_timer(4.0).timeout; await shot("y_plan", 4)
+	t.confirm(); print("GAST %.0fs " % (Time.get_ticks_msec() / 1000.0), "gefragt ", co._wait.size()); await shot("y_wartet", 2); print("GAST %.0fs " % (Time.get_ticks_msec() / 1000.0), "Bude ", await warte(func(): return pk.count("ice") > 0, 20.0), " mein ", co.mine)
+	await get_tree().create_timer(6.0).timeout
+	s = spot.call("carousel"); put.call("carousel", s); t.confirm(); print("GAST %.0fs " % (Time.get_ticks_msec() / 1000.0), "Karussell ", await warte(func(): return pk.count("carousel") > 0, 60.0))
+	s = spot.call("cups"); put.call("cups", s); t.confirm(); await get_tree().create_timer(4.0).timeout; print("GAST %.0fs " % (Time.get_ticks_msec() / 1000.0), "Tassen abgelehnt ", pk.count("cups"), " offen ", co._wait.size())
+	# Baukasten
+	s = []
+	for y in range(8, 30):
+		for x in range(6, 30):
+			if s.is_empty() and pk.can_place("coaster", Vector2i(x, y), 0) == "": s = [Vector2i(x, y), 0]
+	put.call("coaster", s); t.confirm(); print("GAST %.0fs " % (Time.get_ticks_msec() / 1000.0), "baut Strecke ", t.tool == BuildTools.TRACK); t.track_magic(); await get_tree().create_timer(0.5).timeout; await shot("y_strecke", 4)
+	t.finish_track(); print("GAST %.0fs " % (Time.get_ticks_msec() / 1000.0), "Bahn unterwegs ", co._new.size()); print("GAST %.0fs " % (Time.get_ticks_msec() / 1000.0), "Bahn fertig ", await warte(func(): return co._new.is_empty(), 60.0), " ", pk.buildings.filter(func(b): return b is Coaster).map(func(c): return c.finished_track))
+	# Weg, eigenes und fremdes Wegräumen
+	var row: Array[Vector2i] = []
+	for y in range(16, 34):
+		for x in range(4, 30):
+			if row.is_empty() and range(5).all(func(k): return pk.can_path(Vector2i(x + k, y))): row.assign(range(5).map(func(k): return Vector2i(x + k, y)))
+	t.set_tool(BuildTools.PATH); t._path_cells.assign(row); t._apply_line(); await get_tree().create_timer(2.0).timeout; print("GAST %.0fs " % (Time.get_ticks_msec() / 1000.0), "Weg liegt ", row.map(func(c): return pk.is_path(c)), " offen ", co._wait.size())
+	t.set_tool(BuildTools.TRASH); t._path_cells.assign([row[0]]); t._apply_line(); t._path_cells.assign([Vector2i(19, 36)]); t._apply_line(); await get_tree().create_timer(2.0).timeout
+	print("GAST %.0fs " % (Time.get_ticks_msec() / 1000.0), "eigenes Stück weg ", not pk.is_path(row[0]), " fremder Weg bleibt ", pk.is_path(Vector2i(19, 36)))
+	for n in 5:
+		var o := Vector2i(-1, 0)
+		for y in range(8, 30):
+			for x in range(3, 36):
+				if o.x < 0 and pk.can_place("flowers", Vector2i(x, y), 0) == "" and not co.taken("flowers", Vector2i(x, y), 0): o = Vector2i(x, y)
+		put.call("flowers", [o, 0]); t.confirm(); await get_tree().create_timer(0.4).timeout
+	t.set_tool(BuildTools.NONE); await get_tree().create_timer(2.0).timeout; print("GAST %.0fs " % (Time.get_ticks_msec() / 1000.0), "Blumen ", pk.count("flowers"), " Bäume vom Wirt ", await warte(func(): return pk.count("tree") > 0, 20.0))
+	var ka: Building = pk.buildings.filter(func(b): return b.id == "carousel")[0]
+	h.show_building(ka); await shot("y_info", 6); h.show_building(null); co.tint(ka, 0.5); co.upgrade(ka)
+	print("GAST %.0fs " % (Time.get_ticks_msec() / 1000.0), "Umbau ", await warte(func(): return is_instance_valid(ka) and ka.works > 0.0, 40.0), " Stufe 2 ", await warte(func(): return is_instance_valid(ka) and ka.level == 2, 40.0), " Farbe ", ka.hue if is_instance_valid(ka) else -1.0)
+	# etwas Verbotenes direkt schicken: fremdes abreißen, gesperrtes bauen, Unsinn
+	var tree: Building = pk.buildings.filter(func(b): return b.id == "tree")[0]
+	co._ask("del", [tree.origin.x, tree.origin.y, "tree"]); co._ask("put", ["land", 5, 5, 0]); co._ask("put", ["quatsch"]); co._ask("rail", [{}, "x", null, "y"]); co._ask("zzz", [1])
+	await get_tree().create_timer(3.0).timeout; print("GAST %.0fs " % (Time.get_ticks_msec() / 1000.0), "Verbotenes offen ", co._wait.size(), " Baum steht ", is_instance_valid(tree))
+	# absichtlich aus dem Takt bringen
+	pk.remove(tree, false); print("GAST %.0fs " % (Time.get_ticks_msec() / 1000.0), "Stand kaputt ", co._mark(co._seen())); await get_tree().create_timer(9.0).timeout; print("GAST %.0fs " % (Time.get_ticks_msec() / 1000.0), "Stand geheilt ", co._mark(co._seen()), " Kiste ", Gifts.all()); await shot("y_ende", 4)
+	print("GAST %.0fs " % (Time.get_ticks_msec() / 1000.0), "ausgeschaltet ", await warte(func(): return not co.on, 40.0), " Modus ", main.rig.mode); await get_tree().create_timer(4.0).timeout; await shot("y_aus", 4); print("GAST %.0fs " % (Time.get_ticks_msec() / 1000.0), "Gebäude ", pk.buildings.size(), " Karussell ", pk.count("carousel"))
+	await warte(func(): return Net.host() == "", 20.0)
+
+
+func bauregeln() -> void:
+	# Regeln des Wirts ohne Verbindung prüfen (Modus demo): Was darf ein Helfer, was kostet der Abgleich?
+	var pk: Park = main.park; var co: Together = main.meet.co; Meet.role = "wirt"
+	Game.mode = "story"; Game.stars = 5; Game.money = 3000; co.helpers["a"] = {"n": 0, "go": 999.0, "m": -1, "k": 0}
+	var t0 := Time.get_ticks_usec(); for i in 10: main.meet._state()
+	print("Abgleich ", (Time.get_ticks_usec() - t0) / 10000.0, " ms bei ", pk.buildings.size(), " Gebäuden, Prüfsumme ", co._mark(main.meet._state()))
+	var o := Vector2i(-1, 0)
+	for y in range(3, 36):
+		for x in range(3, 36):
+			if o.x < 0 and pk.can_place("ice", Vector2i(x, y), 0) == "": o = Vector2i(x, y)
+	var names := {-1: "kein Geld", -2: "arm", -3: "voll", -4: "darf nicht"}
+	var tree: Building = pk.buildings.filter(func(b): return b.id == "tree")[0]; var ride: Building = pk.buildings.filter(func(b): return b is Ride and b.level < 3)[0]
+	for c in [["put", ["ice", o.x, o.y, 0]], ["put", ["ice", ride.origin.x, ride.origin.y, 0]], ["put", ["zeppelin", 1, 1, 0]], ["put", ["land", 1, 1, 0]], ["put", ["cleaner", 1, 1, 0]], ["put", ["mark_space", o.x, o.y, 0]], ["put", []], ["put", ["coaster", 1, 1, 0, 1, 0, "", [[1, 2], "x", [{}, 1, 2, 3]]]],
+			["del", [tree.origin.x, tree.origin.y, "tree"]], ["up", [ride.origin.x, ride.origin.y, ride.id]], ["up", [tree.origin.x, tree.origin.y, "tree"]], ["tint", [ride.origin.x, ride.origin.y, ride.id, 50]], ["rail", [1, 1, "x", []]], ["hack", [1, 2, "x"]]]:
+		var p := co._price("a", c[0], c[1]); print(c[0], " ", str(c[1]).left(50), " -> ", names.get(p, p))
+	var n := pk.buildings.size(); var m0 := Game.money
+	co.request("a", {"a": "put", "q": 1, "e": ["ice", o.x, o.y, 0, 3, 0, "Böser Name"]}); var b: Building = pk.buildings[-1]
+	print("gebaut ", pk.buildings.size() - n, " ", b.id, " Stufe ", b.level, " Name [", b.nick, "] bezahlt ", m0 - Game.money, " vermerkt ", co.made.has(b))
+	co.request("a", {"a": "del", "q": 2, "e": [o.x, o.y, "ice"]}); print("abgerissen ", pk.buildings.size() - n, " Geld ", Game.money == m0)
+	Game.money = ride.upgrade_cost() - 100; co.request("a", {"a": "up", "q": 3, "e": [ride.origin.x, ride.origin.y, ride.id]}); print("Umbau zu teuer: Wünsche ", co.wishes.size(), " Preis ", ride.upgrade_cost()); Game.money = 90000
+	co.request("a", {"a": "up", "q": 3, "e": [ride.origin.x, ride.origin.y, ride.id]}); print("Wünsche ", co.wishes.size()); co.decide(co.wishes[0], false); print("abgelehnt: Baustelle ", ride.works, " Geld ", Game.money)
+	co.request("a", {"a": "up", "q": 4, "e": [ride.origin.x, ride.origin.y, ride.id]}); co.decide(co.wishes[0], true); print("erlaubt: Baustelle ", ride.works, " Geld ", Game.money)
+	co.helpers["a"].go = 3.0; for i in 9: co.request("a", {"a": "put", "q": 9, "e": []}); print("Bremse ", co.helpers["a"].go)
+	co.request("b", {"a": "put", "q": 1, "e": ["ice", o.x, o.y, 0]}); print("Fremder baut nicht ", pk.building_at(o) == null)
+	# Fenster auf kleinen Bildschirmen
+	var w := str(int(main.hud.root.size.x)); Net.people["a"] = {"name": "Glitzernder Schmetterling", "look": [0, 0, 0, 0, 0], "host": false}; main.meet.inside["a"] = {}; Meet.code = [1, 2, 3, 4]
+	main.hud.saves.close(); main.hud.meet._door("a"); await shot("b%s_tuer" % w, 6); main.hud.meet._party(); await shot("b%s_wer" % w, 6)
+	co.wishes = [{"id": "a", "q": 1, "a": "up", "e": [ride.origin.x, ride.origin.y, ride.id], "cost": 5000, "t": 90.0}]; main.hud.meet._wish(); await shot("b%s_frage" % w, 6); main.hud.saves.close(); main.hud.meet.refresh(); await shot("b%s_noten" % w, 8)
+	co.wishes = []; co.made[tree] = ["a", 5]; main.hud.meet._switch("a"); await shot("b%s_aus" % w, 6)

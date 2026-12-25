@@ -241,6 +241,8 @@ func confirm() -> void:
 	if tool != PLACE or ghost == null:
 		return
 	var err := park.can_place(item, ghost.origin, rot)
+	if err == "" and co().on and co().taken(item, ghost.origin, rot):
+		err = "Hier steht schon etwas!"
 	if err != "":
 		Game.toast.emit(err, "warn")
 		Sfx.ui("error")
@@ -250,7 +252,19 @@ func confirm() -> void:
 	if not Game.can_pay(cost):
 		broke.emit(cost)
 		return
+	if co().on:
+		if ghost is Coaster:
+			# Baukasten: erst hier in Ruhe bauen, der Parkchef bekommt die fertige Bahn
+			var c := park.place(item, ghost.origin, rot, true) as Coaster
+			co().start_track(c)
+			edit_track(c)
+		else:
+			co().place(item, ghost.origin, rot)
+			Sfx.ui("pop")
+			_move_ghost()
+		return
 	var b := park.place(item, ghost.origin, rot, free)
+	co().built()
 	Sfx.ui("place")
 	Fx.burst(park, b.position, "dust", maxf(b.size.x, b.size.y) * 0.9)
 	var tw := b.create_tween()
@@ -307,6 +321,10 @@ func _given(b: Building, tw: Tween) -> void:
 
 const MOST := 40
 
+func co() -> Together:
+	return park.meet.co
+
+
 func edit_track(c: Coaster) -> void:
 	set_tool(NONE)
 	c.evacuate()
@@ -333,8 +351,12 @@ func _end_track() -> void:
 	if coaster and is_instance_valid(coaster):
 		coaster.editing = false
 		var cost := coaster.rest_price()
+		if co().on:
+			cost += int(coaster.def.cost) if co().is_new(coaster) else 0
 		coaster.finished_track = coaster.valid() and (cost == 0 or Game.can_pay(cost))
-		if coaster.finished_track and cost > 0:
+		if co().on:
+			co().end_track(coaster, _orig)
+		elif coaster.finished_track and cost > 0:
 			Game.pay(cost)
 			coaster.paid += cost
 		coaster.evacuate()
@@ -369,11 +391,15 @@ func finish_track() -> void:
 		Game.toast.emit("Rot heißt: Hier ist etwas im Weg. „Zauber-Hilfe“ räumt es für dich auf!", "warn")
 		Sfx.ui("error")
 		return
-	if not Game.can_pay(coaster.rest_price()):
-		broke.emit(coaster.rest_price())
+	var due := coaster.rest_price() + (int(coaster.def.cost) if co().is_new(coaster) else 0)
+	if not Game.can_pay(due):
+		broke.emit(due)
 		return
 	var c := coaster
 	set_tool(NONE)
+	if co().on:
+		Sfx.ui("star")
+		return
 	c.price = int(round(Guest.fair_price(c)))
 	Sfx.ui("fanfare")
 	Fx.burst(park, c.position + Vector3.UP * 5.0, "confetti")
@@ -1033,6 +1059,10 @@ func _apply_line() -> void:
 		var removed := false
 		for c in _path_cells:
 			var b := park.thing_at(c)
+			if co().on and (b and tool == TRASH and not co().may_edit(b) or b == null and park.is_path(c) and not co().my_ways.has(c)):
+				if _path_cells.size() == 1:
+					Game.toast.emit("Das hast du nicht gebaut. Abreißen kann es nur der Parkchef.", "info")
+				continue
 			if b and tool == TRASH and (_path_cells.size() == 1 or b.def.cat == "deco"):
 				if b is Ride:
 					Game.toast.emit("%s abreißen? Tippe es an und drücke „Abreißen“." % b.def.name, "info")
@@ -1041,9 +1071,16 @@ func _apply_line() -> void:
 					set_tool(NONE)
 					selected.emit(b)
 					return
+				if co().on:
+					co().remove(b)
+					continue
 				Fx.burst(park, b.position, "dust", 1.2)
 				park.remove(b)
 				removed = true
+			elif co().on:
+				if park.is_path(c) and not c in Park.GATE_CELLS:
+					co().lay([c], false)
+					did += 1
 			elif park.is_path(c) and not c in Park.GATE_CELLS:
 				park.set_path(c, false)
 				did += 1
@@ -1051,6 +1088,14 @@ func _apply_line() -> void:
 			park.paths_changed()
 		if did > 0 or removed:
 			Sfx.ui("pop")
+	elif co().on:
+		var new := _path_cells.filter(func(c: Vector2i) -> bool: return park.can_path(c))
+		if new.size() > 0 and Game.can_pay(Catalog.PATH_COST * new.size()):
+			co().lay(new, true)
+			park.paths_changed()
+			Sfx.ui("place", 0.7)
+		elif new.size() > 0:
+			Game.toast.emit("Dafür reicht das Geld in der Kasse noch nicht!", "money")
 	else:
 		for c in _path_cells:
 			if park.can_path(c):

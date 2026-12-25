@@ -12,6 +12,7 @@ const STARS := 10
 static var role := ""              ## überlebt den Szenenwechsel zusammen mit Net
 static var code: Array = []
 
+var co := Together.new(self)       ## zusammen bauen
 var park: Park
 var rig: CamRig
 var tools: BuildTools
@@ -52,6 +53,7 @@ func open_park() -> void:
 	code = Net.new_code()
 	inside.clear()
 	asks.clear()
+	co.stop()
 	Net.enter(Net.room_of(code), meta(true))
 
 
@@ -61,27 +63,32 @@ func close_all() -> void:
 	_clear_stars()
 	inside.clear()
 	asks.clear()
+	co.stop()
 	role = ""
 	Net.leave()
 	changed.emit()
 
 
-func let_in(id: String, yes: bool) -> void:
+func let_in(id: String, yes: bool, build := false) -> void:
 	asks.erase(id)
 	if not Net.people.has(id):
 		return
 	if yes:
 		inside[id] = _state()
+		if build:
+			co.allow(id, true)
 		Net.send({"k": "yes", "to": id, "p": Share.from_save(Game.to_dict())})
 	else:
 		Net.send({"k": "no", "to": id})
 	changed.emit()
 
 
-func _joined(_id: String) -> void:
+func _joined(id: String) -> void:
 	_idle_t = 0.0                  # Neue sollen gleich sehen, wo ich bin
 	_send_t = minf(_send_t, 0.2)
 	_last = {}
+	if role == "wirt" and co.helpers.has(id):
+		co.tell(id, true)          # war nur kurz weg
 	if role == "platz" and Net.people.size() + 1 > Net.MOST and _youngest():
 		_next_room()
 	changed.emit()
@@ -120,6 +127,8 @@ func _drop(id: String) -> void:
 ## Jemanden nicht mehr sehen, bis das Spiel neu startet.
 func hide_one(id: String) -> void:
 	Net.hidden.push_back(id)
+	if co.helpers.has(id):
+		co.allow(id, false)
 	inside.erase(id)
 	asks.erase(id)
 	_drop(id)
@@ -148,6 +157,8 @@ func _hear(id: String, m: Dictionary) -> void:
 		"in":
 			if role == "wirt" and inside.has(id):
 				_catch_up(id)
+				if co.helpers.has(id):
+					co.tell(id, true)
 				Game.toast.emit("%s ist da!" % Net.people[id].name, "handshake")
 			_joined("")
 			if slot >= 0 and _first():
@@ -190,6 +201,12 @@ func _hear(id: String, m: Dictionary) -> void:
 		"b":
 			if role == "gast" and host:
 				_rebuild(m)
+		"do":
+			if role == "wirt" and inside.has(id):
+				co.request(id, m)
+		"co", "done", "yay", "full", "sum":
+			if role == "gast" and host:
+				co.hear(m)
 
 
 ## Wer antwortet Neuen? Der mit der kleinsten Kennung, sonst reden alle durcheinander.
@@ -217,6 +234,7 @@ func _process(dt: float) -> void:
 		_was = pl.pos
 	_say(dt, pl)
 	_hunt(pl)
+	co.tick(dt)
 	if role == "wirt" and not inside.is_empty():
 		_build_t -= dt
 		if _build_t <= 0.0:
@@ -247,11 +265,17 @@ func _say(dt: float, pl: PlayerGuest) -> void:
 			m.w = 0.0
 	else:
 		m = {"x": snappedf(rig.focus.x, 0.5), "z": snappedf(rig.focus.z, 0.5), "c": 1}
+		var g := tools.ghost
+		if tools.tool == BuildTools.PLACE and g:
+			m["t"] = g.id          # der Bauplan in der Hand, damit die anderen ihn sehen
+			m["g"] = [g.origin.x, g.origin.y, g.rot]
+		elif tools.tool in [BuildTools.PATH, BuildTools.TRACK]:
+			m["t"] = "path" if tools.tool == BuildTools.PATH else "track"
 	if m == _last and _idle_t > 0.0:
 		return
 	_last = m.duplicate()
 	_idle_t = 8.0
-	_send_t = maxf(0.3, n * n / 40.0) if pl else 1.0
+	_send_t = maxf(0.3, n * n / 40.0) if pl else maxf(0.4, n * n / 30.0) if m.has("g") else 1.0
 	m["k"] = "p"
 	Net.send(m)
 
@@ -357,12 +381,21 @@ func _clear_stars() -> void:
 
 # --- Der Wirt baut weiter, die Gäste sehen es ----------------------------------------------------------------
 
+## Gleich nachsehen, was sich geändert hat.
+func soon() -> void:
+	_build_t = minf(_build_t, 0.25)
+
+
 func _state() -> Dictionary:
 	var o := {}
 	for b in park.buildings:
 		if b.def.has("fixed") or b is Coaster and not (b as Coaster).finished_track:
 			continue
 		var e := Share.one(b.to_dict(), b.id)
+		if b.works > 0.0:          # Baustelle: wie lange der Umbau insgesamt dauert
+			for x: Variant in [1, 0, "", []].slice(e.size() - 4):
+				e.push_back(x)
+			e.push_back(int(b.works_all))
 		o["%d,%d,%s" % [e[1], e[2], b.id]] = e
 	return {"b": o, "w": park.path.duplicate()}
 
@@ -389,11 +422,16 @@ func _catch_up(id: String) -> void:
 
 
 func _rebuild(m: Dictionary) -> void:
+	var stay := {}                 # nur verändert: umbauen statt abreißen, sonst fliegen alle aus der Bahn
+	if m.get("add") is Array:
+		for e: Variant in m.add:
+			if e is Array and e.size() >= 4:
+				stay["%s,%s,%s" % [e[1], e[2], e[0]]] = true
 	if m.get("del") is Array:
 		for e: Variant in (m.del as Array).slice(0, 400):
 			if e is Array and e.size() == 3:
-				var b := park.building_at(Vector2i(Share._n(e[0], 0, Park.N - 1), Share._n(e[1], 0, Park.N - 1)))
-				if b and b.id == str(e[2]) and not b.def.has("fixed"):
+				var b := co._find(e)
+				if b and not stay.has("%s,%s,%s" % e) and not b.def.has("fixed") and not co.is_new(b):
 					park.remove(b, false)
 	if m.get("way") is Array:
 		var w: Array = m.way
@@ -405,9 +443,44 @@ func _rebuild(m: Dictionary) -> void:
 	if m.get("add") is Array:
 		for e: Variant in (m.add as Array).slice(0, 400):
 			if e is Array and e.size() >= 4:
-				var b := Share.put(park, str(e[0]), e)
+				var b := co._find([e[1], e[2], e[0]])
+				if b:
+					_alter(b, e)
+					continue
+				b = Share.put(park, str(e[0]), e)
+				if b and e.size() > 8:
+					_alter(b, e)
 				if b:
 					Fx.burst(park, b.position, "dust", maxf(b.size.x, b.size.y) * 0.9)
 					if b is Coaster:
 						(b as Coaster).finished_track = (b as Coaster).valid()
 						park.update_low(b as Coaster)
+
+
+## Gebäude steht schon: Stufe, Farbe, Name, Strecke oder Baustelle anpassen.
+func _alter(b: Building, e: Array) -> void:
+	var l := Share._n(e[4], 1, Catalog.MAX_LEVEL) if e.size() > 4 else 1
+	var works := Share._n(e[8], 0, 200) if e.size() > 8 else 0
+	if works > 0 and b.works <= 0.0 and b.level == l and b.level < Catalog.MAX_LEVEL:
+		b.start_works()
+	elif works == 0 and l == b.level + 1 and b.works > 0.0:
+		b.hurry(999.0)
+	elif works == 0 and l != b.level:
+		b.works = 0.0
+		b.cordon("")
+		b.set_level(l)
+	var h := (Share._n(e[5], 0, 100) if e.size() > 5 else 0) / 100.0
+	if absf(h - b.hue) > 0.006:
+		b.set_hue(h)
+	var n := Saves.clean(e[6]) if e.size() > 6 and e[6] is String else ""
+	if n != b.nick:
+		b.set_nick(n)
+	if b is Coaster and e.size() > 7 and e[7] is Array:
+		var c := b as Coaster
+		if c.editing or co.is_new(c) or JSON.stringify(JSON.parse_string(JSON.stringify(Share.one(c.to_dict(), "").slice(7, 8)))) == JSON.stringify([e[7]]):
+			return
+		c.evacuate()
+		Share._track(c, e[7])
+		c.rebuild()
+		c.finished_track = c.valid()
+		park.update_low(c)

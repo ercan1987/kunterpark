@@ -13,6 +13,7 @@ var _wait_l: Label
 var _bar: Button
 var _knock_open := ""
 var _mail_t := 2.0                 ## bis zum nächsten Blick in den Briefkasten
+var _was_on := false
 var _given := 0                    ## so viele Geschenke hat man bei diesem Besuch schon dagelassen
 
 
@@ -24,6 +25,10 @@ func setup(m: Meet) -> void:
 	meet = m
 	meet.changed.connect(refresh)
 	meet.knock.connect(func(_id: String) -> void: Sfx.ui("bell"))
+	meet.co.changed.connect(_co_changed)
+	meet.co.wish.connect(func(_w: Dictionary) -> void:
+		Sfx.ui("bell")
+		refresh())
 	Net.got.connect(_heard)
 	Net.changed.connect(refresh)
 	refresh.call_deferred()
@@ -62,8 +67,10 @@ func open() -> void:
 			l.text = "Du bist: " + Net.my_name(), Vector2(58, 50), 18, "Anderer Name"))
 		_big(v, "Zum Treffpunkt", "globe", UiKit.PINK, _ask.bind(plaza), "Hier triffst du andere Kinder, die gerade spielen")
 		if own:
-			_big(v, "Freund in meinen Park holen", "door", UiKit.GREEN, _ask.bind(_invite))
+			_big(v, "Zusammen bauen", "hammer", UiKit.GREEN, _ask.bind(_invite), "Hol einen Freund in deinen Park, dann baut ihr zu zweit")
 		_big(v, "Zu einem Freund reisen", "boat", UiKit.BLUE, _ask.bind(_travel))
+		if not own and hud._menu:
+			hud.saves.note(v, "Zusammen bauen: Öffne erst deinen Park, dann findest du es dort im Menü.", 16)
 	else:
 		hud.saves.note(v, "Sich live treffen geht nur in der Fassung im Browser:\nercan1987.github.io/kunterpark", 18)
 	var r2 := _center(v)
@@ -82,8 +89,8 @@ func _ask(then: Callable) -> void:
 		then.call()
 		return
 	var v := hud.saves.page("Hol kurz deine Eltern!", 720)
-	hud.saves.note(v, "Hier trifft dein Kind andere, die gerade spielen.\nZu sehen sind nur eine Spielfigur, ein ausgedachter Name wie „Flotter Fuchs“, Gesten und Geschenke aus dem Spiel. Es gibt keinen Chat, keine freien Texte und kein Konto. Freunde sehen außerdem den Namen, den dein Kind seinem Park gegeben hat.", 18)
-	hud.saves.note(v, "Treffen und Geschenke laufen über einen Server des Anbieters Supabase, der dabei wie jede Webseite die Internetadresse sieht. Geschenke warten dort höchstens 90 Tage. In den Einstellungen lässt sich das jederzeit abschalten.", 16)
+	hud.saves.note(v, "Hier trifft dein Kind andere, die gerade spielen.\nZu sehen sind nur eine Spielfigur, ein ausgedachter Name wie „Flotter Fuchs“, Gesten, Geschenke aus dem Spiel und was zusammen gebaut wird. Es gibt keinen Chat, keine freien Texte und kein Konto. Freunde sehen außerdem den Namen, den dein Kind seinem Park gegeben hat.", 18)
+	hud.saves.note(v, "Treffen, gemeinsames Bauen und Geschenke laufen über einen Server des Anbieters Supabase, der dabei wie jede Webseite die Internetadresse sieht. Geschenke warten dort höchstens 90 Tage. In den Einstellungen lässt sich das jederzeit abschalten.", 16)
 	var a := randi_range(6, 9)
 	var b := randi_range(6, 9)
 	var q := UiKit.label("Zum Erlauben: Wie viel ist %d mal %d?" % [a, b], 22, UiKit.INK, UiKit.bold)
@@ -153,7 +160,7 @@ func _party() -> void:
 		hud.saves.note(v, "Verbinde …", 18)
 	var ids := meet.names()
 	if ids.is_empty() and Net.on():
-		hud.saves.note(v, "Du kannst weiterbauen. Wenn jemand anklopft, klingelt es." if host else "Gerade ist noch niemand hier. Bleib ein bisschen, vielleicht kommt gleich jemand!", 18)
+		hud.saves.note(v, "Du kannst schon weiterbauen. Wenn jemand anklopft, klingelt es." if host else "Gerade ist noch niemand hier. Bleib ein bisschen, vielleicht kommt gleich jemand!", 18)
 	for id: String in ids:
 		var r := _center(v)
 		var b: Buddy = meet.buddies.get(id)
@@ -161,12 +168,17 @@ func _party() -> void:
 		dot.custom_minimum_size = Vector2(28, 28)
 		dot.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		r.add_child(dot)
-		var l := UiKit.label(Net.people[id].name + ("  (Parkchef)" if Net.people[id].host else ""), 21, UiKit.INK, UiKit.bold)
-		l.custom_minimum_size.x = 300
+		var l := UiKit.label(Net.people[id].name + ("  (Parkchef)" if Net.people[id].host else ""), 21 if not host else 19, UiKit.INK, UiKit.bold)
+		l.custom_minimum_size.x = 300 if not host else 200
 		r.add_child(l)
+		if host:
+			var may: bool = meet.co.helpers.has(id)
+			r.add_child(UiKit.button("Baut mit" if may else "Schaut zu", "hammer" if may else "walk", UiKit.GREEN if may else UiKit.PAPER, _switch.bind(id), Vector2(170, 50), 18, "Antippen zum Umschalten"))
 		r.add_child(UiKit.button("Ausblenden", "", UiKit.PAPER, func() -> void:
 			meet.hide_one(id)
-			_party(), Vector2(150, 46), 17, "Diese Figur nicht mehr sehen"))
+			_party(), Vector2(130 if host else 150, 46), 16, "Diese Figur nicht mehr sehen"))
+	if meet.co.active():
+		hud.saves.note(v, "Zusammen gebaut: %d%s" % [meet.co.count(), "" if meet.co.party else " von %d. Dann wird gefeiert!" % Together.GOAL], 19)
 	if not meet.stars.is_empty():
 		hud.saves.note(v, "Sterne gefunden: %d von %d. Sucht sie zusammen!" % [meet.found(), meet.stars.size()], 18)
 	var e := _center(v)
@@ -260,10 +272,13 @@ func refresh() -> void:
 	if meet == null or not is_instance_valid(hud) or hud._menu:
 		return
 	var n := meet.names().size()
-	if Meet.role == "wirt" and Net.online():
+	_wishes()
+	if (Meet.role == "wirt" or building()) and Net.online():
 		var t := "Dein Park ist offen (%s)" % ("noch keiner da" if n == 0 else "1 Besuch" if n == 1 else "%d Freunde da" % n)
+		if meet.co.active():
+			t = "Ihr baut zusammen" + ("" if meet.co.party else "  ·  %d von %d" % [mini(meet.co.count(), Together.GOAL), Together.GOAL])
 		if not hud.days.notes.has("treffen") or (hud.days.notes.treffen as Button).text != t:
-			hud.days.note("treffen", t, "door", Color("cfeeff"), _party)
+			hud.days.note("treffen", t, "handshake" if meet.co.active() else "door", Color("cfeeff"), _party)
 	else:
 		hud.days.drop("treffen")
 	var g := Gifts.all().size()
@@ -340,18 +355,147 @@ func look_in() -> void:
 
 func _door(id: String) -> void:
 	_knock_open = id
-	var v := hud.saves.page("Klopf, klopf!", 540)
+	var wide := hud.root.size.x > 900.0
+	var v := hud.saves.page("Klopf, klopf!", 640)
 	v.add_child(_pic("door", 96))
 	hud.saves.note(v, "%s möchte deinen Park besuchen." % (Net.people[id].name if Net.people.has(id) else "Jemand"), 22)
 	hud.saves.note(v, "Lass nur Freunde herein, denen du die vier Bilder selbst gezeigt hast.", 17)
+	var go := func(yes: bool, build: bool) -> void:
+		hud.saves.close()
+		meet.let_in(id, yes, build)
+		if yes:
+			Sfx.ui("star")
+	_big(v, "Zusammen bauen!", "hammer", UiKit.GREEN, go.bind(true, true), "Dein Freund darf hier mitbauen")
+	hud.saves.note(v, "Bezahlt wird aus deiner Kasse. Bei teuren Sachen wirst du gefragt, und was du gebaut hast, bleibt stehen.", 16)
 	var r := _center(v)
-	r.add_child(UiKit.button("Nein", "cancel", UiKit.PAPER, func() -> void:
+	r.add_child(UiKit.button("Nur anschauen", "walk", UiKit.BLUE, go.bind(true, false), Vector2(229, 58), 20))
+	r.add_child(UiKit.button("Nein", "cancel", UiKit.PAPER, go.bind(false, false), Vector2(229, 58), 20))
+
+
+# --- Zusammen bauen -------------------------------------------------------------------------------------------------
+
+## Baut man gerade im Park eines Freundes mit?
+func building() -> bool:
+	return meet != null and meet.co.on
+
+
+## Der Wirt schaltet um: mitbauen oder nur zuschauen.
+func _switch(id: String) -> void:
+	if not meet.co.helpers.has(id):
+		meet.co.allow(id, true)
+		_party()
+		return
+	var n := meet.co.things_of(id)
+	meet.co.allow(id, false)
+	if n == 0:
+		_party()
+		return
+	var v := hud.saves.page("Nur noch zuschauen", 560)
+	hud.saves.note(v, "Was soll mit den Sachen passieren, die %s gebaut hat?" % Net.people.get(id, {"name": "dein Freund"}).name, 21)
+	_big(v, "Stehen lassen", "heart", UiKit.GREEN, _party)
+	_big(v, "Wegräumen, Münzen zurück", "broom", UiKit.PAPER, func() -> void:
+		meet.co.clear(id)
+		Sfx.ui("place")
+		_party())
+
+
+## Ein Helfer möchte etwas Teures: kleiner Knopf unten, damit niemand beim Bauen gestört wird.
+func _wishes() -> void:
+	if meet.co.wishes.is_empty():
+		hud.days.drop("wunsch_bau")
+		return
+	var w: Dictionary = meet.co.wishes[0]
+	var t := "%s hat einen Bauwunsch" % Net.people.get(w.id, {"name": "Dein Freund"}).name
+	if not hud.days.notes.has("wunsch_bau") or (hud.days.notes.wunsch_bau as Button).text != t:
+		hud.days.note("wunsch_bau", t, "question", Color("ffe08a"), _wish)
+
+
+func _wish() -> void:
+	if meet.co.wishes.is_empty():
+		return
+	var w: Dictionary = meet.co.wishes[0]
+	var item := str(w.e[0]) if w.a == "put" else str(w.e[2])
+	var v := hud.saves.page("Darf ich das bauen?", 560)
+	v.add_child(_pic2(Catalog.pic(item), 150))
+	var b := meet.co._find(w.e) if w.a == "up" else null
+	var what: String = Catalog.item(item).name
+	if w.a == "up":
+		what = "%s-Umbau: %s" % [["Super", "Mega"][mini(b.level if b else 1, 2) - 1], what]
+	hud.saves.note(v, "%s möchte: %s" % [Net.people.get(w.id, {"name": "Dein Freund"}).name, what], 22)
+	hud.saves.note(v, "Kostet %s Münzen. Du hast %s." % [UiKit.num(w.cost), UiKit.num(Game.money)], 19)
+	var r := _center(v)
+	r.add_child(UiKit.button("Lieber nicht", "cancel", UiKit.PAPER, func() -> void:
 		hud.saves.close()
-		meet.let_in(id, false), Vector2(180, 66), 22))
-	r.add_child(UiKit.button("Hereinlassen", "door", UiKit.GREEN, func() -> void:
+		meet.co.decide(w, false), Vector2(220, 64), 21))
+	r.add_child(UiKit.button("Ja, bauen!", "ok", UiKit.GREEN, func() -> void:
 		hud.saves.close()
-		meet.let_in(id, true)
-		Sfx.ui("star"), Vector2(270, 66), 24))
+		meet.co.decide(w, true), Vector2(240, 64), 23))
+
+
+## Erlaubnis kam oder ging: Knöpfe umstellen.
+func _co_changed() -> void:
+	if hud._menu:
+		return
+	var on := building()
+	if on != _was_on:
+		_was_on = on
+		hud.close_tray()
+		hud.show_building(null)
+		for k: String in ["staff", "book"]:
+			(hud._main[k] as Button).visible = not on
+		hud._day_btn.visible = not on
+		hud._speed.visible = not on
+		if on:
+			Game.speed = 1.0
+			hud.toast("Du darfst mitbauen! Tippe auf „Bauen“.", "hammer", 5.0)
+			if hud.rig.mode == CamRig.WALK:
+				hud._build_guest()
+		elif Game.mode == "visit":
+			hud.saves.close()
+			if hud.rig.mode == CamRig.WALK:
+				hud._build_guest()
+			else:
+				hud._enter_walk()
+			hud.toast("Jetzt schaust du wieder zu.", "walk", 5.0)
+	refresh()
+
+
+## Infotafel beim Mitbauen: nur, was ein Helfer darf.
+func info(v: VBoxContainer, b: Building, sub: Label) -> void:
+	var mine: bool = meet.co.may_edit(b)
+	if b is Ride:
+		var r := b as Ride
+		var go := UiKit.button("Mitfahren!", "camera", UiKit.PINK, func() -> void: hud._enter_ride(r), Vector2(286, 62), 27)
+		v.add_child(go)
+		hud._info_live.push_back(func() -> void: go.visible = r.is_open() and r.state != Ride.BROKEN)
+		if mine and r is Coaster:
+			v.add_child(UiKit.button("Strecke bauen", "ride", UiKit.BLUE, func() -> void: hud.tools.edit_track(r as Coaster), Vector2(286, 50), 20))
+	hud._info_live.push_back(func() -> void:
+		sub.text = "Noch %d Sekunden Umbau" % ceili(b.works) if b.works > 0.0 else "Kein Weg zum Eingang!" if b.def.cat != "deco" and not hud.park.connected(b) else "Hast du gebaut" if mine else "Gehört zum Park")
+	if b.level < Catalog.MAX_LEVEL and b.works <= 0.0 and b.def.cat != "deco":
+		v.add_child(UiKit.button("%s-Umbau  %s" % [["Super", "Mega"][b.level - 1], UiKit.num(b.upgrade_cost())], "level", UiKit.YELLOW if b.level == 1 else UiKit.PINK, func() -> void:
+			if not Game.can_pay(b.upgrade_cost()):
+				hud.team.broke(b.upgrade_cost())
+				return
+			hud.show_building(null)
+			meet.co.upgrade(b), Vector2(286, 56), 21))
+	if not mine:
+		return
+	var cr := UiKit.row(6)
+	v.add_child(cr)
+	for i in 6:
+		var h := i / 6.0
+		var cb := Button.new()
+		cb.custom_minimum_size = Vector2(42, 42)
+		UiKit.style_button(cb, Color.from_hsv(fposmod(0.99 + h, 1.0), 0.6, 1.0), 21, 0)
+		cb.tooltip_text = "Farbe"
+		cb.pressed.connect(func() -> void:
+			meet.co.tint(b, h)
+			Sfx.ui("pop"))
+		cr.add_child(cb)
+	v.add_child(UiKit.button("Wieder abreißen", "trash", UiKit.PAPER, func() -> void:
+		hud.show_building(null)
+		meet.co.remove(b), Vector2(286, 48), 18))
 
 
 func _pic(icon: String, s: int) -> Control:
@@ -496,7 +640,7 @@ func box() -> void:
 	v.add_child(_pic2(Gifts.pic(g), 130))
 	hud.saves.note(v, Gifts.title(g), 24)
 	if g.t == "coins":
-		hud.saves.note(v, "Den habt ihr zusammen bei der Sternensuche verdient.", 18)
+		hud.saves.note(v, "Den habt ihr zusammen verdient.", 18)
 	else:
 		hud.saves.note(v, "„%s“\nvon %s" % [Gifts.GREET[g.s], Gifts.from(g)], 20)
 	var r := _center(v)

@@ -277,6 +277,9 @@ func _ask_train(h: Staff.Helper, k: String, cost: int) -> void:
 ## Das Geld reicht nicht: Kann die Bank helfen?
 func broke(cost: int) -> void:
 	Sfx.ui("error")
+	if hud.meet.building():
+		hud.toast(Together.WHY[Together.POOR], "money")
+		return
 	var need := cost - Game.money
 	var i := Bank.offer_for(need)
 	if i < 0:

@@ -52,7 +52,7 @@ func drop(key: String) -> void:
 func place() -> void:
 	if notes.is_empty():
 		return
-	var show: bool = hud._mini == null and hud._ledger == null and hud._day_panel == null and hud.rig.mode == CamRig.ORBIT and not hud._tray.visible and hud._top.visible and hud._info_g == null
+	var show: bool = hud._mini == null and hud._ledger == null and hud._day_panel == null and hud.rig.mode == CamRig.ORBIT and not hud._tray.visible and hud._top.visible and hud._info_g == null and hud.tools.tool != BuildTools.TRACK
 	var y := -132.0
 	if hud._lost_card and is_instance_valid(hud._lost_card) and hud._lost_card.visible:
 		y -= 70.0
@@ -157,7 +157,7 @@ func open() -> void:
 
 func report(rep: Dictionary) -> void:
 	hud._refresh_day()
-	if not hud._top.visible and hud.rig.mode != CamRig.WALK:
+	if Game.mode == "visit" and hud.rig.mode == CamRig.ORBIT or not hud._top.visible and hud.rig.mode != CamRig.WALK:
 		return
 	if hud.rig.mode == CamRig.WALK:
 		if hud.rig.player:

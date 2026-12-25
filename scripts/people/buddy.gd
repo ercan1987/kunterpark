@@ -14,6 +14,8 @@ var _age := 0.0
 var _fresh := true
 var tag: Label3D
 var crown: Sprite3D
+var plan: Building                 ## Bauplan, den der andere gerade in der Hand hält
+var _plan := ""
 
 
 func dress_up(who: Dictionary) -> void:
@@ -54,7 +56,53 @@ func dress_up(who: Dictionary) -> void:
 	park.add_child(crown)
 
 
+## Durchscheinendes Gebäude an einer Stelle, noch nicht gebaut.
+static func plan_of(p: Park, item: String, o: Vector2i, r: int, c: Color) -> Building:
+	var b := Park.make(item)
+	b.setup(p, item, o, r)
+	if b.def.cat == "deco" and not b is Landmark:
+		b.part("deco_" + item)
+	b.mat.set_shader_parameter("ghost", 1.0)
+	b.mat.set_shader_parameter("ghost_col", c)
+	_move_plan(b, o, r)
+	return b
+
+
+static func _move_plan(b: Building, o: Vector2i, r: int) -> void:
+	b.origin = o
+	b.rot = r
+	b.size = Building.rotated_size(b.def, r)
+	if b.id in Catalog.STREET and b.park.is_path(o):
+		b.transform = Building.way_spot(o, r).translated(Vector3.UP * 0.04)
+	else:
+		b.transform = Transform3D(Basis(Vector3.UP, r * PI * 0.5), Building.center_of(o, b.size) + Vector3.UP * 0.04)
+
+
+func _show_plan(m: Dictionary) -> void:
+	var t := str(m.get("t", "")) if chef else ""
+	var g: Array = m.g if m.get("g") is Array and m.g.size() == 3 else []
+	if g.is_empty() or not Together._kind(t):
+		if plan:
+			plan.queue_free()
+			plan = null
+		_plan = t
+		return
+	var o := Vector2i(Share._n(g[0], 0, Park.N - 1), Share._n(g[1], 0, Park.N - 1))
+	var r := Share._n(g[2], 0, 3)
+	if plan == null or _plan != t:
+		if plan:
+			plan.queue_free()
+		plan = plan_of(park, t, o, r, shirt.lerp(Color.WHITE, 0.25))
+		park.meet.add_child(plan)
+	else:
+		_move_plan(plan, o, r)
+	_plan = t
+
+
 func quit() -> void:
+	if plan:
+		plan.queue_free()
+		plan = null
 	tag.queue_free()
 	crown.queue_free()
 	crowd.list.erase(self)
@@ -78,6 +126,7 @@ func hear(m: Dictionary) -> void:
 	held = h if h in Crowd.HELD else ""
 	hat = Share._n(m.get("h"), -1, Crowd.HATS - 1)
 	balloon = Share._n(m.get("b"), 0, 1) == 1
+	_show_plan(m)
 	_age = 0.0
 	ride = null
 	state = FREE
@@ -122,7 +171,11 @@ func tick(dt: float) -> void:
 		pose = 1 if fast and _pose in [0, 1] else _pose if _pose != 1 else 0
 		yaw = lerp_angle(yaw, atan2(_v.x, _v.z) if _v.length() > 0.2 else _yaw, minf(1.0, dt * 9.0))
 		cell = Park.cell_of(pos).clamp(Park.area.position, Park.area.end - Vector2i.ONE)
-	tag.visible = not chef
-	tag.position = pos + Vector3.UP * 1.95
+	var top := pos
+	if plan:
+		top = plan.position + Vector3.UP * (float(plan.def.h) * 0.8 + 0.6)
+	tag.visible = true
+	tag.position = top + Vector3.UP * (1.95 if not chef else 2.7)
 	crown.visible = chef
-	crown.position = pos + Vector3.UP * (1.6 + sin(Game.gtime * 2.0) * 0.15)
+	crown.texture = Catalog.icon("crown" if Net.people.get(id, {}).get("host", false) else "hammer")
+	crown.position = top + Vector3.UP * (1.6 + sin(Game.gtime * 2.0) * 0.15)

@@ -44,6 +44,7 @@ var loan := {}                 ## offener Kredit, siehe Bank
 var floats: Array = []         ## selbst zusammengestellte Parade
 var away := {}                 ## Inseln, die gerade warten: Insel -> {park, director, money, mission, income}
 
+var helper := {}                   ## beim Mitbauen im Park eines Freundes: {money, free, ids}, siehe Together
 var park: Park
 var _voice_id := ""
 
@@ -134,6 +135,8 @@ func isle_done(id: String) -> int:
 
 
 func is_unlocked(id: String) -> bool:
+	if not helper.is_empty():
+		return id in helper.ids
 	var it := Catalog.item(id)
 	if it.has("isle") and not free_mode():
 		return isle_done(it.isle) >= int(it.isle_need)
@@ -141,13 +144,15 @@ func is_unlocked(id: String) -> bool:
 
 
 func can_pay(amount: int) -> bool:
+	if not helper.is_empty():
+		return helper.free or int(helper.money) >= amount
 	return free_mode() or money >= amount
 
 
 ## wofür: build, wages, upkeep, lab, other
 func pay(amount: int, what := "build") -> void:
-	if amount == 0:
-		return
+	if amount == 0 or not helper.is_empty():
+		return                     # beim Mitbauen bezahlt der Parkchef
 	if not free_mode():
 		money -= amount
 	if park and park.director:
@@ -324,6 +329,7 @@ func save_game() -> bool:
 
 
 func reset(new_mode: String) -> void:
+	helper = {}
 	mode = new_mode
 	money = 8000
 	stars = 0
