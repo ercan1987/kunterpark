@@ -73,6 +73,9 @@ func _process(dt: float) -> void:
 			(_parts["shard%d" % i] as Node3D).rotation.y = -a
 		if (_parts.lamp1 as Node3D).visible:
 			_parts.lamp1.rotation.z = sin(Game.gtime * 1.6) * 0.035
+	if waiting and waiting.goal == Vector3.INF:
+		var p := park.crowd.player
+		waiting.look_to(p.pos if p and p.pos.distance_to(waiting.position) < 6.0 else PLACE + Vector3(0.8, 0, 4))
 	for i in things.size():
 		things[i].position.y = 0.16 + absf(sin(Game.gtime * 1.9 + i)) * 0.24
 		things[i].rotation.y += dt * 0.9

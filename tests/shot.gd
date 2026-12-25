@@ -2486,3 +2486,24 @@ func laterne() -> void:
 	main.rig.focus = Vector3(0.5, 0, 0); main.rig.dist = 16.0; main.rig.pitch = 0.6; Game.day_auto = false; Game.day = 0.3; await get_tree().create_timer(1.0).timeout; await shot("la_tag", 6)
 	Game.day = 0.83; await get_tree().create_timer(1.0).timeout; await shot("la_nacht", 6)
 	h.open_tray("deco"); await shot("la_menue", 6)
+
+
+func altegeschichte() -> void:
+	# alter Spielstand ohne Geschichte, Beginn mit Übersprungenem, Einsammeln zu Fuß, kein Start bei offenen Fenstern
+	Saves.use(3); await get_tree().create_timer(1.0).timeout
+	print("neu: Szene läuft ", main.hud.tale.playing, " Uhr hält ", main.park.director.hold); var ui: TaleUi = main.hud.tale
+	while ui.playing: ui._skip = true; ui.go.emit(0); await get_tree().create_timer(0.1).timeout
+	await get_tree().create_timer(0.3).timeout; print("danach Einstieg ", is_instance_valid(main.hud._guide), " Uhr hält ", main.park.director.hold, " Szene 1 gesehen ", Tale.seen("h1")); await shot("ag_einstieg", 6)
+	if is_instance_valid(main.hud._guide): main.hud._guide.queue_free(); main.hud._guide = null
+	Game.mission = 25; Game.stars = 20; Game.tale = {}; road(19, 15, 20, 28); Game.save_game()
+	await _reload(); main.hud.saves.close(); ui = main.hud.tale; await get_tree().create_timer(1.0).timeout
+	print("alt: läuft von selbst ", ui.playing, " fällig ", Tale.due(), " ", Tale.next().get("id"), " Text ", TaleText.scene("h1")[0][1])
+	ui._wait = 0.0; ui._t = 0.0; await get_tree().create_timer(0.6).timeout; main.hud.open_more(); ui.start(); print("bei offenem Menü gestartet ", ui.playing); main.hud.saves.close()
+	Game.tale = {"at": {"home": 3}, "task": {"home": 0}}; main.park.tale.dismiss(); ui._t = 0.0; await get_tree().create_timer(0.6).timeout
+	main.hud._enter_walk(); await get_tree().create_timer(1.0).timeout
+	var p := main.park.crowd.player as PlayerGuest; print("Spieler ", p != null, " Dinge ", main.park.tale.things.size())
+	if p:
+		p.pos = main.park.tale.things[0].position; await get_tree().create_timer(1.0).timeout; print("zu Fuß gefunden: ", Tale.got()); await shot("ag_zufuss", 4)
+		Game.tale = {"at": {"home": 3}}; main.park.tale.clear(); ui._wait = 0.0; await get_tree().create_timer(1.0).timeout
+		p.pos = TaleStage.PLACE + Vector3(0.6, 0, 1.0); print("Aktionen ", p.actions().map(func(x): return x.text)); await get_tree().create_timer(0.6).timeout; await shot("ag_reden", 4)
+	print("kaputt gelesen ", Tale.clean({"at": {"home": 99, "x": 3, "snow": "a"}, "task": {"home": -4, "desert": 7}, "picks": {"b1": 7}}), " Brief ", TaleText.fill("{1}"))

@@ -131,6 +131,8 @@ func _process(dt: float) -> void:
 	if not moving:
 		rotation.y = lerp_angle(rotation.y, face, minf(1.0, dt * 5.0))
 	if _icon and _icon.visible:
+		var cam := get_viewport().get_camera_3d()      # aus der Nähe klein, von oben groß genug
+		_icon.pixel_size = clampf((cam.global_position.distance_to(global_position) if cam else 20.0) * 0.00036, 0.0026, 0.0125)
 		_icon.position.y = (height() + 0.45) / scale.y + absf(sin(_t * 2.6)) * 0.14
 	if _bommel:
 		var hop := absf(sin(_t * (8.0 if moving else 6.5 if pose in [3, 4, 8] else 5.0)))
