@@ -97,14 +97,14 @@ func _terrain() -> void:
 	var pm := CylinderMesh.new()   # rund, damit der Horizont überall gleich hoch liegt
 	pm.top_radius = 800.0
 	pm.bottom_radius = 800.0
-	pm.height = 0.0
+	pm.height = 0.2
 	pm.cap_bottom = false
 	pm.radial_segments = 96
 	pm.rings = 0
 	w.mesh = pm
 	_water_mat.shader = preload("res://shaders/water.gdshader")
 	w.material_override = _water_mat
-	w.position.y = SEA
+	w.position.y = SEA - 0.1
 	w.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(w)
 
