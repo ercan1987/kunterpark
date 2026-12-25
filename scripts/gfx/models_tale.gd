@@ -414,11 +414,17 @@ static func _tower(o: Dictionary) -> void:
 				continue
 			var y := 1.0 + r * 1.05
 			var rr := lerpf(1.9, 1.3, y / 7.2)
+			var side := absf(wrapf(a, -PI, PI))      # Tür und Fenster frei lassen
+			if side < 0.62 and (y < 2.6 or absf(y - 3.3) < 0.6 or absf(y - 5.4) < 0.6) or absf(side - 2.1) < 0.45 and absf(y - 4.3) < 0.6:
+				continue
 			k.paint(Color("cdbd9f"), 0.1).push(Vector3(sin(a) * rr, y, cos(a) * rr), Vector3(0, rad_to_deg(a), 0)).rbox(Vector3(0.62, 0.34, 0.16), 0.06, 1).pop()
-	k.paint(Color("7d5a42"), 0.2).push(Vector3(0, 1.15, 1.72), Vector3(-6, 0, 0)).rbox(Vector3(1.0, 1.7, 0.24), 0.2, 2).pop()
-	k.paint(Color("e9b34a"), 0.6).push(Vector3(0.3, 1.1, 1.87)).ball(0.07, 8).pop()
+	k.paint(Color("fbeed3"), 0.15).push(Vector3(0, 1.22, 1.72), Vector3(-6, 0, 0)).rbox(Vector3(1.4, 2.0, 0.5), 0.24, 3).pop()
+	k.paint(Color("b0764c"), 0.2).push(Vector3(0, 1.16, 1.86), Vector3(-6, 0, 0)).rbox(Vector3(1.04, 1.74, 0.32), 0.14, 3).pop()
+	for i in 2:
+		k.paint(Color("8d5a38"), 0.1).push(Vector3(0, 0.75 + i * 0.85, 2.05 - i * 0.09), Vector3(-6, 0, 0)).rbox(Vector3(0.96, 0.12, 0.05), 0.02, 1).pop()
+	k.paint(Color("ffc94d"), 0.6).push(Vector3(0.34, 1.15, 2.05)).ball(0.08, 8).pop()
 	for i in 3:
-		k.paint(Color("cdbd9f"), 0.1).push(Vector3(0, 0.36 - i * 0.2, 2.15 + i * 0.36)).rbox(Vector3(1.5 + i * 0.2, 0.2, 0.5), 0.05, 1).pop()
+		k.paint(Color("cdbd9f"), 0.1).push(Vector3(0, 0.36 - i * 0.2, 2.3 + i * 0.36)).rbox(Vector3(1.5 + i * 0.2, 0.2, 0.5), 0.05, 1).pop()
 	for e: Array in [[3.3, 0.0], [5.4, 0.0], [4.3, 2.1], [4.3, -2.1]]:
 		var rr := lerpf(1.95, 1.26, float(e[0]) / 7.2)
 		k.push(Vector3(sin(e[1]) * rr, e[0], cos(e[1]) * rr), Vector3(-4, rad_to_deg(e[1]), 0))
@@ -439,7 +445,7 @@ static func _tower(o: Dictionary) -> void:
 		var s := 0.2 + (i * 7 % 5) * 0.045
 		_e(k, Vector3(sin(a) * rr, y + 0.4, cos(a) * rr), Vector3(s, s * 0.85, 0.12), Color("6f9f55").darkened((i % 4) * 0.06), Vector3(0, rad_to_deg(a), i * 31), 7)
 	for i in 3:
-		k.paint(Color("a07a58").darkened(i * 0.05), 0.1).push(Vector3(0, 1.25 + i * 0.5, 2.0 - i * 0.06), Vector3(-6, 0, [14, -9, 6][i])).rbox(Vector3(1.65, 0.24, 0.08), 0.02, 1).pop()
+		k.paint(Color("a07a58").darkened(i * 0.05), 0.1).push(Vector3(0, 1.0 + i * 0.5, 2.16 - i * 0.055), Vector3(-6, 0, [14, -9, 6][i])).rbox(Vector3(1.65, 0.24, 0.08), 0.02, 1).pop()
 	o["tale_ivy"] = k
 	k = MeshKit.new()
 	_lamp(k, false)

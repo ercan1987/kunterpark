@@ -28,7 +28,7 @@ const S := {
 		["trudel", "Heute schenke ich dir die ganze Insel. Baust du den Park wieder auf?", {"m": 1, "p": 10, "opts": [["Na klar!", "Ich wusste es! Du hast das Lachen im Bauch."], ["Ganz alleine?", "Aber nein. Du bekommst Hilfe!"]]}],
 		["bommel", "Huhu! Ich bin Bommel! Ich wohne hier schon gaaanz lange. Ich helfe dir!", {"in": "bommel", "p": 4, "m": 2}],
 		["trudel", "Nanu? Du kommst mir bekannt vor, kleiner Kerl.", {"m": 1}],
-		["bommel", "Ich? Äh, nö! Los, wir bauen eine Bahn!", {"p": 3, "m": 2}],
+		["bommel", "Ich? Äh, nö! Los, wir bauen eine Bahn!", {"p": 4, "m": 2}],
 	],
 	"h1_old": [
 		["trudel", "Huhu! Ich bin deine Tante Trudel. Dein Park ist ja wunderschön geworden!", {"p": 9, "m": 2}],
@@ -38,17 +38,17 @@ const S := {
 		["trudel", "Hilfst du mir, sie wieder anzuzünden?", {"m": 1, "p": 10, "opts": [["Na klar!", "Ich wusste es! Du hast das Lachen im Bauch."], ["Wie geht das?", "Das weiß ich nicht. Aber zusammen finden wir es heraus!"]]}],
 		["bommel", "Ich helfe auch! Ich wohne hier ja schon gaaanz lange.", {"in": "bommel", "p": 4, "m": 2}],
 		["trudel", "Nanu? Du kommst mir bekannt vor, kleiner Kerl.", {"m": 1}],
-		["bommel", "Ich? Äh, nö! Schnell, weiterbauen!", {"p": 3, "m": 2}],
+		["bommel", "Ich? Äh, nö! Schnell, weiterbauen!", {"p": 4, "m": 2}],
 	],
 	"h2": [
 		["gerti", "Ach, wie niedlich. Hier baut jemand einen Park.", {"m": 1}],
-		["gerti", "Ich bin Gräfin Glitzer. Mir gehört Glitzerland, der beste Park von allen!", {"p": 3, "m": 2}],
+		["gerti", "Ich bin Gräfin Glitzer. Mir gehört Glitzerland, der beste Park von allen!", {"p": 4, "m": 2}],
 		["gerti", "Bei mir ist alles aus Gold. Sogar die Klobürsten.", {"m": 2, "opts": [["Lachen deine Gäste auch?", "Lachen? Pah! Bei mir wird gestaunt, nicht gelacht."], ["Willst du mitbauen?", "Ich? Mit den Händen? Ich habe Handschuhe an!"]]}],
 		["gerti", "Und die alte Laterne da oben? Die geht nie wieder an. Glaub mir.", {"cam": "lamp", "m": 0}],
 		["bommel", "Komisch. Woher kennt sie denn die Laterne?", {"in": "bommel", "out": "gerti", "m": 1}],
 	],
 	"h3": [
-		["bommel", "Guck mal, was im Gebüsch lag! Ein Stück von einem alten Foto!", {"show": "find_photo", "p": 3, "m": 2}],
+		["bommel", "Guck mal, was im Gebüsch lag! Ein Stück von einem alten Foto!", {"show": "find_photo", "p": 4, "m": 2}],
 		["trudel", "Oh! Das kenne ich doch. Das habe ich vor langer, langer Zeit verloren.", {"m": 1}],
 		["trudel", "Der Wind hat die anderen Schnipsel bestimmt im Park verteilt.", {"m": 0}],
 		["trudel", "Hilfst du mir suchen? Es fehlen noch vier Stück.", {"m": 1, "p": 10, "opts": [["Ich finde sie alle!", "Du bist ein Schatz!"], ["Wo soll ich suchen?", "Am Wegrand. Lauf herum oder tippe sie einfach an."]]}],
@@ -78,14 +78,14 @@ const S := {
 	"h7": [
 		["gerti", "Man erzählt sich, du suchst die Lichtsplitter. Wie albern!", {"m": 1}],
 		["gerti", "Hier lacht doch sowieso keiner mehr. Das weiß ich genau.", {"m": 0, "opts": [["Doch, ganz viele!", "So? Das will ich sehen!"], ["Warum bist du traurig?", "Traurig? Ich? Mir ist nur etwas Glitzer ins Auge geflogen."]]}],
-		["gerti", "Wetten? 90 Gäste auf einmal, und drei von vieren sollen gute Laune haben. Das schaffst du nie!", {"p": 3, "m": 2}],
+		["gerti", "Wetten? 90 Gäste auf einmal, und drei von vieren sollen gute Laune haben. Das schaffst du nie!", {"p": 4, "m": 2}],
 		["bommel", "Die Wette gilt! Oder?", {"p": 4, "m": 2}],
 	],
 	"h8": [
 		["gerti", "Neunzig Gäste. Und sie … sie lachen ja wirklich.", {"m": 1}],
 		["gerti", "So hat es früher auch geklungen. Damals.", {"m": 0}],
 		["gerti", "Ähem! Gewonnen ist gewonnen. Hier, dein Preis. Ich muss los!", {"p": 10, "m": 1, "do": "coins"}],
-		["bommel", "Warte! Du hast etwas verloren!", {"out": "gerti", "show": "locket", "p": 3, "m": 1}],
+		["bommel", "Warte! Du hast etwas verloren!", {"out": "gerti", "show": "locket", "p": 4, "m": 1}],
 		["bommel", "Ein Medaillon. Und innen drin ist ein Bild. Von unserer Laterne!", {"show": "locket", "m": 1, "opts": [["Das zeigen wir Trudel!", "Gute Idee. Aber vorsichtig tragen!"], ["Ist die Gräfin vielleicht …", "Psst! Ich glaube auch."]]}],
 	],
 	"h9": [
@@ -107,7 +107,7 @@ const S := {
 		["trudel", "Gerti! Du bist gekommen!", {"p": 9, "m": 2}],
 		["gerti", "Dein Brief war schön. Aber du hast damals die Laterne kaputt gemacht!", {"m": 0}],
 		["trudel", "Ich? Nein, du warst das doch!", {"m": 0}],
-		["bommel", "HALT! Hört auf zu streiten! Ich war es!", {"in": "bommel", "p": 3, "m": 0}],
+		["bommel", "HALT! Hört auf zu streiten! Ich war es!", {"in": "bommel", "p": 4, "m": 0}],
 		["bommel", "Ich bin der kleine Laternengeist. Ich habe da oben gewohnt und das Lachen leuchten lassen.", {"cam": "lamp", "m": 0}],
 		["bommel", "Aber dann habt ihr euch jeden Tag gestritten. Davon wurde ich so traurig, dass das Licht zersprungen ist.", {"p": 15, "m": 0}],
 		["trudel", "Ach, Bommel. Das wollten wir nicht!", {"m": 0, "p": 10}],
@@ -134,13 +134,13 @@ const S := {
 	],
 	"d2": [
 		["fennek", "Ich hab's! In einem alten Krug summt etwas. Hörst du das auch?", {"show": "find_jar", "m": 2}],
-		["fennek", "Der Sandsturm hat fünf Krüge in deinen Park geweht. In einem steckt der Splitter!", {"m": 2, "p": 3}],
+		["fennek", "Der Sandsturm hat fünf Krüge in deinen Park geweht. In einem steckt der Splitter!", {"m": 2, "p": 4}],
 		["fennek", "In welchem wohl? Das finden wir nur heraus, wenn wir in alle hineingucken!", {"m": 2, "opts": [["Ich gucke überall!", "Neugierig! Genau wie ich!"], ["Was ist in den anderen?", "Gute Frage! Bestimmt Sand. Oder Kekse."]]}],
 	],
 	"d3": [
 		["fennek", "Leer, leer, Kekse, leer … und da! Es leuchtet!", {"p": 4, "m": 2}],
 		["fennek", "Er ist gelb wie die Sonne! Er kitzelt, wenn man ihn etwas fragt.", {"show": "shard0", "m": 2}],
-		["bommel", "Das ist der Splitter der Neugier! Den habe ich so vermisst!", {"m": 2, "p": 3}],
+		["bommel", "Das ist der Splitter der Neugier! Den habe ich so vermisst!", {"m": 2, "p": 4}],
 		["fennek", "Nimm ihn mit. Aber erzählst du mir, wie die Geschichte ausgeht?", {"show": "shard0", "m": 1, "opts": [["Versprochen!", "Juhu! Und wann? Und wie lange dauert das?"], ["Komm uns besuchen!", "Darf ich? Wirklich? Wann denn?"]]}],
 	],
 	"s1": [
@@ -157,7 +157,7 @@ const S := {
 	"s3": [
 		["pinguin", "Ich war drin! Ganz alleine! Und weißt du was? Die Handschuhe lagen noch draußen!", {"p": 4, "m": 2}],
 		["pinguin", "Ich war mutig, ohne es zu merken. Schau, was ich gefunden habe!", {"show": "shard1", "m": 2}],
-		["bommel", "Der blaue Splitter! Der Mut!", {"m": 2, "p": 3}],
+		["bommel", "Der blaue Splitter! Der Mut!", {"m": 2, "p": 4}],
 		["pinguin", "Mutig sein heißt gar nicht, keine Angst zu haben. Man geht einfach trotzdem.", {"m": 2, "opts": [["Das merke ich mir!", "Ich mir auch!"], ["Jetzt der Eisberg?", "Morgen. Vielleicht. Bestimmt!"]]}],
 	],
 	"j1": [
@@ -174,7 +174,7 @@ const S := {
 	"j3": [
 		["faultier", "Oh. Du hast sie … alle. Und ich bin gerade erst aufgestanden.", {"m": 2}],
 		["faultier", "Jetzt nicht hauen. Nicht schütteln. Nur … warten.", {"m": 1}],
-		["faultier", "Siehst du? Knack. Ganz von alleine.", {"show": "shard2", "p": 3, "m": 2}],
+		["faultier", "Siehst du? Knack. Ganz von alleine.", {"show": "shard2", "p": 4, "m": 2}],
 		["bommel", "Der grüne Splitter! Die Geduld! Darauf hätte ich nie warten können!", {"m": 2, "p": 4}],
 		["faultier", "Manche Sachen … gehen nur … langsam auf. Freunde auch.", {"m": 2, "opts": [["Danke, Fiete!", "Bitte … schön. In fünf Minuten winke ich."], ["Gute Nacht, Fiete!", "Endlich … versteht mich … jemand."]]}],
 	],
@@ -192,7 +192,7 @@ const S := {
 	"c3": [
 		["schaf", "Alle wieder da! Fünf kleine Mähs! Und ein großes!", {"p": 8, "m": 2, "do": "lambs"}],
 		["schaf", "Oh, schau! Das rosa Licht! Es kommt genau zu dir!", {"show": "shard3", "m": 2}],
-		["bommel", "Der rosa Splitter! Die Freundschaft! Das ist der wichtigste von allen.", {"m": 2, "p": 3}],
+		["bommel", "Der rosa Splitter! Die Freundschaft! Das ist der wichtigste von allen.", {"m": 2, "p": 4}],
 		["schaf", "Weißt du, die Freundschaft war nie weg. Sie hat nur gewartet, bis jemand sie sucht.", {"m": 2, "opts": [["Wie bei Trudel und Gerti", "Genau. Grüß die beiden von mir!"], ["Gruppenkuscheln!", "Mähähä! Alle auf einmal!"]]}],
 	],
 }

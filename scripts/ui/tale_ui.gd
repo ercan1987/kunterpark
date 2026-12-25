@@ -208,9 +208,9 @@ func play(b: Dictionary, again := false, after := Callable()) -> void:
 		await _title(int(b.ch))
 	await _fade(0.0, 0.45)
 	for line: Array in TaleText.scene(b.id):
-		await _line(line, again)
 		if _skip:
 			break
+		await _line(line, again)
 	var last := false
 	if not again:
 		last = Tale.closes(b)
@@ -302,7 +302,7 @@ func _frame(who: String, cut: bool) -> void:
 	var many := _cast.size() > 3
 	var back := (8.4 if tall else 5.5) + (1.5 if many or who == "" else 0.0)
 	var pull := 0.72 if tall else 0.42
-	hud.rig.film(c + Vector3(x * pull + 0.35, 1.45, back), c + Vector3(x * pull, 0.62 if not tall else 0.5, 0.0), 34.0, cut)
+	hud.rig.film(c + Vector3(x * pull + 0.35, 1.45, back), c + Vector3(x * pull, 0.62 if not tall else 0.5, 0.0), 34.0 if who == "" or many or tall else 30.5, cut)
 
 
 func _frame_lamp(cut: bool) -> void:
@@ -337,13 +337,15 @@ func _line(line: Array, again: bool) -> void:
 	if o.has("out") and _cast.has(o.out) and is_instance_valid(_cast[o.out]):
 		var g: Actor = _cast[o.out]
 		g.pose = 0
-		g.walk(g.position + Vector3(-1.5, 0, 6.5), true)
+		g.walk(g.position + Vector3(-7.0, 0, 1.2), true)
 		_cast.erase(o.out)
 	if o.has("in"):
 		_enter(o["in"], true)
 		Sfx.ui("pop")
 	_box.visible = false
 	await _aim(o, who)
+	if _skip:
+		return
 	_box.visible = true
 	_act(o.get("do", ""), again)
 	if o.has("show"):
@@ -362,7 +364,7 @@ func _line(line: Array, again: bool) -> void:
 			a.mood = int(o.get("m", a.mood))
 	if o.get("p", 0) == 15:
 		Sfx.ui("sigh", 0.6)
-	elif o.get("m", 1) == 2 and o.get("p", 0) in [3, 4, 8]:
+	elif o.get("m", 1) == 2 and o.get("p", 0) in [4, 8]:
 		Sfx.ui("giggle", 0.5)
 	await _speak(who, TaleText.fill(line[1]), o.has("opts"))
 	if _skip or not o.has("opts"):
@@ -375,7 +377,7 @@ func _line(line: Array, again: bool) -> void:
 			Game.tale["picks"] = {}
 		Game.tale.picks[o.pick] = pick
 	if _cast.has("du"):
-		(_cast.du as Actor).pose = 3
+		(_cast.du as Actor).pose = 4
 	if o.opts[pick][1] != "":
 		for a: Actor in _cast.values():
 			a.talking = a.who == who
@@ -406,7 +408,7 @@ func _speak(who: String, text: String, ask: bool) -> void:
 		full.call()
 		if ask:
 			go.emit(-1))
-	while true:
+	while not _skip:
 		await go
 		if _skip:
 			return
@@ -463,7 +465,7 @@ func _mesh(name: String, p: Vector3, s: float) -> MeshInstance3D:
 
 
 func _show(name: String) -> void:
-	_prop = _mesh(name, TaleStage.PLACE + Vector3(0.1, 1.42, 0.7), 0.95)
+	_prop = _mesh(name, TaleStage.PLACE + Vector3(0.04, 0.8, 0.85), 0.8)
 	Fx.burst(stage, _prop.position + Vector3.UP * 0.3, "stars", 0.6)
 
 
@@ -476,13 +478,13 @@ func _paper(o: Dictionary) -> void:
 	p.set_anchors_preset(Control.PRESET_CENTER)
 	p.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	p.grow_vertical = Control.GROW_DIRECTION_BOTH
-	p.offset_top = -120.0
-	p.offset_bottom = -120.0
+	p.offset_top = -190.0 if kind == "map" else -112.0
+	p.offset_bottom = p.offset_top
 	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	match kind:
 		"photo":
 			var t := UiKit.pic(load("res://assets/tale/foto.jpg"), 360)
-			t.custom_minimum_size = Vector2(440, 294)
+			t.custom_minimum_size = Vector2(0.77, 1.0) * clampf(hud.root.size.y - 330.0, 240.0, 390.0)
 			p.add_child(t)
 			p.rotation = -0.035
 		"map":
@@ -608,6 +610,7 @@ func _build_ui(again: bool) -> void:
 	_opts = BoxContainer.new()
 	_opts.vertical = not wide
 	_opts.add_theme_constant_override("separation", 10)
+	_opts.visible = false
 	v.add_child(_opts)
 	var s := UiKit.button("Zumachen" if again else "Überspringen", "fast" if not again else "cancel", UiKit.PAPER, func() -> void:
 		_skip = true
@@ -658,7 +661,7 @@ func _title(ch: int) -> void:
 	t.tween_callback(func() -> void: go.emit(-2))
 	while true:
 		var k: int = await go
-		if k == -2 or k == 0:
+		if k == -2 or k == 0 or _skip:
 			break
 	v.queue_free()
 

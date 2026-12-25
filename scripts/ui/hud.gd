@@ -652,6 +652,10 @@ func _card(id: String) -> Control:
 		p.modulate = Color(0.25, 0.2, 0.4, 0.45)
 		r.add_child(UiKit.icon("lock", 22))
 		r.add_child(UiKit.icon(Isles.T[d.isle].icon, 26))
+	elif d.has("tale"):
+		p.modulate = Color(0.25, 0.2, 0.4, 0.45)
+		r.add_child(UiKit.icon("lock", 22))
+		r.add_child(UiKit.label("Geschichte", 16, UiKit.SOFT, UiKit.bold))
 	else:
 		p.modulate = Color(0.25, 0.2, 0.4, 0.45)
 		r.add_child(UiKit.icon("lock", 22))
@@ -687,6 +691,10 @@ func _pick_card(id: String) -> void:
 		return
 	if not Game.is_unlocked(id) and d.has("isle"):
 		toast("%s findest du auf der %s. Schau auf die Weltkarte!" % [d.name, Isles.T[d.isle].name], Isles.T[d.isle].icon)
+		Sfx.ui("error")
+		return
+	if not Game.is_unlocked(id) and d.has("tale"):
+		toast("Die Lachlaterne bekommst du am Ende der Geschichte.", "lock")
 		Sfx.ui("error")
 		return
 	if not Game.is_unlocked(id):

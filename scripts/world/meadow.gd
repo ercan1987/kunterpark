@@ -115,7 +115,7 @@ func _kind(c: Vector2i) -> int:      # 0 Wiese, 1 Weg, 2 bebaut, 3 kleine Deko
 	var b := park.building_at(c)
 	if b == null:
 		return 2 if park.low.has(c) else 0
-	return 3 if b.id in ["tree", "pine", "lamp", "bench", "bin", "flowers", "palm", "hedge", "flag", "mushroom", "gnome"] else 2
+	return 3 if b.id in ["tree", "pine", "lamp", "lantern", "bench", "bin", "flowers", "palm", "hedge", "flag", "mushroom", "gnome"] else 2
 
 
 func _field(f: Vector2i) -> void:

@@ -350,7 +350,7 @@ static func item(id: String) -> Dictionary:
 
 
 ## Diese Dinge dürfen auch direkt auf einem Weg stehen, dann rücken sie an den Rand.
-const STREET := ["bench", "planter", "drinkwell", "signpost", "lounger", "swingseat", "bin", "lamp", "flag", "speaker", "cane", "gnome", "barrels", "chest", "cannon", "parrot", "anchor", "skullflag",
+const STREET := ["bench", "planter", "drinkwell", "signpost", "lounger", "swingseat", "bin", "lamp", "lantern", "flag", "speaker", "cane", "gnome", "barrels", "chest", "cannon", "parrot", "anchor", "skullflag",
 	"torch", "idol", "rocket", "ufo", "alien", "dish", "crystal", "shroomhouse", "glowflower", "heart", "dragon", "blocks", "spintop", "dicetower", "toybot", "daisy", "berry", "dewleaf", "coral", "pearl", "krakel", "diver"]
 
 

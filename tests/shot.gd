@@ -2364,3 +2364,48 @@ func figuren() -> void:
 	for k in ["locket", "letter", "shard0", "shard1", "shard2", "shard3"]: main.hud.tale._mesh(k, TaleStage.PLACE + Vector3(-2.5 + i, 1.2, 2), 0.95); i += 1
 	main.rig.film(TaleStage.PLACE + Vector3(0, 1.6, 8.0), TaleStage.PLACE + Vector3(0, 1.0, 2), 34.0, true); await shot("t_dinge", 6)
 
+
+func erzaehl_foto() -> void:
+	# altes Foto: zwei Mädchen vor der Laterne (Hintergrund: Hügel). Danach assets/tale/foto.jpg
+	await tale_skip(); main.hud._show_game(false); main.hud._toasts.visible = false; if main.hud._guide: main.hud._guide.queue_free()
+	var st: TaleStage = main.park.tale; st.refresh(true); st._parts.party.visible = false; for q in 4: st._parts["shard%d" % q].scale = Vector3.ZERO
+	var f := st.tower.global_basis.z.normalized(); var r := f.cross(Vector3.UP); var c := st.tower.global_position + f * 3.7
+	for e in [["kid_trudel", -0.62], ["kid_gerti", 0.62]]:
+		var a := Actor.new(e[0]); a.position = c + r * e[1]; a.position.y = st.tower.global_position.y + 0.55; st.add_child(a); a.face = atan2(f.x, f.z) - e[1] * 0.3; a.rotation.y = a.face; a.mood = 2; a.pose = 4 if e[1] > 0 else 9
+	main.rig.film(c + f * 4.6 + Vector3(0, 1.3, 0), c + Vector3(0, 3.0, 0), 76.0, true); await get_tree().create_timer(0.7).timeout; await shot("t_foto", 6)
+
+
+func szenen() -> void:
+	var a := OS.get_cmdline_user_args(); var which: String = a[2] if a.size() > 2 else ""
+	# alle Szenen der Geschichte abspielen, je Zeile ein Bild (ohne "which" nur die erste und letzte Zeile)
+	var ui: TaleUi = main.hud.tale
+	await tale_skip()
+	for isle in Tale.BEATS:
+		for b in Tale.BEATS[isle]:
+			if which != "" and not b.id in which.split(","): continue
+			ui.play(b, true)
+			while ui._box == null or not ui.playing: await get_tree().process_frame
+			await get_tree().create_timer(0.4).timeout; ui.go.emit(0)
+			var n := 0; var last := ""
+			while ui.playing:
+				await get_tree().create_timer(0.25).timeout
+				if not ui.playing or not is_instance_valid(ui._text) or ui._ui == null: break
+				if ui._text.text != last and ui._box.visible:
+					last = ui._text.text; await get_tree().create_timer(0.75).timeout
+					if ui._text.visible_ratio < 1.0: ui.go.emit(0)
+					await get_tree().process_frame
+					if which != "": await shot("z_%s_%02d" % [b.id, n], 3)
+					n += 1
+				if not is_instance_valid(ui._opts): break
+				if ui._opts.visible and ui._opts.get_child_count() > 0: ui.go.emit(100 + n % ui._opts.get_child_count())
+				else: ui.go.emit(0)
+			print("SZENE ", b.id, " Zeilen ", n, " Kamera ", main.rig.mode, " angehalten ", main.park.director.hold)
+
+
+func tale_skip() -> void:
+	# laufende Szene überspringen und den geführten Einstieg wegräumen
+	var ui: TaleUi = main.hud.tale
+	while ui.playing:
+		ui._skip = true; ui.go.emit(0); await get_tree().create_timer(0.1).timeout
+	if is_instance_valid(main.hud._guide): main.hud._guide.queue_free(); main.hud._guide = null
+	main.hud._show_game(true)
