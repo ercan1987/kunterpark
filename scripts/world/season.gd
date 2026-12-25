@@ -181,6 +181,9 @@ func _particles() -> void:
 		return
 	var m := StandardMaterial3D.new()
 	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.distance_fade_mode = BaseMaterial3D.DISTANCE_FADE_PIXEL_DITHER   # keine Riesenflocke direkt vor der Kamera
+	m.distance_fade_min_distance = 5.0
+	m.distance_fade_max_distance = 9.0
 	var b := BoxMesh.new()
 	match now:
 		"winter":

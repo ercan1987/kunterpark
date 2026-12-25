@@ -22,6 +22,7 @@ void sky() {
 		vec3 cl = mix(mix(top, vec3(1.0), 0.74), mix(vec3(1.0), sun_col, 0.25) * 1.2, smoothstep(-0.10, 0.12, a - b + 0.03));
 		c = mix(c, cl, m * 0.88 * (1.0 - night * 0.8));
 	}
+	c *= mix(0.80, 1.0, smoothstep(0.0, 0.07, h));   // Dunst am Horizont, damit Meer und Himmel weich ineinander laufen
 	c += sun_col * (pow(s, 6.0) * 0.16 + smoothstep(0.9975, 0.9985, s) * 1.2);
 	if (night > 0.2 && h > 0.02) {
 		vec3 q = EYEDIR * 90.0; vec3 i = floor(q);

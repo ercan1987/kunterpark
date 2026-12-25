@@ -94,8 +94,13 @@ func _terrain() -> void:
 	_ground.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(_ground)
 	var w := MeshInstance3D.new()
-	var pm := PlaneMesh.new()
-	pm.size = Vector2(1300, 1300)
+	var pm := CylinderMesh.new()   # rund, damit der Horizont überall gleich hoch liegt
+	pm.top_radius = 800.0
+	pm.bottom_radius = 800.0
+	pm.height = 0.0
+	pm.cap_bottom = false
+	pm.radial_segments = 96
+	pm.rings = 0
 	w.mesh = pm
 	_water_mat.shader = preload("res://shaders/water.gdshader")
 	w.material_override = _water_mat
