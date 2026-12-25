@@ -25,6 +25,7 @@ const GOLD := Color("ffbf2b")
 const BULB := Color("fff1b0")
 
 static var fmap: Dictionary = {}
+static var film := false          ## neue Bausteine benutzen (siehe ModelsFilm)
 
 
 static func all() -> Dictionary:
@@ -51,6 +52,7 @@ static func all() -> Dictionary:
 	ModelsPet.add(o)
 	ModelsTown.add(o)
 	ModelsTrack.add(o)
+	ModelsFilm.add(o)
 	return o
 
 
@@ -546,6 +548,9 @@ static func _bogie(k: MeshKit) -> void:
 # --- Buden ---------------------------------------------------------------------
 
 static func _counter(k: MeshKit, c1: Color, c2: Color) -> void:
+	if film:
+		ModelsFilm.counter(k, c1, c2)
+		return
 	k.paint(STONE.lerp(CREAM, 0.6), 0.2).push(Vector3(0, 0.05, 0)).rbox(Vector3(1.92, 0.1, 1.92), 0.05).pop()
 	k.paint(c1, 0.4).push(Vector3(0, 0.45, -0.1)).rbox(Vector3(1.6, 0.8, 1.4), 0.14, 3).pop()
 	for i in 4:
@@ -554,6 +559,9 @@ static func _counter(k: MeshKit, c1: Color, c2: Color) -> void:
 
 
 static func _seller(k: MeshKit, hat: Color) -> void:
+	if film:
+		ModelsFilm.seller(k, hat)
+		return
 	k.push(Vector3(0, 0.9, -0.3))
 	k.paint(CREAM, 0.3).push(Vector3(0, 0.12, 0)).sph(Vector3(0.24, 0.32, 0.2)).pop()
 	k.paint(Color("f2b48a"), 0.35).push(Vector3(0, 0.56, 0)).ball(0.24, 16).pop()
@@ -565,6 +573,9 @@ static func _seller(k: MeshKit, hat: Color) -> void:
 
 
 static func _awning(k: MeshKit, y: float, c1: Color, c2: Color) -> void:
+	if film:
+		ModelsFilm.awning(k, y, c1, c2)
+		return
 	for x: float in [-0.76, 0.76]:
 		for z: float in [-0.7, 0.66]:
 			k.paint(CREAM, 0.5).push(Vector3(x, 0.8, z)).cyl(0.045, y - 0.8, 0.01, 8).pop()
@@ -880,6 +891,9 @@ static func _world(o: Dictionary) -> void:
 # part.x: 0 Rumpf, 1/2 Beine, 3/4 Arme, 5 Kopf   part.y: 0 Shirt, 1 Haut, 2 Hose, 3 dunkel, 4 weiß, 5 rosa, 6 Vertexfarbe
 
 static func _body(k: MeshKit, mascot := false) -> void:
+	if film:
+		ModelsFilm.body(k, mascot)
+		return
 	for s in 2:
 		var x := -0.105 + s * 0.21
 		k.part = Vector2(1 + s, 2)
@@ -931,6 +945,10 @@ static func _people(o: Dictionary) -> void:
 	# Haare (Instanzfarbe) – vier Frisuren
 	for h in 4:
 		k = MeshKit.new()
+		if film:
+			ModelsFilm.hair(k, h)
+			o["guest_hair%d" % h] = k
+			continue
 		k.part = Vector2(5, 0)
 		k.push(Vector3(0, 0.875, -0.035)).sph(Vector3(0.25, 0.2, 0.225), 12, 7).pop()
 		match h:

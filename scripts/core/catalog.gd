@@ -358,6 +358,8 @@ static func ids(cat: String) -> Array:
 
 
 static func mesh(name: String) -> Mesh:
+	if Look.film and ResourceLoader.exists("res://assets/meshes/film_%s.res" % name):
+		return load("res://assets/meshes/film_%s.res" % name)
 	return load("res://assets/meshes/%s.res" % name)
 
 

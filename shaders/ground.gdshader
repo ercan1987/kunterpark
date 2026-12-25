@@ -1,7 +1,10 @@
 shader_type spatial;
 render_mode diffuse_lambert_wrap, specular_disabled;
 // Wiese, Strand und Wege. Die Wege kommen aus einer kleinen Karte (1 Pixel = 1 Kachel).
+#include "res://shaders/meadow.gdshaderinc"
 global uniform float night;
+global uniform float film;
+global uniform float gtime;
 global uniform float spring;
 global uniform float autumn;
 global uniform float snow;
@@ -55,6 +58,12 @@ void fragment() {
 		col = mix(col, h < 0.018 ? vec3(1.0) : vec3(1.0, 0.72, 0.85), smoothstep(0.11, 0.08, d));
 		col = mix(col, vec3(1.0, 0.85, 0.25), smoothstep(0.045, 0.03, d));
 	}
+	if (film > 0.5 && biome == 0) {
+		col = meadow_col(p);
+		// Pinselstriche statt Punkte
+		float st = mnoise(vec2(p.x * 5.0 + n2 * 3.0, p.y * 1.7)) - 0.5;
+		col += st * vec3(0.07, 0.07, 0.03) + (n3 - 0.5) * 0.02;
+	}
 	if (autumn > 0.0) {   // goldene Wiese mit Laub
 		vec3 z = mix(vec3(0.68, 0.74, 0.38), vec3(0.88, 0.82, 0.46), n1 * 0.6 + n2 * 0.4) + (n3 - 0.5) * 0.05;
 		vec2 lc = floor(p * 2.3); vec2 lf = fract(p * 2.3) - 0.5;
@@ -89,7 +98,8 @@ void fragment() {
 	}
 	vec3 snc = mix(vec3(0.80, 0.87, 0.97), vec3(0.91, 0.94, 0.99), smoothstep(0.2, 0.8, n1 * 0.5 + n2 * 0.5)) + (n3 - 0.5) * 0.025;
 	// Hügel oben heller
-	if (biome == 0 || biome == 2) { col = mix(col, vec3(0.70, 0.92, 0.45), clamp(wp.y * 0.07, 0.0, 0.5)); }
+	if (film > 0.5 && biome == 0) { col = mix(col, vec3(0.80, 0.84, 0.50), clamp(wp.y * 0.06, 0.0, 0.45)); }
+	else if (biome == 0 || biome == 2) { col = mix(col, vec3(0.70, 0.92, 0.45), clamp(wp.y * 0.07, 0.0, 0.5)); }
 	else if (biome == 1) { col = mix(col, vec3(0.90, 0.60, 0.40), clamp(wp.y * 0.09, 0.0, 0.55)); }
 	// Strand
 	float e = edge(p);
@@ -200,7 +210,7 @@ void fragment() {
 	if (biome == 4 && inside > 0.5 && t.x > area.x && t.y > area.y && t.x < area.z && t.y < area.w && m < 0.5 && in_hole(t)) { discard; }
 	if (m > 0.3) {
 		float shade = smoothstep(0.3, 0.49, m);
-		col *= mix(1.0, 0.72, shade);
+		col *= mix(1.0, mix(0.72, 0.86, film), shade);
 		// Pflaster: versetzte runde Steine
 		vec2 q = p * vec2(1.0, 1.0) * 1.0;
 		q.x += mod(floor(q.y), 2.0) * 0.5;
@@ -212,6 +222,13 @@ void fragment() {
 		if (hh > 0.86) { s1 = vec3(1.0, 0.72, 0.62); }
 		if (hh < 0.10) { s1 = vec3(0.72, 0.89, 0.92); }
 		vec3 pav = mix(vec3(0.86, 0.72, 0.56), s1, stone);
+		if (film > 0.5) {   // Sandstein: ruhig, warm, leicht abgelaufen
+			s1 = mix(vec3(0.95, 0.85, 0.70), vec3(0.89, 0.77, 0.61), hh);
+			if (hh > 0.88) { s1 = vec3(0.86, 0.68, 0.56); }
+			if (hh < 0.10) { s1 = vec3(0.80, 0.77, 0.70); }
+			s1 *= 0.95 + 0.09 * n2 + (n3 - 0.5) * 0.05;
+			pav = mix(vec3(0.70, 0.60, 0.46), s1, smoothstep(0.075, -0.02, r) * 0.9);
+		}
 		pav += smoothstep(-0.12, 0.02, r) * stone * 0.03;
 		if (zo.r > 0.0) {   // Schiffsplanken
 			float pk = floor(p.y * 1.8); float pf = fract(p.y * 1.8);
@@ -241,9 +258,18 @@ void fragment() {
 		else if (biome == 3) { pav = mix(vec3(0.33, 0.50, 0.26), mix(mix(vec3(0.70, 0.68, 0.56), vec3(0.80, 0.77, 0.63), hh), vec3(0.45, 0.66, 0.33), smoothstep(0.58, 0.8, n2)), stone); }
 		pav = mix(pav, snc, snow * (0.16 + 0.6 * smoothstep(0.62, 0.8, n2)));
 		float aa = fwidth(m) * 0.8 + 0.004;
+		if (film > 0.5 && biome == 0) {   // Das Gras wächst über den Rand, dahinter helle Randsteine
+			float wob = (mnoise(p * 2.6) - 0.5) * 0.10 + (mnoise(p * 7.0) - 0.5) * 0.05;
+			float me = m + wob;
+			vec3 kerb = mix(vec3(0.88, 0.82, 0.70), vec3(0.80, 0.72, 0.60), hash(floor(p * 1.7)));
+			col = mix(col, vec3(0.52, 0.52, 0.28), smoothstep(0.38, 0.5, me) * 0.6);
+			col = mix(col, kerb, smoothstep(0.5 - aa, 0.5 + aa, me));
+			col = mix(col, pav, smoothstep(0.60 - aa, 0.62 + aa, m + wob * 0.25));
+		} else {
 		col = mix(col, vec3(1.0, 0.97, 0.90), smoothstep(0.5 - aa, 0.5 + aa, m));
 		col = mix(col, vec3(0.80, 0.66, 0.52), smoothstep(0.585 - aa, 0.585 + aa, m) * 0.8);
 		col = mix(col, pav, smoothstep(0.61 - aa, 0.61 + aa, m));
+		}
 		rough = 0.8;
 	}
 	if (grid > 0.01 && t.x > area.x && t.y > area.y && t.x < area.z && t.y < area.w) {
@@ -253,7 +279,9 @@ void fragment() {
 		col = mix(col, vec3(1.0), line * 0.42 * grid);
 	}
 	ALBEDO = pow(col, vec3(2.2));
+	if (film > 0.5) { ALBEDO *= cloud_sun(p, gtime); }
 	// warmer Lichtschein von Laternen, Buden und Bahnen
 	EMISSION = ALBEDO * vec3(1.0, 0.72, 0.42) * pl.g * night * 1.5 + pow(neon, vec3(2.2)) * (0.35 + night);
+	if (film > 0.5) { EMISSION += ALBEDO * vec3(0.50, 0.58, 0.70) * (1.0 - night * 0.75); rough = 0.6; ALBEDO *= 1.6; }
 	ROUGHNESS = rough;
 }

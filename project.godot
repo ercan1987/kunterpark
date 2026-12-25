@@ -46,6 +46,10 @@ lights_and_shadows/directional_shadow/soft_shadow_filter_quality=2
 
 [shader_globals]
 
+film={
+"type": "float",
+"value": 0.0
+}
 night={
 "type": "float",
 "value": 0.0

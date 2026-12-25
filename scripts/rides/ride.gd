@@ -173,6 +173,8 @@ func _wagons() -> Dictionary:
 
 func _decorate() -> void:
 	super()
+	if Look.film and id in ["carousel", "ferris"]:
+		return                       # hier wächst das ganze Fahrgeschäft
 	var w := _wagons()
 	for p: Node3D in w:
 		var l: Array = w[p]

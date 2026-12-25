@@ -7,6 +7,7 @@ const CFG := "user://bild.cfg"
 ## höchstens so viele Millionen Bildpunkte in 3D, die Oberfläche bleibt immer scharf
 const MEGA := [0.8, 1.2, 2.0, 4.0]
 
+static var film := OS.get_environment("FILM") == "1"     ## neuer Look (Probe): weiches Licht, Wiese, Gesichter, Umbauten ohne Türme
 static var mode := "auto"          ## auto, schoen oder schnell
 static var level := 3
 static var _cap := 3

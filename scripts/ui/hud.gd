@@ -2378,6 +2378,8 @@ func apply_quality() -> void:
 	get_viewport().scaling_3d_scale = Look.scale(Vector2(get_window().size))
 	get_viewport().mesh_lod_threshold = [6.0, 4.0, 3.0, 2.0][q]
 	park.crowd.simple(q < 2)
+	if park.world.meadow:
+		park.world.meadow.detail(q)
 	for m: MeshInstance3D in get_tree().get_nodes_in_group("moving"):
 		m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if q > 1 else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	RenderingServer.directional_shadow_atlas_set_size(4096 if q > 2 else 2048, true)

@@ -5,6 +5,7 @@ var _spin: Node3D
 var _animals: Array[Node3D] = []
 var _angle := 0.0
 var _col: Node3D
+var _look: MeshInstance3D
 
 
 func _build() -> void:
@@ -13,7 +14,7 @@ func _build() -> void:
 	_spin = Node3D.new()
 	_spin.position = Vector3(0, 0, -1.0)
 	add_child(_spin)
-	part("carousel_spin", _spin)
+	_look = part("carousel_spin", _spin)
 	for i in 10:
 		var a := TAU * i / 10.0
 		var n := Node3D.new()
@@ -37,6 +38,8 @@ func _idle(dt: float) -> void:
 
 
 func _upgrade_parts() -> void:
+	if Look.film:
+		_look.mesh = Catalog.mesh("carousel_spin" + ["", "2", "3"][level - 1])
 	if level > 1:
 		_col = _column(Vector3(0, 0.1, -1.0), 2.4)
 

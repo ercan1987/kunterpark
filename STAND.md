@@ -71,6 +71,15 @@ Zum Weiterarbeiten zuerst hier lesen, dann `README.md` (Aufbau, Dateien). Zuletz
 - Export: `tools/build.sh` baut `docs/` und `build/web` (Artefakt, 3 Datendateien)
 - Online über GitHub Pages aus `main`, Ordner `docs/`
 
+## Neuer Look, Probe-Ecke (25.12.2026, Zweig `neuer-look`, NICHT online)
+Wartet auf die Freigabe des Stils. Einschalten: Umgebungsvariable `FILM=1` (`Look.film`), ohne sie bleibt alles beim alten Look.
+- `scripts/gfx/models_film.gd`: neue Modelle, gebacken als `film_*`; `Catalog.mesh()` nimmt sie automatisch. `shaders/meadow.gdshaderinc`, `blade.gdshader`, `scripts/world/meadow.gd`: Gras. Farben zentral in `grade()` in `toy.gdshader`, Licht in `World._film_light()`.
+- Umbauten: `UpgradeKit.garden/arch` statt Türme; fertig gewachsen sind nur Karussell und Riesenrad (`film_carousel_spin2/3`, `film_ferris_wheel2/3`).
+- Leute: Mimik im `crowd.gdshader` (Stimmung steckt in CUSTOM.x), Ferne ab 18 m mit `film_guest_simple`.
+- Bilder: `tests/shot.gd` `ecke` und `leute` (TAG, FILM, STUFE 0–3, NUR). Achtung: ohne STUFE-Setzen fallen Testbilder auf Stufe 0 ohne Schatten.
+- Last in der Probe-Ecke: 12 bis 34 % mehr Dreiecke auf „Schön“, gleich viele Zeichenaufrufe. Bildrate auf echten Geräten nicht gemessen.
+- Offen nach Freigabe: übrige Bahnen samt Super/Mega, alte Deko, andere Inseln, Jahreszeiten und Nacht im neuen Look prüfen, Kachelbilder neu, Ladegröße (11 MB neue Modelle ungepackt), Schalter fest einschalten.
+
 ## Nie geprüft
 Echte Handys und Tablets, Bildrate auf fremden Geräten, Töne mit dem Ohr (nur gemessen: Lautstärke, Tonhöhe, Abstände).
 

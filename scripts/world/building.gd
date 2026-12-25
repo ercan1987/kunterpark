@@ -349,6 +349,9 @@ func _deco(m: Mesh, parent: Node3D = null) -> MeshInstance3D:
 
 func _decorate() -> void:
 	var small: bool = def.cat != "ride"
+	if Look.film:
+		_film_dress(small)
+		return
 	_deco(UpgradeKit.frame(def.w, def.d, level, small)).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	if small:
 		_deco_top = _deco(UpgradeKit.star())
@@ -375,6 +378,29 @@ func _decorate() -> void:
 			b.position = Vector3(s * (def.w - 0.4), 6.7, -def.d + 0.4)
 			b.set_script(preload("res://scripts/gfx/beam.gd"))
 			b.set("phase", s)
+
+
+## Neuer Look: Beet und Laternen statt Türmen, die Bahn selbst wächst (siehe _refit der Bahnen).
+func _film_dress(small: bool) -> void:
+	_deco(UpgradeKit.garden(def.w, def.d, level, small))
+	if small:
+		_deco_top = _deco(UpgradeKit.star())
+		_deco_top.position = Vector3(0, float(def.h) * (1.0 + 0.13 * (level - 1)) + 0.35, 0)
+		_deco_top.scale = Vector3.ONE * (0.6 if level == 2 else 0.9)
+		return
+	var sg := _deco(UpgradeKit.arch(level))
+	sg.position = Vector3(0, 0, def.d - 0.16)
+	for f: float in [1.0, -1.0]:
+		var l := Label3D.new()
+		l.text = UpgradeKit.TITLES[level]
+		l.font = UiKit.bold
+		l.font_size = 120
+		l.outline_size = 0
+		l.modulate = Color("fff1d2")
+		l.pixel_size = 0.0040 if level == 2 else 0.0052
+		l.position = Vector3(0, 3.08 if level == 2 else 3.34, f * 0.12)
+		l.rotation.y = 0.0 if f > 0.0 else PI
+		sg.add_child(l)
 
 
 static var _beams: Array[ShaderMaterial] = []

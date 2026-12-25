@@ -4,6 +4,7 @@ extends Ride
 
 const CNT := 10
 var _wheel: Node3D
+var _look: MeshInstance3D
 var _gondolas: Array[Node3D] = []
 var _angle := 0.0
 var _vel := 0.0
@@ -15,7 +16,7 @@ func _build() -> void:
 	_wheel = Node3D.new()
 	_wheel.position = Vector3(0, Models.FERRIS_Y, -1.0)
 	add_child(_wheel)
-	part("ferris_wheel", _wheel)
+	_look = part("ferris_wheel", _wheel)
 	for i in CNT:
 		var g := Node3D.new()
 		add_child(g)
@@ -68,3 +69,8 @@ func _idle(dt: float) -> void:
 		_vel = move_toward(_vel, clampf(d * 2.2, 0.0, 0.7), dt * 2.0)
 		_angle += minf(_vel * dt, d)
 	_place()
+
+
+func _upgrade_parts() -> void:
+	if Look.film:
+		_look.mesh = Catalog.mesh("ferris_wheel" + ["", "2", "3"][level - 1])

@@ -30,11 +30,13 @@ var weather := "sun"
 var _signs: Array[Label3D] = []
 var park_snow := 0.0
 var crowd: Crowd
+var meadow: Meadow
 var outside: Outside
 var _ferry_mesh: MeshInstance3D
 
 
 func _ready() -> void:
+	RenderingServer.global_shader_parameter_set("film", 1.0 if Look.film else 0.0)
 	toy.shader = preload("res://shaders/toy.gdshader")
 	leaf.shader = toy.shader
 	leaf.set_shader_parameter("leafy", 1.0)
@@ -404,5 +406,28 @@ func _update_day() -> void:
 		el = deg_to_rad(52.0)
 	var dir := Vector3(sin(az) * cos(el), sin(el), cos(az) * cos(el))
 	sun.basis = Basis.looking_at(-dir, Vector3.UP)
+	if Look.film:
+		_film_light(night, sc)
 	sky_mat.set_shader_parameter("sun_dir", dir)
 	sky_mat.set_shader_parameter("sun_col", sc * lerpf(1.0, 0.35, night))
+
+
+## Filmlicht: kräftige warme Sonne, das Himmelslicht rechnen die Shader selbst (oben kühl, unten warm).
+var tm := (OS.get_environment("TM") if OS.get_environment("TM") else "2,3,0.85").split(",")
+
+func _film_light(night: float, sc: Color) -> void:
+	env.ambient_light_energy *= lerpf(0.16, 0.8, night)
+	sun.light_color = sc.lerp(Color("ffe3bd"), 0.6 * (1.0 - night))
+	sun.light_energy *= lerpf(1.55, 1.0, night)
+	sun.shadow_blur = 2.6
+	sun.shadow_normal_bias = 2.6
+	var day := 1.0 - night
+	sky_mat.set_shader_parameter("top", (sky_mat.get_shader_parameter("top") as Color).lerp(Color("5fb2ea"), 0.6 * day))
+	sky_mat.set_shader_parameter("horizon", (sky_mat.get_shader_parameter("horizon") as Color).lerp(Color("fdf3df"), 0.7 * day))
+	env.fog_light_color = env.fog_light_color.lerp(Color("dcebee"), 0.6 * day)
+	# Ohne diesen Schritt rechnet die einfache Grafik jedes Licht einzeln um und alles wird zu grell
+	env.adjustment_enabled = true
+	env.adjustment_saturation = 0.94
+	env.tonemap_mode = int(tm[0])
+	env.tonemap_white = float(tm[1])
+	env.tonemap_exposure = float(tm[2])

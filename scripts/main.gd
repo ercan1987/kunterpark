@@ -4,6 +4,7 @@ extends Node3D
 static var next := {}            ## Auftrag für den nächsten Szenenstart
 
 var world := World.new()
+var meadow: Meadow
 var park := Park.new()
 var rig := CamRig.new()
 var tools := BuildTools.new()
@@ -46,6 +47,11 @@ func _ready() -> void:
 		Game.isle = "home"
 	add_child(world)
 	park.world = world
+	if Look.film and Game.isle == "home":
+		meadow = Meadow.new()
+		add_child(meadow)
+		meadow.setup(park)
+		world.meadow = meadow
 	add_child(park)
 	rig.park = park
 	add_child(rig)

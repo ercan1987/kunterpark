@@ -2021,3 +2021,60 @@ func briefkasten() -> void:
 	print("Kiste ", Gifts.all())
 	h.meet.box(); await shot("b_box", 6)
 	Net._mail = "http://127.0.0.1:1/"; Net.post("0".repeat(64), {}, func(r): print("Störung '", r, "'")); Net.fetch(func(l): print("Störung Liste ", l)); await get_tree().create_timer(2.0).timeout
+
+func blick() -> void:
+	# ehrlicher Blick aufs Gesamtbild: Sommer, drei Entfernungen
+	main.park.season.fix = "summer"; main.park.season.update(true); Game.day = 0.3; sim(20)
+	main.hud.root.visible = false
+	main.rig.jump(Vector3(0, 0, 10), 0.35, 0.62, 58.0); await shot("bl_weit", 8)
+	main.rig.jump(Vector3(-6, 0, 22), 0.5, 0.45, 26.0); await shot("bl_mittel", 8)
+	main.rig.jump(Vector3(0, 0, 26), 0.3, 0.25, 11.0); await shot("bl_nah", 8)
+
+## Probe-Ecke: immer dieselben Kameras, damit Vorher und Nachher vergleichbar sind. STUFE=3 schön … 0 Notfall
+func ecke() -> void:
+	seed(5)
+	Look.mode = "test"; Look.level = int(OS.get_environment("STUFE")) if OS.get_environment("STUFE") != "" else 3
+	main.hud.apply_quality()
+	main.park.season.fix = "summer"; main.park.season.update(true); Game.day = 0.36
+	sim(24)
+	Game.day = 0.36; main.world._update_day()
+	main.hud.root.visible = false
+	if main.meadow: main.meadow.all_now()
+	var tag := OS.get_environment("TAG")
+	if OS.get_environment("GLOW") != "": main.world.env.glow_enabled = OS.get_environment("GLOW") == "1"
+	var cams := {"a": [Vector3(-15.5, 2.2, 21), 0.62, 0.36, 26.0], "b": [Vector3(-14, 1.2, 20.0), 1.30, 0.17, 15.0], "c": [Vector3(-21.5, 1.9, 25.5), 2.35, 0.17, 12.0], "d": [Vector3(-9, 0.6, 20), 0.9, 0.10, 4.0], "e": [Vector3(-15, 0, 20), 3.5, 0.5, 30.0]}
+	for c: String in cams:
+		if OS.get_environment("NUR") == "" or c in OS.get_environment("NUR"):
+			main.rig.jump.callv(cams[c]); await shot(tag + "_" + c, 6)
+			print("LAST ", c, " Dreiecke ", RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME), " Aufrufe ", RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME))
+
+## Nahaufnahme von Gästen, von vorn und mit der Sonne.
+func leute() -> void:
+	seed(5)
+	Look.mode = "test"; Look.level = 3; main.hud.apply_quality()
+	main.park.season.fix = "summer"; main.park.season.update(true); Game.day = 0.36
+	sim(24); Game.day = 0.36; main.world._update_day()
+	main.hud.root.visible = false
+	if main.meadow: main.meadow.all_now()
+	var tag := OS.get_environment("TAG")
+	var l: Array = main.park.crowd.list.filter(func(g): return g.state == Guest.WALK or g.state == Guest.ARRIVE)
+	for i in 6:
+		var g: Guest = l[i]
+		g.pos = Vector3(-10.6 + i * 0.72, 0, 20.6 + 0.25 * (i % 2)); g.yaw = 0.5 + 0.1 * i
+		g.pose = [0, 4, 9, 0, 3, 0][i]; g.held = ""; g.balloon = i == 3; g.hidden = false; g.happy = [80, 90, 80, 55, 90, 25][i]
+		g.skin = [0.0, 1.0, 0.45, 0.1, 0.7, 0.0][i]; g.shirt = Guest.SHIRTS[[0, 1, 2, 3, 5, 9][i]]; g.hair = Guest.HAIRS[[3, 1, 0, 2, 1, 5][i]]; g.hair_type = [2, 1, 0, 1, 2, 0][i]; g.hat = -1; g.painted = false; g.scale = [0.82, 0.86, 1.1, 0.95, 0.8, 1.0][i]; g.pants = [0.1, 0.4, 0.6, 0.3, 0.8, 0.15][i]; g.phase = 0.13 * i + 0.07; g.fam = null
+	Game.speed = 0.0
+	main.set_process(false); main.park.crowd.set_process(false)
+	main.rig.jump(Vector3(-8.7, 0.75, 20.8), 0.55, 0.07, 4.4)
+	get_tree().paused = false
+	main.process_mode = Node.PROCESS_MODE_DISABLED
+	main.rig.process_mode = Node.PROCESS_MODE_ALWAYS
+	for i in 3: await get_tree().process_frame
+	main.park.crowd.draw()
+	await shot(tag + "_p", 5)
+
+func wiese() -> void:
+	sim(1); main.meadow.all_now()
+	for f in main.meadow._fields:
+		var e = main.meadow._fields[f]
+		print(f, " ", e.grass.multimesh.instance_count, " ", e.bloom.multimesh.instance_count, " ", e.grass.get_aabb(), " ", e.sig.slice(0, 64))
