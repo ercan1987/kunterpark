@@ -47,6 +47,9 @@ func _ready() -> void:
 	refresh()
 
 
+var _told := []
+
+
 ## Turm so zeigen, wie weit die Geschichte ist. bright: gerade eben angezündet.
 func refresh(bright := false) -> void:
 	if tower == null:
@@ -62,6 +65,10 @@ func refresh(bright := false) -> void:
 
 func _process(dt: float) -> void:
 	if tower:
+		var now := [Tale.active(), Tale.at("home"), Tale.shards()]      # neues Spiel, geladen, weitererzählt
+		if now != _told:
+			_told = now
+			refresh()
 		if _land != park.world.land:
 			_land = park.world.land
 			tower.position = hill(_land)
