@@ -178,8 +178,24 @@ static func _toilet(o: Dictionary) -> void:
 		var s: float = [1.0, -1.0][i]          # Angel außen, Klinke innen
 		k.paint(c, 0.4).push(Vector3(s * 0.32, 0.72, 0)).rbox(Vector3(0.64, 1.34, 0.07), 0.04, 2).pop()
 		k.paint(M.GOLD, 0.8).push(Vector3(s * 0.54, 0.72, 0.07)).ball(0.05, 8).pop()
-		k.paint(M.WHITE, 0.5, 0.4).push(Vector3(s * 0.32, 1.1, 0.04)).prism(MeshKit.heart(0.12), 0.04).pop()
+		_child(k, Vector3(s * 0.32, 0.78, 0.045), 1.0, i == 0)
 		o["toilet_door%d" % i] = k
+
+
+## Weißes Türbild: Mädchen mit Zöpfen und Kleid oder Junge mit Kappe und Hose.
+static func _child(k: MeshKit, at: Vector3, z: float, girl: bool) -> void:
+	k.push(at, Vector3.ZERO, Vector3.ONE * z)
+	k.paint(M.WHITE, 0.4, 0.35).push(Vector3(0, 0.34, 0)).sph(Vector3(0.095, 0.095, 0.03), 14, 8).pop()
+	if girl:
+		for x: float in [-1.0, 1.0]:
+			k.push(Vector3(x * 0.135, 0.32, 0)).sph(Vector3(0.045, 0.075, 0.025), 9, 6).pop()
+		k.prism(PackedVector2Array([Vector2(-0.17, -0.12), Vector2(0.17, -0.12), Vector2(0.06, 0.22), Vector2(-0.06, 0.22)]), 0.03)
+	else:
+		k.push(Vector3(0.05, 0.40, 0)).rbox(Vector3(0.24, 0.05, 0.03), 0.015, 1).pop()
+		k.push(Vector3(0, 0.12, 0)).rbox(Vector3(0.2, 0.2, 0.03), 0.02, 1).pop()
+	for x: float in [-1.0, 1.0]:
+		k.push(Vector3(x * 0.055, -0.13, 0)).rbox(Vector3(0.07, 0.24 if not girl else 0.16, 0.03), 0.015, 1).pop()
+	k.pop()
 
 
 # --- Hotels --------------------------------------------------------------------------------

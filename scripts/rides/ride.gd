@@ -307,7 +307,9 @@ func _loading() -> void:
 		if id == "carousel":
 			Sfx.tune_start(global_position)
 		else:
-			Sfx.at("bell", global_position, 0.6)
+			Sfx.at("bell", global_position, 0.4)
+			if park.crowd.player and Park.pos_of(gate()).distance_to(park.crowd.player.pos) < 16.0:
+				Fx.hint(park, Park.pos_of(gate()) + Vector3.UP * 2.3, "Los geht’s!", "ride")
 
 
 func _unloading() -> void:

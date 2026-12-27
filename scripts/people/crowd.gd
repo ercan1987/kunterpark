@@ -187,7 +187,7 @@ func arrived(cap: int, from: Vector3, way: Array, cell: Vector2i, secs: float, p
 # --- Fliegende Dinge ------------------------------------------------------------------
 
 ## Wirft ein Ding im Bogen von a nach b.
-func toss(kind: String, a: Vector3, b: Vector3, secs: float, up: float) -> void:
+func toss(kind: String, a: Vector3, b: Vector3, secs: float, up: float, into := false) -> void:
 	if _air.size() >= 40 or a.distance_to(Sfx.listener) > Sfx.reach * 2.2 + 12.0:
 		return
 	var m: MeshInstance3D
@@ -201,7 +201,8 @@ func toss(kind: String, a: Vector3, b: Vector3, secs: float, up: float) -> void:
 	m.mesh = Catalog.mesh("toss_" + kind)
 	m.visible = true
 	m.position = a
-	_air.push_back({"m": m, "a": a, "b": b, "t": 0.0, "d": secs, "u": up})
+	m.scale = Vector3.ONE
+	_air.push_back({"m": m, "a": a, "b": b, "t": 0.0, "d": secs, "u": up, "in": into})
 
 
 ## Kleine Zahl, die über der Kasse aufsteigt.
@@ -237,6 +238,8 @@ func _fly(dt: float) -> void:
 		f.t += dt / f.d
 		var k := minf(1.0, f.t)
 		f.m.position = (f.a as Vector3).lerp(f.b, k) + Vector3.UP * sin(k * PI) * f.u
+		if f["in"]:                    # verschwindet im Maul
+			f.m.scale = Vector3.ONE * clampf((1.0 - k) * 4.0, 0.2, 1.0)
 		f.m.rotation = Vector3(k * 7.0, k * 5.0, 0)
 		if k >= 1.0:
 			f.m.visible = false

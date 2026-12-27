@@ -9,7 +9,7 @@ const DIRTY := 24.0              ## so viele Besuche hält ein Klo sauber
 
 var line: Array[Guest] = []      ## wer ansteht, der Erste wird bedient
 var stands: Array = [null, null, null]      ## Spielbuden: drei spielen gleichzeitig
-var cabins: Array = [null, null]
+var cabins: Array = [null, null]   ## links Mädchen, rechts Jungen
 var wear := 0.0
 var broken := false
 var dirt := 0.0                  ## nur Toiletten
@@ -19,10 +19,14 @@ var _want := [0.0, 0.0]
 var _bounce := 0.0
 var _model: MeshInstance3D
 var _grow := 1.0
+var _seller: Node3D              ## steht nur da, wenn die Bude läuft
+var _hop := 0.0
 
 
 func _build() -> void:
 	_model = part(id if def.cat == "game" else "shop_" + id)
+	if ResourceLoader.exists("res://assets/meshes/seller_shop_%s.res" % id):
+		_seller = part("seller_shop_" + id, _model)
 	if id == "toilet":
 		for i in 2:
 			var h := Node3D.new()
@@ -44,6 +48,14 @@ func tick(dt: float) -> void:
 		_bounce = maxf(0.0, _bounce - dt * 2.5)
 		var s := sin(_bounce * PI * 3.0) * _bounce * 0.07
 		_model.scale = Vector3(1.0 - s, 1.0 + s, 1.0 - s) * _grow
+	if _seller:
+		var there := is_open()
+		if there != _seller.visible:
+			_seller.visible = there
+			Fx.puff(park, global_transform * Vector3(0, 1.3, -0.25), Color("fffdf8"))
+		_hop = maxf(0.0, _hop - dt * 1.6)
+		_seller.position.y = absf(sin(_hop * PI * 2.0)) * 0.1 + sin(Game.gtime * 2.1 + position.x) * 0.012
+		_seller.rotation.y = sin(Game.gtime * 0.7 + position.z) * 0.12
 	for i in _doors.size():
 		if _open[i] != _want[i]:
 			_open[i] = move_toward(_open[i], _want[i], dt * 2.8)
@@ -80,6 +92,7 @@ func cabin_pos(i: int, z: float) -> Vector3:
 func served(paid := -1) -> void:
 	paid = price if paid < 0 else paid
 	_bounce = 1.0
+	_hop = 1.0
 	visits += 1
 	income += paid
 	Game.earn(paid, "game" if def.cat == "game" else "food")

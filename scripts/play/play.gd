@@ -145,7 +145,7 @@ func _process(dt: float) -> void:
 		_grounds(dt)
 	_givers(dt)
 	_greet(dt)
-	if quest and not (ui and ui.busy()):   # beim Reden steht die Uhr
+	if quest and not (ui and ui.paused()):   # beim Reden steht die Uhr
 		quest.tick(dt)
 	_guide(dt)
 	_bunch.visible = p.float_t > 0.0 and not park.crowd.first_person
@@ -259,9 +259,10 @@ func _sparks(dt: float) -> void:
 				t.got += 1
 				_combo += 1
 				_combo_t = 1.6
-				Sfx.tone(mini(_combo - 1, 15), 0.5)
+				Sfx.tone(mini(_combo - 1, 15), 0.32)
 				Fx.puff(park, q, Color("ffd23f"))
 				gain(1)
+				Fx.hint(park, p.pos + Vector3.UP * 1.55, "+%d" % _combo, "spark")
 				if t.pts.is_empty():
 					t.wait = randf_range(5.0, 12.0)
 					if int(t.got) >= int(t.all):

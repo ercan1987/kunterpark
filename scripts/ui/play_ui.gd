@@ -258,7 +258,7 @@ func offer(a: Actor) -> void:
 		var busy_ := UiKit.label("Gerade läuft noch: %s" % Quest.LIST[play.quest.id].title, 18, UiKit.SOFT)
 		v.add_child(busy_)
 		v.move_child(busy_, v.get_child_count() - 2)
-		b.add_child(UiKit.button("Jetzt wechseln", "swap", UiKit.YELLOW, func() -> void:
+		b.add_child(UiKit.button("Jetzt wechseln", "play", UiKit.YELLOW, func() -> void:
 			close_offer()
 			play.begin(a), Vector2(210, 60), 20))
 		if not a in play.waiting:
@@ -281,6 +281,11 @@ func close_offer() -> void:
 
 func busy() -> bool:
 	return _offer != null
+
+
+## Menü, Heft oder ein Gespräch offen: Dann läuft keine Auftragsuhr.
+func paused() -> bool:
+	return busy() or hud._book != null or hud._settings != null or hud.saves._page != null and is_instance_valid(hud.saves._page)
 
 
 func yes() -> void:

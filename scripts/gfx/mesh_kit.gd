@@ -18,6 +18,7 @@ var glow := 0.0
 var part := Vector2.ZERO
 var lo := PackedFloat32Array()     ## dunkelste erlaubte Schattierung je Punkt
 var _lo := 0.25
+var extra: MeshKit                 ## gehört dazu, wird aber einzeln gebacken (Verkäufer)
 
 
 func push(pos := Vector3.ZERO, rot := Vector3.ZERO, scl := Vector3.ONE) -> MeshKit:

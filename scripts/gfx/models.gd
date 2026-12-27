@@ -57,6 +57,9 @@ static func all() -> Dictionary:
 	ModelsTale.add(o)
 	ModelsWatch.add(o)
 	ModelsPlay.add(o)
+	for name: String in o.keys():
+		if (o[name] as MeshKit).extra:
+			o["seller_" + name] = (o[name] as MeshKit).extra
 	return o
 
 
@@ -167,7 +170,7 @@ static func _pole(k: MeshKit) -> void:
 # --- Riesenrad (Törtchenrad) ---------------------------------------------------
 
 const FERRIS_R := 4.3
-const FERRIS_Y := 5.5
+const FERRIS_Y := 6.4               # so hoch, dass die Körbe über dem Boden schweben
 
 # --- Schaukelwal ---------------------------------------------------------------
 

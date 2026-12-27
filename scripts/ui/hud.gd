@@ -1784,7 +1784,7 @@ func open_park_book(tab: String) -> void:
 	p.set_anchors_preset(Control.PRESET_CENTER)
 	p.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	p.grow_vertical = Control.GROW_DIRECTION_BOTH
-	p.custom_minimum_size.x = width
+	p.custom_minimum_size = Vector2(width, minf(640.0, root.size.y - 24.0) if width >= 820.0 else root.size.y - 200.0)
 	_ledger.add_child(p)
 	var v := UiKit.col(12)
 	p.add_child(v)
@@ -1794,7 +1794,23 @@ func open_park_book(tab: String) -> void:
 	var slim := width < 820.0
 	for e: Array in ParkBook.TABS:
 		var here: bool = e[0] == tab
-		tr.add_child(UiKit.button(e[1] if here and not slim else "", e[2], UiKit.YELLOW if here else UiKit.PAPER, open_park_book.bind(e[0]), Vector2(54 if slim else 176 if here else 74, 56), 19, e[1]))
+		if slim:
+			tr.add_child(UiKit.button("", e[2], UiKit.YELLOW if here else UiKit.PAPER, open_park_book.bind(e[0]), Vector2(54, 56), 19, e[1]))
+			continue
+		# jeder Reiter ist gleich breit und immer beschriftet: Bild oben, Name darunter
+		var b := UiKit.button("", "", UiKit.YELLOW if here else UiKit.PAPER, open_park_book.bind(e[0]), Vector2((width - 170.0) / ParkBook.TABS.size(), 68), 15)
+		var k := UiKit.col(0)
+		k.set_anchors_preset(Control.PRESET_FULL_RECT)
+		k.offset_bottom = -6
+		k.alignment = BoxContainer.ALIGNMENT_CENTER
+		b.add_child(k)
+		var ic := UiKit.icon(e[2], 34)
+		ic.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+		k.add_child(ic)
+		var nl := UiKit.label(e[1], 14, UiKit.INK, UiKit.bold)
+		nl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		k.add_child(nl)
+		tr.add_child(b)
 	_book_close = UiKit.button("", "cancel", UiKit.PAPER, close_park_book, Vector2(56, 56))
 	tr.add_child(_book_close)
 	if slim:
@@ -1808,7 +1824,7 @@ func open_park_book(tab: String) -> void:
 	page.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	sc.add_child(page)
 	_pages.fill(page, tab, width)
-	sc.custom_minimum_size = Vector2(width - 36.0, minf(page.get_combined_minimum_size().y + 4.0, root.size.y - (190.0 if slim else 140.0)))
+	sc.custom_minimum_size = Vector2(width - 36.0, minf(page.get_combined_minimum_size().y + 4.0, minf(640.0, root.size.y - 24.0) - 124.0 if not slim else root.size.y - 340.0))
 	if fresh:
 		Sfx.ui("page")
 		UiKit.bounce.call_deferred(p)
@@ -2122,6 +2138,8 @@ func open_book(tab: String) -> void:
 	p.set_anchors_preset(Control.PRESET_CENTER)
 	p.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	p.grow_vertical = Control.GROW_DIRECTION_BOTH
+	# immer gleich groß und an derselben Stelle, damit die Reiter nicht wandern
+	p.custom_minimum_size = Vector2(minf(1090.0, root.size.x - 24.0), minf(612.0, root.size.y - 24.0) if root.size.x > 900.0 else root.size.y - 200.0)
 	_book.add_child(p)
 	var v := UiKit.col(12)
 	p.add_child(v)
@@ -2160,7 +2178,7 @@ func open_book(tab: String) -> void:
 			sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 			sc.add_child(g)
 			v.add_child(sc)
-			sc.custom_minimum_size = Vector2(0, minf(g.get_combined_minimum_size().y, root.size.y - 230.0))
+			sc.custom_minimum_size = Vector2(0, minf(g.get_combined_minimum_size().y, root.size.y - (252.0 if root.size.x > 900.0 else 380.0)))
 			var l := UiKit.label("%d von %d Stempeln. Besuche Bahnen und Buden selbst!" % [Game.stamps.size(), n], 20)
 			l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 			v.add_child(l)
@@ -2568,5 +2586,65 @@ func _unhandled_key_input(e: InputEvent) -> void:
 			KEY_Q: park.play.use_toy()
 			KEY_V: _swap_view()
 			KEY_R: open_book("bag")
-	if e.is_action_pressed("ui_cancel") and rig.mode != CamRig.ORBIT:
-		leave_special()
+	if e.is_action_pressed("ui_cancel") and escape():
+		get_viewport().set_input_as_handled()
+
+
+## Esc: schließt, was gerade offen ist, sonst geht das Menü auf. Falsch heißt: Das Bauwerkzeug kümmert sich selbst.
+func escape() -> bool:
+	if _menu and is_instance_valid(_menu) or rig.mode == CamRig.SCENE:
+		return false
+	if _settings:
+		_settings.queue_free()
+		_settings = null
+	elif _confirm and is_instance_valid(_confirm):
+		_confirm.queue_free()
+		_confirm = null
+	elif saves._page and is_instance_valid(saves._page):
+		saves.close()
+	elif _mini:
+		_mini.queue_free()
+	elif _book:
+		_book.queue_free()
+		_book = null
+	elif _stall:
+		close_stall()
+	elif play.busy():
+		play.close_offer()
+	elif play._tray and is_instance_valid(play._tray):
+		play.toggle_tray()
+	elif _ledger:
+		close_park_book()
+	elif _day_panel:
+		_close_day()
+	elif tools.tool != BuildTools.NONE:
+		return false
+	elif _tray.visible:
+		close_tray()
+	elif _info:
+		show_building(null)
+	elif rig.mode == CamRig.ORBIT:
+		if not _top.visible:
+			return false
+		open_more()
+	else:
+		open_pause()
+	return true
+
+
+## Menü für unterwegs, als Besucher und beim Mitfahren.
+func open_pause() -> void:
+	var v := saves.page("Menü", 420)
+	var go := func(cb: Callable) -> void:
+		saves.close()
+		cb.call()
+	v.add_child(UiKit.button("Weiterspielen", "play", UiKit.GREEN, saves.close, Vector2(420, 70), 25))
+	if rig.player:
+		v.add_child(UiKit.button("Mein Heft", "backpack", UiKit.YELLOW, go.bind(open_book.bind("hero")), Vector2(420, 60), 22))
+	v.add_child(UiKit.button("Einstellungen", "wrench", UiKit.PAPER, go.bind(open_settings), Vector2(420, 60), 22))
+	v.add_child(UiKit.button("Zurück" if Game.mode == "visit" else "Zurück zum Parkchef", "exit", UiKit.PINK, go.bind(leave_special), Vector2(420, 60), 22))
+	if Game.mode != "visit":
+		v.add_child(UiKit.button("Speichern und Hauptmenü", "home", UiKit.GREY, go.bind(func() -> void:
+			leave_special()
+			Game.save_game()
+			wants_menu.emit()), Vector2(420, 56), 20))

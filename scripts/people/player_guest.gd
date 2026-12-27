@@ -18,6 +18,7 @@ var air := 0                       ## Sprünge seit dem letzten Boden
 var scoot := false                 ## fährt gerade Roller
 var float_t := 0.0                 ## so lange schwebt man noch an den Ballons
 var _roll := Vector3.ZERO
+var _door := 0                     ## gewählte Klotür
 var patch := 0.0                   ## so lange schützt das Dino-Pflaster noch
 var _queasy := 0.0                 ## so lange ist einem noch flau
 var _off := Vector3.INF            ## dorthin gleitet man, wenn man über einem Haus herunterkommt
@@ -511,7 +512,11 @@ func _building_actions(b: Building, o: Array) -> void:
 	var price := " (%d)" % s.price if s.price > 0 else ""
 	match s.def.need:
 		"game": o.push_front({"text": "Spielen: %s%s" % [s.def.name, price], "icon": "target", "do": _play.bind(s)})
-		"toilet": o.push_front({"text": "Aufs Klo gehen", "icon": "toilet", "do": _line_up.bind(s)})
+		"toilet":                          # man sucht sich selbst aus, durch welche Tür
+			for c in [1, 0] if girl() else [0, 1]:
+				o.push_front({"text": ["Mädchen-Klo", "Jungen-Klo"][c], "icon": "toilet", "do": func() -> void:
+					_door = c
+					_line_up(s)})
 		"cash": o.push_front({"text": "Sparschwein leeren", "icon": "pig", "do": _cash.bind(s)})
 		"sick": o.push_front({"text": "Pflaster holen", "icon": "bandage", "do": _plaster.bind(s)})
 		_: o.push_front({"text": s.def.name, "icon": {"ice": "icecream", "fries": "fries", "pizza": "pizza", "donut": "donut", "popcorn": "popcorn", "hat": "hat", "shirt": "shirt", "plush": "plush", "balloon": "balloon", "paint": "palette", "info": "map"}.get(s.id, {"thirst": "drink", "hunger": "burger", "rain": "umbrella", "treat": "gift", "info": "map"}[s.def.need]), "do": func() -> void: open_stall.emit(s)})
@@ -604,6 +609,10 @@ func _plaster(s: Shop) -> void:
 
 
 ## Anstellen wie alle anderen, zum Beispiel vor dem Klo.
+func cabin() -> int:
+	return _door
+
+
 func _line_up(s: Shop) -> void:
 	if s.line.size() >= Shop.LINE.size():
 		Game.toast.emit("Die Schlange ist voll. Komm gleich wieder!", "clock")
@@ -675,7 +684,7 @@ func _sit(b: Building) -> void:
 func _feed_bin(b: Building) -> void:
 	yaw = atan2(b.position.x - pos.x, b.position.z - pos.z)
 	do_emote(10, 0.7)
-	crowd.toss("trash", hand_pos(), b.position + Vector3.UP * 0.75, 0.45, 0.6)
+	crowd.toss("trash", hand_pos(), park.bin_mouth(b, pos), 0.42, 0.12, true)
 	held = ""
 	park.feed_bin(b)
 	Sfx.own("bin", b.position, 0.7)

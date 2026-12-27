@@ -3210,3 +3210,114 @@ func pflaster() -> void:
 	p.pos = Park.pos_of(d.gate()); p.cell = d.gate(); p._plaster(d); print("danach übel ", p.sick, " Schutz ", p.patch)
 	p.state = Guest.FREE; p._throw_up(); print("mit Pflaster übel ", p.sick, " ", p.state == Guest.SICK)
 	main.hud.play.refresh(); await shot("pf_1", 5)
+
+func draussen() -> void:
+	# Von oben: Vorplatz mit allen Bauten, Raster 2 m, dazu begehbare Punkte
+	main.hud.root.visible = false
+	var o: Outside = main.park.world.outside
+	for k in o.sites.keys(): o.tear_down(o.sites[k])
+	o.road = clampi(int(OS.get_cmdline_user_args()[2]) if OS.get_cmdline_user_args().size() > 2 else 3, 1, 3); o._dress_road()
+	var lv: int = o.road
+	for e in [["R1", "park"], ["R2", "bus"], ["R3", "park"], ["R4", "bus"], ["L1", "harbor"], ["L2", "hangar"], ["L3", "station"], ["L4", "harbor"]]: o.build(e[1], e[0], lv, true)
+	main.world.ferry_t = 8.0; sim(20)
+	var c := Camera3D.new(); add_child(c); c.projection = Camera3D.PROJECTION_ORTHOGONAL; c.size = 48.0; c.far = 200; c.make_current()
+	main.rig.set_process(false)
+	for s in [-1, 1]:
+		var im := ImmediateMesh.new(); var mi := MeshInstance3D.new(); mi.mesh = im; add_child(mi)
+		var m := StandardMaterial3D.new(); m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; m.albedo_color = Color.RED; m.no_depth_test = true; mi.material_override = m
+		var g := PlayerGuest.new(); g.park = main.park; g.crowd = main.park.crowd
+		im.surface_begin(Mesh.PRIMITIVE_LINES)
+		if g.has_method("out"):
+			for x in range(-100, 100):
+				for z in range(78, 146):
+					var p := Vector3(x * 0.5, 0, z * 0.5); g.pos = p
+					if g._walkable(p):
+						im.surface_add_vertex(p + Vector3(-0.12, 6, 0)); im.surface_add_vertex(p + Vector3(0.12, 6, 0))
+		else:
+			for x in range(-50, 51, 2): im.surface_add_vertex(Vector3(x, 6, 38)); im.surface_add_vertex(Vector3(x, 6, 74))
+			for z in range(38, 76, 2): im.surface_add_vertex(Vector3(-50, 6, z)); im.surface_add_vertex(Vector3(50, 6, z))
+		im.surface_end()
+		c.global_transform = Transform3D(Basis.IDENTITY, Vector3(s * 24, 60, 56)).looking_at(Vector3(s * 24, 0, 55.999), Vector3.FORWARD)
+		await shot("dr_%d" % s, 6)
+		mi.queue_free()
+
+func buden18() -> void:
+	# Kaputte Bude ohne Verkäufer, Müll ins Maul, zwei Klotüren
+	var p: PlayerGuest = await _spieler(); var pk: Park = main.park
+	var s: Shop = pk.buildings.filter(func(b): return b.id == "ice")[0]
+	var cam := func(b: Node3D, d: float, h: float, a := 0.35) -> void:
+		var f := b.global_transform.basis.z.rotated(Vector3.UP, a)
+		main.rig.set_process(false); main.rig.cam.global_transform = Transform3D(Basis.IDENTITY, b.position + f * d + Vector3.UP * h).looking_at(b.position + Vector3.UP * h * 0.55, Vector3.UP)
+	main.hud.root.visible = false; pk.crowd.player = null
+	cam.call(s, 5.5, 2.4); s.repair(); await shot("bu_0", 8); s.break_down(); for i in 40: await get_tree().process_frame
+	await shot("bu_1", 4); print("Verkäufer bei Panne sichtbar: ", s._seller.visible); s.repair(); for i in 4: await get_tree().process_frame
+	print("nach Reparatur: ", s._seller.visible)
+	var b: Building = pk.bins.keys()[0]; cam.call(b, 3.0, 1.2, 0.9)
+	p.pos = b.position + Vector3(1.0, 0, 0.6); p.held = "trash"; pk.crowd.player = p; p.state = Guest.FREE; p.cell = Park.cell_of(p.pos); Game.speed = 0.5
+	p._feed_bin(b); for i in 3: await shot("bu_m%d" % i, 1)
+	Game.speed = 1.0
+	for i in 80: await get_tree().process_frame
+	await shot("bu_m3", 2); print("Größe danach ", b.scale)
+	var k: Shop = pk.buildings.filter(func(x): return x.id == "toilet")[0]; cam.call(k, 5.0, 1.9, 0.15); await shot("bu_klo", 5)
+	print("Aktionen ", p.actions().size())
+
+func klotuer() -> void:
+	# Jeder geht durch die richtige Tür, und niemand blockiert die andere
+	sim(10); var n := [0, 0]; var bad := 0; var was := {}; var wait := 0; var most := 0
+	for i in 9000:
+		sim(0.05)
+		for b in main.park.buildings:
+			if b.id == "toilet":
+				most = maxi(most, b.line.size())
+				for c in 2:
+					var g = b.cabins[c]
+					if g and was.get([b, c]) != g: n[c] += 1; bad += int(g.girl() != (c == 0))
+					was[[b, c]] = g
+				if b.line.size() > 0 and b.line.all(func(g): return b.cabins[g.cabin()] == null) and b.line[0].pos.distance_to(b.line_pos(0)) < 0.3: wait += 1
+	print("Klo Mädchen ", n[0], " Jungen ", n[1], " falsche Tür ", bad, " längste Schlange ", most, " unnötig gewartet ", wait)
+
+func hinweis() -> void:
+	var p: PlayerGuest = await _spieler(); var r: Ride = main.park.buildings.filter(func(b): return b.id == "ferris")[0]
+	p.pos = Park.pos_of(r.gate()) + Vector3(0.8, 0, 2.5); p.cell = Park.cell_of(p.pos); main.rig.walk_yaw = atan2(p.pos.x - r.position.x, p.pos.z - r.position.z); main.rig.walk_pitch = 0.05
+	for i in 6: await get_tree().process_frame
+	Fx.hint(main.park, p.pos + Vector3.UP * 1.55, "+3", "spark"); Fx.hint(main.park, Park.pos_of(r.gate()) + Vector3.UP * 2.3, "Los geht’s!", "ride"); await get_tree().process_frame; Game.speed = 0.0; await shot("hi_0", 1); Game.speed = 1.0; return
+	main.hud.root.visible = false; main.rig.set_process(false)
+	for l in [1, 3]:
+		r.level = l; r._upgrade_parts()
+		for k in 2:
+			r._angle = k * PI / 10.0 + 0.05; r._place(); r.set_process(false)
+			main.rig.cam.global_transform = Transform3D(Basis.IDENTITY, r.position + r.global_basis * Vector3(1.5, 2.2, 9.0)).looking_at(r.position + Vector3(0, 1.4, 0), Vector3.UP); Game.speed = 0.0
+			await shot("fe_%d%d" % [l, k], 2)
+
+func esctaste() -> void:
+	var h: Hud = main.hud
+	var esc := func() -> void:
+		for d in [true, false]:
+			var e := InputEventKey.new(); e.keycode = KEY_ESCAPE; e.physical_keycode = KEY_ESCAPE; e.pressed = d; Input.parse_input_event(e)
+		for i in 4: await get_tree().process_frame
+	var open := func() -> bool: return h.saves._page != null and is_instance_valid(h.saves._page)
+	h._say_t = 0.01; await esc.call(); print("Parkchef: Menü ", open.call()); await shot("es_0", 3); await esc.call(); print("  wieder zu ", not open.call())
+	h.open_settings(); await esc.call(); print("  Einstellungen zu ", h._settings == null, " Menü ", open.call())
+	h.open_tray("ride"); await esc.call(); print("  Bauleiste zu ", not h._tray.visible, " Menü ", open.call())
+	h.show_building(main.park.buildings[0]); await esc.call(); print("  Infotafel zu ", h._info == null)
+	main.tools.set_tool(BuildTools.PLACE); await esc.call(); print("  Werkzeug weg ", main.tools.tool == BuildTools.NONE, " Menü ", open.call())
+	var p: PlayerGuest = await _spieler(); await esc.call(); print("Besucher: Menü ", open.call(), " noch Besucher ", main.rig.mode == CamRig.WALK); await shot("es_1", 3); await esc.call(); print("  wieder zu ", not open.call())
+	h.open_book("look"); await esc.call(); print("  Heft zu ", h._book == null, " noch Besucher ", main.rig.mode == CamRig.WALK)
+	h.open_pause(); h.saves.close(); h.leave_special(); print("  zurück ", main.rig.mode == CamRig.ORBIT)
+
+func fest() -> void:
+	# Reiter und Fenster bleiben an ihrem Platz
+	var p: PlayerGuest = await _spieler(); var h: Hud = main.hud
+	var pos := {}
+	for t in ["hero", "bag", "room", "stamps", "photos", "look"]:
+		h.open_book(t); for i in 6: await get_tree().process_frame
+		var pn: Control = h._book.get_child(0); var tr: Control = pn.get_child(0).get_child(0)
+		pos[t] = [pn.get_global_rect(), tr.get_child(0).global_position, tr.get_child(6).global_position]
+		await shot("ft_" + t, 2)
+	print("HEFT ", pos.values().all(func(e): return e == pos.hero), " ", pos)
+	h._book.queue_free(); h._book = null; h.leave_special(); for i in 4: await get_tree().process_frame
+	pos = {}
+	for t in ParkBook.TABS if "TABS" in ParkBook else ["today", "money", "desk", "goals", "album"]:
+		h.open_park_book(t if t is String else t[0]); for i in 6: await get_tree().process_frame
+		pos[str(t)] = (h._ledger.get_child(0) as Control).get_global_rect(); await shot("pb_" + (t if t is String else t[0]), 2)
+	print("BUCH ", pos)
