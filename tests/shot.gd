@@ -3077,3 +3077,24 @@ func speichern17() -> void:
 	print("Kinder ", main.park.play.get_child_count()); main.hud.leave_special(); 
 	for i in 5: await get_tree().process_frame
 	print("nach dem Gehen ", main.park.play.get_child_count(), " an ", main.park.play.on)
+
+func landen() -> void:
+	# Aus der Luft über jedem Gebäude loslassen: Man muss immer im Freien landen. Dazu Roller gegen Wände
+	var p: PlayerGuest = await _spieler(); var bad := []; var n := 0; var slow := 0.0
+	for b: Building in main.park.buildings:
+		if b.def.cat == "deco" and not b is Landmark: continue
+		p.stop_toys(); p.state = Guest.FREE; p.pos = b.position + Vector3(0.1, 5.0, 0); p.cell = Park.cell_of(p.pos); p.vy = -0.1
+		var t := 0.0
+		while t < 14.0 and (p.pos.y > 0.01 or t < 0.2): p._free(0.03); t += 0.03
+		slow = maxf(slow, t); n += 1
+		var u: Building = main.park.building_at(p.cell)
+		if p.pos.y > 0.01 or (u and u.def.cat != "deco"): bad.push_back([b.id, p.pos, u.id if u else "-"])
+	print("Landungen ", n, " im Haus gelandet ", bad, " längste ", snappedf(slow, 0.1))
+	var stuck := 0
+	for k in 60:
+		p.stop_toys(); p.state = Guest.FREE; p.scoot = true; p.pos = Vector3(randf_range(-20, 20), 0, 26); p.cell = Park.cell_of(p.pos)
+		var a := randf() * TAU; p.cam_yaw = a; p.move = Vector2(0, 1)
+		for i in 120: p._free(0.03)
+		var u: Building = main.park.building_at(p.cell)
+		if u and u.def.cat != "deco": stuck += 1
+	print("Roller im Haus ", stuck, " von 60, letzter Ort ", p.pos)

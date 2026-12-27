@@ -160,8 +160,14 @@ func _fall(dt: float) -> void:
 	# über einem Haus landet man nicht, sondern gleitet zur Seite hinunter
 	if b and b.def.cat != "deco" and pos.y < float(b.def.h) + 0.4:
 		var way := pos - Vector3(b.position.x, pos.y, b.position.z)
+		var out := park.path_beside(b, cell)
+		if out.x > -900:
+			way = Park.pos_of(out) - pos
+			way.y = 0.0
 		pos += (way.normalized() if way.length() > 0.1 else Vector3.BACK) * dt * 5.0
 		vy = maxf(vy, -0.6)
+		if pos.y < 0.5:                  # erst draußen aufsetzen
+			vy = 0.3
 	vy = maxf(vy - dt * (10.5 if vy > 0.0 else 13.0), -9.0)
 	var hard := -vy
 	pos.y += vy * dt

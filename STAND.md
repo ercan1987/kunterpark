@@ -19,15 +19,20 @@ Zum Weiterarbeiten zuerst hier lesen, dann `README.md` (Aufbau, Dateien). Zuletz
 14. Geschichte in Kapiteln: 11 Kapitel, 24 kleine Filmszenen: Tante Trudel, Gräfin Glitzer (= ihre alte Freundin Gerti), Professor Uhu, Bommel als Laternengeist, vier Lichtsplitter auf Wüste, Schnee, Dschungel und Wolken, am Ende brennt die Lachlaterne. Such-Aufgaben, eine Wette, Geschichtenbuch zum Nochmal-Ansehen, Lachlaterne als Deko. Läuft neben den Aufgaben her, auch in alten Spielständen; nicht im freien Bauen.
 15. Helfer mit Feinschliff und echte Gefahr: Putzen und Reparieren dauert spürbar, Helfer ohne Bereich sehen nur die nähere Umgebung. Arbeitsbereich je Helfer (Feld ziehen, Route mit Stationen, Park automatisch aufteilen). Neu: Wachi, Kameras mit Kamerabild, Frechdachse (kleine Dachse, die klauen, Müllmonster kippen und Bahnen lockern), Müll-Alarm und Pannen-Alarm, großer Schaden nach 70 Sekunden
 16. Mitfahren und Naschen: Die Mitfahr-Kamera sitzt fest im Wagen, ein Stück hinter dem eigenen Kopf, und zeigt genau in Fahrtrichtung, auch kopfüber im Looping; man sieht eigene Hände, Wagen und Nachbarn. Schollen, Seerosen, Wolken und Ballons drehen sich jetzt in Fahrtrichtung. Essen und Trinken klein, mittel, groß (1, 2, 3 Bissen) mit eigenem Aussehen, Bissspuren, Ess- und Trinkbewegung; auch Gäste kaufen verschiedene Größen. Müll selbst hinwerfen (Wachi oder Kamera: 3 Taschengeld Strafe, andere machen es nach). Übelkeit und Pipi-Unfälle neu abgestimmt
+17. Spiel im Spiel: Der Besuchermodus ist ein eigenes Abenteuer. Heldenpass mit 10 Stufen (Funken sammeln; schaltet Seifenblasen, Roller, Wasserspritze, Sprungstiefel, Konfettikanone, Ballonflug, Funkelmagnet, Regenbogenroller, Heldenkrone und goldene Funken frei), 13 Aufträge von Figuren mit gelbem Ausrufezeichen, Funkelspuren auf den Wegen, 10 goldene Bommel je Insel, Sterne fangen und Fahrtfoto beim Mitfahren, drei Spielgeräte zum Bauen (Trampolin, Hüpfklavier, Wasserspielplatz). Die eigene Figur ist beim Mitfahren und in der Ich-Sicht nicht mehr zu sehen
 
 ## Vorgaben des Auftraggebers
 - Für Kinder: bunt, einfach, wenig Text. Vorlage ist Theme Park World.
 - Töne natürlich, nie in Dauerschleife, nur in der unmittelbaren Umgebung, aber viele und abwechslungsreiche.
 - Oberfläche übersichtlich: unten höchstens fünf große Knöpfe, Seltenes hinter „Mehr“ oder im Menü.
 - Umbauten und Inselstufen sollen extrem teuer bleiben.
+- Schwerpunkt seit Runde 17: Kinder haben am meisten Spaß beim Herumlaufen und Erleben. Der Besuchermodus soll weiter wachsen (Immersion, alles, was man in einem Freizeitpark erleben kann).
+- Beim Mitfahren die eigene Figur nicht zeigen.
 - Die Fahrten selbst bleiben ruhig, aber der Blick beim Mitfahren zeigt genau in Fahrtrichtung (Runde 16; ersetzt den immer geraden Horizont aus Runde 6, den es noch als Einstellung „Ruhiger Blick beim Mitfahren“ gibt).
 
 ## Wo man dreht
+- Abenteuer: `scripts/play/`: `Play` (Funken, Auftraggeber, Spielzeug, Sterne, Foto; Knoten `park.play`, läuft nur mit eigener Figur), `Quest` (Liste `LIST`, Bedingungen `fits()`, jede Art eine kleine Klasse), `Hero` (Stufen `LEVELS`, gespeichert in `Game.hero`), Oberfläche `PlayUi`, Modelle `ModelsPlay` (`play_`). Punkte je Tätigkeit: `Play.XP`, gespeist aus `Game.count_stat()` über das Signal `did`
+- Bewegung der eigenen Figur: `PlayerGuest._free()` und `_fall()` (Schwerkraft, Trampolin, Ballons, Roller); Fahrtfoto: `Ride.snap` (Standort der Kamera vom Sitz aus, null heißt kein Foto)
 - Mitfahr-Kamera: `CamRig._seat_view()`; je Bahn `Ride.cam_off` (Auge vom Sitz aus), `cam_tilt`, `whirls` (dreht sich um sich selbst: Blick folgt der Reise), `nods` (steigt und sinkt gerade). `CamRig.TURN` begrenzt Rucke
 - Essen: Modelle und Bisskanten `ModelsFood`, Speisekarten `Catalog.MENU`, Wirkung `Guest.portion_of()`, Ablauf `_munch()`/`_taste()`; Haltungen 27 bis 32 und 40+ (eigene Figur ohne Kopf) in `crowd.gdshader`. Nach Modelländerung `held_` und `toss_` neu backen
 - Übelkeit: `Guest.queasy()` (voller Bauch `ate`, Drehwurm `dizzy`, Fahrt); Unfälle: Zuwachs von `toilet` in `Guest.tick()`, Portionen, `stubborn`
@@ -84,7 +89,8 @@ Zum Weiterarbeiten zuerst hier lesen, dann `README.md` (Aufbau, Dateien). Zuletz
 - Park-Code: 1.500 Zeichen für einen Park mit 99 Gebäuden
 
 Runde 16, rund 200 Gäste, Schnitt der Tage 5 bis 10, zwei Startwerte: Übergeben früher 8 am Tag, jetzt 21 (Leicht 11). In die Hose früher 2 bis 3, jetzt 13. Sauberkeit mit gutem Team 83 bis 88 % (vorher 92 bis 94), Laune 67 bis 71 (vorher 69 bis 75), Einnahmen unverändert (22 bis 25 Tausend). Winkel zwischen Blick und Fahrt waagerecht: Schienen-, Wasser- und Rundbahnen 1 bis 10 Grad (vorher 30 bis 100); Schaukeln und reine Auf-und-ab-Bahnen schauen nach vorn und neigen sich mit.
-Testläufe dazu: `demo richtung`, `demo ruhig`, `demo sitzblick <bahnen>`, `demo portionen`, `demo naschen`, `demo klein16`.
+Runde 17: `demo auftraege alle` lässt einen Roboter alle Aufträge zweimal spielen, dazu `demo spielzeug`, `demo fahrtest <bahn>`, `demo fahrtfotos`, `demo landen`, `demo handy17`, `demo speichern17`.
+Testläufe zu Runde 16: `demo richtung`, `demo ruhig`, `demo sitzblick <bahnen>`, `demo portionen`, `demo naschen`, `demo klein16`.
 
 ## Prüfen und veröffentlichen
 - Tests: `godot --headless --path . res://tests/shot.tscn -- demo <name>`, zum Beispiel `story 20`, `tarif 1`, `preis 1.3`, `toene`, `kasse`, `buch`, `till`, `pruef`, `alt`, `fuehrung`, `welten`, `shows`, `star`, `forschung`, `familien`, `verlaufen`, `jahr`, `suchen`, `klein` und `handy2` (Handygrößen), `plaetze`, `karte`, `inselspiel desert 7`, `tagui`, `freunde`, `teilen`, `team`, `vortor`, `nahtor`, `flaeche <vorsilbe>` (alle neuen Tafeln), `baukasten coaster|mono|river`, `ziehen` (Baukasten mit der Maus), `moebel`
