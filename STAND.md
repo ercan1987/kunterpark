@@ -31,7 +31,7 @@ Zum Weiterarbeiten zuerst hier lesen, dann `README.md` (Aufbau, Dateien). Zuletz
 - Schwerpunkt seit Runde 17: Kinder haben am meisten Spaß beim Herumlaufen und Erleben. Der Besuchermodus soll weiter wachsen (Immersion, alles, was man in einem Freizeitpark erleben kann).
 - Beim Mitfahren die eigene Figur nicht zeigen.
 - Knöpfe sollen feste Plätze haben, nichts darf wandern. Rückmeldungen dezent, nicht aufdringlich.
-- Vorgemerkt (27.12.2026): 10 eigene Bahnen je Land und alles im Look des Landes, Heimatinsel neutral (Plan erst freigeben lassen); „Fertiger Park“ mit Wahl von Land und Größe, Vorschau und Würfeln; Vorplatz neu mit viel Platz und freiem Bauen, Straße mit Einfahrten, man darf durchs Tor hinaus (nicht ins Wasser oder in belanglose Bereiche); Spielbuden mit Tiefe, mehr Stände, echte Preise, extrem seltene Sammelstücke; Strecken-Baukasten viel einfacher bei gleichem Umfang; Spukvilla und Lachhaus als langes, erweiterbares Erlebnis.
+- Vorgemerkt (27.12.2026): 10 eigene Bahnen je Land und alles im Look des Landes, Heimatinsel neutral (Plan zur Freigabe: https://claude.ai/artifact/GMAiMjmTrJkMxkjrawr6Np); „Fertiger Park“ mit Wahl von Land und Größe, Vorschau und Würfeln; Vorplatz neu mit viel Platz und freiem Bauen, Straße mit Einfahrten, man darf durchs Tor hinaus (nicht ins Wasser oder in belanglose Bereiche); Spielbuden mit Tiefe, mehr Stände, echte Preise, extrem seltene Sammelstücke; Strecken-Baukasten viel einfacher bei gleichem Umfang; Spukvilla und Lachhaus als langes, erweiterbares Erlebnis.
 - Die Fahrten selbst bleiben ruhig, aber der Blick beim Mitfahren zeigt genau in Fahrtrichtung (Runde 16; ersetzt den immer geraden Horizont aus Runde 6, den es noch als Einstellung „Ruhiger Blick beim Mitfahren“ gibt).
 
 ## Wo man dreht
