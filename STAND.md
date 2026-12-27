@@ -89,7 +89,7 @@ Zum Weiterarbeiten zuerst hier lesen, dann `README.md` (Aufbau, Dateien). Zuletz
 - Park-Code: 1.500 Zeichen für einen Park mit 99 Gebäuden
 
 Runde 16, rund 200 Gäste, Schnitt der Tage 5 bis 10, zwei Startwerte: Übergeben früher 8 am Tag, jetzt 21 (Leicht 11). In die Hose früher 2 bis 3, jetzt 13. Sauberkeit mit gutem Team 83 bis 88 % (vorher 92 bis 94), Laune 67 bis 71 (vorher 69 bis 75), Einnahmen unverändert (22 bis 25 Tausend). Winkel zwischen Blick und Fahrt waagerecht: Schienen-, Wasser- und Rundbahnen 1 bis 10 Grad (vorher 30 bis 100); Schaukeln und reine Auf-und-ab-Bahnen schauen nach vorn und neigen sich mit.
-Runde 17: `demo auftraege alle` lässt einen Roboter alle Aufträge zweimal spielen, dazu `demo spielzeug`, `demo fahrtest <bahn>`, `demo fahrtfotos`, `demo landen`, `demo handy17`, `demo speichern17`.
+Runde 17: `demo auftraege alle` (mit `--headless --fixed-fps 30`, sonst dauert es über 7 Minuten) lässt einen Roboter alle Aufträge zweimal spielen, dazu `demo spielzeug`, `demo fahrtest <bahn>`, `demo fahrtfotos`, `demo landen`, `demo ankunft`, `demo handy17`, `demo speichern17`.
 Testläufe zu Runde 16: `demo richtung`, `demo ruhig`, `demo sitzblick <bahnen>`, `demo portionen`, `demo naschen`, `demo klein16`.
 
 ## Prüfen und veröffentlichen
@@ -126,3 +126,4 @@ Strafen fürs Nichtspielen, Glückskisten, Countdowns, tägliche Pflichtbelohnun
 
 ## Ideen, noch nicht gebaut
 Die drei vereinbarten großen Schritte (Aussehen, zusammen bauen, Geschichte) sind fertig. Aufgaben für Album, Haustier und Freunde; Gruß an den Besitzer eines besuchten Parks; zweite Sprache.
+- Runde 17: nur vom Roboter gespielt, nie auf echten Handys oder Tablets. Funken, die man im Park von Freunden sammelt, landen nicht im eigenen Spielstand. Fahrtfoto im Bus nicht angesehen.

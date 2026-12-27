@@ -18,6 +18,7 @@ var air := 0                       ## Sprünge seit dem letzten Boden
 var scoot := false                 ## fährt gerade Roller
 var float_t := 0.0                 ## so lange schwebt man noch an den Ballons
 var _roll := Vector3.ZERO
+var _off := Vector3.INF            ## dorthin gleitet man, wenn man über einem Haus herunterkommt
 var _bench: Building
 var _hammer := {}
 var _told := false
@@ -154,20 +155,22 @@ func _fall(dt: float) -> void:
 		pos.y = g
 		vy = 0.0
 		air = 0
+		_off = Vector3.INF
 		if b and b.id == "trampoline" and g > 0.0:
 			_boing(4.6)
 		return
 	# über einem Haus landet man nicht, sondern gleitet zur Seite hinunter
 	if b and b.def.cat != "deco" and pos.y < float(b.def.h) + 0.4:
-		var way := pos - Vector3(b.position.x, pos.y, b.position.z)
-		var out := park.path_beside(b, cell)
-		if out.x > -900:
-			way = Park.pos_of(out) - pos
-			way.y = 0.0
+		if _off == Vector3.INF:
+			_off = _free_spot()
+		var way := _off - pos
+		way.y = 0.0
 		pos += (way.normalized() if way.length() > 0.1 else Vector3.BACK) * dt * 5.0
 		vy = maxf(vy, -0.6)
 		if pos.y < 0.5:                  # erst draußen aufsetzen
 			vy = 0.3
+	elif _off != Vector3.INF and pos.y < 1.0:
+		_off = Vector3.INF
 	vy = maxf(vy - dt * (10.5 if vy > 0.0 else 13.0), -9.0)
 	var hard := -vy
 	pos.y += vy * dt
@@ -181,6 +184,28 @@ func _fall(dt: float) -> void:
 		air = 0
 		if hard > 3.0:
 			Sfx.own("step", pos, 0.7)
+
+
+## Der nächste freie Fleck (Weg oder Wiese) neben den Häusern.
+func _free_spot() -> Vector3:
+	var best := Vector3(pos.x, 0, pos.z)
+	var bd := INF
+	for r in range(1, 14):
+		for y in range(-r, r + 1):
+			for x in range(-r, r + 1):
+				if maxi(absi(x), absi(y)) != r:
+					continue
+				var c := cell + Vector2i(x, y)
+				var q := Park.pos_of(c)
+				if not Park.inside(c) or Park.clamp_pos(q, 0.5) != q or park.building_at(c):
+					continue
+				var d := Vector2(q.x - pos.x, q.z - pos.z).length()
+				if d < bd:
+					bd = d
+					best = q
+		if bd < INF:
+			break
+	return best
 
 
 func _boing(v: float) -> void:

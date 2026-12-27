@@ -3098,3 +3098,12 @@ func landen() -> void:
 		var u: Building = main.park.building_at(p.cell)
 		if u and u.def.cat != "deco": stuck += 1
 	print("Roller im Haus ", stuck, " von 60, letzter Ort ", p.pos)
+
+func ankunft() -> void:
+	# So sieht der erste Augenblick als Besucher aus
+	var p: PlayerGuest = await _spieler()
+	for i in 45: await get_tree().process_frame
+	await shot("an_0", 3)
+	for i in 60: await get_tree().process_frame
+	for a: Actor in main.park.play.givers: print("GEBER ", a.get_meta("quest"), " Abstand ", snappedf(a.position.distance_to(p.pos), 0.1), " vor der Kamera ", not main.rig.cam.is_position_behind(a.position), " Bild ", main.rig.cam.unproject_position(a.position + Vector3.UP), " du ", p.pos)
+	await shot("an_1", 3)

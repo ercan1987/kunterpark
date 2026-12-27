@@ -367,6 +367,9 @@ func _givers(dt: float) -> void:
 			_new_giver()
 	for a in givers:
 		var near := a.position.distance_to(p.pos)
+		var l: Label3D = a.get_node_or_null("Mark")
+		if l:                              # aus der Ferne größer, damit man es über den Köpfen sieht
+			l.pixel_size = 0.0042 * clampf(near / 3.6, 1.0, 9.0)
 		if a.pose == 9 and Game.gtime > float(a.get_meta("till", 0.0)):
 			a.pose = 0
 		if a.goal == Vector3.INF and near < 7.0:
@@ -401,6 +404,10 @@ func _new_giver() -> void:
 	var who: String = Quest.LIST[k].who
 	var a := Actor.new(who) if who != "gast" else Actor.somebody()
 	var c: Vector2i = spots.pick_random()
+	if first:                              # die erste Figur steht gleich im Blick
+		var f := Vector2(-sin(p.cam_yaw), -cos(p.cam_yaw))
+		spots.sort_custom(func(x: Vector2i, y: Vector2i) -> bool: return Vector2(x - here).normalized().dot(f) > Vector2(y - here).normalized().dot(f))
+		c = spots[0]
 	a.position = Park.pos_of(c)
 	a.set_meta("quest", k)
 	a.set_meta("name", Quest.LIST[k].name if who != "gast" else Guest.NAMES.pick_random())
@@ -421,11 +428,15 @@ func _mark(a: Actor, show_: bool) -> void:
 		l.font = UiKit.bold
 		l.font_size = 150
 		l.outline_size = 44
-		l.modulate = Color("ffc93c")
-		l.outline_modulate = Color("41305e")
+		l.modulate = Color(1.0, 0.72, 0.02)
+		l.outline_modulate = Color.WHITE
+		l.no_depth_test = true              # auch hinter Köpfen und Buden zu sehen
+		l.render_priority = 3
+		l.outline_render_priority = 2
 		l.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 		l.pixel_size = 0.0042
-		l.position.y = (a.height() + 0.62) / a.scale.y
+		l.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
+		l.position.y = (a.height() + 0.2) / a.scale.y
 		a.add_child(l)
 		var tw := l.create_tween().set_loops()
 		tw.tween_property(l, "position:y", l.position.y + 0.16, 0.45).set_trans(Tween.TRANS_SINE)
