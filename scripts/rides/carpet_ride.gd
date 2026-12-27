@@ -9,7 +9,7 @@ var _a := 0.0
 
 
 func _build() -> void:
-	cam_off = Vector3(0, 1.12, 0.1)
+	nods = true
 	part("carpet_base")
 	for s: float in [-1.0, 1.0]:
 		var n := Node3D.new()

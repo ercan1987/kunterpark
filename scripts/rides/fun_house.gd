@@ -7,7 +7,6 @@ var _pose := PackedInt32Array()
 
 
 func _build() -> void:
-	cam_off = Vector3(0, 1.0, 0.2)
 	part("fun_base")
 	for i in 10:
 		seat(self, Vector3.ZERO)

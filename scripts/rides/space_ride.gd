@@ -11,7 +11,6 @@ var _up := 0.0
 
 
 func _build() -> void:
-	cam_off = Vector3(0, 1.1, 0.15)
 	part("space_base")
 	_arm = Node3D.new()
 	add_child(_arm)

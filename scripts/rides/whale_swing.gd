@@ -6,7 +6,6 @@ var _phase := 0.0
 
 
 func _build() -> void:
-	cam_off = Vector3(0, 1.55, -0.55)
 	part("whale_base")
 	_swing = Node3D.new()
 	_swing.position = Vector3(0, Models.WHALE_Y, -1.0)

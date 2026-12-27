@@ -316,6 +316,7 @@ func tick(dt: float) -> void:
 			if step == 0 and t > 1.1:
 				step = 1
 				park.add_litter(cell, Vector3(pos.x, 0.012, pos.z), "pee")
+				park.director.note("extra", "pee")
 				Sfx.at("splash", pos, 0.45)
 				Fx.burst(park, pos + Vector3.UP * 0.3, "pee", 0.5)
 				toilet = 12.0
@@ -341,6 +342,7 @@ func tick(dt: float) -> void:
 				Sfx.at("sick", pos, 0.8)
 			if was > 0.8 and t <= 0.8:
 				park.add_litter(cell, Vector3(p.x, 0.012, p.z), "sick")
+				park.director.note("extra", "sick")
 				feel(-8.0, "sick")
 			if t <= 0.0:
 				state = WALK

@@ -2662,3 +2662,78 @@ func dachslauf() -> void:
 		sim(0.2); near = near or w.cell == pk.cams.spot(k)
 	print("gerufen und angekommen ", near, " ", [w.cell, w.beat, w.stage, int(w.energy), w.prey != null, pk.rascals.list.size()])
 	print("per Kamera gefangen ", q.state == Rascals.CAUGHT, " nach ", snappedf(t, 0.1), " s")
+
+func richtung() -> void:
+	# Zeigt der Sitz dorthin, wohin man gerade fährt? Winkel zwischen Sitz und Bewegung, je Bahn
+	H = 1.0 / 30.0
+	var only := OS.get_cmdline_user_args().slice(2)
+	for id in (Catalog.ids("ride") if only.is_empty() else only):
+		var pk: Park = main.park
+		for b in pk.buildings.duplicate(): pk.remove(b, false)
+		pk.crowd.list.clear()
+		road(4, 22, 35, 23)
+		var d := Catalog.item(id)
+		var r: Ride = pk.place(id, Vector2i(20 - d.w / 2, 22 - d.d), 0, true)
+		if r is Coaster:
+			r.points = CoasterTrack.magic(r); r.rebuild(); r.finished_track = true
+		main.rig.start_ride(r); main.rig._blend = 1.0
+		var g0: Guest = pk.crowd.spawn(); var si := r._next_free(); r.riders[si] = g0; g0.board(r, si)
+		var last := Vector3.INF; var sum := 0.0; var w := 0.0; var vm := 0.0; var up := 0.0; var cam := 0.0; var n := 0; var spin := 0.0; var ly := 0.0; var flat := 0.0; var fw := 0.0
+		for k in 6000:
+			r.tick(H); pk.crowd.tick(H); Game.gtime += H; main.rig._process(H)
+			if r.state != Ride.RUN:
+				if n > 60: break
+				continue
+			var x := r.seat_transform(main.rig.seat).orthonormalized(); n += 1
+			if last != Vector3.INF:
+				var v := (x.origin - last) / H; var l := v.length()
+				vm = maxf(vm, l); up += absf(v.y) * H
+				var yy := atan2(x.basis.z.x, x.basis.z.z); spin = maxf(spin, absf(angle_difference(ly, yy)) / H)
+				if l > 0.5:
+					sum += rad_to_deg(x.basis.z.angle_to(v)) * l; w += l
+					cam += rad_to_deg((-main.rig.cam.global_basis.z).angle_to(v)) * l
+					var h := Vector3(v.x, 0, v.z)
+					if h.length() > 0.5: flat += rad_to_deg(absf(angle_difference(yy, atan2(h.x, h.z)))) * h.length(); fw += h.length()
+			ly = atan2(x.basis.z.x, x.basis.z.z); last = x.origin
+		main.rig.stop_special()
+		print("%-10s Sitz/Fahrt %3.0f Grad (waagerecht %3.0f)  Kamera/Fahrt %3.0f  max %4.1f m/s  Sitz dreht max %3.0f Grad/s  auf und ab %5.1f m" % [id, sum / maxf(w, 0.01), flat / maxf(fw, 0.01), cam / maxf(w, 0.01), vm, rad_to_deg(spin), up])
+
+func sitzblick() -> void:
+	# Bilder aus dem Sitz: je Bahn drei Augenblicke der Fahrt
+	main.hud.root.visible = false
+	H = 1.0 / 30.0
+	Look.calm = false
+	var only := OS.get_cmdline_user_args().slice(2)
+	for id in (Catalog.ids("ride") if only.is_empty() else only):
+		var pk: Park = main.park
+		for b in pk.buildings.duplicate(): pk.remove(b, false)
+		pk.crowd.list.clear()
+		road(4, 22, 35, 23)
+		var d := Catalog.item(id)
+		var r: Ride = pk.place(id, Vector2i(20 - d.w / 2, 22 - d.d), 0, true)
+		if r is Coaster:
+			r.points = CoasterTrack.magic(r); r.rebuild(); r.finished_track = true
+		for i in r.riders.size():
+			var g: Guest = pk.crowd.spawn(); r.riders[i] = g; g.board(r, i)
+		main.rig.start_ride(r); main.rig.seat = mini(1, r.seats.size() - 1); r.player_seat = main.rig.seat; main.rig._blend = 1.0
+		RenderingServer.render_loop_enabled = false
+		var n := 0; var up := 1.0
+		for k in 5000:
+			r.tick(H); pk.crowd.tick(H); Game.gtime += H; main.rig._process(H)
+			if r.state != Ride.RUN:
+				if n > 60: break
+				continue
+			n += 1
+			var uy := r.seat_transform(main.rig.seat).basis.orthonormalized().y.y
+			var sec := n * H
+			var hit := -1
+			for j in 3:
+				if absf(sec - r.duration * [0.25, 0.5, 0.72][j]) < H * 0.51: hit = j
+			if r is Coaster and uy < -0.5 and up >= -0.5: hit = 3
+			up = uy
+			if hit >= 0:
+				RenderingServer.render_loop_enabled = true
+				await shot("b_%s_%d" % [id, hit], 3)
+				RenderingServer.render_loop_enabled = false
+		main.rig.stop_special(); main.rig._blend = 1.0
+	RenderingServer.render_loop_enabled = true

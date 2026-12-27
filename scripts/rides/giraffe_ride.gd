@@ -10,7 +10,9 @@ var _head: Node3D
 
 
 func _build() -> void:
-	cam_off = Vector3(0, 1.05, 0.2)
+	cam_off = Vector3(0, 1.26, -0.32)
+	cam_tilt = -0.42
+	nods = true
 	part("giraffe_base")
 	_neck = Node3D.new()
 	_neck.position = Vector3(0, 0, -1.0)

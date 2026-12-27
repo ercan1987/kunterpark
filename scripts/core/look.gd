@@ -10,6 +10,7 @@ const MEGA := [0.8, 1.2, 2.0, 4.0]
 static var mode := "auto"          ## auto, schoen oder schnell
 static var level := 3
 static var _cap := 3
+static var calm := false           ## Mitfahren: ruhiger Blick mit geradem Horizont
 static var learned: Array = []     ## Einführungen, die dieses Gerät schon gezeigt hat
 static var _sum := 0.0
 static var _n := 0
@@ -24,6 +25,7 @@ static func start() -> void:
 	var known := c.load(CFG) == OK
 	mode = str(c.get_value("bild", "mode", "auto"))
 	Game.voice = bool(c.get_value("bild", "voice", Game.voice))
+	calm = bool(c.get_value("bild", "ruhig", false))
 	learned = c.get_value("bild", "learned", [])
 	var phone := DisplayServer.is_touchscreen_available()
 	_cap = 2 if phone else 3
@@ -37,6 +39,7 @@ static func save() -> void:
 	c.set_value("bild", "mode", mode)
 	c.set_value("bild", "stufe", _keep if _keep >= 0 else level)   # hieß früher „level“ und war oft im Hintergrund falsch gemessen
 	c.set_value("bild", "voice", Game.voice)
+	c.set_value("bild", "ruhig", calm)
 	c.set_value("bild", "learned", learned)
 	c.save(CFG)
 

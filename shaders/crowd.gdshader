@@ -30,6 +30,8 @@ void vertex() {
 	cust.x = fract(cust.x);
 
 	float st = floor(cust.y + 0.5);
+	bool own = st > 39.5;            // die eigene Figur beim Mitfahren: ohne Kopf, denn die Kamera ist der Kopf
+	if (own) { st -= 40.0; }
 	float t = gtime * 9.5 + cust.x * 40.0;
 	vec3 p = VERTEX;
 	lp = vec3(VERTEX.xy, part);
@@ -153,6 +155,7 @@ void vertex() {
 		if (part == 5.0) { piv = vec3(0.0, 0.62, 0.0); r = rz(sin(t * 0.22) * 0.09); }
 		if (part == 3.0 || part == 4.0) { piv = vec3(0.0, 0.56, 0.0); r = rx(sin(t * 0.2) * 0.08); }
 	}
+	if (own && part == 5.0) { p = (p - vec3(0.0, 0.8, 0.0)) * vec3(0.52, 0.2, 0.52) + vec3(0.0, 0.622, 0.0); r = mat3(1.0); mat = 1.0; }
 	VERTEX = r * (p - piv) + piv + vec3(0.0, hop, 0.0);
 	NORMAL = r * NORMAL;
 	vec3 wn = normalize((MODEL_MATRIX * vec4(NORMAL, 0.0)).xyz);

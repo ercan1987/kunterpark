@@ -577,12 +577,18 @@ func draw() -> void:
 	for i in n:
 		var g := list[i]
 		var b: Basis
+		var own := false
 		if g.state == Guest.RIDE and g.ride:
 			var x := g.ride.seat_transform(g.seat)
 			g.pos = x.origin
 			g.pose = g.ride.pose_of(g.seat)
 			g.yaw = atan2(x.basis.z.x, x.basis.z.z)
-			b = x.basis.orthonormalized() * (0.001 if g.ride.player_seat == g.seat or (g.is_player and first_person) else g.scale * 0.92)
+			own = not g.ride is BumperCrabs and (g.ride.player_seat == g.seat or (g.is_player and first_person))
+			if own:
+				# Kamera sitzt im Wagen: Man sieht seine eigenen Hände und Knie, aber nicht den Kopf
+				x.basis = g.ride.sit_basis
+				g.pose += 40
+			b = x.basis.orthonormalized() * g.scale * 0.92
 		else:
 			var c := cos(g.yaw) * g.scale
 			var s := sin(g.yaw) * g.scale
@@ -603,7 +609,7 @@ func draw() -> void:
 			var hi: int = hc[hand]
 			hc[hand] += 1
 			_one(_held[hand], hi, b, g)
-		if g.hat >= 0:
+		if g.hat >= 0 and not own:
 			_one(_hats[g.hat], tc[g.hat], b, g)
 			tc[g.hat] += 1
 		var o := i * 20
@@ -614,9 +620,10 @@ func draw() -> void:
 		else:
 			_put(nb, nn * 20, b, g.pos, g.shirt, g)
 			nn += 1
-		var ho: int = hn[g.hair_type] * 20
-		hn[g.hair_type] += 1
-		_put(hb[g.hair_type], ho, b, g.pos, g.hair, g)
+		if not own:
+			var ho: int = hn[g.hair_type] * 20
+			hn[g.hair_type] += 1
+			_put(hb[g.hair_type], ho, b, g.pos, g.hair, g)
 		if g.balloon:
 			_put(bb, bn * 20, b, g.pos, g.balloon_col, g)
 			bn += 1

@@ -13,7 +13,6 @@ var _lit: ShaderMaterial
 
 
 func _build() -> void:
-	cam_off = Vector3(0, 1.0, 0.1)
 	var rows := 3 if id == "stage" else 2
 	var per := 6 if id == "stage" else 4
 	part(id + "_base")

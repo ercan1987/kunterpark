@@ -10,7 +10,7 @@ var _col: Node3D
 
 
 func _build() -> void:
-	cam_off = Vector3(0, 1.1, 0.0)
+	whirls = true
 	part("disco_base")
 	_plate = Node3D.new()
 	_plate.position = Vector3(0, 0.2, -1.0)

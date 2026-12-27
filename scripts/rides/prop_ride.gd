@@ -9,7 +9,9 @@ var _vel := 0.0
 
 
 func _build() -> void:
-	cam_off = Vector3(0, 1.1, 0.2)
+	cam_tilt = -0.42
+	cam_off = Vector3(0, 1.32, -0.34)
+	nods = true
 	part("prop_base")
 	_arm = Node3D.new()
 	_arm.position = Vector3(0, ModelsRides.PROP_Y, -1.85)

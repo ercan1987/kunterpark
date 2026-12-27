@@ -6,6 +6,9 @@ var _car: Node3D
 
 
 func _build() -> void:
+	cam_off = Vector3(0, 1.26, -0.32)
+	cam_tilt = -0.42
+	nods = true
 	part("frog_base")
 	_car = Node3D.new()
 	_car.position = Vector3(0, LOW, -1.0)

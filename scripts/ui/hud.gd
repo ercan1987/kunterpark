@@ -2364,6 +2364,9 @@ func open_settings() -> void:
 		Look.save()
 		if on:
 			Game.speak("Hallo! Ich bin Bommel!"))
+	_toggle(v, "Ruhiger Blick beim Mitfahren", "ride", func() -> bool: return Look.calm, func(on: bool) -> void:
+		Look.calm = on
+		Look.save())
 	_look_row(v)
 	meet.row(v)
 	# flache Bildschirme: zwei Spalten nebeneinander

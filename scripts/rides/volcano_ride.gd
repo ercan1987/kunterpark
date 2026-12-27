@@ -10,7 +10,9 @@ var _boomed := false
 
 
 func _build() -> void:
-	cam_off = Vector3(0, 1.1, 0.15)
+	cam_off = Vector3(0, 1.26, -0.32)
+	cam_tilt = -0.38
+	nods = true
 	part("volcano_base")
 	_ball = Node3D.new()
 	add_child(_ball)

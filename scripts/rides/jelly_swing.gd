@@ -11,7 +11,7 @@ var _col: Node3D
 
 
 func _build() -> void:
-	cam_off = Vector3(0, 1.15, 0.15)
+	cam_tilt = -0.32
 	part("jelly_base")
 	_top = Node3D.new()
 	_top.position = Vector3(0, LOW, -1.0)
