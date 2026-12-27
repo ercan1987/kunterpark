@@ -18,6 +18,9 @@ var air := 0                       ## Sprünge seit dem letzten Boden
 var scoot := false                 ## fährt gerade Roller
 var float_t := 0.0                 ## so lange schwebt man noch an den Ballons
 var _roll := Vector3.ZERO
+var _door := 0                     ## gewählte Klotür
+var patch := 0.0                   ## so lange schützt das Dino-Pflaster noch
+var _queasy := 0.0                 ## so lange ist einem noch flau
 var _off := Vector3.INF            ## dorthin gleitet man, wenn man über einem Haus herunterkommt
 var _bench: Building
 var _hammer := {}
@@ -46,11 +49,7 @@ func setup(p: Park, c: Crowd) -> void:
 
 
 func dress() -> void:
-	shirt = SHIRTS[Game.look.shirt % SHIRTS.size()]
-	hair = HAIRS[Game.look.hair % HAIRS.size()]
-	hair_type = Game.look.style % 4
-	skin = [0.0, 0.2, 0.45, 0.7, 1.0][Game.look.skin % 5]
-	pants = (Game.look.pants % 6) / 6.0
+	put_on(Game.look)
 
 
 func quit() -> void:
@@ -69,6 +68,12 @@ func quit() -> void:
 
 func tick(dt: float) -> void:
 	Game.pocket = money
+	patch = maxf(0.0, patch - dt)
+	if _queasy > 0.0:
+		_queasy -= dt
+		if _queasy <= 0.0:
+			sick = false
+			_told = false
 	if state in [FREE, SIT, EMOTE]:
 		hunger = minf(100.0, hunger + dt * 0.3)
 		thirst = minf(100.0, thirst + dt * 0.4 * (2.0 if park.director.weather == "heat" else 1.0))
@@ -89,7 +94,8 @@ func tick(dt: float) -> void:
 			pos.y = 0.0
 			hidden = false
 			if sick and not _told:
-				Game.toast.emit("Bäh! Dir war schlecht. Mit leerem Bauch fährt es sich besser.", "sick")
+				_queasy = 60.0
+				Game.toast.emit("Dir ist flau, das macht langsam. Hol dir ein Dino-Pflaster!" if doctor() else "Dir ist flau, das macht langsam. Gleich geht es wieder.", "sick")
 			_told = sick
 
 
@@ -119,6 +125,8 @@ func _free(dt: float) -> void:
 		return
 	# müde Beine laufen langsamer
 	var sp := 4.4 * lerpf(1.0, 0.62, smoothstep(75.0, 100.0, tired))
+	if sick:
+		sp *= 0.7
 	if scoot:
 		sp = 8.6 if Hero.has("super") else 7.6
 	elif float_t > 0.0:
@@ -504,7 +512,11 @@ func _building_actions(b: Building, o: Array) -> void:
 	var price := " (%d)" % s.price if s.price > 0 else ""
 	match s.def.need:
 		"game": o.push_front({"text": "Spielen: %s%s" % [s.def.name, price], "icon": "target", "do": _play.bind(s)})
-		"toilet": o.push_front({"text": "Aufs Klo gehen", "icon": "toilet", "do": _line_up.bind(s)})
+		"toilet":                          # man sucht sich selbst aus, durch welche Tür
+			for c in [1, 0] if girl() else [0, 1]:
+				o.push_front({"text": ["Mädchen-Klo", "Jungen-Klo"][c], "icon": "toilet", "do": func() -> void:
+					_door = c
+					_line_up(s)})
 		"cash": o.push_front({"text": "Sparschwein leeren", "icon": "pig", "do": _cash.bind(s)})
 		"sick": o.push_front({"text": "Pflaster holen", "icon": "bandage", "do": _plaster.bind(s)})
 		_: o.push_front({"text": s.def.name, "icon": {"ice": "icecream", "fries": "fries", "pizza": "pizza", "donut": "donut", "popcorn": "popcorn", "hat": "hat", "shirt": "shirt", "plush": "plush", "balloon": "balloon", "paint": "palette", "info": "map"}.get(s.id, {"thirst": "drink", "hunger": "burger", "rain": "umbrella", "treat": "gift", "info": "map"}[s.def.need]), "do": func() -> void: open_stall.emit(s)})
@@ -586,13 +598,21 @@ func _cash(s: Shop) -> void:
 func _plaster(s: Shop) -> void:
 	s.served()
 	sick = false
+	_told = false
+	_queasy = 0.0
+	patch = 120.0
+	dizzy = 0.0
 	Game.stamp(s.id)
 	do_emote(4, 1.2)
 	feel(10.0, "heart")
-	Game.toast.emit("Ein Pflaster mit Dinos drauf!", "bandage")
+	Game.toast.emit("Ein Dino-Pflaster! Zwei Minuten lang wird dir von nichts schlecht.", "bandage")
 
 
 ## Anstellen wie alle anderen, zum Beispiel vor dem Klo.
+func cabin() -> int:
+	return _door
+
+
 func _line_up(s: Shop) -> void:
 	if s.line.size() >= Shop.LINE.size():
 		Game.toast.emit("Die Schlange ist voll. Komm gleich wieder!", "clock")
@@ -664,7 +684,7 @@ func _sit(b: Building) -> void:
 func _feed_bin(b: Building) -> void:
 	yaw = atan2(b.position.x - pos.x, b.position.z - pos.z)
 	do_emote(10, 0.7)
-	crowd.toss("trash", hand_pos(), b.position + Vector3.UP * 0.75, 0.45, 0.6)
+	crowd.toss("trash", hand_pos(), park.bin_mouth(b, pos), 0.42, 0.12, true)
 	held = ""
 	park.feed_bin(b)
 	Sfx.own("bin", b.position, 0.7)
@@ -715,6 +735,22 @@ func _bite() -> void:
 		if move.length() < 0.1 and state in [FREE, EMOTE]:
 			yaw = cam_yaw + 0.55        # zur Kamera drehen, dann sieht man es auch
 		start_bite()
+
+
+## Das nächste offene Pflasterhaus
+func doctor() -> Building:
+	var o := park.buildings.filter(func(b: Building) -> bool: return b.id == "firstaid" and b.is_open() and park.connected(b))
+	o.sort_custom(func(a: Building, b: Building) -> bool: return a.position.distance_squared_to(pos) < b.position.distance_squared_to(pos))
+	return o[0] if not o.is_empty() else null
+
+
+func _throw_up() -> void:
+	if patch > 0.0:
+		dizzy *= 0.4
+		ate *= 0.6
+		Game.toast.emit("Puh! Das Dino-Pflaster hat geholfen.", "bandage")
+		return
+	super()
 
 
 func _taste() -> void:

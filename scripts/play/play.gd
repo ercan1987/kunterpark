@@ -5,6 +5,7 @@ extends Node3D
 ## Läuft nur, solange die eigene Figur im Park ist, und rechnet in echter Zeit (nicht im Parktempo).
 
 const TRAILS := 5                  ## so viele Funkelspuren liegen gleichzeitig
+const GOLD := Color(1.0, 0.72, 0.02)
 const GIVERS := 3                  ## so viele Figuren haben einen Auftrag
 const XP := {"rides": 8, "snacks": 3, "wins": 10, "gifts": 5, "fixed": 6, "nights": 8, "stamp": 10, "trash": 1, "home": 5, "photos": 2, "lost_kids": 15, "rascals": 8, "starred": 10, "cashed": 6, "hunts": 10, "pet": 2}
 
@@ -13,6 +14,7 @@ var ui: PlayUi
 var p: PlayerGuest
 var on := false
 var quest: Quest
+var waiting: Array[Actor] = []     ## haben einen Auftrag für danach, höchstens drei
 var givers: Array[Actor] = []
 var speed := 1.0
 
@@ -35,7 +37,7 @@ var _keys := {}                        ## Klaviertasten, auf denen gerade jemand
 var _jet := 0.0
 var _bounce := 0
 # beim Mitfahren
-var _stars: Array[Dictionary] = []     ## {n: Node3D, t, from: Vector3, gold: bool, look: float}
+var _stars: Array[Dictionary] = []     ## {n: Node3D, t, at: Vector3 (fester Platz im Park), gold: bool}
 var _star_t := 0.0
 var _caught := 0
 var _seen := 0
@@ -109,6 +111,7 @@ func _stop() -> void:
 	for a in givers:
 		a.queue_free()
 	givers.clear()
+	waiting.clear()
 	_drop_stars()
 	_ride = null
 	_spark_mm.visible_instance_count = 0
@@ -142,7 +145,7 @@ func _process(dt: float) -> void:
 		_grounds(dt)
 	_givers(dt)
 	_greet(dt)
-	if quest:
+	if quest and not (ui and ui.paused()):   # beim Reden steht die Uhr
 		quest.tick(dt)
 	_guide(dt)
 	_bunch.visible = p.float_t > 0.0 and not park.crowd.first_person
@@ -256,9 +259,10 @@ func _sparks(dt: float) -> void:
 				t.got += 1
 				_combo += 1
 				_combo_t = 1.6
-				Sfx.tone(mini(_combo - 1, 15), 0.5)
+				Sfx.tone(mini(_combo - 1, 15), 0.32)
 				Fx.puff(park, q, Color("ffd23f"))
 				gain(1)
+				Fx.hint(park, p.pos + Vector3.UP * 1.55, "+%d" % _combo, "spark")
 				if t.pts.is_empty():
 					t.wait = randf_range(5.0, 12.0)
 					if int(t.got) >= int(t.all):
@@ -361,7 +365,7 @@ func _givers(dt: float) -> void:
 		_giver_t = 1.5
 		for a in givers.duplicate():
 			# zu weit weg oder Weg abgerissen: woanders neu
-			if a.position.distance_to(p.pos) > 62.0 or not park.is_path(Park.cell_of(a.position)):
+			if a.position.distance_to(p.pos) > 62.0 and not a in waiting or not park.is_path(Park.cell_of(a.position)):
 				_drop_giver(a)
 		if givers.size() < GIVERS and quest == null:
 			_new_giver()
@@ -428,7 +432,7 @@ func _mark(a: Actor, show_: bool) -> void:
 		l.font = UiKit.bold
 		l.font_size = 150
 		l.outline_size = 44
-		l.modulate = Color(1.0, 0.72, 0.02)
+		l.modulate = GOLD
 		l.outline_modulate = Color.WHITE
 		l.no_depth_test = true              # auch hinter Köpfen und Buden zu sehen
 		l.layers = 1 << 9                   # die Fahrtkamera sieht diese Ebene nicht
@@ -446,6 +450,7 @@ func _mark(a: Actor, show_: bool) -> void:
 
 
 func _drop_giver(a: Actor) -> void:
+	waiting.erase(a)
 	givers.erase(a)
 	Fx.puff(park, a.position + Vector3.UP * 0.6, Color("fffdf8"))
 	a.queue_free()
@@ -454,28 +459,65 @@ func _drop_giver(a: Actor) -> void:
 func acts(o: Array) -> void:
 	if p == null:
 		return
-	if quest:
-		quest.acts(o)
-	elif p.state in [Guest.FREE, Guest.SIT, Guest.EMOTE]:
+	if p.state in [Guest.FREE, Guest.SIT, Guest.EMOTE] and not (quest and quest.id == "dance"):
 		for a in givers:
 			if a.position.distance_to(p.pos) < 2.5:
 				o.push_front({"text": "%s braucht dich!" % a.get_meta("name"), "icon": "talk", "do": func() -> void:
 					if ui:
 						ui.offer(a)})
 				break
+	if quest:                              # steht dann vor allem anderen
+		quest.acts(o)
 
 
 func begin(a: Actor) -> void:
-	if quest or not is_instance_valid(a):
+	if not is_instance_valid(a):
 		return
+	if quest:
+		_put_back()
 	_mark(a, false)
 	givers.erase(a)
+	waiting.erase(a)
 	quest = Quest.make(a.get_meta("quest"), self, a)
 	quest.begin()
 	Sfx.ui("star")
 
 
+## Den laufenden Auftrag beiseitelegen: Wer ihn gab, wartet an seinem Platz und lässt neu anfangen.
+func _put_back() -> void:
+	var g := quest.giver
+	var a := Actor.new(g.who)
+	a.dress = g.dress
+	a.position = g.position if park.is_path(Park.cell_of(g.position)) else Park.pos_of(Park.cell_of(p.pos))
+	a.set_meta("quest", quest.id)
+	a.set_meta("name", g.get_meta("name"))
+	quest.end()
+	quest = null
+	if is_instance_valid(g):
+		g.queue_free()
+	a.mood = 1
+	add_child(a)
+	givers.push_back(a)
+	remember(a)
+
+
+## Diesen Auftrag gibt es als Nächstes. Geht nur dreimal, sonst verliert man den Überblick.
+func remember(a: Actor) -> bool:
+	if a in waiting:
+		return true
+	if waiting.size() >= 3:
+		return false
+	waiting.push_back(a)
+	_mark(a, true)
+	(a.get_node("Mark") as Label3D).modulate = Color(0.25, 0.72, 0.36)
+	return true
+
+
 func give_up() -> void:
+	if quest == null and not waiting.is_empty():      # den nächsten gemerkten doch nicht
+		var w: Actor = waiting.pop_front()
+		(w.get_node("Mark") as Label3D).modulate = GOLD
+		return
 	if quest == null:
 		return
 	quest.end()
@@ -518,6 +560,11 @@ func _party() -> void:
 
 func _guide(dt: float) -> void:
 	var to := quest.aim() if quest else Vector3.INF
+	if quest == null:
+		if not waiting.is_empty():
+			to = waiting[0].position
+		elif p.sick and p.doctor():        # wem flau ist, der findet so zum Pflasterhaus
+			to = Park.pos_of(p.doctor().gate())
 	var show_ := to != Vector3.INF and p.state in [Guest.FREE, Guest.EMOTE, Guest.SIT]
 	var flat := Vector2(to.x - p.pos.x, to.z - p.pos.z).length() if show_ else 0.0
 	_beam.visible = show_ and flat > 1.5
@@ -747,37 +794,78 @@ func _ride_fun(dt: float) -> void:
 	var cam := get_viewport().get_camera_3d()
 	if cam == null:
 		return
+	_follow(r, dt)
 	if not _snapped and r.run_t > minf(r.duration * 0.42, 7.5):
 		_snapped = true
 		_take_snap(r)
 	_star_t -= dt
 	if _star_t <= 0.0 and r.duration - r.run_t > 3.0:
-		_star_t = randf_range(1.15, 1.7)
-		var gold := randf() < 0.18
+		_star_t = randf_range(1.5, 2.2)
+		var gold := randf() < 0.2
 		var n := MeshInstance3D.new()
 		n.mesh = Catalog.mesh("play_star%d" % int(gold))
 		n.material_override = _star_mat()
 		n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		cam.add_child(n)
-		_stars.push_back({"n": n, "t": 0.0, "from": Vector3(randf_range(-2.6, 2.6), randf_range(-0.3, 1.9), -10.5), "gold": gold, "look": 0.0})
+		add_child(n)
+		_stars.push_back({"n": n, "t": 0.0, "at": _star_spot(gold), "gold": gold})
 		_seen += 3 if gold else 1
 		if _seen <= 3 and int(Game.stats.get("rides", 0)) < 3 and ui and _stars.size() == 1:
-			ui.pop("Tipp die Sterne an!", "star")
+			ui.pop("Schau dich um und tipp die Sterne an!", "star")
 	for s in _stars.duplicate():
 		s.t += dt
-		var f: float = s.t / 3.4
-		var q: Vector3 = (s.from as Vector3).lerp(Vector3((s.from as Vector3).x * 0.62, (s.from as Vector3).y * 0.5, -2.6), f * f * 0.75 + f * 0.25)
-		q.x += sin(s.t * 1.7) * 0.25
-		(s.n as Node3D).position = q
-		(s.n as Node3D).rotation = Vector3(0, sin(s.t * 2.6) * 0.5, sin(s.t * 2.0) * 0.25)
-		(s.n as Node3D).scale = Vector3.ONE * (1.75 if s.gold else 1.45) * minf(1.0, s.t * 3.0)
-		# genau hinschauen fängt auch
-		s.look = s.look + dt if Vector2(q.x, q.y + 0.35).length() < 0.095 * -q.z else 0.0
-		if s.look > 0.3 and s.t > 0.8:
-			_catch(s)
-		elif s.t > 3.4:
-			(s.n as Node3D).queue_free()
+		var n: Node3D = s.n
+		n.global_position = (s.at as Vector3) + Vector3.UP * sin(s.t * 1.9) * 0.18
+		n.look_at(n.global_position * 2.0 - cam.global_position, Vector3.UP)
+		n.rotate_object_local(Vector3.BACK, sin(s.t * 2.0) * 0.22)
+		var far := n.global_position.distance_to(cam.global_position)
+		n.scale = Vector3.ONE * (1.9 if s.gold else 2.1) * minf(1.0, s.t * 3.0) * clampf((STAR_LIFE - s.t) * 2.0, 0.05, 1.0) * clampf(far / 3.5, 0.3, 1.0)
+		if s.t > STAR_LIFE:
+			n.queue_free()
 			_stars.erase(s)
+	if ui:
+		ui.edge(_stars, cam)
+
+
+const STAR_LIFE := 6.5
+var _seat_was := Vector3.INF
+var _way := Vector3.ZERO           ## Fahrtrichtung
+var _bend := 0.0                   ## Kurve in Bogenmaß je Sekunde
+
+
+## Merkt sich, wohin die Fahrt geht, damit die Sterne an der Strecke hängen und nicht irgendwo.
+func _follow(r: Ride, dt: float) -> void:
+	var x := r.seat_transform(p.seat)
+	if _seat_was != Vector3.INF and dt > 0.0:
+		var v := (x.origin - _seat_was) / dt
+		if v.length() < 20.0:
+			var a := Vector2(_way.x, _way.z)
+			_way = _way.lerp(v, minf(1.0, dt * 4.0))
+			var b := Vector2(_way.x, _way.z)
+			if a.length() > 0.4 and b.length() > 0.4:
+				_bend = lerpf(_bend, clampf(a.angle_to(b) / dt, -1.5, 1.5), minf(1.0, dt * 2.0))
+	_seat_was = x.origin
+
+
+## Ein fester Platz in der Welt: vor einem, aber mal links, mal rechts, mal hoch. Goldene hängen weiter abseits.
+func _star_spot(gold: bool) -> Vector3:
+	var x := _ride.seat_transform(p.seat)
+	var f := Vector2(_way.x, _way.z)
+	if f.length() < 0.5:
+		f = Vector2(x.basis.z.x, x.basis.z.z)
+	f = f.normalized().rotated(_bend * 1.4)
+	var best := x.origin + Vector3.UP * 2.0
+	for i in 14:
+		var side := randf_range(0.75, 1.7) if gold else randf_range(0.12, 0.8)
+		var d := f.rotated(side * (1.0 if randf() < 0.5 else -1.0)) * randf_range(6.5, 11.0)
+		var q := x.origin + Vector3(d.x, randf_range(-1.0, 3.2) + _way.y * 0.6, d.y)
+		q.y = maxf(q.y, 1.3)
+		best = q
+		var b := park.building_at(Park.cell_of(q))
+		if b == null or b == _ride or q.y > float(b.def.h) + 0.6:
+			# nicht dort, wo schon einer hängt
+			if not _stars.any(func(s: Dictionary) -> bool: return (s.at as Vector3).distance_to(q) < 2.5):
+				break
+	return best
 
 
 var _sm: StandardMaterial3D
@@ -813,10 +901,16 @@ func _unhandled_input(e: InputEvent) -> void:
 func _tap(at: Vector2) -> void:
 	var cam := get_viewport().get_camera_3d()
 	var best := {}
-	var bd := get_viewport().get_visible_rect().size.y * 0.13
+	var h := get_viewport().get_visible_rect().size.y
+	var bd := INF
 	for s in _stars:
-		var d := cam.unproject_position((s.n as Node3D).global_position).distance_to(at)
-		if d < bd:
+		var q := (s.n as Node3D).global_position
+		if cam.is_position_behind(q):
+			continue
+		var d := cam.unproject_position(q).distance_to(at)
+		# man muss den Stern treffen, auf dem Tablet zählt auch knapp daneben
+		var big := 0.42 * (s.n as Node3D).scale.x / maxf(0.5, q.distance_to(cam.global_position)) * h / (2.0 * tan(deg_to_rad(cam.fov * 0.5)))
+		if d < maxf(big * 1.15, h * (0.07 if Game.touch else 0.042)) and d < bd:
 			bd = d
 			best = s
 	if not best.is_empty():
@@ -827,11 +921,16 @@ func _drop_stars() -> void:
 	for s in _stars:
 		(s.n as Node3D).queue_free()
 	_stars.clear()
+	_seat_was = Vector3.INF
+	_way = Vector3.ZERO
+	_bend = 0.0
+	if ui:
+		ui.edge(_stars, null)
 
 
 func _ride_over(r: Ride) -> void:
 	var part := float(_caught) / maxf(1.0, _seen)
-	var st := 3 if part > 0.75 else 2 if part > 0.45 else 1 if _caught > 0 else 0
+	var st := 3 if part > 0.6 else 2 if part > 0.3 else 1 if _caught > 0 else 0
 	if quest:
 		quest.rode(r, _caught, st)
 	gain(st * 3)

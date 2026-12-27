@@ -6,8 +6,39 @@ enum { ARRIVE, WALK, QUEUE, BOARD, RIDE, LAND, SHOP, LEAVE, CHEER, SICK, GONE, F
 	LINE, SERVE, INSIDE, PLAY, SPOT, OOPS, SLEEP, TICKET, LOST }  ## FREE, SIT, EMOTE nur für die eigene Figur; SHOP heißt: bekommt gerade etwas
 
 const NAMES := ["Mia", "Ben", "Lina", "Emil", "Yusuf", "Ayla", "Oskar", "Frida", "Leo", "Nele", "Can", "Ida", "Paul", "Zoe", "Mats", "Elif", "Jonas", "Clara", "Finn", "Mila", "Anton", "Rosa", "Theo", "Lotte", "Kofi", "Amira", "Henri", "Pia", "Bruno", "Greta", "Deniz", "Luise"]
+const GIRLS := ["Mia", "Lina", "Ayla", "Frida", "Nele", "Ida", "Zoe", "Elif", "Clara", "Mila", "Rosa", "Lotte", "Amira", "Pia", "Greta", "Luise"]
+const BOYS := ["Ben", "Emil", "Yusuf", "Oskar", "Leo", "Can", "Paul", "Mats", "Jonas", "Finn", "Anton", "Theo", "Kofi", "Henri", "Bruno", "Deniz"]
 const SHIRTS := [Color("ff6b6b"), Color("ffc93c"), Color("4fc3f7"), Color("7ed957"), Color("b388ff"), Color("ff8ac5"), Color("ff9f45"), Color("37d3c0"), Color("ffffff"), Color("5b8def")]
 const HAIRS := [Color("4a3123"), Color("2b2430"), Color("e8b04a"), Color("b5562e"), Color("8a5a3a"), Color("f2d38b"), Color("6b4a86")]
+
+const SKINS := [0.0, 0.2, 0.45, 0.7, 1.0]
+
+
+## Muster, Hosenlänge, Schuhe und Augen als eine Zahl für crowd.gdshader (steckt vor dem Komma der Hosenfarbe).
+static func cut_of(l: Dictionary) -> float:
+	return 2.0 + posmod(int(l.pattern), 4) + 4.0 * posmod(int(l.short), 2) + 8.0 * posmod(int(l.shoes), 3) + 24.0 * posmod(int(l.eyes), 3)
+
+
+## Aussehen übers Netz: fünf Zahlen wie früher, das Neue steckt in den Zehnern und Sechsern.
+static func pack(l: Dictionary) -> Array:
+	return [int(l.shirt) % 10 + 10 * int(l.pattern), int(l.hair) % 7 + 7 * int(l.eyes), int(l.style), int(l.skin), int(l.pants) % 6 + 6 * (int(l.short) + 2 * int(l.shoes))]
+
+
+static func unpack(a: Array) -> Dictionary:
+	var c := int(a[4]) / 6
+	return {"shirt": int(a[0]) % 10, "pattern": int(a[0]) / 10 % 4, "hair": int(a[1]) % 7, "eyes": int(a[1]) / 7 % 3, "style": int(a[2]) % 4, "skin": int(a[3]) % 5,
+		"pants": int(a[4]) % 6, "short": c % 2, "shoes": c / 2 % 3}
+
+
+## Zieht an, was in l steht (Game.look oder unpack()).
+func put_on(l: Dictionary) -> void:
+	shirt = SHIRTS[posmod(int(l.shirt), SHIRTS.size())]
+	hair = HAIRS[posmod(int(l.hair), HAIRS.size())]
+	hair_type = posmod(int(l.style), 4)
+	skin = SKINS[posmod(int(l.skin), 5)]
+	pants = posmod(int(l.pants), 6) / 6.0
+	cut = cut_of(l)
+
 
 var park: Park
 var crowd: Crowd
@@ -46,6 +77,7 @@ var hair_type := 0
 var skin := 0.0
 var pants := 0.0
 var phase := 0.0
+var cut := 0.0                     ## 0: Muster, Hosenlänge, Schuhe und Augen nach Zufall, sonst cut_of()
 var balloon := false
 var balloon_col := Color.WHITE
 var ate := 0.0                     ## voller Bauch: steigt mit jedem Bissen, sinkt um 1 je Sekunde
@@ -106,6 +138,7 @@ func setup(p: Park, c: Crowd) -> void:
 	hair_type = randi() % 4
 	if hair_type == 3:
 		hair = SHIRTS.pick_random()
+	name = (GIRLS if girl() else BOYS).pick_random()
 	skin = pow(randf(), 1.5)
 	pants = randf()
 	phase = randf()
@@ -1043,6 +1076,16 @@ func _leave_shop() -> void:
 		target = _spot(cell)
 
 
+## Mädchen und Frauen tragen lange Haare oder Zöpfe, Jungen und Männer kurze Haare oder Kappe.
+func girl() -> bool:
+	return hair_type in [1, 2]
+
+
+## Tür links ist für Mädchen, rechts für Jungen.
+func cabin() -> int:
+	return 0 if girl() else 1
+
+
 func release() -> void:
 	if goal != null and is_instance_valid(goal):
 		if goal is Shop:
@@ -1106,18 +1149,17 @@ func _line(dt: float) -> void:
 	if t > 50.0:
 		sent_away()
 		return
-	if i > 0 or not there:
-		return
-	if s.id == "toilet":
-		var c := s.cabins.find(null)
-		if c >= 0 and s.door_state(c) == 0.0:
-			s.line.pop_front()
+	if s.id == "toilet" and there:
+		# wer auf die andere Tür wartet, lässt einen vor
+		var c := cabin()
+		if s.cabins[c] == null and s.door_state(c) == 0.0 and not s.line.slice(0, i).any(func(g: Guest) -> bool: return g.cabin() == c):
+			s.line.erase(self)
 			s.cabins[c] = self
 			place = c
 			state = INSIDE
 			step = 0
 			t = 0.0
-	else:
+	elif i == 0 and there and s.id != "toilet":
 		state = SERVE
 		step = 0
 		t = 0.0
@@ -1335,7 +1377,7 @@ func _at_spot(dt: float) -> void:
 				if step == 1 and t > 0.5:
 					step = 2
 					held = ""
-					crowd.toss("trash", hand_pos(), b.position + Vector3.UP * 0.75, 0.45, 0.5)
+					crowd.toss("trash", hand_pos(), park.bin_mouth(b, pos), 0.42, 0.12, true)
 				if step == 2 and t > 0.95:
 					step = 3
 					park.feed_bin(b)

@@ -20,12 +20,7 @@ var _plan := ""
 
 func dress_up(who: Dictionary) -> void:
 	name = who.name
-	var l: Array = who.look
-	shirt = SHIRTS[int(l[0]) % SHIRTS.size()]
-	hair = HAIRS[int(l[1]) % HAIRS.size()]
-	hair_type = int(l[2]) % 4
-	skin = [0.0, 0.2, 0.45, 0.7, 1.0][int(l[3]) % 5]
-	pants = (int(l[4]) % 6) / 6.0
+	put_on(unpack(who.look))
 	scale = 0.95
 	happy = 80.0
 	hat = -1

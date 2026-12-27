@@ -14,6 +14,7 @@ varying vec3 lp;
 varying vec3 hemi;
 varying float mood;
 varying flat float idh;
+varying flat float cut;  // eigene Figur: Muster + 4*kurz + 8*Schuhe + 24*Augen, sonst -1 (Guest.cut_of)
 varying flat float body_part;
 varying float tone;     // Augen auf/zu und Mund (nur neuer Look)
 
@@ -53,6 +54,8 @@ void vertex() {
 	}
 	tone = 0.0;
 	body_part = part;
+	cut = -1.0;
+	if (cust.w > 1.5 && cust.z < 3.9) { cut = floor(cust.w + 0.01) - 2.0; cust.w = max(0.0, cust.w - cut - 2.0); }
 	idh = floor(cust.x * 97.0) + floor(cust.w * 13.0) * 1.7;
 	{
 		bool laugh = st == 3.0 || st == 4.0 || st == 8.0;
@@ -238,6 +241,11 @@ void fragment() {
 				a = mix(vec3(dot(a, vec3(0.3, 0.55, 0.15))), a, 0.80) * 0.97;
 				vec3 b = mix(a, vec3(0.99, 0.95, 0.88), 0.80);
 				float k = h1(id);
+				if (cut > -0.5) {
+					float w = mod(cut, 4.0);
+					k = w < 0.5 ? (m == 10.0 ? 0.1 : 0.9) : w < 1.5 ? 0.1 : w < 2.5 ? 0.3 : 0.5;
+					if (min(a.r, min(a.g, a.b)) > 0.85) { b = vec3(0.45, 0.62, 0.80); }   // auf Weiß sähe man helle Muster nicht
+				}
 				if (m == 10.0) { a = k < 0.6 ? b : a * 0.78; }
 				else if (k < 0.28) { a = mix(a, b, step(0.5, fract(lp.y * 11.0))); }
 				else if (k < 0.45) { a = mix(a, b, step(0.51, lp.y) * step(body_part, 0.5)); }
@@ -248,13 +256,13 @@ void fragment() {
 		else if (m == 2.0 || m == 11.0) {
 			float q = cust.w;
 			vec3 t = q < 0.25 ? vec3(0.38, 0.48, 0.66) : q < 0.5 ? vec3(0.76, 0.63, 0.46) : q < 0.75 ? vec3(0.44, 0.56, 0.50) : vec3(0.60, 0.44, 0.52);
-			a = (m == 11.0 && h1(id + 2.0) < 0.6) ? skin : t;
+			a = (m == 11.0 && (cut > -0.5 ? mod(floor(cut / 4.0), 2.0) > 0.5 : h1(id + 2.0) < 0.6)) ? skin : t;
 		}
-		else if (m == 12.0) { float q = h1(id + 5.0); a = q < 0.3 ? vec3(0.86, 0.42, 0.38) : q < 0.6 ? vec3(0.36, 0.50, 0.66) : vec3(0.93, 0.78, 0.46); }
+		else if (m == 12.0) { float q = cut > -0.5 ? mod(floor(cut / 8.0), 3.0) * 0.4 : h1(id + 5.0); a = q < 0.3 ? vec3(0.86, 0.42, 0.38) : q < 0.6 ? vec3(0.36, 0.50, 0.66) : vec3(0.93, 0.78, 0.46); }
 		else if (m == 3.0) { a = vec3(0.12, 0.09, 0.12); }
 		else if (m == 4.0) { a = vec3(1.0, 0.99, 0.96); }
 		else if (m == 5.0) { a = mix(skin, vec3(0.96, 0.48, 0.45), 0.55); }
-		else if (m == 8.0) { float q = h1(id + 8.0); a = q < 0.5 ? vec3(0.42, 0.25, 0.16) : q < 0.75 ? vec3(0.27, 0.47, 0.62) : vec3(0.36, 0.50, 0.30); }
+		else if (m == 8.0) { float q = cut > -0.5 ? floor(cut / 24.0) * 0.4 : h1(id + 8.0); a = q < 0.5 ? vec3(0.42, 0.25, 0.16) : q < 0.75 ? vec3(0.27, 0.47, 0.62) : vec3(0.36, 0.50, 0.30); }
 		else if (m == 6.0) { a = mix(vec3(dot(a, vec3(0.3, 0.55, 0.15))), a, 0.72) * vec3(0.96, 0.94, 0.91); }
 		else if (m == 7.0) {
 			a = vec3(0.48, 0.17, 0.19);

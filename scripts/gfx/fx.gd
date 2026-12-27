@@ -348,3 +348,41 @@ static func fireworks(parent: Node3D, count: int, center := Vector3.ZERO) -> voi
 			var p := center + Vector3(randf_range(-16, 16), randf_range(9, 17), randf_range(-16, 10))
 			burst(parent, p, "firework")
 			Sfx.at("boom", p, 1.0))
+
+
+static var _hints := {}            ## Bild -> letzter Hinweis, damit sich nichts stapelt
+
+## Kleiner Hinweis, der leise aufsteigt und verblasst: zeigt, wofür ein Ton gerade da war.
+static func hint(to: Node3D, at: Vector3, text: String, icon: String) -> void:
+	var old: Variant = _hints.get(icon)
+	if is_instance_valid(old):
+		(old as Node3D).queue_free()
+	var n := Node3D.new()
+	n.position = at
+	to.add_child(n)
+	_hints[icon] = n
+	var l := Label3D.new()
+	l.text = text
+	l.font = UiKit.bold
+	l.font_size = 52
+	l.outline_size = 14
+	l.modulate = Color("fffdf8")
+	l.outline_modulate = Color("41305e")
+	var s := Sprite3D.new()
+	s.texture = Catalog.icon(icon)
+	s.pixel_size = 0.052 / s.texture.get_width()
+	var w := UiKit.bold.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 52).x
+	s.offset = Vector2(-(w * 0.5 * 0.00075 + 0.034) / s.pixel_size, 0)
+	l.pixel_size = 0.00075
+	for e: GeometryInstance3D in [l, s]:
+		e.set("fixed_size", true)
+		e.set("billboard", BaseMaterial3D.BILLBOARD_ENABLED)
+		e.set("no_depth_test", true)
+		e.layers = 1 << 9              # nicht auf Fahrtfotos
+		n.add_child(e)
+	var tw := n.create_tween()
+	tw.tween_property(n, "position:y", at.y + 0.35, 0.9).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_SINE)
+	for e: Node in [l, s]:
+		tw.parallel().tween_property(e, "modulate:a", 0.0, 0.5).set_delay(0.5)
+	tw.parallel().tween_property(l, "outline_modulate:a", 0.0, 0.5).set_delay(0.5)
+	tw.tween_callback(n.queue_free)

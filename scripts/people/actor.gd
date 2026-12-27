@@ -11,6 +11,7 @@ const DRESS := {"trudel": [Color("7fb0a8"), 0.1, 0.8], "gerti": [Color("d86f9c")
 var who := ""
 var dress := []                    ## beliebiger Gast: [Pulli, Haut, Hose, Haarfarbe, Frisur, Größe, Hut oder -1]
 var pace := 1.9
+var hairdo := -1                   ## Frisur zum Anprobieren, nur bei „du“
 var only := 1                      ## Sichtbarkeitsebene, 2 sieht nur die Fotokamera
 var mood := 1
 var pose := 0                      ## feste Haltung, 0 heißt: stehen oder reden
@@ -46,9 +47,9 @@ func _ready() -> void:
 		style = dress[4]
 	match who:
 		"du":
-			d = [Guest.SHIRTS[int(Game.look.shirt) % Guest.SHIRTS.size()], Game.look.skin / 5.0, Game.look.pants / 6.0]
+			d = [Guest.SHIRTS[int(Game.look.shirt) % Guest.SHIRTS.size()], Guest.SKINS[int(Game.look.skin) % 5], int(Game.look.pants) % 6 / 6.0]
 			hair = Guest.HAIRS[int(Game.look.hair) % Guest.HAIRS.size()]
-			style = int(Game.look.style)
+			style = int(Game.look.style) % 4 if hairdo < 0 else hairdo
 		"kid_trudel":
 			hair = Color("8a5a3a")
 			style = 2
@@ -73,7 +74,7 @@ func _ready() -> void:
 	if not dress.is_empty() and int(dress[6]) >= 0:
 		_part("hat%d" % int(dress[6]), m, Color.WHITE)
 	set_meta("skin", d[1])
-	set_meta("pants", d[2])
+	set_meta("pants", float(d[2]) + (Guest.cut_of(Game.look) if who == "du" else 0.0))
 
 
 func _part(mesh: String, m: Material, c: Color) -> void:

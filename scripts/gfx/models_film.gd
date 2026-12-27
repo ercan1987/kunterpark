@@ -450,7 +450,9 @@ static func counter(k: MeshKit, c1: Color, c2: Color) -> void:
 
 
 ## Verkäufer mit richtigem Gesicht, Schürze und Mütze.
-static func seller(k: MeshKit, hat: Color) -> void:
+static func seller(stand: MeshKit, hat: Color) -> void:
+	var k := MeshKit.new()             # ein eigenes Teil, damit er auch mal weg sein kann
+	stand.extra = k
 	k.push(Vector3(0, 0.9, -0.28), Vector3.ZERO, Vector3.ONE * 1.12)
 	k.paint(hat.lerp(CREAM, 0.15), 0.15).lathe([Vector2(0, -0.12), Vector2(0.20, -0.12), Vector2(0.205, 0.08), Vector2(0.17, 0.24), Vector2(0.09, 0.30), Vector2(0, 0.31)], 14)
 	k.paint(CREAM, 0.15).push(Vector3(0, 0.05, 0.125)).sph(Vector3(0.14, 0.17, 0.085), 8, 5).pop()

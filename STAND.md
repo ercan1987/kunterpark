@@ -20,6 +20,7 @@ Zum Weiterarbeiten zuerst hier lesen, dann `README.md` (Aufbau, Dateien). Zuletz
 15. Helfer mit Feinschliff und echte Gefahr: Putzen und Reparieren dauert spürbar, Helfer ohne Bereich sehen nur die nähere Umgebung. Arbeitsbereich je Helfer (Feld ziehen, Route mit Stationen, Park automatisch aufteilen). Neu: Wachi, Kameras mit Kamerabild, Frechdachse (kleine Dachse, die klauen, Müllmonster kippen und Bahnen lockern), Müll-Alarm und Pannen-Alarm, großer Schaden nach 70 Sekunden
 16. Mitfahren und Naschen: Die Mitfahr-Kamera sitzt fest im Wagen, ein Stück hinter dem eigenen Kopf, und zeigt genau in Fahrtrichtung, auch kopfüber im Looping; man sieht eigene Hände, Wagen und Nachbarn. Schollen, Seerosen, Wolken und Ballons drehen sich jetzt in Fahrtrichtung. Essen und Trinken klein, mittel, groß (1, 2, 3 Bissen) mit eigenem Aussehen, Bissspuren, Ess- und Trinkbewegung; auch Gäste kaufen verschiedene Größen. Müll selbst hinwerfen (Wachi oder Kamera: 3 Taschengeld Strafe, andere machen es nach). Übelkeit und Pipi-Unfälle neu abgestimmt
 17. Spiel im Spiel: Der Besuchermodus ist ein eigenes Abenteuer. Heldenpass mit 10 Stufen (Funken sammeln; schaltet Seifenblasen, Roller, Wasserspritze, Sprungstiefel, Konfettikanone, Ballonflug, Funkelmagnet, Regenbogenroller, Heldenkrone und goldene Funken frei), 13 Aufträge von Figuren mit gelbem Ausrufezeichen, Funkelspuren auf den Wegen, 10 goldene Bommel je Insel, Sterne fangen und Fahrtfoto beim Mitfahren, drei Spielgeräte zum Bauen (Trampolin, Hüpfklavier, Wasserspielplatz). Die eigene Figur ist beim Mitfahren und in der Ich-Sicht nicht mehr zu sehen
+18. Korrekturen aus dem Spieltest: Anprobe mit großer Live-Vorschau (`LookPage`; Muster, Hosenlänge, Schuhe und Augen sind jetzt fest gespeichert statt je Besuch gewürfelt), Sterne hängen fest an der Strecke, Umschauen beim Mitfahren in dieselbe Richtung wie beim Laufen, Aufträge merken und wechseln, Dino-Pflaster mit Wirkung, Esc schließt oder öffnet das Menü, kaputte Buden ohne Verkäufer, Müll fliegt ins Maul des Müllmonsters, getrennte Klotüren, Riesenrad höher gesetzt, kleine Hinweise zu Tönen (`Fx.hint`)
 
 ## Vorgaben des Auftraggebers
 - Für Kinder: bunt, einfach, wenig Text. Vorlage ist Theme Park World.
@@ -28,11 +29,15 @@ Zum Weiterarbeiten zuerst hier lesen, dann `README.md` (Aufbau, Dateien). Zuletz
 - Umbauten und Inselstufen sollen extrem teuer bleiben.
 - Schwerpunkt seit Runde 17: Kinder haben am meisten Spaß beim Herumlaufen und Erleben. Der Besuchermodus soll weiter wachsen (Immersion, alles, was man in einem Freizeitpark erleben kann).
 - Beim Mitfahren die eigene Figur nicht zeigen.
+- Knöpfe sollen feste Plätze haben, nichts darf wandern. Rückmeldungen dezent, nicht aufdringlich.
+- Vorgemerkt (27.12.2026): Vorplatz neu mit viel Platz und freiem Bauen, Straße mit Einfahrten, man darf durchs Tor hinaus (nicht ins Wasser oder in belanglose Bereiche); Spielbuden mit Tiefe, mehr Stände, echte Preise, extrem seltene Sammelstücke; Strecken-Baukasten viel einfacher bei gleichem Umfang; Spukvilla und Lachhaus als langes, erweiterbares Erlebnis.
 - Die Fahrten selbst bleiben ruhig, aber der Blick beim Mitfahren zeigt genau in Fahrtrichtung (Runde 16; ersetzt den immer geraden Horizont aus Runde 6, den es noch als Einstellung „Ruhiger Blick beim Mitfahren“ gibt).
 
 ## Wo man dreht
 - Abenteuer: `scripts/play/`: `Play` (Funken, Auftraggeber, Spielzeug, Sterne, Foto; Knoten `park.play`, läuft nur mit eigener Figur), `Quest` (Liste `LIST`, Bedingungen `fits()`, jede Art eine kleine Klasse), `Hero` (Stufen `LEVELS`, gespeichert in `Game.hero`), Oberfläche `PlayUi`, Modelle `ModelsPlay` (`play_`). Punkte je Tätigkeit: `Play.XP`, gespeist aus `Game.count_stat()` über das Signal `did`
 - Bewegung der eigenen Figur: `PlayerGuest._free()` und `_fall()` (Schwerkraft, Trampolin, Ballons, Roller); Fahrtfoto: `Ride.snap` (Standort der Kamera vom Sitz aus, null heißt kein Foto)
+- Aussehen der eigenen Figur: `Game.look`, `Guest.put_on()`, `Guest.cut_of()` (Muster usw. stecken vor dem Komma der Hosenfarbe, crowd.gdshader `cut`), übers Netz `Guest.pack()`
+- Verkäufer sind eigene Modelle `seller_shop_*` (`MeshKit.extra`), sichtbar nur bei offener Bude
 - Mitfahr-Kamera: `CamRig._seat_view()`; je Bahn `Ride.cam_off` (Auge vom Sitz aus), `cam_tilt`, `whirls` (dreht sich um sich selbst: Blick folgt der Reise), `nods` (steigt und sinkt gerade). `CamRig.TURN` begrenzt Rucke
 - Essen: Modelle und Bisskanten `ModelsFood`, Speisekarten `Catalog.MENU`, Wirkung `Guest.portion_of()`, Ablauf `_munch()`/`_taste()`; Haltungen 27 bis 32 und 40+ (eigene Figur ohne Kopf) in `crowd.gdshader`. Nach Modelländerung `held_` und `toss_` neu backen
 - Übelkeit: `Guest.queasy()` (voller Bauch `ate`, Drehwurm `dizzy`, Fahrt); Unfälle: Zuwachs von `toilet` in `Guest.tick()`, Portionen, `stubborn`
@@ -89,6 +94,7 @@ Zum Weiterarbeiten zuerst hier lesen, dann `README.md` (Aufbau, Dateien). Zuletz
 - Park-Code: 1.500 Zeichen für einen Park mit 99 Gebäuden
 
 Runde 16, rund 200 Gäste, Schnitt der Tage 5 bis 10, zwei Startwerte: Übergeben früher 8 am Tag, jetzt 21 (Leicht 11). In die Hose früher 2 bis 3, jetzt 13. Sauberkeit mit gutem Team 83 bis 88 % (vorher 92 bis 94), Laune 67 bis 71 (vorher 69 bis 75), Einnahmen unverändert (22 bis 25 Tausend). Winkel zwischen Blick und Fahrt waagerecht: Schienen-, Wasser- und Rundbahnen 1 bis 10 Grad (vorher 30 bis 100); Schaukeln und reine Auf-und-ab-Bahnen schauen nach vorn und neigen sich mit.
+Runde 18: `demo anprobe`, `demo sterne18` (mit `--fixed-fps 30`), `demo merken`, `demo pflaster`, `demo buden18`, `demo klotuer`, `demo hinweis`, `demo esctaste`.
 Runde 17: `demo auftraege alle` (mit `--headless --fixed-fps 30`, sonst dauert es über 7 Minuten) lässt einen Roboter alle Aufträge zweimal spielen, dazu `demo spielzeug`, `demo fahrtest <bahn>`, `demo fahrtfotos`, `demo landen`, `demo ankunft`, `demo handy17`, `demo speichern17`.
 Testläufe zu Runde 16: `demo richtung`, `demo ruhig`, `demo sitzblick <bahnen>`, `demo portionen`, `demo naschen`, `demo klein16`.
 

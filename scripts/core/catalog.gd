@@ -134,7 +134,7 @@ const ITEMS := {
 	"umbrella": {"name": "Schirmstand", "cat": "shop", "group": "service", "w": 1, "d": 1, "h": 3.7, "cost": 450, "price": 5, "need": "rain", "gain": 0, "fun": 6, "litter": 0, "draw": 1, "stars": 3, "held": "umbrella", "dry": 0,
 		"text": "Bei Regen Gold wert."},
 	"firstaid": {"name": "Pflasterhaus", "cat": "shop", "group": "service", "w": 1, "d": 1, "h": 3.6, "cost": 600, "price": 0, "need": "sick", "gain": 0, "fun": 14, "litter": 0, "draw": 1, "stars": 6, "held": "", "dry": 0,
-		"text": "Hilft, wenn einem schlecht ist."},
+		"text": "Hilft, wenn einem schlecht ist. Mit Dino-Pflaster wird dir selbst zwei Minuten von nichts schlecht."},
 	"atm": {"name": "Sparschwein-Automat", "cat": "shop", "group": "service", "w": 1, "d": 1, "h": 2.9, "cost": 800, "price": 0, "need": "cash", "gain": 0, "fun": 4, "litter": 0, "draw": 2, "stars": 8, "held": "", "dry": 0,
 		"text": "Füllt das Taschengeld der Besucher auf."},
 	# Spielbuden

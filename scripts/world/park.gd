@@ -615,6 +615,23 @@ func path_beside(b: Building, c: Vector2i) -> Vector2i:
 	return best if bd < 24 else Vector2i(-999, 0)
 
 
+## Das Müllmonster dreht sich hin und sperrt das Maul auf. Gibt zurück, wohin man wirft.
+func bin_mouth(b: Building, from: Vector3) -> Vector3:
+	var a := atan2(from.x - b.position.x, from.z - b.position.z)
+	if not b.has_meta("size"):
+		b.set_meta("size", b.scale)
+	var z: Vector3 = b.get_meta("size")
+	if b.has_meta("gulp") and (b.get_meta("gulp") as Tween).is_valid():
+		(b.get_meta("gulp") as Tween).kill()
+	var tw := b.create_tween()
+	b.set_meta("gulp", tw)
+	tw.tween_property(b, "rotation:y", b.rotation.y + angle_difference(b.rotation.y, a), 0.22).set_trans(Tween.TRANS_SINE)
+	tw.tween_property(b, "scale", z * Vector3(0.94, 1.12, 0.94), 0.14)
+	tw.tween_property(b, "scale", z * Vector3(1.12, 0.88, 1.12), 0.12).set_delay(0.12)
+	tw.tween_property(b, "scale", z, 0.25).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	return b.position + Vector3(sin(a) * 0.30, 0.60, cos(a) * 0.30) * z.x
+
+
 func feed_bin(b: Building) -> void:
 	if bins.has(b):
 		bins[b] = mini(bin_max(), bins[b] + 1)
@@ -772,8 +789,8 @@ func _draw_litter() -> void:
 		if is_path(c):
 			by.work_wet.push_back(Transform3D(Basis(Vector3.UP, 0.5), pos_of(c) + Vector3(0.45, 0, 0.3)))
 	for b: Building in bins:
-		if bins[b] >= 3:
-			var f := float(bins[b]) / bin_max()
+		if bins[b] >= bin_max():           # erst wenn nichts mehr hineinpasst, quillt es oben heraus
+			var f := 1.0
 			by.bin_pile.push_back(Transform3D(Basis(Vector3.UP, 0.4).scaled(Vector3(0.6 + f * 0.7, 0.75 + f * 0.4, 0.6 + f * 0.7) * (0.8 if b.on_way else 1.0)), b.position))
 	for m: String in by:
 		if not _litter_mm.has(m):
