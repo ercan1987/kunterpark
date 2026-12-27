@@ -3,6 +3,7 @@ render_mode diffuse_lambert_wrap, specular_schlick_ggx;
 // Bewegt alle Figuren direkt auf der Grafikkarte.
 // CUSTOM: x Phase, y Haltung, z Hautton, w Hosenfarbe
 // Haltung: 0 steht, 1 geht, 2 sitzt, 3 Arme hoch, 4 jubelt, 5 putzt, 6/7 trägt etwas, 8 tanzt, 9 winkt,
+// 26 schleicht auf Zehenspitzen
 // 24 hört zu, 25 erzählt (Geschichte)
 // 10 reicht hin, 11 muss dringend (steht), 12 muss dringend (geht), 13 beugt sich vor, 14 fotografiert, 16/17 trägt und beißt ab
 global uniform float gtime;
@@ -115,6 +116,18 @@ void vertex() {
 		hop = abs(sin(t * 0.55)) * 0.02;
 		if (part == 3.0 || part == 4.0) { piv = vec3(sign(p.x) * 0.17, 0.56, 0.0); r = rz(sd * -0.42) * rx(-2.35 + sin(t * 0.8) * 0.12); }
 		if (part == 5.0) { piv = vec3(0.0, 0.62, 0.0); r = rx(0.22 + abs(sin(t * 0.55)) * 0.1); }
+	} else if (st == 26.0) {
+		// schleicht: geduckt, große leise Schritte, Hände vor der Brust
+		hop = -0.03 + abs(sin(t * 0.62)) * 0.03;
+		if (part == 1.0 || part == 2.0) { piv = vec3(0.0, 0.34, 0.0); r = rx(sin(t * 0.62) * 1.05 * sd); }
+		if (part == 3.0 || part == 4.0) { piv = vec3(sign(p.x) * 0.17, 0.56, 0.0); r = rx(-1.55 + sin(t * 0.62 + sd) * 0.18) * rz(sd * -0.35); }
+		if (part == 0.0 || part == 3.0 || part == 4.0 || part == 5.0) {
+			vec3 b = vec3(0.0, 0.34, 0.0);
+			mat3 q = rx(0.30);
+			p = q * (p - b) + b;
+			piv = part == 0.0 ? piv : q * (piv - b) + b;
+		}
+		if (part == 5.0) { piv = vec3(0.0, 0.62, 0.08); r = rx(-0.25) * rz(sin(t * 0.31) * 0.2); }
 	} else if (st == 25.0) {
 		// erzählt: eine Hand spricht mit
 		hop = abs(sin(t * 0.3)) * 0.012;

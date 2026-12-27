@@ -75,6 +75,7 @@ var days := DayUi.new(self)
 var saves := SavesUi.new(self)
 var map := MapUi.new(self)
 var team := TeamUi.new(self)
+var watch := WatchUi.new(self)
 var town := TownUi.new(self)
 var track := TrackUi.new(self)
 var trouble := TroubleUi.new(self)
@@ -120,6 +121,8 @@ func _ready() -> void:
 	tools.selected.connect(show_building)
 	tools.guest_selected.connect(show_guest)
 	tools.staff_selected.connect(func(h: Staff.Helper) -> void: if not guest_only(): team.show_helper(h))
+	tools.cam_selected.connect(func(i: int) -> void: watch.open(i))
+	tools.area_changed.connect(_on_tool)
 	tools.site_selected.connect(func(plot: String) -> void: if not guest_only(): town.show_site(plot))
 	tools.broke.connect(team.broke)
 	tools.desk_selected.connect(func() -> void: if not guest_only(): open_park_book("desk"))
@@ -548,7 +551,7 @@ func open_tray(c: String) -> void:
 	if c == "out":
 		for k: String in Outside.T:
 			_tray_box.add_child(town.card(k))
-	var ids := Catalog.ids(c) + (Catalog.ids("crew") + Catalog.ids("lab") if c == "staff" else [])
+	var ids := Catalog.ids(c) + (["cam"] + Catalog.ids("crew") + Catalog.ids("lab") if c == "staff" else [])
 	if not groups.is_empty():
 		ids = ids.filter(func(k: String) -> bool: return Catalog.item(k).get("group", "park") == _groups[c])
 	var worth := func(k: String) -> int: return int(Catalog.item(k).get("stars", 0))
@@ -557,10 +560,12 @@ func open_tray(c: String) -> void:
 	# eigene Inselbauten zuerst; von den gesperrten nur die nächsten drei zeigen
 	var own := mine.filter(func(k: String) -> bool: return Catalog.item(k).get("isle", "") == Game.isle)
 	var shut := ids.filter(func(k: String) -> bool: return not Game.is_unlocked(k))
-	for id: String in own + mine.filter(func(k: String) -> bool: return not k in own) + shut.slice(0, 3):
-		_tray_box.add_child(_card(id))
 	if c == "staff":
 		_tray_box.add_child(team.crew_card())
+		if not park.cams.list.is_empty():
+			_tray_box.add_child(watch.card())
+	for id: String in own + mine.filter(func(k: String) -> bool: return not k in own) + shut.slice(0, 3):
+		_tray_box.add_child(_card(id))
 	if shut.size() > 3:
 		var m := UiKit.label("und %d\nweitere" % (shut.size() - 3), 17, UiKit.SOFT)
 		m.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -791,6 +796,8 @@ func _on_tool() -> void:
 			bar.add_child(lay)
 			bar.add_child(era)
 			bar.add_child(UiKit.button("Fertig", "ok", UiKit.GREEN, done, Vector2(140, 76)))
+		BuildTools.AREA:
+			team.area_bar(bar)
 		BuildTools.TRASH:
 			bar.add_child(_hint("Abreißen", "Tippe auf Deko, Buden oder Wege.", Catalog.icon("trash")))
 			bar.add_child(UiKit.button("Fertig", "ok", UiKit.GREEN, done, Vector2(140, 76)))
@@ -985,6 +992,8 @@ func show_building(b: Building) -> void:
 	rig.follow = null
 	rig.follow_helper = null
 	team.shown = null
+	if tools.tool != BuildTools.AREA:
+		tools.turf.show_for(null)
 	town.shown = ""
 	if b == null:
 		return
@@ -2499,6 +2508,7 @@ func _process(dt: float) -> void:
 	trouble.tick()
 	meet.tick(get_process_delta_time())
 	tale.tick(dt)
+	watch.tick(dt)
 	if _say_t > 0.0:
 		_say_t -= dt
 		if _say_t <= 0.0:

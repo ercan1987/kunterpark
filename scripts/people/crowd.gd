@@ -514,10 +514,12 @@ func _hints() -> void:
 			bn = wishes[k]
 			best = k
 	wishes.clear()
-	if park.litter_count() > 12 and park.staff.count("cleaner") < 1 + list.size() / 50:
-		Game.say.emit("Iih, hier liegt viel Müll! Stell einen Putzi ein oder bau Müllmonster auf.")
+	if park.litter_count() > 24 and park.staff.count("cleaner") < 1 + list.size() / 28:
+		Game.say.emit("Iih, hier liegt viel Müll! Stell noch einen Putzi ein oder bau Müllmonster auf.")
 		return
 	match best:
+		"thief": Game.say.emit("Die Besucher ärgern sich über Frechdachse. %s" % ("Mehr Wachis oder Kameras helfen!" if park.staff.count("watch") else "Ein Wachi passt auf!" if Game.is_unlocked("watch") else "Tippe sie an, dann laufen sie weg!"))
+		"broken": Game.say.emit("Viele wollten mit einer Bahn fahren, die kaputt ist. Hämmere selbst mit, oder stell einen Schraubi mehr ein!")
 		"tired": Game.say.emit("Viele Beine sind müde! Stell Bänke an die Wege. Sie passen jetzt auch direkt auf den Weg.")
 		"toilet": Game.say.emit("Oje, die Besucher zappeln schon! Es fehlt ein offenes Klohäuschen in der Nähe, sonst gibt es Pfützen.")
 		"thirst": Game.say.emit("Viele Besucher haben Durst. Bau %s Limobude!" % ("noch eine" if park.count("drink") else "doch eine"))
@@ -628,6 +630,11 @@ func draw() -> void:
 			var a := minf(1.0, h.icon_t * 4.0)
 			_bubble.set_instance_transform(un, Transform3D(Basis.IDENTITY.scaled(Vector3.ONE * a), h.pos + Vector3.UP * 2.0))
 			_bubble.set_instance_custom_data(un, Color(maxi(0, ICONS.find(h.icon)), a, 0, 0))
+			un += 1
+	for r in park.rascals.list:
+		if r.icon_t > 0.0 and un < MAX:
+			_bubble.set_instance_transform(un, Transform3D(Basis.IDENTITY.scaled(Vector3.ONE * minf(1.0, r.icon_t * 4.0)), r.pos + Vector3.UP * 1.75))
+			_bubble.set_instance_custom_data(un, Color(maxi(0, ICONS.find(r.icon)), minf(1.0, r.icon_t * 4.0), 0, 0))
 			un += 1
 	for h: String in HELD:
 		_held[h].visible_instance_count = hc[h]

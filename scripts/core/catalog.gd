@@ -169,6 +169,7 @@ const ITEMS := {
 	"lounger": {"name": "Liegestuhl", "cat": "deco", "group": "way", "w": 1, "d": 1, "h": 1.0, "cost": 120, "beauty": 6, "stars": 4, "text": "Hier werden müde Beine am schnellsten wieder munter."},
 	"swingseat": {"name": "Schaukelbank", "cat": "deco", "group": "way", "w": 1, "d": 1, "h": 1.9, "cost": 200, "beauty": 10, "stars": 6, "text": "Schaukeln und ausruhen für zwei."},
 	"lantern": {"name": "Lachlaterne", "cat": "deco", "group": "way", "w": 1, "d": 1, "h": 2.6, "cost": 400, "beauty": 9, "stars": 0, "tale": "h12"},
+	"cam": {"name": "Kamera", "cat": "deco", "group": "watch", "w": 1, "d": 1, "h": 3.2, "cost": 450, "beauty": 0, "stars": 4, "text": "Sieht Frechdachse und ruft den Wachi. In ihrer Nähe liegt weniger Müll."},
 	"lamp": {"name": "Laterne", "cat": "deco", "group": "way", "w": 1, "d": 1, "h": 2.6, "cost": 50, "beauty": 4, "stars": 0},
 	"hedge": {"name": "Heckenhase", "cat": "deco", "w": 1, "d": 1, "h": 2.4, "cost": 90, "beauty": 9, "stars": 1},
 	"flag": {"name": "Wimpel", "cat": "deco", "group": "way", "w": 1, "d": 1, "h": 3.5, "cost": 45, "beauty": 4, "stars": 1},
@@ -242,6 +243,7 @@ const ITEMS := {
 	# Personal
 	"cleaner": {"name": "Putzi", "cat": "staff", "cost": 200, "wage": 12, "stars": 0, "text": "Räumt Müll und Regenbogenflecken weg."},
 	"mechanic": {"name": "Schraubi", "cat": "staff", "cost": 300, "wage": 16, "stars": 0, "text": "Hält die Fahrgeschäfte in Schuss."},
+	"watch": {"name": "Wachi", "cat": "staff", "cost": 350, "wage": 15, "stars": 3, "text": "Läuft Streife und fängt Frechdachse, die klauen und Quatsch machen."},
 	"mascot": {"name": "Flausch", "cat": "staff", "cost": 250, "wage": 14, "stars": 1, "text": "Tanzt und macht wartende Besucher froh."},
 	"guard": {"name": "Winki", "cat": "staff", "cost": 250, "wage": 13, "stars": 4, "text": "Regelt den Verkehr vor dem Tor. Mit ihm kommen Autos und Busse schneller."},
 }
@@ -350,7 +352,7 @@ static func item(id: String) -> Dictionary:
 
 
 ## Diese Dinge dürfen auch direkt auf einem Weg stehen, dann rücken sie an den Rand.
-const STREET := ["bench", "planter", "drinkwell", "signpost", "lounger", "swingseat", "bin", "lamp", "lantern", "flag", "speaker", "cane", "gnome", "barrels", "chest", "cannon", "parrot", "anchor", "skullflag",
+const STREET := ["bench", "planter", "drinkwell", "signpost", "lounger", "swingseat", "bin", "cam", "lamp", "lantern", "flag", "speaker", "cane", "gnome", "barrels", "chest", "cannon", "parrot", "anchor", "skullflag",
 	"torch", "idol", "rocket", "ufo", "alien", "dish", "crystal", "shroomhouse", "glowflower", "heart", "dragon", "blocks", "spintop", "dicetower", "toybot", "daisy", "berry", "dewleaf", "coral", "pearl", "krakel", "diver"]
 
 

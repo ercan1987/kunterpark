@@ -12,6 +12,8 @@ const WISH := {
 	"price": ["money", "finden etwas zu teuer", "Schau bei Kasse und Bahnen nach traurigen Gesichtern."],
 	"bored": ["sleepy", "langweilen sich", "Eine neue Bahn oder ein Umbau hilft."],
 	"dirty": ["trash", "finden es schmutzig", "Stell einen Putzi ein und Müllmonster auf."],
+	"thief": ["cry", "wurden von Frechdachsen beklaut", "Ein Wachi passt auf, Kameras helfen ihm."],
+	"broken": ["repair", "standen vor einer kaputten Bahn", "Ein Schraubi mehr oder ein eigener Arbeitsbereich hilft."],
 	"line": ["clock", "stehen zu lange an", "Mehr Bahnen oder eine zweite Kasse."],
 }
 const FACE := ["cool", "smile", "meh", "sad"]

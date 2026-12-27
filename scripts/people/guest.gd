@@ -1426,6 +1426,10 @@ func _finish_snack() -> void:
 
 ## Kein Müllmonster weit und breit: Dann landet der Müll auf dem Weg.
 func _throw_down() -> void:
+	# Unter einer Kamera oder neben einem Wachi traut sich kaum jemand
+	if randf() < 0.6 and park.cams.watched(pos):
+		carry = 5
+		return
 	held = ""
 	var p := pos + Vector3(randf_range(-0.35, 0.35), 0, randf_range(-0.35, 0.35))
 	crowd.toss("trash", hand_pos(), p, 0.35, 0.15)
@@ -1433,6 +1437,9 @@ func _throw_down() -> void:
 	if fx < 1.0 and randf() > fx:
 		return
 	park.add_litter(cell, Vector3(p.x, 0.0, p.z), snack if snack != "" else "paper")
+	# Wo schon Müll liegt, fällt noch mehr hin
+	if (park.litter.get(cell, []) as Array).size() >= 3 and randf() < 0.4:
+		park.add_litter(cell, Vector3(p.x - 0.2, 0.0, p.z + 0.2), "cup")
 	if fx > 1.0 and randf() < fx - 1.0:
 		park.add_litter(cell, Vector3(p.x + 0.2, 0.0, p.z - 0.2), "paper")
 

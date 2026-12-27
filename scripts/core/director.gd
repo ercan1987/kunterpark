@@ -422,7 +422,7 @@ func _end_day() -> void:
 	var mood := float(today.mood) / maxf(1.0, float(today.n))
 	var earned: int = Game.earned - int(today.earn)
 	var grade := 3 if medal == 3 and mood >= 65.0 else 2 if medal >= 2 or medal == 1 and mood >= 78.0 else 1 if medal == 1 or earned > int(today.costs) else 0
-	var rep := {"day": day_no, "earn": earned, "costs": int(today.costs), "visits": _visits() - int(today.visits), "mood": int(mood), "goal": goal_done, "medal": medal, "grade": grade, "news": ""}
+	var rep := {"day": day_no, "earn": earned, "costs": int(today.costs), "visits": _visits() - int(today.visits), "mood": int(mood), "goal": goal_done, "medal": medal, "grade": grade, "news": "", "extra": today.get("extra", {})}
 	history.push_back({"day": day_no, "in": today.get("in", {}), "out": today.get("out", {}), "came": int(today.get("came", 0)), "peak": int(today.get("peak", 0)), "mood": int(mood), "visits": rep.visits, "curve": today.get("curve", [])})
 	if history.size() > 1:
 		history[-2].erase("curve")
