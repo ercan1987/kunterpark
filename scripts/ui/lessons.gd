@@ -139,7 +139,7 @@ static func steps(g: Guide, k: String) -> Array:
 				{"text": "Dein Team wächst! Jetzt kannst du bestimmen, wer wo arbeitet. Tippe %s an." % s.name, "follow": s, "aim": func() -> Vector2: return g._screen(s.pos + Vector3.UP * 0.8), "done": func() -> bool: return h.team.shown != null or t.tool == BuildTools.AREA},
 				{"text": "Tippe hier auf „Bereich“.", "while": func() -> bool: return h.team.shown != null or t.tool == BuildTools.AREA, "aim": func() -> Vector2: return g._mid(h.team.area_btn), "done": func() -> bool: return t.tool == BuildTools.AREA},
 				{"text": "Zieh mit dem Finger ein Feld über die Wege. Mit „Route“ tippst du Stationen an. Dann auf „Fertig“!" if Game.touch else "Halte die Maus gedrückt und zieh ein Feld über die Wege. Mit „Route“ tippst du Stationen an. Dann auf „Fertig“!", "while": func() -> bool: return t.tool == BuildTools.AREA, "done": func() -> bool: return t.tool != BuildTools.AREA},
-				{"text": "Prima! Im eigenen Bereich sieht dein Helfer jeden Krümel. In „Mein Team“ teilt der Zauberstab den Park für alle auf.", "next": "Verstanden!"},
+				{"text": "Prima! Im eigenen Bereich sieht dein Helfer jeden Krümel. Unter „Mein Team“ gibt es „Park aufteilen“, dann geht es für alle auf einmal.", "next": "Verstanden!"},
 			]
 		"bench":
 			var had := p.benches.size()

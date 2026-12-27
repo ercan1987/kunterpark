@@ -176,6 +176,8 @@ func choose(i: int) -> bool:
 			end(true)
 		["filth", 1], ["unsafe", 1]:
 			limit = 150.0
+			if spots.is_empty():         # die Helfer waren schneller
+				end(true)
 		["filth", 2], ["unsafe", 2]:
 			_buff("Der schlechte Ruf", "sad", {"guests": 0.65}, 1)
 			end(false)
@@ -380,6 +382,9 @@ func hit(s: Dictionary) -> void:
 	if spots.is_empty():
 		if stage == "ask":
 			pick = 1
+		if id == "filth":              # der Rest ist dann schnell weggefegt
+			for c: Vector2i in park.litter.keys():
+				park.clean(c)
 		end(true, mine >= 3)
 	else:
 		changed.emit()

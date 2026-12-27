@@ -27,6 +27,8 @@ Ein 3D-Freizeitpark-Aufbauspiel für Kinder, gebaut mit Godot 4.8 (Compatibility
 - **Töne am Ort:** Lachen, Jubel, Husten oder Hämmern hört man nur in der Nähe, links oder rechts, in wechselnden Fassungen und mit Pausen. Musik spielt ab und zu ein Lied, dazwischen ist Ruhe.
 - **Hotels:** Zeltplatz, Pilzpension und Schlosshotel. Wer müde ist, übernachtet und bleibt länger.
 - **Bahn-Baukasten:** Achterbahn, Panoramabahn und Kanufahrt baut man Teil für Teil: Gerade, Links, Rechts, Hoch, Runter, Buckel, Looping, Heim. Punkte ziehen, Höhe am Pfeil ändern, auf die Schiene tippen für einen neuen Punkt, mehrere Schritte zurück. Ein Probezug fährt mit. Zauberstab baut alles allein, Zauber-Hilfe räumt rote Stellen weg.
+- **Helfer mit Bereich:** Jedem Helfer kann man ein Feld oder eine Route geben. Putzen und Reparieren dauert seine Zeit, wer zu wenig Helfer hat, bekommt Ärger.
+- **Frechdachse, Wachis und Kameras:** Kleine Dachse mopsen Eis, kippen Müllmonster um und schrauben an Bahnen. Wachis fangen sie, Kameras verraten sie, und man kann sie selbst antippen.
 - **Geschichte:** Elf Kapitel mit kleinen Filmszenen. Tante Trudel, Gräfin Glitzer, Professor Uhu und Bommel suchen das Licht der Lachlaterne auf fünf Inseln. Szenen lassen sich überspringen und im Geschichtenbuch wieder ansehen.
 - **Zusammen bauen:** Freunde kommen mit vier Bildern als Schlüssel in den Park und bauen mit. Der Parkchef bezahlt, bei teuren Sachen wird er gefragt. Kein Chat, keine freien Texte.
 - **Vor dem Tor:** Rechts Straße (bis zur Autobahn), Parkplatz bis Parkhaus mit Schranke und Gebühr, Bushaltestelle bis Busbahnhof. Links Hafen, Hangar mit Wasserflugzeugen, Bahnhof. Acht feste Bauplätze, je drei Stufen. Dazu Fähre und Luftschiff.
@@ -77,6 +79,8 @@ Was zuletzt gebaut wurde, was geprüft ist und was noch fehlt, steht in [STAND.m
 | `scripts/core/net.gd`, `meet.gd`, `platz.gd`, `gifts.gd`, `scripts/people/buddy.gd`, `scripts/ui/meet_ui.gd` | Freunde treffen und Geschenke |
 | `scripts/core/tale.gd`, `tale_text.gd` | Geschichte: Ablauf, Aufgaben, Texte |
 | `scripts/ui/tale_ui.gd`, `scripts/world/tale_stage.gd` | Filmszenen, Geschichtenbuch, Bühne und Laternenturm |
+| `scripts/people/rascals.gd`, `scripts/world/cams.gd`, `scripts/ui/watch_ui.gd` | Frechdachse, Kameras und Kamerabild |
+| `scripts/world/turf_view.gd` | Zeigt Arbeitsbereiche und Routen |
 | `scripts/core/together.gd` | Zusammen bauen: Anfragen, Regeln des Parkchefs, Abgleich |
 | `scripts/gfx/models_worlds.gd` | Modelle der drei eigenen Welten |
 | `backend/kunterpark_online.sql` | Datenbank für den Briefkasten (Supabase-Projekt „games“) |

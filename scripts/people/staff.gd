@@ -168,6 +168,10 @@ func hire(type: String, free := false, who := {}) -> Helper:
 		Game.pay(fee(who) if not who.is_empty() else int(Catalog.item(type).cost), "wages")
 	if who.is_empty():
 		who = _roll(type, 3)
+		for i in 12:
+			if not list.any(func(o: Helper) -> bool: return o.name == who.name):
+				break
+			who.name = (NAMES[type] as Array).pick_random()
 	var h := Helper.new()
 	h.id = _next
 	_next += 1

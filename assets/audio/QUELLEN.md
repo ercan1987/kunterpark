@@ -155,3 +155,5 @@ Die Musik (`music_*`) und die kurzen Belohnungstöne (`star`, `fixed`, `fanfare`
 | Doorbell | vdr3 | https://freesound.org/s/393333/ |
 | metal_clank | vibe_crc | https://freesound.org/s/59317/ |
 | metal_rustle_clank | vibe_crc | https://freesound.org/s/59318/ |
+
+Die Trillerpfeife (`whistle_0` bis `whistle_2`) ist selbst erzeugt, ohne fremde Aufnahme.

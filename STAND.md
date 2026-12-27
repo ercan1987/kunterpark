@@ -17,6 +17,7 @@ Zum Weiterarbeiten zuerst hier lesen, dann `README.md` (Aufbau, Dateien). Zuletz
 12. Neuer Look „Animationsfilm“ für den ganzen Park (Probe-Ecke gezeigt, dann freigegeben): neue Farben, Licht, Wolken und echtes Gras, Bäume mit Blättern, Gäste mit Mimik. Alle 41 Bahnen wachsen bei Super und Mega selbst (neue Bauteile, Garten und Torbogen statt Lichttürme). Alle Menübilder neu.
 13. Zusammen bauen: Ein Freund kommt mit den vier Bildern in den Park und baut mit (Bahnen samt Baukasten, Buden, Spiele, Hotels, Deko, Wege, Umbauten vorschlagen). Bezahlt wird aus der Kasse des Parkchefs, Teures braucht sein Ja. Nach zehn gemeinsamen Sachen wird gefeiert.
 14. Geschichte in Kapiteln: 11 Kapitel, 24 kleine Filmszenen: Tante Trudel, Gräfin Glitzer (= ihre alte Freundin Gerti), Professor Uhu, Bommel als Laternengeist, vier Lichtsplitter auf Wüste, Schnee, Dschungel und Wolken, am Ende brennt die Lachlaterne. Such-Aufgaben, eine Wette, Geschichtenbuch zum Nochmal-Ansehen, Lachlaterne als Deko. Läuft neben den Aufgaben her, auch in alten Spielständen; nicht im freien Bauen.
+15. Helfer mit Feinschliff und echte Gefahr: Putzen und Reparieren dauert spürbar, Helfer ohne Bereich sehen nur die nähere Umgebung. Arbeitsbereich je Helfer (Feld ziehen, Route mit Stationen, Park automatisch aufteilen). Neu: Wachi, Kameras mit Kamerabild, Frechdachse (kleine Dachse, die klauen, Müllmonster kippen und Bahnen lockern), Müll-Alarm und Pannen-Alarm, großer Schaden nach 70 Sekunden
 
 ## Vorgaben des Auftraggebers
 - Für Kinder: bunt, einfach, wenig Text. Vorlage ist Theme Park World.
@@ -39,6 +40,10 @@ Zum Weiterarbeiten zuerst hier lesen, dann `README.md` (Aufbau, Dateien). Zuletz
 - Seltene Besucher: `Rares.LIST` und `fits()`, Abstand in `Crowd._rare()`; ein neuer Hut braucht `Crowd.HATS` + 1 und ein Modell `hatN`
 - Haustier: `Pet.LEVEL` (Wachsen) und `morning()` (Münzen)
 - Park-Codes: `Share`. Der Code enthält nur Wege, Gebäude und Namen; beim Lesen wird alles geprüft. Beginnt mit `K1-`, bei neuem Aufbau die Zahl erhöhen
+- Arbeitszeiten: Konstanten `SWEEP`, `SCRUB`, `BIN`, `CHECK`, `MEND`, `SHOP` in `staff.gd` (Sekunden bei zwei Sternen Können), `EASE` je Schwierigkeit, `SIGHT` (Sichtweite ohne Bereich), `Ride.GRAVE` (ab wann großer Schaden). Eine Kontrolle setzt den Verschleiß nur zurück, nicht mehr auf null
+- Bereiche: `Helper.zone` und `route`, daraus `turf` (`_survey()`); Aufteilen `share_out()`; Werkzeug `BuildTools.AREA`, Anzeige `TurfView`, Leiste `TeamUi.area_bar()`
+- Frechdachse: `Rascals` (`due()`, `most()`, `gap()`: wann und wie viele; `_plan()`: Streiche); Wachi-Verfolgung `Staff._chase()`; Kameras `Cams` (`FAR`), Kamerabild `WatchUi`
+- Alarme: `Trouble._watch()` (Grenzwerte), Einträge `filth` und `unsafe` in `LIST`, kommen nie zufällig
 - Helfer: `Staff` (Tempo, Energie, Kurse `SCHOOL`, Bewerber `applicants()`, Lohn `Helper.wage()`); Pausenhaus: Plätze in `CrewHouse.places()`
 - Umbauzeit: `Building.WORKS`; mithelfen: `Building.hurry()`
 - Kredit: `Bank.OFFERS` und `DAYS`; Tante Trudel hilft weiterhin, wenn das Konto unter null rutscht (`Director.bail_out()`)
@@ -58,6 +63,11 @@ Zum Weiterarbeiten zuerst hier lesen, dann `README.md` (Aufbau, Dateien). Zuletz
 
 ## Messwerte (Testläufe ohne Bild, Schwierigkeit Normal)
 - Seit Runde 10, Roboter, Tag 8 bis 14: Kosten 7.000 bis 11.000 bei 17.000 bis 24.000 Einnahmen, Laune sinkt von 83 auf 72 %. Leicht: Kosten ein Viertel bis ein Drittel, Laune um 87 %. Schwer mit lauter schlechten Entscheidungen: Kosten gut die Hälfte, Laune 63 % an Tag 13, aber nie pleite
+- Runde 15, `story gefahr 10` (`SAAT=5`), Schnitt der Tage 5 bis 10 auf Normal:
+  - vorher: 98 % sauber, 0 bis 5 Pannen am Tag, Ausfall rund 2 %, Laune um 81 %
+  - gut besetzt mit Bereichen und Wachis: 88 % sauber, 4 Pannen, Ausfall 8 %, Laune 64 bis 74 %, 23.700 Einnahmen
+  - nur ein Putzi und ein Schraubi: 60 % sauber, Ausfall 30 %, Laune 39 %, 12.800 Einnahmen
+  - Leicht: 98 % sauber, Ausfall 5 %, Laune 84 %. Schwer ohne Wachis: Ausfall 11 %, Laune 67 %
 - Sparsamer Spiel-Roboter: Einnahmen 10.000 am ersten Tag, 15.000 bis 25.000 ab Tag 4. Unterhalt und Löhne 500 bis 10.000. Übrig bleiben rund 10.000 am Tag zum Bauen.
 - Herkunft ungefähr: Eintritt ein Drittel, Bahnen ein Drittel, Rest Buden, Hotels, Belohnungen
 - Eintritt beim 1- bis 1,3-Fachen des Vorschlags bringt am meisten, beim 2,5-Fachen kommt niemand mehr
@@ -73,6 +83,7 @@ Zum Weiterarbeiten zuerst hier lesen, dann `README.md` (Aufbau, Dateien). Zuletz
 - Neu in Runde 10: `aufregung` (jeder Ausweg), `aufbild`, `aufklein` (Bilder), `lehreplatz`, `last` (Zeichenlast je Grafikstufe); `lehre <track|works|outside|crew|school|bench>` nur mit Bild (xvfb) und im Modus `free`, nicht `demo`. `story 15` mit den Umgebungswerten `DIFF=easy|normal|hard` und `WAHL=0|1|2`
 - Neu in Runde 11: `eigene` (Bilder der Welten), `treffklein` (alle Fenster), `briefkasten` (mit Testserver). Treffen zu zweit ohne Internet: `node tools/treffen_server.js 8791`, dann zwei Spiele mit `demo wirt` und `menu kommt` (oder zweimal `menu platz`) und `--relay=ws://127.0.0.1:8791/`, je mit eigenem `HOME`
 - Neu in Runde 13: `demo bauregeln` (Regeln des Wirts und Fenster, auch in Handygröße). Zu zweit mit Testserver: `story bauwirt` und `menu helfer` (rund 4 Minuten, spielt alles durch, auch Verbotenes und einen absichtlich kaputten Stand)
+- Neu in Runde 15: `gefahr <Tage>` (Messlauf; Umgebungswerte `SAAT`, `DIFF`, `BEREICH=1`, `WACHE=0`, `FAUL=1`), `wache` (Figuren und Verfolgung), `bereich` (alles rund um Arbeitsbereiche und Kamerabild, auch in Handygröße), `alarm`, `lehre watch area`
 - Export: `tools/build.sh` baut `docs/` und `build/web` (Artefakt, 3 Datendateien)
 - Online über GitHub Pages aus `main`, Ordner `docs/`
 

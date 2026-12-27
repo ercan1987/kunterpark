@@ -169,6 +169,7 @@ func bot() -> void:
 	if Game.mission >= 23: Game.stats["gifts"] = 9
 	if Game.mission < Game.missions().size() and Game.missions()[Game.mission].k == "world":
 		if Game.money > 9500: Game.pay(9000); Game.money += 4000; Game.mission += 1; Game.stars += 1; print("   Themenwelt gebaut")
+	if OS.get_environment("FAUL") == "1" and pk.staff.list.size() >= 2: return      # stellt niemanden mehr ein
 	if Game.money > 900 and pk.cleanness() < 78.0 and pk.staff.count("cleaner") < 1 + Game.guests / 25: pk.staff.hire("cleaner"); return
 	if Game.money > 1200 and pk.buildings.filter(func(b): return b is Ride and b.state == Ride.BROKEN).size() >= 2 and pk.staff.count("mechanic") < 1 + pk.count_cat("ride") / 3: pk.staff.hire("mechanic"); return
 	for t in ["cleaner", "mechanic", "cleaner", "mechanic", "watch", "mascot", "cleaner", "mechanic"]:
@@ -1708,6 +1709,11 @@ func lehre() -> void:
 			"school":
 				if pk.count("crew") == 0: spot("crew")
 				pk.staff.hire("cleaner", true)
+			"watch":
+				pk.director.day_no = 5; Game.stars = 12; pk.director.note("extra", "stolen"); var ra := pk.rascals.arrive(); ra.wait = 999.0; ra.nerve = 999.0
+			"area":
+				Game.stats["trained"] = 2; pk.director.day_no = 5; for q in 3: pk.staff.hire(["cleaner", "mechanic", "watch"][q], true).energy = 100.0
+				if pk.count("crew") == 0: spot("crew")
 			"bench":
 				for b in pk.benches.duplicate(): pk.remove(b)
 				pk.crowd.prefill(30); for g in pk.crowd.list: g.tired = 90.0
@@ -1725,6 +1731,9 @@ func lehre() -> void:
 				continue
 			if g.step != last: last = g.step; print(k, " ", g.step + 1, "/", g._steps.size(), ": ", g._text.text.left(70), " ", g._at.round()); await shot("le_%s%d" % [k, g.step], 3)
 			if n > 12 and n % 6 == 0: print("  hängt: ", g._at, " Text ", g._panel.get_global_rect(), " Knopf ", g._next.get_global_rect(), " frage ", h._confirm)
+			if k == "area" and g.step == 2 and n % 3 == 0:
+				if h.tools.who.turf.is_empty(): await click(at(Vector2i(17, 26)), at(Vector2i(23, 34)) - at(Vector2i(17, 26)))
+				else: h.tools.set_tool(0)
 			if g._at.x > -900: await click(get_viewport().get_final_transform() * g._at)
 			sim(0.5)
 		print("== ", k, " gezeigt ", seen, " beendet ", h._guide == null, " gelernt ", Look.learned, " Runden ", n)
@@ -2608,4 +2617,30 @@ func bereich() -> void:
 	h.watch._step(1); await get_tree().create_timer(0.6).timeout; await shot(t + "_kamera2", 3); h.watch._call(); h.watch.close(); await get_tree().create_timer(0.3).timeout; print("wieder normal ", main.rig.mode == CamRig.ORBIT)
 	var s2 := pk.rascals.list.size(); r.pos = main.rig.focus; r.target = r.pos; await get_tree().process_frame; await click(main.rig.cam.unproject_position(r.pos + Vector3.UP * 0.6)); print("angetippt ", r.state == Rascals.CAUGHT, " ", s2)
 	h.show_building(null); h.days.report({"day": 5, "earn": 12000, "costs": 3000, "visits": 400, "mood": 74, "grade": 2, "medal": 1, "news": "", "extra": {"caught": 6, "stolen": 2, "spilt": 1}}); await shot(t + "_tag", 8)
+
+
+func alarm() -> void:
+	# Müll-Alarm und Pannen-Alarm: kommen sie von selbst, und helfen die drei Auswege? (Modus demo, hier als Abenteuer)
+	var pk: Park = main.park; Game.mode = "story"; pk.director.day_no = 5; sim(60); Game.money = 90000; Game.stars = 20
+	for h in pk.staff.list.duplicate(): pk.staff.dismiss(h)
+	for k in ["filth", "unsafe"]:
+		for i in 3:
+			pk.trouble._peace = 0.0; pk.trouble._bad = {"filth": 0.0, "unsafe": 0.0}; pk.director.plan.clear(); var t := 0
+			while pk.trouble.id != k and t < 200:
+				if k == "filth":
+					for c in pk.trouble._ways(60): pk.add_litter(c, Park.pos_of(c), "paper")
+				else:
+					var n := 0
+					for b in pk.buildings:
+						if b is Ride and b.state != Ride.BROKEN and n < 14: b.state = Ride.BROKEN; n += 1
+				if pk.trouble.id != "": pk.trouble.end(false)
+				if k == "unsafe": pk.trouble._peace = 0.0; pk.litter.clear()
+				sim(2.0); t += 2
+			print(k, " nach ", t, " s, sauber ", int(pk.cleanness()), " Punkte ", pk.trouble.spots.size(), " Text ", pk.trouble.note_text())
+			if pk.trouble.id != k: continue
+			if i == 1:
+				pk.trouble.choose(1); await get_tree().create_timer(0.4).timeout; main.rig.jump(Vector3(0, 0, 8), 0.3, 0.8, 50.0); await shot("al_" + k, 5)
+				while pk.trouble.id == k: pk.trouble.mine += 1; pk.trouble.hit(pk.trouble.spots.back())
+			else: pk.trouble.choose(i)
+			sim(1.0); print("   Ausweg ", i, " sauber ", int(pk.cleanness()), " kaputt ", pk.buildings.filter(func(b): return b is Ride and b.state == Ride.BROKEN).size(), " Wirkung ", pk.director.buffs.map(func(b): return [b.who, b.fx]), " locken ", pk.crowd.wanted()); pk.director.buffs.clear()
 
