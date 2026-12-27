@@ -129,7 +129,9 @@ func need(what: String) -> float:
 	var m := 0.0
 	for g in list:
 		if g != lost:
-			m = maxf(m, g.get(what))
+			if what == "toilet" and g.stubborn:
+				continue                # verrät es keinem
+			m = maxf(m, g.get(what) - g.coming(what) * float(what != "toilet"))
 	return m
 
 
@@ -241,6 +243,8 @@ func lose(g: Guest) -> bool:
 	helper = ""
 	g._drop_goal()
 	g.held = ""
+	g.bites = 0
+	g.bite_t = 0.0
 	g.state = Guest.LOST
 	g.show("butterfly", 6.0)
 	return true

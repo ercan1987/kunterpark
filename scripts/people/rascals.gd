@@ -315,6 +315,8 @@ func _snatch(r: Rascal) -> void:
 		g.plush = false
 	else:
 		g.held = ""
+		g.bites = 0
+		g.bite_t = 0.0
 	park.crowd.toss(what, g.pos + Vector3.UP * 0.7, r.pos + Vector3.UP * 1.0, 0.35, 0.5)
 	g.feel(-14.0, "cry")
 	park.crowd.wish("thief")

@@ -257,9 +257,9 @@ func _say(dt: float, pl: PlayerGuest) -> void:
 		if v.length() < 0.3:
 			v = Vector2.ZERO
 		m = {"x": snappedf(pl.pos.x, 0.01), "z": snappedf(pl.pos.z, 0.01), "y": snappedf(pl.pos.y, 0.01) if pl.state == Guest.SIT else 0.0, "w": snappedf(wrapf(pl.yaw, -PI, PI), 0.01),
-			"o": pl.pose if pl.pose <= 17 else 1, "v": [snappedf(v.x, 0.1), snappedf(v.y, 0.1)], "e": pl.in_hand(), "h": pl.hat, "b": int(pl.balloon)}
+			"o": pl.pose if pl.pose <= 17 else 1, "v": [snappedf(v.x, 0.1), snappedf(v.y, 0.1)], "e": Catalog.thing_id(pl.in_hand(), pl.size) if pl.in_hand() in Crowd.FOOD else pl.in_hand(), "f": [pl.bites, int(pl.bite_t > 0.0)], "h": pl.hat, "b": int(pl.balloon)}
 		if pl.state == Guest.RIDE and pl.ride:
-			m = {"x": m.x, "z": m.z, "w": m.w, "e": m.e, "h": m.h, "b": m.b, "r": [pl.ride.origin.x, pl.ride.origin.y, pl.seat]}
+			m = {"x": m.x, "z": m.z, "w": m.w, "e": m.e, "f": m.f, "h": m.h, "b": m.b, "r": [pl.ride.origin.x, pl.ride.origin.y, pl.seat]}
 			m.x = snappedf(pl.ride.position.x, 0.1)
 			m.z = snappedf(pl.ride.position.z, 0.1)
 			m.w = 0.0

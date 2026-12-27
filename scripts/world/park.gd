@@ -533,13 +533,15 @@ func count_loops() -> int:
 
 # --- Müll ----------------------------------------------------------------------
 
-func add_litter(c: Vector2i, p: Vector3, kind: String) -> void:
+func add_litter(c: Vector2i, p: Vector3, kind: String, own := false) -> void:
 	if not is_path(c):
 		return
 	if not litter.has(c):
 		litter[c] = []
 	if litter[c].size() < 5:
 		litter[c].push_back({"p": p, "kind": kind, "r": randf() * TAU})
+		if own:
+			litter[c][-1]["own"] = true
 		_litter_dirty = true
 
 

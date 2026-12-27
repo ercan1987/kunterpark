@@ -14,10 +14,9 @@ var move := Vector2.ZERO           ## Steuerung, x rechts, y vorwärts
 var cam_yaw := 0.0
 var emote := 0
 var jump := 0.0
-var bites := 0                     ## so oft kann man noch abbeißen
-var gain := 1.0                    ## große Portionen machen satter
 var _bench: Building
 var _hammer := {}
+var _told := false
 
 
 func setup(p: Park, c: Crowd) -> void:
@@ -52,8 +51,8 @@ func dress() -> void:
 func quit() -> void:
 	Game.pocket = money
 	release()
-	if held != "trash" and held != "" and bites != 1 and bites != 2:
-		Game.bag_add(held)
+	if held != "trash" and held != "" and not bitten():
+		Game.bag_add(Catalog.thing_id(held, size) if held in Crowd.FOOD else held)
 	if hat >= 0:
 		Game.bag_add("hat%d" % hat)
 	if ride and is_instance_valid(ride):
@@ -73,6 +72,9 @@ func tick(dt: float) -> void:
 			tired = minf(100.0, tired + dt * (0.32 if move.length() > 0.1 else 0.08))
 		if icon_t > 0.0:
 			icon_t -= dt
+		ate = maxf(0.0, ate - dt)
+		dizzy = maxf(0.0, dizzy - dt * 0.012)
+		_munch(dt)
 		_free(dt)
 	else:
 		super(dt)
@@ -81,10 +83,13 @@ func tick(dt: float) -> void:
 			goal = null
 			pos.y = 0.0
 			hidden = false
+			if sick and not _told:
+				Game.toast.emit("Bäh! Dir war schlecht. Mit leerem Bauch fährt es sich besser.", "sick")
+			_told = sick
 
 
 func _free(dt: float) -> void:
-	if toilet >= 100.0 and state == FREE and park.is_path(cell):
+	if toilet >= 100.0 and state == FREE and bite_t <= 0.0 and park.is_path(cell):
 		toilet = 10.0
 		park.add_litter(cell, Vector3(pos.x, 0.012, pos.z), "pee")
 		Fx.burst(park, pos + Vector3.UP * 0.3, "pee", 0.5)
@@ -156,10 +161,23 @@ func _after_ride() -> void:
 
 
 func _finish_snack() -> void:
+	snack = {"cup": "cup", "fruit": "peel"}.get(held, "paper")
+	var drunk := held == "cup"
 	held = "trash"
-	held_t = 0.0
 	bites = 0
-	Game.toast.emit("Aufgegessen! Bring den Müll zu einem Müllmonster.", "trash")
+	Game.toast.emit("%s Bring den Müll zu einem Müllmonster." % ("Ausgetrunken!" if drunk else "Aufgegessen!"), "trash")
+
+
+func bitten() -> bool:
+	return held in Crowd.FOOD and (bites < size or bite_t > 0.0)
+
+
+## Was eine Portion bei der eigenen Figur bewirkt. Aus dem Rucksack zählt die Bude, zu der es gehört.
+static func food_of(id: String) -> Dictionary:
+	var p := Catalog.portion(id)
+	var shop: String = "drink" if p[0] == "cup" else p[0]
+	var d: Dictionary = Catalog.item(shop) if Catalog.ITEMS.has(shop) else {"need": "hunger", "gain": 20, "dry": 4}
+	return portion_of(d, p[1] - 1)
 
 
 ## Unfall und Übelkeit gibt es auch für die eigene Figur, aber ohne Weglaufen.
@@ -170,13 +188,11 @@ func thing_name() -> String:
 # --- Rucksack ------------------------------------------------------------------------
 
 ## Legt ein Ding in die Hand oder, wenn sie voll ist, in den Rucksack.
-func receive(id: String, big := 1.0) -> void:
+func receive(id: String) -> void:
 	var kind: String = Catalog.THINGS[id].kind
 	if held == "" and kind in ["eat", "drink"]:
-		held = id
-		bites = 3
-		gain = big
-		Game.toast.emit("Guten Appetit!", "eat")
+		take_food(id, food_of(id))
+		Game.toast.emit("%s: %s" % [Catalog.THINGS[id].name, _bites_text()], "drink" if held == "cup" else "eat")
 	elif Game.bag_add(id):
 		Game.toast.emit("%s ist im Rucksack." % Catalog.THINGS[id].name, "backpack")
 
@@ -198,22 +214,34 @@ func use(id: String) -> void:
 				Game.bag_add(id)
 				Game.toast.emit("Wirf erst den Müll weg!", "trash")
 				return
+			if bitten():
+				Game.bag_add(id)
+				Game.toast.emit("Iss erst auf, was du in der Hand hast!", "eat")
+				return
 			stow()
-			held = id
-			bites = 3
-			gain = 1.0
+			if Catalog.THINGS[id].kind in ["eat", "drink"]:
+				take_food(id, food_of(id))
+			else:
+				held = id
 	Sfx.ui("pop")
+
+
+func _bites_text() -> String:
+	if held == "cup":
+		return ["Leer!", "Ein Schluck, dann ist er leer.", "Reicht für zwei Schlucke.", "Reicht für drei große Schlucke!"][clampi(bites, 0, 3)]
+	return ["Alle!", "Einmal abbeißen, dann ist es weg.", "Zweimal abbeißen.", "Dreimal abbeißen, so groß ist das!"][clampi(bites, 0, 3)]
 
 
 ## Was in der Hand ist, wieder einpacken.
 func stow() -> void:
 	if held == "" or held == "trash":
 		return
-	if bites in [1, 2] and Catalog.THINGS[held].kind in ["eat", "drink"]:
+	if bitten():
 		Game.toast.emit("Angebissenes klebt im Rucksack. Iss erst auf!", "eat")
 		return
-	if Game.bag_add(held):
+	if Game.bag_add(Catalog.thing_id(held, size) if held in Crowd.FOOD else held):
 		held = ""
+		bites = 0
 
 
 func take_off_hat() -> void:
@@ -238,9 +266,7 @@ func give(id: String) -> void:
 			g.balloon = true
 			g.balloon_col = SHIRTS.pick_random()
 		"eat", "drink":
-			g.held = id
-			g.held_t = 16.0
-			g.hunger = maxf(0.0, g.hunger - 40.0)
+			g.take_food(id, food_of(id))
 		_: g.held = id if id != "umbrella" else ""
 	g.feel(25.0, "heart")
 	g.yaw = yaw + PI
@@ -310,8 +336,10 @@ func actions() -> Array:
 		if absi(c.x - cell.x) <= 1 and absi(c.y - cell.y) <= 1:
 			o.push_back({"text": "Müll aufheben", "icon": "broom", "do": _pick_up.bind(c)})
 			break
-	if held in Crowd.FOOD:
-		o.push_back({"text": "Trinken" if held == "cup" else "Abbeißen", "icon": "drink" if held == "cup" else "eat", "do": _bite})
+	if held in Crowd.FOOD and bites > 0 and bite_t <= 0.0:
+		o.push_front({"text": ("Trinken (noch %d)" if held == "cup" else "Abbeißen (noch %d)") % bites, "icon": "drink" if held == "cup" else "eat", "do": _bite})
+	if held == "trash":
+		o.push_back({"text": "Müll hinwerfen", "icon": "trash", "do": _litter})
 	if balloon:
 		o.push_back({"text": "Ballon fliegen lassen", "icon": "balloon", "do": _let_go})
 	var f := crowd.lost
@@ -422,7 +450,7 @@ func buy(s: Shop, i: int) -> void:
 	tw.tween_interval(0.42)
 	tw.tween_callback(func() -> void:
 		if crowd.player == self:
-			receive(id, float(m[2]))
+			receive(id)
 			if id == "map":
 				Game.toast.emit("Hier gibt es %d Bahnen und %d Buden. Du hast %d Stempel." % [park.count_cat("ride", true), park.count_cat("shop", true), Game.stamps.size()], "map"))
 
@@ -535,7 +563,7 @@ func _feed_bin(b: Building) -> void:
 
 
 func _pick_up(c: Vector2i) -> void:
-	var n: int = park.litter[c].size()
+	var n: int = park.litter[c].filter(func(l: Dictionary) -> bool: return not l.get("own", false)).size()
 	var l0: Dictionary = park.litter[c][0]
 	yaw = atan2(l0.p.x - pos.x, l0.p.z - pos.z)
 	do_emote(5, 0.9)
@@ -545,7 +573,7 @@ func _pick_up(c: Vector2i) -> void:
 	money += n
 	Game.count_stat("trash", n)
 	Sfx.own("sweep", pos, 0.8)
-	Game.toast.emit("Sauber! +%d Taschengeld" % n, "broom")
+	Game.toast.emit("Sauber! +%d Taschengeld" % n if n > 0 else "Schon besser! Deinen eigenen Müll räumst du gratis weg.", "broom")
 
 
 func _wish(b: Building) -> void:
@@ -571,20 +599,53 @@ func _wish(b: Building) -> void:
 
 
 func _bite() -> void:
-	bites -= 1
-	var full := gain / 3.0
-	if held == "cup":
-		thirst = maxf(0.0, thirst - 75.0 * full)
-		toilet = minf(100.0, toilet + 8.0)
-	else:
-		var g: float = Catalog.item(held).get("gain", 40.0) if Catalog.ITEMS.has(held) else 20.0
-		hunger = maxf(0.0, hunger - g * full)
-		thirst = clampf(thirst + (float(Catalog.item(held).get("dry", 4)) if Catalog.ITEMS.has(held) else 4.0) * 0.3, 0.0, 100.0)
-		toilet = minf(100.0, toilet + 3.0)
-	feel(3.0, "heart")
-	Sfx.own("pour" if held == "cup" else "eat", pos, 0.7)
-	if bites <= 0:
-		_finish_snack()
+	if bites > 0 and bite_t <= 0.0:
+		start_bite()
+
+
+func _taste() -> void:
+	super()
+	if state == SICK:
+		Game.toast.emit("Uff, das war viel zu viel auf einmal!", "sick")
+
+
+## Darf man das? Nun ja. Es bleibt liegen, andere machen es nach, und Wachis sehen es gar nicht gern.
+func _litter() -> void:
+	var p := pos + Vector3(sin(yaw), 0, cos(yaw)) * 0.75
+	if not park.is_path(Park.cell_of(p)):
+		p = pos
+	if not park.is_path(Park.cell_of(p)):
+		Game.toast.emit("Hier auf der Wiese lieber nicht.", "trash")
+		return
+	do_emote(10, 0.6)
+	crowd.toss("trash", hand_pos(), p, 0.35, 0.3)
+	held = ""
+	var n := (park.litter.get(Park.cell_of(p), []) as Array).size()
+	park.add_litter(Park.cell_of(p), Vector3(p.x, 0.0, p.z), snack if snack != "" else "paper", true)
+	if (park.litter.get(Park.cell_of(p), []) as Array).size() == n:
+		Game.toast.emit("Hier liegt schon alles voll!", "trash")
+	Sfx.own("paper", pos, 0.6)
+	Game.count_stat("littered")
+	var guard: Staff.Helper = null
+	for h in park.staff.list:
+		if h.type == "watch" and not h.hidden and h.pos.distance_to(pos) < 9.0:
+			guard = h
+	if guard or park.cams.watched(pos):
+		var fine := mini(money, 3)
+		money -= fine
+		if guard:
+			guard.show("megaphone")
+		Sfx.at("whistle", guard.pos if guard else pos, 0.8)
+		said.emit(guard.name if guard else "Kamera", "Halt! Müll gehört ins Müllmonster!" + (" Das kostet %d Taschengeld." % fine if fine > 0 else ""))
+		return
+	var copy := 0
+	for g in crowd.list:
+		if g != self and g.state == WALK and g.pos.distance_to(pos) < 5.0:
+			g.feel(-3.0, "trash")
+			if g.held == "trash" and copy < 2:
+				g.carry = 1             # „Der Chef macht das doch auch!“
+				copy += 1
+	Game.toast.emit(["Platsch. Das räumt jetzt jemand für dich weg.", "Hihi. Aber schön sieht das nicht aus.", "Ein Müllmonster guckt ganz traurig."].pick_random(), "trash")
 
 
 func _let_go() -> void:

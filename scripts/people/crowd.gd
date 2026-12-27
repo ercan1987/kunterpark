@@ -56,7 +56,18 @@ func _ready() -> void:
 		_hair.push_back(_mm("guest_hair%d" % h, m, false))
 	_balloon = _mm("guest_balloon", m, true)
 	for h: String in HELD:
-		_held[h] = _mm("held_" + h, m, false)
+		if not h in FOOD:
+			_held[h] = _mm("held_" + h, m, false)
+			continue
+		for n in 3:
+			var cut: Array = ModelsFood.CUT[h]
+			var fm := ShaderMaterial.new()
+			fm.shader = m.shader
+			fm.set_shader_parameter("eat_dir", (cut[0] as Vector3).normalized())
+			fm.set_shader_parameter("eat_hi", cut[1][n])
+			fm.set_shader_parameter("eat_lo", cut[2][n])
+			fm.set_shader_parameter("eat_in", Color(cut[3]))
+			_held[h + str(n + 1)] = _mm("held_%s%d" % [h, n + 1], fm, false)
 	for h in HATS:
 		_hats.push_back(_mm("hat%d" % h, m, false))
 	# Gedankenblasen
@@ -563,7 +574,7 @@ func draw() -> void:
 	var tc := []
 	tc.resize(HATS)
 	tc.fill(0)
-	for h: String in HELD:
+	for h: String in _held:
 		hc[h] = 0
 	var fb := PackedFloat32Array()
 	var nb := PackedFloat32Array()
@@ -604,11 +615,18 @@ func draw() -> void:
 			if h > 0:
 				g.pose = 17 + h + (3 if g.fam.kid(g) else 0)
 		if hand != "":
+			if g.pose >= 27 and g.pose <= 32:          # beim Anhalten bleibt die Haltung stehen
+				g.pose = [7, 6, 2][(g.pose - 27) % 3]
 			if g.pose == 0 or g.pose == 1:
-				g.pose = (17 if g.pose == 0 else 16) if hand in FOOD else (7 if g.pose == 0 else 6)
-			var hi: int = hc[hand]
-			hc[hand] += 1
-			_one(_held[hand], hi, b, g)
+				g.pose = 7 if g.pose == 0 else 6
+			g.act = 0.5
+			if g.bite_t > 0.0 and hand in FOOD and g.pose in [2, 6, 7]:
+				g.act = 1.0 - g.bite_t / g.bite_len()
+				g.pose = (30 if hand == "cup" else 27) + {7: 0, 6: 1, 2: 2}[g.pose]
+			var key := hand + str(clampi(g.size, 1, 3)) if hand in FOOD else hand
+			var hi: int = hc[key]
+			hc[key] += 1
+			_one(_held[key], hi, b, g, hand in FOOD)
 		if g.hat >= 0 and not own:
 			_one(_hats[g.hat], tc[g.hat], b, g)
 			tc[g.hat] += 1
@@ -643,7 +661,7 @@ func draw() -> void:
 			_bubble.set_instance_transform(un, Transform3D(Basis.IDENTITY.scaled(Vector3.ONE * minf(1.0, r.icon_t * 4.0)), r.pos + Vector3.UP * 1.75))
 			_bubble.set_instance_custom_data(un, Color(maxi(0, ICONS.find(r.icon)), minf(1.0, r.icon_t * 4.0), 0, 0))
 			un += 1
-	for h: String in HELD:
+	for h: String in _held:
 		_held[h].visible_instance_count = hc[h]
 	for h in HATS:
 		_hats[h].visible_instance_count = tc[h]
@@ -661,10 +679,13 @@ func draw() -> void:
 	_bubble.visible_instance_count = un
 
 
-func _one(mm: MultiMesh, i: int, b: Basis, g: Guest) -> void:
+func _one(mm: MultiMesh, i: int, b: Basis, g: Guest, food := false) -> void:
 	mm.set_instance_transform(i, Transform3D(b, g.pos))
 	mm.set_instance_color(i, Color.WHITE)
-	mm.set_instance_custom_data(i, Color(g.phase, g.pose, g.skin, g.pants))
+	if food:
+		mm.set_instance_custom_data(i, Color(g.phase, g.pose + (g.act - 0.5) * 0.9, 4.0, g.gone()))
+	else:
+		mm.set_instance_custom_data(i, Color(g.phase, g.pose, g.skin, g.pants))
 
 
 static func _put(buf: PackedFloat32Array, o: int, b: Basis, p: Vector3, col: Color, g: Guest) -> void:
@@ -685,6 +706,6 @@ static func _put(buf: PackedFloat32Array, o: int, b: Basis, p: Vector3, col: Col
 	buf[o + 14] = col.b
 	buf[o + 15] = 1.0
 	buf[o + 16] = fposmod(g.phase, 1.0) + (0.0 if g.happy < 40.0 else 1.0 if g.happy < 62.0 else 2.0)
-	buf[o + 17] = g.pose
+	buf[o + 17] = g.pose + ((g.act - 0.5) * 0.9 if g.pose >= 27 and g.pose <= 32 else 0.0)
 	buf[o + 18] = g.skin + (2.0 if g.painted else 0.0)
 	buf[o + 19] = g.pants

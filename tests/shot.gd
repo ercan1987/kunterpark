@@ -2737,3 +2737,47 @@ func sitzblick() -> void:
 				RenderingServer.render_loop_enabled = false
 		main.rig.stop_special(); main.rig._blend = 1.0
 	RenderingServer.render_loop_enabled = true
+
+func portionen() -> void:
+	# Essen in der Hand: drei Größen nebeneinander, dann ein Biss in fünf Bildern
+	main.hud.root.visible = false
+	sim(3); main.hud._enter_walk(); main.rig._blend = 1.0
+	await get_tree().process_frame
+	var p: PlayerGuest = main.rig.player
+	var pk: Park = main.park
+	pk.crowd.list = pk.crowd.list.filter(func(g: Guest) -> bool: return g.is_player)
+	pk.director.hold = true
+	p.pos = Vector3(-30, 0, 10); p.hidden = true
+	var i := 0
+	for id: String in ["ice", "fries", "pizza", "burger", "donut", "floss", "popcorn", "pretzel", "fruit", "lolly", "cup"]:
+		for n in 3:
+			for part in 2:
+				var g: Guest = pk.crowd.spawn()
+				g.scale = 0.9; g.hat = -1; g.umbrella = false; g.balloon = false; g.fam = null; g.hair_type = 0
+				g.pos = Vector3(-7.5 + i * 1.5, 0, 12 + n * 1.5 + part * 5.2); g.yaw = 0.0; g.state = Guest.WALK; g.pose = 0; g.age = 500; g.plush = false
+				g.held = id; g.size = n + 1; g.bites = n + 1 if part == 0 else maxi(0, n); g.bite_t = 0.0 if part == 0 else g.bite_len() * 0.5
+				g.icon_t = 0.0
+		i += 1
+	Game.speed = 0.0
+	pk.crowd.process_mode = Node.PROCESS_MODE_DISABLED
+	var film := func(eye: Vector3, at_: Vector3, name: String) -> void:
+		main.rig.film(eye, at_, 40.0, true)
+		for g in pk.crowd.list:
+			if g.fam: g.fam = null
+			if not g.is_player: g.pose = 0
+		pk.crowd.draw()
+		await shot(name, 2)
+	for k in 3:
+		await film.call(Vector3(-5.0 + k * 5.0, 2.6, 19.6), Vector3(-5.0 + k * 5.0, 0.6, 13.2), "p_ganz%d" % k)
+		await film.call(Vector3(-5.0 + k * 5.0, 2.6, 24.8), Vector3(-5.0 + k * 5.0, 0.6, 18.4), "p_biss%d" % k)
+	# eine Figur nah, Ablauf
+	for id: String in ["burger", "cup", "ice"]:
+		var g: Guest = pk.crowd.list[-1]
+		for o in pk.crowd.list:
+			if o != g: o.pos = Vector3(-30, 0, 20)
+		g.pos = Vector3(0, 0, 30); g.held = id; g.size = 3; g.yaw = 0.5; g._tasted = true; g.toilet = 0.0
+		for k in 5:
+			g.bites = 3 if k < 2 else 1
+			g.bite_t = g.bite_len() * (1.0 - [0.02, 0.2, 0.45, 0.62, 0.95][k])
+			await film.call(Vector3(0.5, 1.2, 32.4), Vector3(0, 0.72, 30), "p_%s%d" % [id, k])
+			print(id, k, " Haltung ", g.pose, " act ", g.act, " weg ", g.gone())

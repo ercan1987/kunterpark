@@ -77,11 +77,12 @@ func cabin_pos(i: int, z: float) -> Vector3:
 	return global_transform * Vector3([-0.4, 0.4][i] * _grow, 0.1 if z < 1.0 else 0.0, z)
 
 
-func served() -> void:
+func served(paid := -1) -> void:
+	paid = price if paid < 0 else paid
 	_bounce = 1.0
 	visits += 1
-	income += price
-	Game.earn(price, "game" if def.cat == "game" else "food")
+	income += paid
+	Game.earn(paid, "game" if def.cat == "game" else "food")
 	if id == "toilet":
 		dirt += 1.0 * minf(1.6, park.director.level()) / (1.0 + 0.5 * (level - 1))
 		if dirt >= DIRTY:

@@ -1879,7 +1879,7 @@ func open_stall(shop: Shop) -> void:
 		var m: Array = menu[i]
 		var id: String = m[4]
 		var c := Button.new()
-		c.custom_minimum_size = Vector2(158 if menu.size() < 5 else 118, 176)
+		c.custom_minimum_size = Vector2(158 if menu.size() < 5 else 118, 204 if shop.def.need in ["hunger", "thirst"] else 176)
 		UiKit.style_button(c, Color("fff1c4"), 24, 6)
 		var cv := UiKit.col(0)
 		cv.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -1894,12 +1894,19 @@ func open_stall(shop: Shop) -> void:
 		elif id in ["tiger", "wash"]:
 			pic = UiKit.pic(Catalog.icon("palette" if id == "tiger" else "bubbles"), 88)
 		else:
-			pic = UiKit.pic(Catalog.thing_pic(id), clampf(86.0 + (float(m[2]) - 1.0) * 26.0, 70.0, 106.0))
+			pic = UiKit.pic(Catalog.thing_pic(id), [62.0, 84.0, 104.0][Catalog.portion(id)[1] - 1] if shop.def.need in ["hunger", "thirst"] else 86.0)
 		pic.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 		cv.add_child(pic)
 		var n := UiKit.label(m[0], 17, UiKit.INK, UiKit.bold)
 		n.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		cv.add_child(n)
+		if shop.def.need in ["hunger", "thirst"]:
+			# so oft kann man abbeißen oder trinken
+			var br := UiKit.row(2)
+			br.alignment = BoxContainer.ALIGNMENT_CENTER
+			for k in Catalog.portion(id)[1]:
+				br.add_child(UiKit.icon("drink" if shop.def.need == "thirst" else "eat", 24))
+			cv.add_child(br)
 		var r := UiKit.row(4)
 		r.alignment = BoxContainer.ALIGNMENT_CENTER
 		cv.add_child(r)

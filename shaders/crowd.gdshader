@@ -17,9 +17,16 @@ varying flat float idh;
 varying flat float body_part;
 varying float tone;     // Augen auf/zu und Mund (nur neuer Look)
 
+uniform vec3 eat_dir = vec3(0.0, 1.0, 0.0);   // Essen in der Hand: wo abgebissen wird (ModelsFood.CUT)
+uniform float eat_hi = 9.0;
+uniform float eat_lo = 8.0;
+uniform vec3 eat_in : source_color = vec3(1.0);
+varying float bitten;
+
 uniform vec3 shirt : source_color = vec3(1.0);
 
 mat3 rx(float a) { float c = cos(a); float s = sin(a); return mat3(vec3(1, 0, 0), vec3(0, c, s), vec3(0, -s, c)); }
+mat3 ry(float a) { float c = cos(a); float s = sin(a); return mat3(vec3(c, 0, -s), vec3(0, 1, 0), vec3(s, 0, c)); }
 mat3 rz(float a) { float c = cos(a); float s = sin(a); return mat3(vec3(c, s, 0), vec3(-s, c, 0), vec3(0, 0, 1)); }
 
 void vertex() {
@@ -30,11 +37,22 @@ void vertex() {
 	cust.x = fract(cust.x);
 
 	float st = floor(cust.y + 0.5);
+	float act = clamp((cust.y - st) / 0.9 + 0.5, 0.0, 1.0);   // wie weit ein Biss oder Schluck ist
 	bool own = st > 39.5;            // die eigene Figur beim Mitfahren: ohne Kopf, denn die Kamera ist der Kopf
 	if (own) { st -= 40.0; }
 	float t = gtime * 9.5 + cust.x * 40.0;
 	vec3 p = VERTEX;
 	lp = vec3(VERTEX.xy, part);
+	bitten = 0.0;
+	if (cust.z > 3.9 && cust.w > 0.01) {
+		// angebissen: alles über der Bisskante wird auf die Kante gedrückt, mit kleinen Zahnbögen
+		mat3 h = rx(1.35);
+		vec3 o = vec3(0.0, 0.56, 0.0) + h * vec3(0.27, -0.03, 0.25);
+		vec3 q = transpose(h) * (p - o);
+		float d = dot(q, eat_dir);
+		float edge = mix(eat_hi, eat_lo, cust.w) + 0.012 * sin((q.x + q.z) * 95.0);
+		if (d > edge) { q -= eat_dir * (d - edge); bitten = 1.0; p = o + h * q; }
+	}
 	tone = 0.0;
 	body_part = part;
 	idh = floor(cust.x * 97.0) + floor(cust.w * 13.0) * 1.7;
@@ -118,6 +136,32 @@ void vertex() {
 		hop = abs(sin(t * 0.55)) * 0.02;
 		if (part == 3.0 || part == 4.0) { piv = vec3(sign(p.x) * 0.17, 0.56, 0.0); r = rz(sd * -0.42) * rx(-2.35 + sin(t * 0.8) * 0.12); }
 		if (part == 5.0) { piv = vec3(0.0, 0.62, 0.0); r = rx(0.22 + abs(sin(t * 0.55)) * 0.1); }
+	} else if (st >= 27.0 && st <= 32.0) {
+		// 27 bis 29 beißt ab, 30 bis 32 trinkt: im Stehen, im Gehen, im Sitzen
+		float drink = step(29.5, st);
+		float how = st - 27.0 - drink * 3.0;
+		float up = smoothstep(0.0, 0.32, act) * smoothstep(1.0, 0.72, act);     // Hand am Mund
+		float chew = (1.0 - drink) * smoothstep(0.42, 0.55, act) * abs(sin(act * 26.0));
+		if (how == 1.0) { hop = abs(sin(t)) * 0.045; }
+		if (part == 1.0 || part == 2.0) { piv = vec3(0.0, 0.34, 0.0); r = how == 2.0 ? rx(-1.45) : rx(sin(t) * 0.85 * sd * how); }
+		if (part == 3.0) { piv = vec3(0.0, 0.56, 0.0); r = how == 2.0 ? rx(-1.0) : rx(sin(t) * 0.7 * sd * how); }
+		if (part == 4.0) {
+			// Arm nach vorn vor den Mund, die Hand streckt sich dabei ein wenig
+			float far = mix(0.09, 0.15, drink) * up;
+			if (cust.z > 3.9) {
+				if (drink > 0.5) {      // Becher kippen
+					mat3 h = rx(1.35);
+					vec3 o = vec3(0.0, 0.56, 0.0) + h * vec3(0.27, -0.03, 0.25);
+					p = o + h * (rx(-0.95 * up) * (transpose(h) * (p - o)));
+				}
+				p.y -= far;
+			} else {
+				p.y = 0.56 + (p.y - 0.56) * (1.0 + far / 0.27);
+			}
+			piv = vec3(0.17 * up, 0.56, 0.0);
+			r = ry(-0.74 * up) * rx(-1.35 - up * mix(0.26, 0.16, drink) + chew * 0.05);
+		}
+		if (part == 5.0) { piv = vec3(0.0, 0.62, 0.0); r = rx(mix(up * 0.16 - chew * 0.07, up * -0.22, drink)) * rz(-0.05 * up); }
 	} else if (st == 26.0) {
 		// schleicht: geduckt, große leise Schritte, Hände vor der Brust
 		hop = -0.03 + abs(sin(t * 0.62)) * 0.03;
@@ -185,7 +229,8 @@ void fragment() {
 	{
 		float id = idh;
 		vec3 skin = mix(vec3(0.98, 0.80, 0.67), vec3(0.60, 0.41, 0.31), cust.z >= 2.0 ? cust.z - 2.0 : cust.z);
-		if (m == 0.0 || m == 10.0) {
+		if (bitten > 0.5) { a = eat_in; }
+		else if (m == 0.0 || m == 10.0) {
 			// Stoff: etwas ruhiger, dazu Streifen, Farbblock oder Punkte
 			if (body_part < 4.5) {
 				a = mix(vec3(dot(a, vec3(0.3, 0.55, 0.15))), a, 0.80) * 0.97;

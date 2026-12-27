@@ -309,6 +309,17 @@ const THINGS := {
 	"popcorn": {"name": "Popcorn", "kind": "eat"}, "fruit": {"name": "Obst", "kind": "eat"}, "donut": {"name": "Donut", "kind": "eat"},
 	"floss": {"name": "Zuckerwatte", "kind": "eat"}, "pizza": {"name": "Pizza", "kind": "eat"}, "burger": {"name": "Burger", "kind": "eat"},
 	"cup": {"name": "Becher", "kind": "drink"}, "lolly": {"name": "Lolli", "kind": "eat"},
+	# dasselbe klein (1) und groß (3)
+	"ice1": {"name": "Kleines Eis", "kind": "eat"}, "ice3": {"name": "Eisberg", "kind": "eat"},
+	"fries1": {"name": "Kleine Pommes", "kind": "eat"}, "fries3": {"name": "Pommeseimer", "kind": "eat"},
+	"pretzel1": {"name": "Brezelchen", "kind": "eat"}, "pretzel3": {"name": "Riesenbrezel", "kind": "eat"},
+	"popcorn1": {"name": "Kleines Popcorn", "kind": "eat"}, "popcorn3": {"name": "Kinoeimer", "kind": "eat"},
+	"fruit1": {"name": "Apfel", "kind": "eat"}, "fruit3": {"name": "Obstkorb", "kind": "eat"},
+	"donut1": {"name": "Mini-Donut", "kind": "eat"}, "donut3": {"name": "Donutturm", "kind": "eat"},
+	"floss1": {"name": "Kleine Zuckerwatte", "kind": "eat"}, "floss3": {"name": "Riesenwolke", "kind": "eat"},
+	"pizza1": {"name": "Kleine Pizza", "kind": "eat"}, "pizza3": {"name": "Riesenpizza", "kind": "eat"},
+	"burger1": {"name": "Miniburger", "kind": "eat"}, "burger3": {"name": "Turmburger", "kind": "eat"},
+	"cup1": {"name": "Kleiner Becher", "kind": "drink"}, "cup3": {"name": "XXL-Becher", "kind": "drink"},
 	"plush": {"name": "Kuschelbär", "kind": "toy"}, "duck": {"name": "Badeente", "kind": "toy"}, "pinwheel": {"name": "Windrad", "kind": "toy"},
 	"pokal": {"name": "Pokal", "kind": "toy"}, "map": {"name": "Parkplan", "kind": "toy"}, "umbrella": {"name": "Regenschirm", "kind": "toy"},
 	"camera": {"name": "Spielzeugkamera", "kind": "toy"},
@@ -318,19 +329,20 @@ const THINGS := {
 }
 
 ## Speisekarten: [Name, Preis mal, Sättigung mal, Spaß mal, Ding]
+## Essen und Trinken gibt es immer klein, mittel und groß: ein, zwei oder drei Bissen.
 const MENU := {
-	"ice": [["Kleine Kugel", 0.7, 0.6, 0.7, "ice"], ["Zwei Kugeln", 1.0, 1.0, 1.0, "ice"], ["Eisberg", 1.8, 1.7, 1.6, "ice"]],
-	"fries": [["Kleine Tüte", 0.7, 0.6, 0.8, "fries"], ["Pommes rot-weiß", 1.0, 1.0, 1.0, "fries"], ["Pommeseimer", 1.8, 1.6, 1.4, "fries"]],
-	"pretzel": [["Brezelchen", 0.7, 0.6, 0.8, "pretzel"], ["Riesenbrezel", 1.0, 1.0, 1.0, "pretzel"], ["Käsebrezel", 1.5, 1.5, 1.4, "pretzel"]],
-	"popcorn": [["Süß", 1.0, 1.0, 1.0, "popcorn"], ["Salzig", 1.0, 1.1, 0.9, "popcorn"], ["Kinoeimer", 1.8, 1.7, 1.6, "popcorn"]],
-	"fruit": [["Apfel", 0.8, 0.8, 0.9, "fruit"], ["Erdbeeren", 1.0, 1.0, 1.2, "fruit"], ["Obstkorb", 1.7, 1.8, 1.3, "fruit"]],
-	"donut": [["Rosa Donut", 1.0, 1.0, 1.0, "donut"], ["Streuseldonut", 1.2, 1.0, 1.4, "donut"], ["Donutturm", 2.0, 1.9, 1.7, "donut"]],
-	"floss": [["Kleine Wolke", 0.7, 0.7, 0.8, "floss"], ["Rosa Wolke", 1.0, 1.0, 1.0, "floss"], ["Gewitterwolke", 1.6, 1.4, 1.6, "floss"]],
-	"pizza": [["Margherita", 0.8, 0.8, 0.9, "pizza"], ["Salami", 1.0, 1.0, 1.0, "pizza"], ["Alles drauf", 1.6, 1.5, 1.5, "pizza"]],
-	"burger": [["Miniburger", 0.7, 0.6, 0.8, "burger"], ["Cheeseburger", 1.0, 1.0, 1.0, "burger"], ["Turmburger", 1.7, 1.7, 1.5, "burger"]],
-	"drink": [["Zitrone", 1.0, 1.0, 1.0, "cup"], ["Waldmeister", 1.0, 1.0, 1.2, "cup"], ["XXL-Becher", 1.7, 1.6, 1.4, "cup"]],
-	"slush": [["Blaubeere", 1.0, 1.0, 1.0, "cup"], ["Kirsche", 1.0, 1.0, 1.1, "cup"], ["Regenbogen", 1.6, 1.4, 1.7, "cup"]],
-	"cocoa": [["Kakao", 1.0, 1.0, 1.0, "cup"], ["Mit Marshmallows", 1.3, 1.1, 1.4, "cup"], ["Weiße Schoki", 1.4, 1.1, 1.5, "cup"]],
+	"ice": [["Eine Kugel", 0.7, 0.65, 0.7, "ice1"], ["Zwei Kugeln", 1.0, 1.0, 1.0, "ice"], ["Eisberg", 1.7, 1.7, 1.6, "ice3"]],
+	"fries": [["Kleine Tüte", 0.7, 0.65, 0.7, "fries1"], ["Pommes", 1.0, 1.0, 1.0, "fries"], ["Pommeseimer", 1.7, 1.7, 1.5, "fries3"]],
+	"pretzel": [["Brezelchen", 0.7, 0.65, 0.7, "pretzel1"], ["Brezel", 1.0, 1.0, 1.0, "pretzel"], ["Riesen-Käsebrezel", 1.7, 1.7, 1.5, "pretzel3"]],
+	"popcorn": [["Kleine Tüte", 0.7, 0.65, 0.7, "popcorn1"], ["Große Tüte", 1.0, 1.0, 1.0, "popcorn"], ["Kinoeimer", 1.7, 1.7, 1.6, "popcorn3"]],
+	"fruit": [["Apfel", 0.7, 0.65, 0.8, "fruit1"], ["Obstspieß", 1.0, 1.0, 1.1, "fruit"], ["Obstkorb", 1.7, 1.7, 1.4, "fruit3"]],
+	"donut": [["Mini-Donut", 0.7, 0.65, 0.7, "donut1"], ["Streuseldonut", 1.0, 1.0, 1.0, "donut"], ["Donutturm", 1.7, 1.7, 1.6, "donut3"]],
+	"floss": [["Kleine Wolke", 0.7, 0.65, 0.7, "floss1"], ["Rosa Wolke", 1.0, 1.0, 1.0, "floss"], ["Riesenwolke", 1.7, 1.7, 1.6, "floss3"]],
+	"pizza": [["Kinderstück", 0.7, 0.65, 0.7, "pizza1"], ["Pizzastück", 1.0, 1.0, 1.0, "pizza"], ["Riesenstück", 1.7, 1.7, 1.5, "pizza3"]],
+	"burger": [["Miniburger", 0.7, 0.65, 0.7, "burger1"], ["Cheeseburger", 1.0, 1.0, 1.0, "burger"], ["Turmburger", 1.7, 1.7, 1.5, "burger3"]],
+	"drink": [["Kleine Limo", 0.7, 0.65, 0.7, "cup1"], ["Große Limo", 1.0, 1.0, 1.0, "cup"], ["XXL-Limo", 1.7, 1.7, 1.4, "cup3"]],
+	"slush": [["Kleiner Slush", 0.7, 0.65, 0.7, "cup1"], ["Großer Slush", 1.0, 1.0, 1.0, "cup"], ["Regenbogen XXL", 1.7, 1.7, 1.6, "cup3"]],
+	"cocoa": [["Kleiner Kakao", 0.7, 0.65, 0.7, "cup1"], ["Großer Kakao", 1.0, 1.0, 1.0, "cup"], ["Kakaoeimer", 1.7, 1.7, 1.5, "cup3"]],
 	"hat": [["Hasenohren", 0.8, 1, 1, "hat0"], ["Zauberhut", 1.0, 1, 1, "hat1"], ["Krone", 1.8, 1, 1.4, "hat2"]],
 	"plush": [["Kuschelbär", 1.0, 1, 1.2, "plush"], ["Badeente", 0.6, 1, 0.9, "duck"], ["Windrad", 0.7, 1, 1, "pinwheel"]],
 	"balloon": [["Luftballon", 1.0, 1, 1, "balloon"]],
@@ -370,6 +382,17 @@ static func pic(id: String) -> Texture2D:
 	if not _pics.has("pic_" + id):
 		_pics["pic_" + id] = load("res://assets/thumbs/%s.png" % id)
 	return _pics["pic_" + id]
+
+
+## Aus "ice3" wird ["ice", 3]. Ohne Zahl ist es die mittlere Größe.
+static func portion(id: String) -> Array:
+	if ModelsFood.CUT.has(id.left(-1)) and id.right(1) in ["1", "3"]:
+		return [id.left(-1), int(id.right(1))]
+	return [id, 2]
+
+
+static func thing_id(base: String, size: int) -> String:
+	return base if size == 2 else base + str(size)
 
 
 static func thing_pic(id: String) -> Texture2D:
