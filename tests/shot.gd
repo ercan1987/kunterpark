@@ -2854,3 +2854,16 @@ func naschen() -> void:
 	main.rig.first_person = false
 	main.hud.leave_special()
 	main.director_rep() if main.has_method("director_rep") else null
+
+func klein16() -> void:
+	# Theke und Einstellungen auf kleinen Bildschirmen
+	sim(5); main.hud._say_t = 0.01; main.hud._enter_walk(); main.rig._blend = 1.0
+	for i in 3: await get_tree().process_frame
+	var p: PlayerGuest = main.rig.player
+	for b in main.park.buildings:
+		if b.id == "popcorn": p.pos = Park.pos_of(b.gate()); main.hud.open_stall(b)
+	await shot("k16_theke", 5); main.hud.close_stall()
+	p.take_food("floss3", PlayerGuest.food_of("floss3")); await shot("k16_hand", 5)
+	p.held = "trash"; await shot("k16_muell", 5)
+	main.hud.leave_special(); main.hud.open_settings() if main.hud.has_method("open_settings") else main.hud._open_settings(); await shot("k16_einst", 6)
+	print(main.hud._settings.get_global_rect() if main.hud._settings else "-", " ", main.hud.root.size)

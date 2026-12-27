@@ -265,6 +265,8 @@ var _q := Quaternion.IDENTITY      ## so sitzt man gerade im Wagen
 var _was := Vector3.ZERO           ## wo der Sitz im letzten Bild war
 var _vel := Vector3.ZERO           ## wohin die Fahrt gerade geht
 var _idle_look := 0.0
+var _slip := Vector3.ZERO          ## gleicht kleine Sprünge des Sitzes aus (Leiter, Rutschenkante)
+const TURN := 3.9                  ## schneller dreht sich der Blick nie, in Bogenmaß je Sekunde
 
 
 ## Blick beim Mitfahren: Die Kamera sitzt fest im Wagen, ein Stück hinter dem eigenen Kopf, und
@@ -279,6 +281,7 @@ func _seat_view(r: Ride, i: int) -> Transform3D:
 		_seen = r
 		_was = s.origin
 		_vel = Vector3.ZERO
+		_slip = Vector3.ZERO
 		_nod = 0.0
 		_head = atan2(s.basis.z.x, s.basis.z.z)
 	var live := dt > 0.0 and Game.speed > 0.0
@@ -287,6 +290,9 @@ func _seat_view(r: Ride, i: int) -> Transform3D:
 		_was = s.origin
 		if v.length() < 14.0:
 			_vel = _vel.lerp(v, 1.0 - exp(-dt * 9.0))
+		elif v.length() * dt * Game.speed < 3.0:
+			_slip -= v * dt * Game.speed
+		_slip = _slip.lerp(Vector3.ZERO, 1.0 - exp(-dt * 5.0))
 	var up := s.basis.y
 	var f := s.basis.z
 	if r.whirls:
@@ -299,7 +305,8 @@ func _seat_view(r: Ride, i: int) -> Transform3D:
 	f = (f - up * f.dot(up)).normalized()
 	var q := Basis(up.cross(f).normalized(), up, f).get_rotation_quaternion()
 	# nur ganz kleine Stöße schlucken, sonst hinkt der Blick der Fahrt hinterher
-	_q = q if fresh or _q.angle_to(q) > 1.2 else _q.slerp(q, 1.0 - exp(-dt * 24.0))
+	var gap := _q.angle_to(q)
+	_q = q if fresh or gap < 0.0005 else _q.slerp(q, minf(1.0 - exp(-dt * 24.0), TURN * maxf(1.0, Game.speed) * dt / gap))
 	var b := Basis(_q)
 	r.sit_basis = b
 	# Wer steigt oder sinkt, ohne dass sich der Sitz neigt, schaut trotzdem ein Stück mit
@@ -311,7 +318,7 @@ func _seat_view(r: Ride, i: int) -> Transform3D:
 	_idle_look += dt
 	if _idle_look > 1.6:
 		look = look.lerp(Vector2.ZERO, 1.0 - exp(-dt * 2.2))
-	return Transform3D(b * Basis(Vector3.UP, PI + look.x) * Basis(Vector3.RIGHT, look.y + _nod + r.cam_tilt), s.origin + b * r.cam_off)
+	return Transform3D(b * Basis(Vector3.UP, PI + look.x) * Basis(Vector3.RIGHT, look.y + _nod + r.cam_tilt), s.origin + _slip + b * r.cam_off)
 
 
 ## Ruhiger Blick (Einstellungen) und Autoscooter: Der Horizont bleibt immer waagerecht. Die Kamera
