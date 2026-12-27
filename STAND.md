@@ -120,7 +120,7 @@ Testläufe zu Runde 16: `demo richtung`, `demo ruhig`, `demo sitzblick <bahnen>`
 
 ## Nie geprüft
 Echte Handys und Tablets, Bildrate auf fremden Geräten, Töne mit dem Ohr (nur gemessen: Lautstärke, Tonhöhe, Abstände).
-Runde 17: nur vom Roboter gespielt. Funken, die man im Park von Freunden sammelt, landen nicht im eigenen Spielstand. Fahrtfoto im Bus nicht angesehen.
+Runde 17: nur vom Roboter gespielt. Funken, die man im Park von Freunden sammelt, landen nicht im eigenen Spielstand.
 
 ## Bewusst weggelassen
 Strafen fürs Nichtspielen, Glückskisten, Countdowns, tägliche Pflichtbelohnungen, Chat und Konten.

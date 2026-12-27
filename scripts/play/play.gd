@@ -431,6 +431,7 @@ func _mark(a: Actor, show_: bool) -> void:
 		l.modulate = Color(1.0, 0.72, 0.02)
 		l.outline_modulate = Color.WHITE
 		l.no_depth_test = true              # auch hinter Köpfen und Buden zu sehen
+		l.layers = 1 << 9                   # die Fahrtkamera sieht diese Ebene nicht
 		l.render_priority = 3
 		l.outline_render_priority = 2
 		l.billboard = BaseMaterial3D.BILLBOARD_ENABLED
