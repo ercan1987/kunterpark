@@ -12,6 +12,7 @@ var _col: Node3D
 
 
 func _build() -> void:
+	snap = Vector3(1.5, 1.9, 2.1)
 	steer = "Links oder rechts drücken: Schale drehen"
 	part("octo_base")
 	_body = Node3D.new()

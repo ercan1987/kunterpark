@@ -38,8 +38,6 @@ void vertex() {
 
 	float st = floor(cust.y + 0.5);
 	float act = clamp((cust.y - st) / 0.9 + 0.5, 0.0, 1.0);   // wie weit ein Biss oder Schluck ist
-	bool own = st > 39.5;            // die eigene Figur beim Mitfahren: ohne Kopf, denn die Kamera ist der Kopf
-	if (own) { st -= 40.0; }
 	float t = gtime * 9.5 + cust.x * 40.0;
 	vec3 p = VERTEX;
 	lp = vec3(VERTEX.xy, part);
@@ -162,6 +160,11 @@ void vertex() {
 			r = ry(-0.74 * up) * rx(-1.35 - up * mix(0.26, 0.16, drink) + chew * 0.05);
 		}
 		if (part == 5.0) { piv = vec3(0.0, 0.62, 0.0); r = rx(mix(up * 0.16 - chew * 0.07, up * -0.22, drink)) * rz(-0.05 * up); }
+	} else if (st == 33.0) {
+		// fährt Roller: Hände am Lenker, ein Fuß schiebt
+		if (part == 1.0) { piv = vec3(0.0, 0.34, 0.0); r = rx(sin(t * 0.55) * 0.75); }
+		if (part == 3.0 || part == 4.0) { piv = vec3(sign(p.x) * 0.17, 0.56, 0.0); r = ry(-sd * 0.18) * rx(-1.12); }
+		if (part == 0.0 || part == 5.0) { piv = vec3(0.0, 0.34, 0.0); r = rx(0.10); }
 	} else if (st == 26.0) {
 		// schleicht: geduckt, große leise Schritte, Hände vor der Brust
 		hop = -0.03 + abs(sin(t * 0.62)) * 0.03;
@@ -199,7 +202,6 @@ void vertex() {
 		if (part == 5.0) { piv = vec3(0.0, 0.62, 0.0); r = rz(sin(t * 0.22) * 0.09); }
 		if (part == 3.0 || part == 4.0) { piv = vec3(0.0, 0.56, 0.0); r = rx(sin(t * 0.2) * 0.08); }
 	}
-	if (own && part == 5.0) { p = (p - vec3(0.0, 0.8, 0.0)) * vec3(0.52, 0.2, 0.52) + vec3(0.0, 0.622, 0.0); r = mat3(1.0); mat = 1.0; }
 	VERTEX = r * (p - piv) + piv + vec3(0.0, hop, 0.0);
 	NORMAL = r * NORMAL;
 	vec3 wn = normalize((MODEL_MATRIX * vec4(NORMAL, 0.0)).xyz);

@@ -844,7 +844,7 @@ func besuch() -> void:
 			if t in a.text: a["do"].call(); return true
 		print("FEHLT: ", t, " in ", p.actions().map(func(a): return a.text)); return false
 	var goto := func(b: Building) -> void:
-		p.state = Guest.FREE; p.pos = Park.pos_of(b.gate()); p.cell = b.gate(); p.jump = 0.0
+		p.state = Guest.FREE; p.pos = Park.pos_of(b.gate()); p.cell = b.gate(); p.vy = 0.0
 		main.rig.walk_yaw = b.rotation.y - 0.5; p.yaw = b.rotation.y + PI
 	p.money = 500
 	goto.call(by.call("ice")); act.call("Eisbude"); await shot("g_eis", 8)
@@ -2867,3 +2867,243 @@ func klein16() -> void:
 	p.held = "trash"; await shot("k16_muell", 5)
 	main.hud.leave_special(); main.hud.open_settings() if main.hud.has_method("open_settings") else main.hud._open_settings(); await shot("k16_einst", 6)
 	print(main.hud._settings.get_global_rect() if main.hud._settings else "-", " ", main.hud.root.size)
+
+func _spieler() -> PlayerGuest:
+	sim(12); main.hud._say_t = 0.01
+	main.hud._enter_walk(); main.rig._blend = 1.0
+	for i in 4: await get_tree().process_frame
+	return main.rig.player
+
+func auftraege() -> void:
+	# Jeden Auftrag von einem Roboter spielen lassen: läuft zum Ziel, drückt Knöpfe. a[2]: nur dieser, a[3] = bild
+	var a2 := OS.get_cmdline_user_args(); var only := a2[2] if a2.size() > 2 and a2[2] != "alle" else ""; var pic := a2.size() > 3
+	var p: PlayerGuest = await _spieler()
+	var pl: Play = main.park.play
+	Game.hero = {"xp": 600, "toy": "bubbles", "best": {}, "done": {}, "gems": {}}
+	for lap in (1 if pic else 2):
+		for k: String in Quest.LIST:
+			if only != "" and k != only: continue
+			if not Quest.fits(k, pl): print("PASST NICHT ", k); continue
+			for g in pl.givers: g.queue_free()
+			pl.givers.clear()
+			var a := Actor.new(Quest.LIST[k].who) if Quest.LIST[k].who != "gast" else Actor.somebody()
+			a.position = p.pos + Vector3(1.5, 0, 0); a.set_meta("quest", k); a.set_meta("name", Quest.LIST[k].name if Quest.LIST[k].name != "" else "Mia")
+			pl.add_child(a); pl.givers.push_back(a); pl._mark(a, true)
+			if pic: main.hud.play.offer(a); await shot("q_%s_0" % k, 5)
+			main.hud.play.close_offer(); p.state = Guest.FREE; p.pos.y = 0.0; p.money = 90
+			pl.begin(a)
+			var t := 0.0; var done := int(Hero.data().done.get(k, 0)); var x0 := int(Hero.data().xp); var shot_ := false
+			while pl.quest and t < 400.0:
+				var dt := get_process_delta_time(); t += dt
+				var q := pl.quest
+				var to := q.aim()
+				if q is Quest.Hide: to = q.bommel.position
+				if q is Quest.Thief: to = q.thief.position
+				if q is Quest.Teddy and not q.got: to = q.bear.position
+				if q is Quest.Riddle and q.i < q.want.size(): to = Park.pos_of(q.want[q.i].gate())
+				if q is Quest.Tracks and not q.chest.visible and q.i < q.prints.size(): to = q.prints[q.i].position
+				if q is Quest.Dance:
+					if not q.showing and int(t * 10) % 4 == 0: q.press(q.seq[q.at])
+				if q is Quest.Clean or q is Quest.Tracks or q is Quest.Riddle:
+					for c in p.actions():
+						if c.text in ["Müll aufheben", "Truhe öffnen", "Hier ist es!"]: c["do"].call(); break
+				if q is Quest.Water and pl._toy_t <= 0.0:
+					for g in main.park.crowd.list:
+						if g != p and g.state == Guest.WALK and g.pos.distance_to(p.pos) < 5.0 and Game.gtime - float(pl._wet.get(g, -99.0)) > 6.0:
+							p.cam_yaw = atan2(g.pos.x - p.pos.x, g.pos.z - p.pos.z) - PI; pl._toy_t = 0.28; pl.shoot(); break
+				if q is Quest.Photo and q.i < q.want.size():
+					var b: Building = q.want[q.i]
+					if q.near(b.position, 9.0):
+						var h := b.position + Vector3.UP * float(b.def.h) * 0.45
+						main.rig.cam.global_transform = Transform3D(Basis.IDENTITY, p.pos + Vector3.UP).looking_at(h, Vector3.UP); q.photo(main.rig.cam)
+				if q is Quest.Sterne:
+					if p.state == Guest.FREE and q.near(Park.pos_of(q.b.gate()), 1.8):
+						for c in p.actions():
+							if "Anstellen" in c.text: c["do"].call(); break
+					for c in p.actions():
+						if c.text == "Chef-Pass": c["do"].call(); break
+					Game.speed = 3.0 if p.state == Guest.QUEUE else 1.0
+					for s in pl._stars.duplicate():
+						if s.t > 1.5: pl._catch(s)
+					if int(t * 60) % 900 == 0: print("  fahrt: Zustand ", p.state, " Bahn ", p.ride.id if p.ride else "-", " will ", q.b.id, " lauf ", p.ride.run_t if p.ride else 0.0, " Sterne ", pl._caught, "/", pl._seen)
+				if to != Vector3.INF and p.state in [Guest.FREE, Guest.EMOTE] and not (q is Quest.Sterne and q.near(to, 1.0)):
+					var d := to - p.pos; d.y = 0.0
+					p.pos += d.normalized() * minf(d.length(), 4.6 * dt * (1.7 if p.scoot else 1.0)); p.yaw = atan2(d.x, d.z)
+					p.cell = Park.cell_of(p.pos)
+					if q is Quest.Balloon and randf() < 0.08: p.hop()
+				if pic and not shot_ and t > {"race": 5.5, "tracks": 9.0, "dance": 2.2, "ride": 30.0, "ice": 2.5}.get(k, 3.0):
+					shot_ = true; main.rig.walk_yaw = p.yaw + PI; await shot("q_%s_1" % k, 4)
+				await get_tree().process_frame
+			Game.speed = 1.0
+			print("AUFTRAG %-8s %s nach %5.1f s  Sterne %d  Funken +%d" % [k, "geschafft" if int(Hero.data().done.get(k, 0)) > done else "NICHT GESCHAFFT", t, int(Hero.data().best.get(k, 0)), int(Hero.data().xp) - x0])
+			if pl.quest: print("   Zeile: ", pl.quest.line()); pl.give_up()
+			if pic: await shot("q_%s_2" % k, 5)
+			for i in 3: await get_tree().process_frame
+	print("Kinder im Play ", pl.get_child_count(), " Stufe ", Hero.level())
+
+func spielzeug() -> void:
+	# Funkelspur, Roller, Sprung, Ballons, Wasser, Seifenblasen, Konfetti, Spielgeräte, goldener Bommel, Pass, Fahrt
+	var p: PlayerGuest = await _spieler()
+	var pl: Play = main.park.play; var pk: Park = main.park
+	Game.hero = {"xp": 1400, "toy": "bubbles", "best": {"hide": 3, "race": 2, "ice": 1}, "done": {"hide": 2, "race": 1, "ice": 1}, "gems": {"home": [1, 4]}}
+	p.pos = Vector3(0, 0, 24); p.cell = Park.cell_of(p.pos); main.rig.walk_yaw = 0.0
+	for i in 5: await get_tree().process_frame
+	print("Funken sichtbar ", pl._spark_mm.visible_instance_count, " Spuren ", pl._trails.map(func(t): return t.pts.size()), " Bommel ", pl._gems.map(func(g): return g.position))
+	if not pl._trails[0].pts.is_empty():
+		var a: Vector3 = pl._trails[0].pts[0]; var b: Vector3 = pl._trails[0].pts[-1]; var d := (b - a) * Vector3(1, 0, 1)
+		p.pos = a * Vector3(1, 0, 1) - d.normalized() * 2.5; main.rig.walk_yaw = atan2(-d.x, -d.z); p.yaw = atan2(d.x, d.z)
+	await shot("z_spur", 4)
+	p.pos = Vector3(0, 0, 30); p.cell = Park.cell_of(p.pos); main.rig.walk_yaw = 0.7
+	pl.use_toy("scooter"); p.move = Vector2(0, 1); p.cam_yaw = 0.7
+	for i in 12: main.rig.stick = Vector2(0, 1); await get_tree().process_frame
+	main.rig.stick = Vector2.ZERO; main.rig.walk_yaw = 2.2; await shot("z_roller", 2); p.stop_toys()
+	for t in ["bubbles", "water", "confetti"]:
+		p.state = Guest.FREE; pl._toy_t = 0.0; p.pos = Vector3(0, 0, 26); main.rig.walk_yaw = 0.8; pl.use_toy(t); await shot("z_" + t, 7)
+	p.state = Guest.FREE; pl._toy_t = 0.0; pl.use_toy("balloons")
+	for i in 60: await get_tree().process_frame
+	main.rig.walk_pitch = -0.5; await shot("z_ballon", 3); p.stop_toys(); main.rig.walk_pitch = -0.22
+	# Spielgeräte in die Wiese
+	var spots := []
+	for id in ["trampoline", "piano", "spray"]:
+		for i in 3000:
+			var c := Vector2i(randi() % 38, randi() % 38)
+			if pk.can_place(id, c, 0) == "": var bd := pk.place(id, c, 0, true); spots.push_back(bd); break
+	for b: Building in spots:
+		p.state = Guest.FREE; p.pos = b.position + Vector3(0.3, 0, 0); p.cell = Park.cell_of(p.pos); main.rig.walk_yaw = 0.5; main.rig.walk_pitch = -0.45
+		var hi := 0.0
+		for i in 50: await get_tree().process_frame; hi = maxf(hi, p.pos.y)
+		print(b.id, " höchster Punkt ", snappedf(hi, 0.01)); await shot("z_" + b.id, 2)
+	var g: MeshInstance3D = pl._gems[0]; p.pos = g.position * Vector3(1, 0, 1) + Vector3(0, g.position.y - 0.4, 2.2); main.rig.walk_yaw = 0.0; p.float_t = 1.0; await shot("z_bommel", 2); p.stop_toys()
+	p.pos = Vector3(0, 0, 26); p.state = Guest.FREE; main.hud.play.toggle_tray(); await shot("z_leiste", 6); main.hud.play.toggle_tray()
+	main.hud.open_book("hero"); await shot("z_pass", 5); main.hud._book.queue_free(); main.hud._book = null
+	for id in ["coaster", "whale", "carousel"]:
+		for b in pk.buildings:
+			if b.id == id:
+				var r: Ride = b
+				p.pos = Park.pos_of(r.gate()); p.cell = r.gate(); p.state = Guest.FREE; p.money = 90; p._queue_up(r); p._chef_pass()
+				RenderingServer.render_loop_enabled = false
+				var n := 0
+				while n < 6000 and not (p.state == Guest.RIDE and r.state == Ride.RUN and r.run_t > r.duration * 0.4): n += 1; Game.speed = 3.0; await get_tree().process_frame
+				Game.speed = 1.0; RenderingServer.render_loop_enabled = true
+				for i in 10: await get_tree().process_frame
+				await shot("z_fahrt_" + id, 2)
+				for i in 200:
+					for s in pl._stars.duplicate():
+						if s.t > 2.0: pl._catch(s)
+					await get_tree().process_frame
+					if p.state != Guest.RIDE: break
+				if p.state == Guest.RIDE: p._jump_off(); 
+				for i in 12: await get_tree().process_frame
+				await shot("z_foto_" + id, 6)
+				for i in 60: await get_tree().process_frame
+				break
+
+func fahrtest() -> void:
+	# Als Besucher auf der Achterbahn: Sterne, Antippen, Foto, Karte
+	var p: PlayerGuest = await _spieler(); var pl: Play = main.park.play; var pk: Park = main.park
+	var a2 := OS.get_cmdline_user_args()
+	for id in (a2.slice(2) if a2.size() > 2 else ["coaster"]):
+		var r: Ride = pk.buildings.filter(func(b): return b.id == id and b.is_open())[0]
+		r.queue.clear(); p.money = 90; p.ate = 0.0; p.dizzy = 0.0; p.toilet = 0.0; p.pos = Park.pos_of(r.gate()); p.cell = r.gate(); p.state = Guest.FREE
+		p._queue_up(r); p._chef_pass(); var t := 0.0; var shots := 0; var last := -1; var tapped := 0
+		print(id, " Dauer ", r.duration, " Zustand ", p.state)
+		while t < 260.0:
+			var dt := get_process_delta_time(); t += dt
+			if p.state != last: last = p.state; print("  t ", snappedf(t, 0.1), " Zustand ", p.state, " run ", snappedf(r.run_t, 0.1))
+			Game.speed = 3.0 if p.state in [Guest.QUEUE, Guest.BOARD] or r.state != Ride.RUN else 1.0
+			if p.state == Guest.RIDE and pl._stars.size() > 0 and pl._stars[0].t > 1.6:
+				if shots < 3: await shot("f_%s_%d" % [id, shots], 1); shots += 1
+				if pl._stars.size() > 0:
+					var e := InputEventMouseButton.new(); e.button_index = MOUSE_BUTTON_LEFT; e.pressed = true
+					e.position = get_viewport().get_camera_3d().unproject_position((pl._stars[0].n as Node3D).global_position); e.global_position = e.position
+					var c0 := pl._caught; Input.parse_input_event(e); await get_tree().process_frame; tapped += int(pl._caught > c0)
+					e = e.duplicate(); e.pressed = false; Input.parse_input_event(e)
+			if shots > 0 and p.state == Guest.FREE: break
+			await get_tree().process_frame
+		print("  gefangen durch Antippen ", tapped)
+		await shot("f_%s_karte" % id, 14)
+
+func fahrtfotos() -> void:
+	# Fahrtfoto jeder Bahn
+	main.hud.root.visible = false; H = 1.0 / 30.0
+	main.hud._enter_walk(); await get_tree().process_frame
+	var p: PlayerGuest = main.rig.player; var pl: Play = main.park.play; var pk: Park = main.park
+	var only := OS.get_cmdline_user_args().slice(2)
+	DirAccess.make_dir_recursive_absolute("/tmp/s")
+	for id in (Catalog.ids("ride") if only.is_empty() else only):
+		if id in ["stage", "puppet"]: continue
+		for b in pk.buildings.duplicate(): pk.remove(b, false)
+		pk.crowd.list = [p] as Array[Guest]
+		road(4, 22, 35, 23)
+		var d := Catalog.item(id)
+		var r: Ride = pk.place(id, Vector2i(20 - d.w / 2, 22 - d.d), 0, true)
+		if r is Coaster: r.points = CoasterTrack.magic(r); r.rebuild(); r.finished_track = true
+		for i in r.riders.size():
+			if i != mini(1, r.riders.size() - 1): var g: Guest = pk.crowd.spawn(); r.riders[i] = g; g.board(r, i)
+		p.seat = mini(1, r.riders.size() - 1)
+		RenderingServer.render_loop_enabled = false
+		for k in 400:
+			r.tick(H); pk.crowd.tick(H); Game.gtime += H
+			if r.state == Ride.RUN and r.run_t > minf(r.duration * 0.42, 7.5): break
+		RenderingServer.render_loop_enabled = true
+		pk.crowd.draw(); pl._snap = null; pl._take_snap(r)
+		for i in 8: await get_tree().process_frame
+		if pl._snap: pl._snap.save_png("/tmp/s/ph_%s.png" % id)
+
+func handy17() -> void:
+	Game.touch = true
+	var p: PlayerGuest = await _spieler(); var pl: Play = main.park.play
+	Game.hero = {"xp": 1400, "toy": "scooter", "best": {"hide": 3, "race": 2, "ice": 1}, "done": {"hide": 2, "race": 1, "ice": 1}, "gems": {"home": [1, 4]}}
+	p.pos = Vector3(0, 0, 25); p.cell = Park.cell_of(p.pos); main.rig.walk_yaw = 0.0
+	for i in 60: await get_tree().process_frame
+	await shot("h_frei", 3)
+	main.hud.play.toggle_tray(); await shot("h_leiste", 5); main.hud.play.toggle_tray()
+	for k in ["riddle", "dance"]:
+		var a := Actor.new(Quest.LIST[k].who); a.position = p.pos + Vector3(-0.6, 0, -1.4); a.set_meta("quest", k); a.set_meta("name", Quest.LIST[k].name); pl.add_child(a); pl.givers.push_back(a); pl._mark(a, true)
+		main.hud.play.offer(a); await shot("h_%s_0" % k, 5); main.hud.play.close_offer(); pl.begin(a)
+		for i in 90: await get_tree().process_frame
+		await shot("h_%s_1" % k, 2); pl.finish(3, "Probe!"); await shot("h_%s_2" % k, 14)
+	main.hud.open_book("hero"); await shot("h_pass", 5)
+
+func speichern17() -> void:
+	sim(5)
+	Game.hero = {"xp": 500, "toy": "water", "best": {"hide": 3}, "done": {"hide": 2}, "gems": {"home": [1, 4]}}
+	var s := JSON.stringify(Game.to_dict()); var d: Dictionary = JSON.parse_string(s)
+	Game.hero = {}; Game.apply(d); print("wieder da: ", Game.hero)
+	for bad in [{}, {"xp": "viel"}, {"xp": 50, "best": 3, "done": {"gibtsnicht": 4, "ice": "2"}, "gems": {"home": "x", "mond": [1]}}, 7, null, {"xp": -5}]:
+		print(bad, " -> ", Hero.clean(bad))
+	main.hud._enter_walk()
+	for i in 20: await get_tree().process_frame
+	print("Kinder ", main.park.play.get_child_count()); main.hud.leave_special(); 
+	for i in 5: await get_tree().process_frame
+	print("nach dem Gehen ", main.park.play.get_child_count(), " an ", main.park.play.on)
+
+func landen() -> void:
+	# Aus der Luft über jedem Gebäude loslassen: Man muss immer im Freien landen. Dazu Roller gegen Wände
+	var p: PlayerGuest = await _spieler(); var bad := []; var n := 0; var slow := 0.0
+	for b: Building in main.park.buildings:
+		if b.def.cat == "deco" and not b is Landmark: continue
+		p.stop_toys(); p.state = Guest.FREE; p.pos = b.position + Vector3(0.1, 5.0, 0); p.cell = Park.cell_of(p.pos); p.vy = -0.1
+		var t := 0.0
+		while t < 14.0 and (p.pos.y > 0.01 or t < 0.2): p._free(0.03); t += 0.03
+		slow = maxf(slow, t); n += 1
+		var u: Building = main.park.building_at(p.cell)
+		if p.pos.y > 0.01 or (u and u.def.cat != "deco"): bad.push_back([b.id, p.pos, u.id if u else "-"])
+	print("Landungen ", n, " im Haus gelandet ", bad, " längste ", snappedf(slow, 0.1))
+	var stuck := 0
+	for k in 60:
+		p.stop_toys(); p.state = Guest.FREE; p.scoot = true; p.pos = Vector3(randf_range(-20, 20), 0, 26); p.cell = Park.cell_of(p.pos)
+		var a := randf() * TAU; p.cam_yaw = a; p.move = Vector2(0, 1)
+		for i in 120: p._free(0.03)
+		var u: Building = main.park.building_at(p.cell)
+		if u and u.def.cat != "deco": stuck += 1
+	print("Roller im Haus ", stuck, " von 60, letzter Ort ", p.pos)
+
+func ankunft() -> void:
+	# So sieht der erste Augenblick als Besucher aus
+	var p: PlayerGuest = await _spieler()
+	for i in 45: await get_tree().process_frame
+	await shot("an_0", 3)
+	for i in 60: await get_tree().process_frame
+	for a: Actor in main.park.play.givers: print("GEBER ", a.get_meta("quest"), " Abstand ", snappedf(a.position.distance_to(p.pos), 0.1), " vor der Kamera ", not main.rig.cam.is_position_behind(a.position), " Bild ", main.rig.cam.unproject_position(a.position + Vector3.UP), " du ", p.pos)
+	await shot("an_1", 3)

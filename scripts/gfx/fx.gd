@@ -35,6 +35,90 @@ static func _shrink() -> Curve:
 	return c
 
 
+static func _small(parent: Node, pos: Vector3, c: Color, n: int, r: float, life: float) -> CPUParticles3D:
+	var p := CPUParticles3D.new()
+	p.one_shot = true
+	p.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	p.mesh = _drop(r)
+	p.amount = n
+	p.lifetime = life
+	p.color = c
+	p.scale_amount_curve = _shrink()
+	p.material_override = _mat(false)
+	parent.add_child(p)
+	p.global_position = pos
+	p.finished.connect(p.queue_free)
+	return p
+
+
+## Kleiner bunter Puff: Funken, Regenbogenschweif, Klaviertasten.
+static func puff(parent: Node, pos: Vector3, c: Color) -> void:
+	var p := _small(parent, pos, c, 6, 0.05, 0.5)
+	p.explosiveness = 0.95
+	p.direction = Vector3.UP
+	p.spread = 80.0
+	p.initial_velocity_min = 0.6
+	p.initial_velocity_max = 1.5
+	p.gravity = Vector3(0, -2.0, 0)
+	p.emitting = true
+
+
+## Wasserfontäne auf dem Wasserspielplatz.
+static func spout(parent: Node, pos: Vector3) -> void:
+	var p := _small(parent, pos, Color("bfeaff"), 18, 0.06, 0.95)
+	p.explosiveness = 0.35
+	p.direction = Vector3.UP
+	p.spread = 7.0
+	p.initial_velocity_min = 3.4
+	p.initial_velocity_max = 4.6
+	p.gravity = Vector3(0, -9.0, 0)
+	p.emitting = true
+
+
+## Strahl aus der Wasserspritze.
+static func squirt(parent: Node, pos: Vector3, dir: Vector3) -> void:
+	var p := _small(parent, pos, Color("a8e0ff"), 16, 0.055, 0.62)
+	p.explosiveness = 0.45
+	p.direction = (dir + Vector3.UP * 0.22).normalized()
+	p.spread = 4.0
+	p.initial_velocity_min = 9.0
+	p.initial_velocity_max = 10.5
+	p.gravity = Vector3(0, -6.5, 0)
+	p.emitting = true
+
+
+## Seifenblasen treiben langsam davon.
+static func bubbles(parent: Node, pos: Vector3, dir: Vector3) -> void:
+	for c: Color in [Color("cfeeff"), Color("ffd9f0"), Color("e4dcff")]:
+		var p := _small(parent, pos, Color(c, 0.6), 7, 0.09, 3.2)
+		p.explosiveness = 0.3
+		p.direction = (dir + Vector3.UP * 0.5).normalized()
+		p.spread = 26.0
+		p.initial_velocity_min = 0.7
+		p.initial_velocity_max = 1.9
+		p.damping_min = 0.4
+		p.damping_max = 0.7
+		p.gravity = Vector3(0, 0.35, 0)
+		p.scale_amount_min = 0.5
+		p.scale_amount_max = 1.7
+		p.material_override = _soap()
+		p.emitting = true
+
+
+static var _soap_mat: StandardMaterial3D
+
+static func _soap() -> StandardMaterial3D:
+	if _soap_mat == null:
+		_soap_mat = StandardMaterial3D.new()
+		_soap_mat.vertex_color_use_as_albedo = true
+		_soap_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		_soap_mat.roughness = 0.05
+		_soap_mat.metallic_specular = 1.0
+		_soap_mat.rim_enabled = true
+		_soap_mat.rim = 1.0
+	return _soap_mat
+
+
 ## Krümel beim Abbeißen.
 static func crumbs(parent: Node, pos: Vector3, c: Color) -> void:
 	var p := CPUParticles3D.new()

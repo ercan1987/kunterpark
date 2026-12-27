@@ -37,6 +37,7 @@ func _build() -> void:
 	var st := style()
 	gap = skin().gap
 	cam_off = {"coaster": Vector3(0, 1.92, -0.9), "mono": Vector3(0, 1.2, -0.42), "river": Vector3(0, 1.42, -0.62)}[st]
+	snap = Vector3(2.3, 1.75, 2.7)
 	part(st + "_station")
 	_rail = MeshInstance3D.new()
 	_rail.top_level = true

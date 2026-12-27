@@ -181,6 +181,17 @@ func own(name: String, pos: Vector3, vol := 1.0) -> void:
 		_place(name, pos, vol)
 
 
+## Ein Marimba-Ton, 0 bis 15 (zwei Oktaven C-Dur). Für Funkelspuren, Klavier und Tanzen.
+func tone(i: int, vol := 0.7) -> void:
+	if sound == 0:
+		return
+	var p := _free_flat()
+	p.stream = load("res://assets/audio/note_%d.ogg" % clampi(i, 0, 15))
+	p.volume_db = linear_to_db(vol * LEVELS[sound])
+	p.pitch_scale = 1.0
+	p.play()
+
+
 func _place(name: String, pos: Vector3, v: float) -> void:
 	var p := _free()
 	p.stream = _take(name)

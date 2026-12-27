@@ -156,4 +156,6 @@ Die Musik (`music_*`) und die kurzen Belohnungstöne (`star`, `fixed`, `fanfare`
 | metal_clank | vibe_crc | https://freesound.org/s/59317/ |
 | metal_rustle_clank | vibe_crc | https://freesound.org/s/59318/ |
 
+Die Marimba-Töne (`note_0` bis `note_15`) stammen aus FluidR3 GM (midi-js-soundfonts von gleitz, CC BY 3.0), wie die Musik.
+
 Die Trillerpfeife (`whistle_0` bis `whistle_2`) ist selbst erzeugt, ohne fremde Aufnahme.

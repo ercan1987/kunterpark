@@ -38,6 +38,7 @@ var parade: Parade
 var research: Research
 var league: League
 var pet: Pet
+var play: Play                     ## Abenteuer im Besuchermodus
 var tale: TaleStage                ## Laternenturm und wartende Figuren der Geschichte
 var season: Season
 var _zones_dirty := true
@@ -99,6 +100,8 @@ func _ready() -> void:
 	director.park = self
 	add_child(director)
 	add_child(season)
+	play = Play.new(self)
+	add_child(play)
 	director.weather_changed.connect(func(k: String) -> void: world.weather = k)
 	world.on_ferry = crowd.ferry_arrived
 	world.crowd = crowd

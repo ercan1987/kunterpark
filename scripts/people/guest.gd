@@ -1299,7 +1299,7 @@ func _find_spot() -> Dictionary:
 				"drinkwell":
 					if thirst > 30.0:
 						kind = "sip"
-				"speaker": kind = "dance"
+				"speaker", "piano", "spray", "trampoline": kind = "dance"
 				_:
 					if b.id in LOOK:
 						kind = "photo"

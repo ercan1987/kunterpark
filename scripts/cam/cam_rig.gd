@@ -308,7 +308,6 @@ func _seat_view(r: Ride, i: int) -> Transform3D:
 	var gap := _q.angle_to(q)
 	_q = q if fresh or gap < 0.0005 else _q.slerp(q, minf(1.0 - exp(-dt * 24.0), TURN * maxf(1.0, Game.speed) * dt / gap))
 	var b := Basis(_q)
-	r.sit_basis = b
 	# Wer steigt oder sinkt, ohne dass sich der Sitz neigt, schaut trotzdem ein Stück mit
 	var want := 0.0
 	if r.nods and _vel.length() > 0.05:
@@ -325,7 +324,6 @@ func _seat_view(r: Ride, i: int) -> Transform3D:
 ## folgt der Fahrtrichtung nur langsam und schaut beim Kreiseln einfach in die Ferne.
 func _calm_view(r: Ride, i: int) -> Transform3D:
 	var s := r.seat_transform(i).orthonormalized()
-	r.sit_basis = s.basis
 	var f := s.basis.z
 	var yaw_ := atan2(f.x, f.z)
 	var dt := _dt

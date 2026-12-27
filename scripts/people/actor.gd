@@ -2,13 +2,16 @@ class_name Actor
 extends Node3D
 ## Eine Figur der Geschichte: steht, geht, winkt und spricht. Bommel ist ein eigenes Wesen und hüpft beim Reden.
 
-const SIZE := {"trudel": 1.22, "gerti": 1.26, "uhu": 1.08, "bommel": 0.62, "fennek": 1.0, "pinguin": 0.88, "faultier": 1.08, "schaf": 1.0, "du": 0.98}
+const SIZE := {"trudel": 1.22, "gerti": 1.26, "uhu": 1.08, "bommel": 0.62, "fennek": 1.0, "pinguin": 0.88, "faultier": 1.08, "schaf": 1.0, "du": 0.98, "dachs": 0.98}
 ## Kleid oder Fell, Haut, Hose
 const DRESS := {"trudel": [Color("7fb0a8"), 0.1, 0.8], "gerti": [Color("d86f9c"), 0.02, 0.8], "uhu": [Color("a5764e"), 0.0, 0.3], "fennek": [Color("eeb877"), 0.0, 0.3],
-	"pinguin": [Color("46557c"), 0.0, 0.3], "faultier": [Color("b39878"), 0.0, 0.3], "schaf": [Color("f3e6dc"), 0.0, 0.3], "du": [Color.WHITE, 0.3, 0.3],
+	"pinguin": [Color("46557c"), 0.0, 0.3], "faultier": [Color("b39878"), 0.0, 0.3], "schaf": [Color("f3e6dc"), 0.0, 0.3], "du": [Color.WHITE, 0.3, 0.3], "dachs": [Color("8f8a99"), 0.6, 0.62],
 	"kid_trudel": [Color("7fb0a8"), 0.1, 0.8], "kid_gerti": [Color("e58fb4"), 0.02, 0.8]}
 
 var who := ""
+var dress := []                    ## beliebiger Gast: [Pulli, Haut, Hose, Haarfarbe, Frisur, Größe, Hut oder -1]
+var pace := 1.9
+var only := 1                      ## Sichtbarkeitsebene, 2 sieht nur die Fotokamera
 var mood := 1
 var pose := 0                      ## feste Haltung, 0 heißt: stehen oder reden
 var talking := false
@@ -28,16 +31,19 @@ func _init(w: String) -> void:
 
 
 func _ready() -> void:
-	scale = Vector3.ONE * float(SIZE.get(who, 0.98))
+	scale = Vector3.ONE * (float(dress[5]) if not dress.is_empty() else float(SIZE.get(who, 0.98)))
 	if who == "bommel":
 		_bommel = MeshInstance3D.new()
 		_bommel.mesh = Catalog.mesh("bommel")
 		_bommel.material_override = Game.park.world.toy
 		add_child(_bommel)
 		return
-	var d: Array = DRESS[who].duplicate()
+	var d: Array = (dress if not dress.is_empty() else DRESS[who]).duplicate()
 	var hair := Color.TRANSPARENT
 	var style := 0
+	if not dress.is_empty():
+		hair = dress[3]
+		style = dress[4]
 	match who:
 		"du":
 			d = [Guest.SHIRTS[int(Game.look.shirt) % Guest.SHIRTS.size()], Game.look.skin / 5.0, Game.look.pants / 6.0]
@@ -61,9 +67,11 @@ func _ready() -> void:
 		_part("guest_body", m, d[0])
 	else:                              # Farbe nur auf Kleid und Fell, sonst färbt sie Schürze und Mütze mit
 		m.set_shader_parameter("shirt", d[0])
-		_part("tale_" + who, m, Color.WHITE)
+		_part("rascal" if who == "dachs" else "tale_" + who, m, Color.WHITE)
 	if hair.a > 0.0:
 		_part("guest_hair%d" % style, m, hair)
+	if not dress.is_empty() and int(dress[6]) >= 0:
+		_part("hat%d" % int(dress[6]), m, Color.WHITE)
 	set_meta("skin", d[1])
 	set_meta("pants", d[2])
 
@@ -81,6 +89,7 @@ func _part(mesh: String, m: Material, c: Color) -> void:
 	mi.multimesh = mm
 	mi.material_override = m
 	mi.custom_aabb = AABB(Vector3(-1, -0.2, -1), Vector3(2, 2.4, 2))
+	mi.layers = only
 	add_child(mi)
 	_mm.push_back(mm)
 
@@ -99,6 +108,13 @@ func sign_(icon: String) -> void:
 		add_child(_icon)
 	_icon.texture = Catalog.icon(icon)
 	_icon.visible = true
+
+
+## Irgendein Kind oder Erwachsener.
+static func somebody() -> Actor:
+	var a := Actor.new("gast")
+	a.dress = [Guest.SHIRTS.pick_random(), [0.0, 0.2, 0.45, 0.7, 1.0].pick_random(), randf(), Guest.HAIRS.pick_random(), randi() % 3, randf_range(0.82, 0.92) if randf() < 0.6 else randf_range(1.04, 1.14), -1 if randf() < 0.7 else randi() % 5]
+	return a
 
 
 func look_to(p: Vector3) -> void:
@@ -126,7 +142,7 @@ func _process(dt: float) -> void:
 			if gone:
 				queue_free()
 		else:
-			position += d.normalized() * minf(d.length(), dt * 1.9)
+			position += d.normalized() * minf(d.length(), dt * pace)
 			rotation.y = lerp_angle(rotation.y, atan2(d.x, d.z), minf(1.0, dt * 9.0))
 	if not moving:
 		rotation.y = lerp_angle(rotation.y, face, minf(1.0, dt * 5.0))

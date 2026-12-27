@@ -7,6 +7,7 @@ var _arms: Array[Node3D] = []
 
 
 func _build() -> void:
+	snap = Vector3(3.4, 1.5, 0.9)
 	nods = true
 	part("bus_base")
 	for x: float in [-2.2, 2.2]:

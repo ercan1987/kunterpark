@@ -11,6 +11,7 @@ var _col: Node3D
 
 
 func _build() -> void:
+	snap = Vector3(1.1, 1.0, 1.35)
 	cam_tilt = -0.32
 	part("jelly_base")
 	_top = Node3D.new()

@@ -53,6 +53,7 @@ func _build() -> void:
 		cam_off = Vector3(0, 0.98, -0.34)
 	if id == "train":
 		cam_off = Vector3(0, 1.5, -0.62)
+	snap = {"train": Vector3(2.1, 1.7, 1.7), "raft": Vector3(0.2, 2.2, 1.7)}.get(id, snap)
 	part(id + "_base")
 	for i: int in _c.n:
 		var n := Node3D.new()
