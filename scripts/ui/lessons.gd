@@ -45,6 +45,10 @@ static func due(h: Hud) -> String:
 			return "crew"
 	elif _new("school") and int(Game.stats.get("trained", 0)) == 0 and Game.can_pay(900) and p.count_open("crew") > 0 and pupil(h) != null:
 		return "school"
+	if _new("watch") and p.staff.count("watch") == 0 and Game.is_unlocked("watch") and Game.can_pay(700) and not p.rascals.list.is_empty() and int(p.director.today.get("extra", {}).size()) > 0:
+		return "watch"
+	if _new("area") and p.director.day_no >= 3 and crew(h).size() >= 3 and crew(h).all(func(s: Staff.Helper) -> bool: return s.turf.is_empty()):
+		return "area"
 	if _new("bench") and Game.can_pay(400) and p.benches.size() * 14 < p.crowd.list.size():
 		var n := 0
 		for g in p.crowd.list:
@@ -59,6 +63,11 @@ static func pupil(h: Hud) -> Staff.Helper:
 		if s.type != "guard" and s.stage == "" and s.learn == "" and s.speed < Staff.MOST:
 			return s
 	return null
+
+
+## Alle, die im Park unterwegs sind.
+static func crew(h: Hud) -> Array:
+	return h.park.staff.list.filter(func(s: Staff.Helper) -> bool: return s.type != "guard" and s.stage == "")
 
 
 static func steps(g: Guide, k: String) -> Array:
@@ -118,6 +127,19 @@ static func steps(g: Guide, k: String) -> Array:
 				{"text": "Im Pausenhaus gibt es auch eine Schule. Tippe %s an!" % s.name, "follow": s, "aim": func() -> Vector2: return g._screen(s.pos + Vector3.UP * 0.8), "done": func() -> bool: return h.team.shown != null},
 				{"text": "Mit „+1“ lernt dein Helfer etwas dazu. Mehr Sterne heißt: Er ist schneller fertig.", "while": func() -> bool: return h.team.shown != null or h._confirm != null, "aim": func() -> Vector2: return g._mid(h.team.learn_btn), "done": func() -> bool: return p.staff.list.any(func(x: Staff.Helper) -> bool: return x.learn != "")},
 				{"text": "Ab in die Schule! Nach einer Weile kommt er schlauer wieder heraus.", "next": "Toll!"},
+			]
+		"watch":
+			return [
+				{"text": "Siehst du den kleinen Dachs mit dem Beutel? Das ist ein Frechdachs! Er klaut und macht Quatsch. Stell einen Wachi ein!", "build": "watch", "done": func() -> bool: return p.staff.count("watch") > 0},
+				{"text": "Der Wachi läuft jetzt Streife. Du kannst Frechdachse auch selbst antippen!", "next": "Los geht's!"},
+			]
+		"area":
+			var s: Staff.Helper = crew(h)[0]
+			return [
+				{"text": "Dein Team wächst! Jetzt kannst du bestimmen, wer wo arbeitet. Tippe %s an." % s.name, "follow": s, "aim": func() -> Vector2: return g._screen(s.pos + Vector3.UP * 0.8), "done": func() -> bool: return h.team.shown != null or t.tool == BuildTools.AREA},
+				{"text": "Tippe hier auf „Bereich“.", "while": func() -> bool: return h.team.shown != null or t.tool == BuildTools.AREA, "aim": func() -> Vector2: return g._mid(h.team.area_btn), "done": func() -> bool: return t.tool == BuildTools.AREA},
+				{"text": "Zieh mit dem Finger ein Feld über die Wege. Mit „Route“ tippst du Stationen an. Dann auf „Fertig“!" if Game.touch else "Halte die Maus gedrückt und zieh ein Feld über die Wege. Mit „Route“ tippst du Stationen an. Dann auf „Fertig“!", "while": func() -> bool: return t.tool == BuildTools.AREA, "done": func() -> bool: return t.tool != BuildTools.AREA},
+				{"text": "Prima! Im eigenen Bereich sieht dein Helfer jeden Krümel. In „Mein Team“ teilt der Zauberstab den Park für alle auf.", "next": "Verstanden!"},
 			]
 		"bench":
 			var had := p.benches.size()

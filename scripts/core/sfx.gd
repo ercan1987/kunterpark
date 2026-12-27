@@ -13,7 +13,7 @@ const TAKES := {
 	"giggle": 10, "cheer": 4, "whee": 5, "ooh": 2, "clap": 3, "sick": 5, "flush": 5, "splash": 3, "hammer": 4, "clank": 3, "clack": 4,
 	"break": 2, "bell": 2, "horn": 2, "bus": 1, "coin": 3, "paper": 3, "camera": 1, "door": 2, "bin": 2, "bump": 3, "boom": 4, "step": 5,
 	"grass": 4, "cash": 1, "drawer": 1, "printer": 1, "key": 3, "click": 3, "pop": 2, "place": 3, "error": 1, "page": 2, "swish": 2,
-	"star": 3, "fixed": 2, "fanfare": 2, "sweep": 3, "boo": 2, "hello": 1,
+	"whistle": 3, "star": 3, "fixed": 2, "fanfare": 2, "sweep": 3, "boo": 2, "hello": 1,
 	"birds": 5, "sea": 3, "crickets": 2, "crowd": 3, "rain": 3,
 }
 ## So viele Sekunden bleibt ein Ton danach mindestens still.
@@ -22,12 +22,12 @@ const WAIT := {
 	"clack": 0.5, "break": 3.0, "bell": 9.0, "horn": 20.0, "bus": 8.0, "coin": 2.2, "paper": 2.0, "camera": 4.0, "door": 1.0, "bin": 2.0,
 	"bump": 1.4, "boom": 0.35, "step": 0.2, "grass": 0.2, "boo": 8.0, "sweep": 1.2, "pop": 1.5, "place": 1.5, "fixed": 3.0, "cash": 6.0, "drawer": 4.0, "printer": 6.0,
 	"sneeze": 6.0, "eat": 2.0, "pour": 2.5, "snore": 3.5, "cry": 3.5, "sigh": 5.0, "tap": 3.0, "knock": 4.0, "bark": 2.5, "meow": 2.5, "croak": 5.0, "rooster": 60.0,
-	"honk": 6.0, "car": 5.0, "plane": 12.0, "saw": 2.2, "drill": 2.4, "chime": 9.0, "zip": 1.0, "whoosh": 1.8, "robot": 3.0,
+	"honk": 6.0, "car": 5.0, "plane": 12.0, "saw": 2.2, "drill": 2.4, "chime": 9.0, "zip": 1.0, "whoosh": 1.8, "robot": 3.0, "whistle": 5.0,
 }
 ## Stimmen lassen sich gegenseitig kurz ausreden, sonst redet alles durcheinander.
 const VOICES := ["giggle", "cheer", "whee", "ooh", "clap", "sick", "yay", "cry", "sigh", "sneeze"]
 ## Wie weit ein Ton im Vergleich zu normalen Tönen trägt.
-const FAR := {"whee": 1.25, "cheer": 1.2, "horn": 1.8, "boom": 5.0, "break": 1.4, "bell": 1.1, "step": 0.6, "coin": 0.6, "paper": 0.6, "door": 0.7, "pop": 0.6, "eat": 0.55, "sigh": 0.6, "snore": 0.6, "sneeze": 0.7, "pour": 0.65, "tap": 0.6, "zip": 0.5, "knock": 0.8, "flush": 0.75, "plane": 2.6, "car": 1.6, "honk": 1.6, "rooster": 1.6, "applause": 1.2}
+const FAR := {"whistle": 1.2, "whee": 1.25, "cheer": 1.2, "horn": 1.8, "boom": 5.0, "break": 1.4, "bell": 1.1, "step": 0.6, "coin": 0.6, "paper": 0.6, "door": 0.7, "pop": 0.6, "eat": 0.55, "sigh": 0.6, "snore": 0.6, "sneeze": 0.7, "pour": 0.65, "tap": 0.6, "zip": 0.5, "knock": 0.8, "flush": 0.75, "plane": 2.6, "car": 1.6, "honk": 1.6, "rooster": 1.6, "applause": 1.2}
 const CFG := "user://ton.cfg"
 const LEVELS := [0.0, 0.35, 0.65, 1.0]
 

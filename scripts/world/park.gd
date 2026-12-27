@@ -25,6 +25,8 @@ var bins := {}                    ## Müllmonster -> wie voll
 var wet := {}                     ## frisch gewischte Kacheln -> Restzeit
 var crowd: Crowd
 var staff: Staff
+var rascals: Rascals
+var cams: Cams
 var world: World
 var director: Director
 var trouble: Trouble
@@ -88,6 +90,10 @@ func _ready() -> void:
 	staff = Staff.new()
 	staff.park = self
 	add_child(staff)
+	rascals = Rascals.new(self)
+	add_child(rascals)
+	cams = Cams.new(self)
+	add_child(cams)
 	trouble = Trouble.new(self)
 	director = Director.new()
 	director.park = self
@@ -648,12 +654,16 @@ func _process(dt: float) -> void:
 			b.tick(h)
 		crowd.tick(h)
 		staff.tick(h)
+		rascals.tick(h)
+		cams.tick(h)
 		outside.tick(h)
 		themes.tick(h)
 		parade.tick(h)
 		research.tick(h)
 	crowd.draw()
 	staff.draw()
+	rascals.draw()
+	cams.draw()
 	if _deco_dirty:
 		_deco_dirty = false
 		_draw_deco()

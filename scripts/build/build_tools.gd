@@ -11,9 +11,11 @@ signal desk_selected
 signal staff_selected(h: Staff.Helper)
 signal site_selected(plot: String)  ## Bauplatz vor dem Tor, oder "road"
 signal broke(cost: int)
+signal cam_selected(i: int)
+signal area_changed
 signal coaster_changed
 
-enum { NONE, PLACE, PATH, TRASH, TRACK, SITE }
+enum { NONE, PLACE, PATH, TRASH, TRACK, SITE, AREA }
 
 const DRAG := 9.0
 
@@ -44,6 +46,9 @@ var _lever_h := 0.0
 var _pole: MeshInstance3D         ## Höhenpfeil über dem gewählten Punkt
 var _seek: Tween
 
+var who: Staff.Helper              ## für ihn wird gerade der Arbeitsbereich festgelegt
+var posts := false                 ## Route antippen statt Feld aufziehen
+var turf: TurfView
 var _press := Vector2.ZERO
 var _down := false
 var _moved := false
@@ -71,6 +76,8 @@ var _dirty := false
 
 
 func _ready() -> void:
+	turf = TurfView.new(park)
+	add_child(turf)
 	var bm := BoxMesh.new()
 	bm.size = Vector3(1.86, 0.08, 1.86)
 	_tiles = MultiMesh.new()
@@ -116,6 +123,8 @@ func set_tool(t: int, id := "") -> void:
 	_clear_ghost()
 	gift = {}
 	park.outside.show_marks(id if t == SITE else "")
+	if tool == AREA and t != AREA:
+		turf.show_for(null)
 	tool = t
 	item = id
 	magnet = true
@@ -126,6 +135,68 @@ func set_tool(t: int, id := "") -> void:
 			cell = Park.cell_of(rig.focus).clamp(Park.area.position + Vector2i(4, 4), Park.area.end - Vector2i(5, 5))
 		_make_ghost()
 	tool_changed.emit()
+
+
+## Arbeitsbereich für einen Helfer festlegen: Feld aufziehen oder Stationen antippen.
+func start_area(h: Staff.Helper) -> void:
+	who = h
+	posts = not h.route.is_empty()
+	set_tool(AREA)
+	turf.show_for(h, true)
+
+
+func area_mode(p: bool) -> void:
+	posts = p
+	area_changed.emit()
+
+
+func _area_box(c: Vector2i) -> Rect2i:
+	var a := _path_from.min(c)
+	return Rect2i(a, _path_from.max(c) - a + Vector2i.ONE).intersection(Park.area)
+
+
+## Finger losgelassen: Feld übernehmen oder Station setzen.
+func _area_done(c: Vector2i) -> void:
+	if posts:
+		var best := Vector2i(-1000, -1)
+		var bd := 3.6
+		for y in range(-3, 4):
+			for x in range(-3, 4):
+				var q := c + Vector2i(x, y)
+				if park.is_path(q) and Vector2(x, y).length() < bd and park.dist(Park.GATE_CELLS[0])[Park.ix(q)] >= 0:
+					bd = Vector2(x, y).length()
+					best = q
+		if best.x < -900:
+			Game.toast.emit("Tippe auf einen Weg.", "info")
+			Sfx.ui("error")
+			return
+		var r := who.route.duplicate()
+		var old := -1
+		for i in r.size():
+			if (r[i] as Vector2i - best).length() < 1.6:
+				old = i
+		if old >= 0:
+			r.remove_at(old)
+		elif r.size() >= Staff.POSTS:
+			Game.toast.emit("Mehr als %d Stationen schafft niemand." % Staff.POSTS, "info")
+			return
+		else:
+			r.push_back(best)
+		park.staff.set_route(who, r)
+		Sfx.ui("place" if old < 0 else "pop")
+	else:
+		var box := _area_box(c)
+		if box.size.x < 3 and box.size.y < 3:       # nur getippt: ein handliches Feld rund um den Finger
+			box = Rect2i(c - Vector2i(6, 6), Vector2i(13, 13)).intersection(Park.area)
+		park.staff.set_zone(who, box)
+		if who.turf.is_empty():
+			park.staff.set_zone(who, Rect2i())
+			Game.toast.emit("In dem Feld ist gar kein Weg.", "info")
+			Sfx.ui("error")
+		else:
+			Sfx.ui("place")
+	turf.draft = Rect2i()
+	area_changed.emit()
 
 
 ## Geschenk aufstellen: kostet nichts und kommt danach aus der Kiste.
@@ -805,6 +876,7 @@ func _cancel_press() -> void:
 	_drag_ghost = false
 	_grab = -1
 	_lever = false
+	turf.draft = Rect2i()
 	if tool == PATH or tool == TRASH:
 		_path_cells.clear()
 		_tiles.visible_instance_count = 0
@@ -849,6 +921,8 @@ func _press_left(p: Vector2) -> void:
 		PATH, TRASH:
 			_path_from = c
 			_line_to(c)
+		AREA:
+			_path_from = c
 		PLACE:
 			if Game.touch and ghost and Rect2i(ghost.origin - Vector2i.ONE, ghost.size + Vector2i(2, 2)).has_point(c):
 				_drag_ghost = true
@@ -891,6 +965,11 @@ func _motion(e: InputEventMouseMotion) -> void:
 		PATH, TRASH:
 			_line_to(Park.cell_of(rig.ground(e.position)))
 			return
+		AREA:
+			if not posts:
+				if _moved:
+					turf.draft = _area_box(Park.cell_of(rig.ground(e.position)))
+				return
 		TRACK:
 			if _lever:
 				# wie viele Bildpunkte sind an dieser Stelle ein Meter?
@@ -921,6 +1000,10 @@ func _release_left(p: Vector2) -> void:
 	match tool:
 		PATH, TRASH:
 			_apply_line()
+			return
+		AREA:
+			if not posts or not _moved:
+				_area_done(Park.cell_of(rig.ground(p)))
 			return
 		TRACK:
 			if _lever:
@@ -961,6 +1044,8 @@ func _release_left(p: Vector2) -> void:
 		return
 	if park.trouble.tap(rig.cam, p):
 		return
+	if park.rascals.tap(rig.cam, p):
+		return
 	if park.desk.hit(rig.cam.project_ray_origin(p), rig.cam.project_ray_normal(p)):
 		Sfx.ui("click", 0.6)
 		desk_selected.emit()
@@ -979,6 +1064,11 @@ func _release_left(p: Vector2) -> void:
 		return
 	if g and (b == null or rig.dist < 30.0 or not b is Ride):
 		guest_selected.emit(g)
+		return
+	var cam := park.cams.pick(ro, rd) if rig.dist < 70.0 else -1
+	if cam >= 0 and (b == null or b.position.distance_to(rig.cam.global_position) > park.cams.list[cam].position.distance_to(rig.cam.global_position)):
+		Sfx.ui("camera", 0.7)
+		cam_selected.emit(cam)
 		return
 	if b == null:
 		var plot := park.outside.plot_hit(ro, rd)

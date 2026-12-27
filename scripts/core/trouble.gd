@@ -20,6 +20,11 @@ const LIST := {
 		["coin", "Mehr Lohn geben", "Drei Tage lang ein Viertel mehr Lohn, dafür arbeiten alle schneller.", 0.0], ["present", "Ein Fest für das Team", "Alle sind wieder munter und zufrieden.", 1.2], ["cancel", "Nein sagen", "Heute und morgen arbeiten alle langsamer.", 0.0]], "fallback": 2},
 	"rival": {"icon": "rival", "title": "So eine Frechheit!", "text": "Vor deinem Tor schwebt ein Werbeballon. Die Besucher laufen zu %s!", "note": "Werbung vor deinem Tor!", "job": "Noch %d-mal pusten", "spot": "", "wait": 45.0, "opts": [
 		["icecream", "Gratis-Eis verteilen", "Dann kommen sogar mehr Leute als sonst.", 1.3], ["butterfly", "Ballon wegpusten", "Tippe ihn achtmal schnell an.", 0.0], ["meh", "Gar nicht beachten", "Bis morgen kommen weniger Leute.", 0.0]], "fallback": 2},
+	# Diese beiden kommen nie zufällig, sondern nur, wenn man sich zu wenig kümmert
+	"filth": {"icon": "trash", "title": "Müll-Alarm!", "text": "Überall liegt Abfall, und die Leute halten sich die Nase zu. So kommt bald niemand mehr.", "note": "Müll-Alarm!", "job": "Noch %d Müllberge", "spot": "trash", "wait": 45.0, "opts": [
+		["broom", "Putztrupp rufen", "Alle Wege sind sofort blitzblank.", 1.3], ["hand", "Selbst aufräumen", "Tippe die acht Müllberge im Park an.", 0.0], ["clock", "Nichts tun", "Heute und morgen kommen viel weniger Leute.", 0.0]], "fallback": 2},
+	"unsafe": {"icon": "repair", "title": "Pannen-Alarm!", "text": "So viele Bahnen sind kaputt! Die Besucher trauen sich kaum noch einzusteigen.", "note": "Pannen-Alarm!", "job": "Noch %d kaputte Bahnen", "spot": "wrench", "wait": 45.0, "opts": [
+		["wrench", "Notdienst rufen", "Alle Bahnen sind sofort wieder heil.", 1.5], ["hammer", "Selbst reparieren", "Tippe die kaputten Bahnen im Park an.", 0.0], ["clock", "Nichts tun", "Heute und morgen kommen viel weniger Leute.", 0.0]], "fallback": 2},
 }
 
 var park: Park
@@ -40,6 +45,8 @@ var _old: Array = []
 var _help := 0.0
 var _fizz := 0.0
 var _ad: Node3D
+var _bad := {"filth": 0.0, "unsafe": 0.0}   ## so lange ist es schon schlimm
+var _peace := 0.0                  ## Ruhe nach einem Alarm
 
 
 func _init(p: Park) -> void:
@@ -116,6 +123,19 @@ func start(k: String) -> void:
 		"strike":
 			strike = true
 			park.staff.down_tools()
+		"filth":
+			var worst: Array = park.litter.keys()
+			worst.sort_custom(func(a: Vector2i, b: Vector2i) -> bool: return park.litter[a].size() > park.litter[b].size())
+			var got: Array[Vector2i] = []
+			for c: Vector2i in worst:
+				if got.size() < 8 and got.all(func(o: Vector2i) -> bool: return absi(o.x - c.x) + absi(o.y - c.y) > 4):
+					got.push_back(c)
+					_spot(Park.pos_of(c) + Vector3.UP * 0.9, "trash")
+		"unsafe":
+			for b in park.buildings:
+				if b is Ride and (b as Ride).state == Ride.BROKEN:
+					_spot(b.position + Vector3.UP * minf(float(b.def.h) * 0.5 + 0.8, 3.4), "wrench")
+					spots.back()["ride"] = b
 		"rival":
 			foe = park.league.rival()
 			_balloon()
@@ -143,6 +163,22 @@ func choose(i: int) -> bool:
 	match [id, i]:
 		["power", 0], ["pipe", 0]:
 			end(true)
+		["filth", 0]:
+			for w: Vector2i in park.litter.keys():
+				park.clean(w)
+			for b: Building in park.bins:
+				park.empty_bin(b)
+			end(true)
+		["unsafe", 0]:
+			for s: Dictionary in spots:
+				if is_instance_valid(s.ride):
+					(s.ride as Ride).repair()
+			end(true)
+		["filth", 1], ["unsafe", 1]:
+			limit = 150.0
+		["filth", 2], ["unsafe", 2]:
+			_buff("Der schlechte Ruf", "sad", {"guests": 0.65}, 1)
+			end(false)
 		["power", 1]:
 			var rides := park.buildings.filter(func(b: Building) -> bool: return b.def.cat in ["ride", "shop"])
 			rides.shuffle()
@@ -234,6 +270,7 @@ func look() -> Vector3:
 
 func tick(dt: float) -> void:
 	if id == "":
+		_watch(dt)
 		return
 	if not (hold and stage == "ask"):
 		t += dt
@@ -252,7 +289,7 @@ func tick(dt: float) -> void:
 			choose(int(info().fallback))
 		return
 	# Helfer nehmen einem einen Teil ab
-	var who := {"power": "mechanic", "pipe": "cleaner"}.get(id, "") as String
+	var who := {"power": "mechanic", "pipe": "cleaner", "filth": "cleaner"}.get(id, "") as String
 	if who != "" and not spots.is_empty():
 		_help += dt * park.staff.count(who) / 24.0
 		if _help >= 1.0:
@@ -268,6 +305,27 @@ func tick(dt: float) -> void:
 				_buff(League.PARKS[foe][0], "rival", {"guests": 0.8}, 2)
 				end(false)
 			_: end(false)
+
+
+## Zu viel Müll oder zu viele Pannen, und das eine ganze Weile lang: Alarm!
+func _watch(dt: float) -> void:
+	_peace -= dt
+	if _peace > 0.0 or Game.free_mode() or Game.mode == "visit" or park.director.day_no < {"easy": 4, "normal": 3, "hard": 2}[Game.difficulty] or Game.guests < 20:
+		return
+	var rides := 0
+	var out := 0
+	for b in park.buildings:
+		if b is Ride:
+			rides += 1
+			out += int((b as Ride).state == Ride.BROKEN)
+	var bad := {"filth": park.director._clean < 48.0 and park.litter_count() > 24, "unsafe": out >= 3 and out * 10 >= rides * 3}
+	for k: String in bad:
+		_bad[k] = _bad[k] + dt if bad[k] else maxf(0.0, _bad[k] - dt * 2.0)
+		if _bad[k] > 28.0:
+			_bad[k] = 0.0
+			_peace = 260.0
+			start(k)
+			return
 
 
 func _show() -> void:
@@ -301,6 +359,13 @@ func hit(s: Dictionary) -> void:
 	if not s in spots:
 		return
 	spots.erase(s)
+	if id == "filth":
+		var m := Park.cell_of(s.p)
+		for y in range(-3, 4):
+			for x in range(-3, 4):
+				park.clean(m + Vector2i(x, y))
+	elif id == "unsafe" and is_instance_valid(s.ride):
+		(s.ride as Ride).repair()
 	Sfx.at("pop" if id != "gulls" else "whoosh", s.p, 1.0)
 	Fx.burst(park, s.p, "stars" if id != "pipe" else "splash", 0.7)
 	var n: Node3D = s.node
@@ -366,7 +431,7 @@ func end(good: bool, own := false) -> void:
 			Game.earn(pay, "prize")
 			Game.toast.emit("Selbst geschafft! +%s Münzen" % UiKit.num(pay), "medal")
 		else:
-			Game.toast.emit({"power": "Der Strom ist wieder da!", "storm": "Der Sturm ist vorbei, alles heil!", "pipe": "Alles wieder dicht!", "gulls": "Alle Möwen sind weg!", "strike": "Das Team arbeitet wieder!", "rival": "Der Werbeballon fliegt davon!"}[k], "ok")
+			Game.toast.emit({"power": "Der Strom ist wieder da!", "storm": "Der Sturm ist vorbei, alles heil!", "pipe": "Alles wieder dicht!", "gulls": "Alle Möwen sind weg!", "strike": "Das Team arbeitet wieder!", "rival": "Der Werbeballon fliegt davon!", "filth": "Der Park ist wieder sauber!", "unsafe": "Alle Bahnen fahren wieder!"}[k], "ok")
 	elif k == "power":
 		Game.toast.emit("Der Strom ist wieder da!", "spark")
 	park.director._fx.clear()
@@ -484,7 +549,7 @@ func tap(cam: Camera3D, screen: Vector2) -> bool:
 				changed.emit()
 			return true
 		return false
-	if stage == "ask" and not id in ["pipe", "gulls"]:
+	if stage == "ask" and not id in ["pipe", "gulls", "filth", "unsafe"]:
 		return false
 	var best := {}
 	var bd := 46.0 if Game.touch else 36.0

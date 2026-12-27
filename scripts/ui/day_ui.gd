@@ -193,6 +193,10 @@ func report(rep: Dictionary) -> void:
 	var m := int(rep.get("medal", 0))
 	hud._line(v, MEDALS[m - 1] if m > 0 else "cancel", ["Diesmal keine Medaille. Morgen klappt es!", "Bronze! Morgen schaffst du vielleicht Silber.", "Silber! Ganz knapp an Gold vorbei.", "Gold! Einfach großartig."][m])
 	hud._line(v, "coin", "%s eingenommen, %s Unterhalt. %s Gäste bedient, %d %% gute Laune" % [UiKit.num(rep.earn), UiKit.num(rep.costs), UiKit.num(rep.visits), rep.mood])
+	var ex: Dictionary = rep.get("extra", {})
+	var bad := int(ex.get("stolen", 0)) + int(ex.get("spilt", 0)) + int(ex.get("loose", 0))
+	if bad + int(ex.get("caught", 0)) > 0:
+		hud._line(v, "detective", "Frechdachse: %d erwischt, %s" % [int(ex.get("caught", 0)), "kein Streich hat geklappt!" if bad == 0 else "ein Streich hat geklappt." if bad == 1 else "%d Streiche haben geklappt." % bad])
 	if rep.news != "":
 		hud._line(v, "rocket", rep.news)
 	hud._line(v, "calendar", "Was nehmen wir uns für heute vor?")

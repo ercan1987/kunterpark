@@ -2,12 +2,13 @@ class_name TeamUi
 extends RefCounted
 ## Helfer aussuchen, kennenlernen und ausbilden. Dazu die Sparschwein-Bank.
 
-const DOES := {"cleaner": "macht sauber", "mechanic": "repariert und hilft beim Umbau", "mascot": "tröstet Leute in der Schlange", "guard": "regelt den Verkehr vor dem Tor"}
+const DOES := {"cleaner": "macht sauber", "mechanic": "repariert und hilft beim Umbau", "mascot": "tröstet Leute in der Schlange", "watch": "fängt Frechdachse und passt auf", "guard": "regelt den Verkehr vor dem Tor"}
 
 var hud: Hud
 var park: Park
 var shown: Staff.Helper
 var learn_btn: Button              ## erster „+1“-Knopf auf der Karte
+var area_btn: Button               ## „Bereich“ auf der Karte
 var pick_btn: Button               ## mittlerer Bewerber, darauf zeigt Bommels Hand
 
 
@@ -114,6 +115,50 @@ func crew_card() -> Button:
 	return b
 
 
+# --- Arbeitsbereich ----------------------------------------------------------------------------------
+
+static func area_text(h: Staff.Helper) -> String:
+	if not h.route.is_empty():
+		return "Route mit %d Stationen" % h.route.size() if h.route.size() > 1 else "Eine Station"
+	return "Eigenes Feld" if h.zone.has_area() else "Ganzer Park"
+
+
+## Von oben auf den Park schauen und den Bereich aufziehen.
+func edit_area(h: Staff.Helper) -> void:
+	hud.show_building(null)
+	hud.close_tray()
+	var rig := hud.rig
+	rig.follow_helper = null
+	rig.pitch = 1.12
+	rig.dist = clampf(rig.dist, 62.0, 90.0)
+	if h.zone.has_area():
+		rig.focus = Park.pos_of(h.zone.get_center())
+	elif not h.route.is_empty():
+		rig.focus = Park.pos_of(h.route[0])
+	else:
+		rig.focus = Vector3(h.pos.x * 0.5, 0, minf(h.pos.z, 24.0) * 0.6 + 6.0)
+	hud.tools.start_area(h)
+
+
+func area_bar(bar: Container) -> void:
+	var h := hud.tools.who
+	var wide := hud.root.size.x > 900.0
+	var posts := hud.tools.posts
+	if wide:
+		bar.add_child(hud._hint(h.name, "Tippe Stationen auf den Wegen an." if posts else "Ziehe ein Feld über die Wege." if Game.touch else "Maus gedrückt halten und ein Feld ziehen.", load("res://assets/thumbs/%s.png" % h.type)))
+	bar.add_child(UiKit.button("Feld", "ruler", UiKit.YELLOW if not posts else UiKit.PAPER, hud.tools.area_mode.bind(false), Vector2(126, 76), 20))
+	bar.add_child(UiKit.button("Route", "path", UiKit.YELLOW if posts else UiKit.PAPER, hud.tools.area_mode.bind(true), Vector2(132, 76), 20))
+	if not h.turf.is_empty():
+		bar.add_child(UiKit.button("Überall", "island", UiKit.PAPER, func() -> void:
+			hud.park.staff.set_zone(h, Rect2i())
+			Sfx.ui("pop")
+			hud._on_tool(), Vector2(142, 76), 20, "%s kümmert sich wieder um den ganzen Park" % h.name))
+	bar.add_child(UiKit.button("Fertig", "ok", UiKit.GREEN, func() -> void:
+		hud.tools.set_tool(BuildTools.NONE)
+		hud.toast("%s: %s" % [h.name, area_text(h)], "ok")
+		show_helper(h), Vector2(134, 76), 20))
+
+
 # --- Übersicht -----------------------------------------------------------------------------------
 
 func open_list() -> void:
@@ -138,7 +183,7 @@ func open_list() -> void:
 	sc.add_child(g)
 	for h in park.staff.list:
 		var b := Button.new()
-		b.custom_minimum_size = Vector2(0, 74)
+		b.custom_minimum_size = Vector2(0, 88 if not h.turf.is_empty() and h.type != "guard" else 74)
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		b.mouse_filter = Control.MOUSE_FILTER_PASS
 		UiKit.style_button(b, Color("eaf6ff"), 20, 6)
@@ -155,6 +200,15 @@ func open_list() -> void:
 		r.add_child(c)
 		c.add_child(UiKit.label(h.name, 20, UiKit.INK, UiKit.bold))
 		c.add_child(UiKit.label(doing(h), 15, UiKit.SOFT))
+		if h.type != "guard" and not h.turf.is_empty():
+			var ar := UiKit.row(4)
+			var dot := UiKit.panel(Staff.tint(h), 6, 0)
+			dot.add_theme_stylebox_override("panel", UiKit.box(Staff.tint(h), 6, 0, false))
+			dot.custom_minimum_size = Vector2(14, 14)
+			dot.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+			ar.add_child(dot)
+			ar.add_child(UiKit.label(area_text(h), 14, UiKit.SOFT))
+			c.add_child(ar)
 		var q := UiKit.col(4)
 		q.alignment = BoxContainer.ALIGNMENT_CENTER
 		r.add_child(q)
@@ -175,7 +229,13 @@ func open_list() -> void:
 	r2.add_child(UiKit.button("Einstellen", "plus", UiKit.BLUE, func() -> void:
 		hud.saves.close()
 		hud.open_tray("staff"), Vector2(230, 58), 21))
-	r2.add_child(UiKit.button("Fertig", "ok", UiKit.GREEN, hud.saves.close, Vector2(230, 58), 21))
+	if park.staff.list.any(func(h: Staff.Helper) -> bool: return h.type != "guard"):
+		r2.add_child(UiKit.button("Park aufteilen", "magic", UiKit.YELLOW, func() -> void:
+			var n := park.staff.share_out()
+			hud.saves.close()
+			Sfx.ui("star")
+			hud.toast("Jeder hat jetzt seinen eigenen Teil vom Park." if n > 0 else "Dafür brauchst du mindestens zwei Helfer mit demselben Beruf.", "staff", 5.0), Vector2(240, 58), 21, "Jeder Helfer bekommt einen eigenen Bereich"))
+	r2.add_child(UiKit.button("Fertig", "ok", UiKit.GREEN, hud.saves.close, Vector2(170 if wide else 160, 58), 21))
 
 
 static func doing(h: Staff.Helper) -> String:
@@ -188,11 +248,13 @@ static func doing(h: Staff.Helper) -> String:
 		return "ist müde"
 	if h.type == "guard":
 		return "winkt vor dem Tor"
+	if h.prey:
+		return "jagt einen Frechdachs!"
 	if h.site:
 		return "hilft beim Umbau"
 	if h.work > 0.0 or h.job:
-		return {"cleaner": "putzt gerade", "mechanic": "repariert gerade", "mascot": "tanzt gerade"}[h.type]
-	return "ist unterwegs"
+		return {"cleaner": "putzt gerade", "mechanic": "repariert gerade", "mascot": "tanzt gerade", "watch": "schimpft mit einem Frechdachs"}[h.type]
+	return "läuft Streife" if h.type == "watch" else "ist unterwegs"
 
 
 # --- Karte eines Helfers ---------------------------------------------------------------------------
@@ -237,6 +299,12 @@ func show_helper(h: Staff.Helper) -> void:
 			r.add_child(plus)
 			if learn_btn == null or not is_instance_valid(learn_btn):
 				learn_btn = plus
+	if h.type != "guard":
+		hud.tools.turf.show_for(h)
+		var ab := UiKit.button("Bereich: überall", "map", Color("d9efff"), edit_area.bind(h), Vector2(286, 52), 18, "Wo soll %s arbeiten?" % h.name)
+		v.add_child(ab)
+		area_btn = ab
+		hud._info_live.push_back(func() -> void: ab.text = "Bereich: %s" % {"Ganzer Park": "überall", "Eigenes Feld": "eigenes Feld"}.get(area_text(h), area_text(h)))
 	var info := UiKit.label("", 17, UiKit.SOFT)
 	v.add_child(info)
 	v.add_child(UiKit.button("Verabschieden", "", UiKit.PAPER, func() -> void:

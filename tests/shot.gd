@@ -22,7 +22,7 @@ func sim(secs: float) -> void:
 		for b in main.park.buildings:
 			b.tick_works(H); b.tick(H)
 		main.park.crowd.tick(H)
-		main.park.staff.tick(H); main.park.outside.tick(H)
+		main.park.staff.tick(H); main.park.rascals.tick(H); main.park.cams.tick(H); main.park.outside.tick(H)
 		main.world._ferry(H)
 		main.park.director.advance(H)
 		Game.gtime += H
@@ -165,10 +165,14 @@ func bot() -> void:
 		for k in ["park", "bus", "harbor", "hangar", "station"]:
 			if pk.outside.why_not(k) == "" and not pk.outside.sites.values().any(func(s): return s.kind == k): pk.outside.build(k, pk.outside.free_plots(k)[0]); return
 	if pk.staff.list.size() > 3 and pk.count("crew") == 0 and Game.money > 4000 and spot("crew"): return
+	if OS.get_environment("BEREICH") == "1" and randf() < 0.1: pk.staff.share_out()
 	if Game.mission >= 23: Game.stats["gifts"] = 9
 	if Game.mission < Game.missions().size() and Game.missions()[Game.mission].k == "world":
 		if Game.money > 9500: Game.pay(9000); Game.money += 4000; Game.mission += 1; Game.stars += 1; print("   Themenwelt gebaut")
-	for t in ["cleaner", "mechanic", "cleaner", "mechanic", "mascot", "cleaner", "mechanic"]:
+	if Game.money > 900 and pk.cleanness() < 78.0 and pk.staff.count("cleaner") < 1 + Game.guests / 25: pk.staff.hire("cleaner"); return
+	if Game.money > 1200 and pk.buildings.filter(func(b): return b is Ride and b.state == Ride.BROKEN).size() >= 2 and pk.staff.count("mechanic") < 1 + pk.count_cat("ride") / 3: pk.staff.hire("mechanic"); return
+	for t in ["cleaner", "mechanic", "cleaner", "mechanic", "watch", "mascot", "cleaner", "mechanic"]:
+		if OS.get_environment("WACHE") == "0" and t == "watch": continue
 		var want := ["cleaner", "mechanic", "mascot"].map(func(x): return pk.staff.count(x))
 		if pk.staff.list.size() < pk.count_cat("ride") + 1 and Game.is_unlocked(t) and Game.money > 1500 and pk.staff.count(t) <= pk.staff.list.size() / 3: pk.staff.hire(t); return
 	if pk.count_cat("deco") < 20 + pk.director.day_no * 4 and Game.money > 800:
@@ -2507,3 +2511,101 @@ func altegeschichte() -> void:
 		Game.tale = {"at": {"home": 3}}; main.park.tale.clear(); ui._wait = 0.0; await get_tree().create_timer(1.0).timeout
 		p.pos = TaleStage.PLACE + Vector3(0.6, 0, 1.0); print("Aktionen ", p.actions().map(func(x): return x.text)); await get_tree().create_timer(0.6).timeout; await shot("ag_reden", 4)
 	print("kaputt gelesen ", Tale.clean({"at": {"home": 99, "x": 3, "snow": "a"}, "task": {"home": -4, "desert": 7}, "picks": {"b1": 7}}), " Brief ", TaleText.fill("{1}"))
+
+
+func gefahr() -> void:
+	# Messlauf: wie sauber und heil bleibt der Park? Werte je Tag, zum Vergleich vor und nach Änderungen an den Helfern
+	H = 0.1; seed(int(OS.get_environment("SAAT")) if OS.get_environment("SAAT") != "" else 5)
+	for id in ["snacks", "rides", "wins", "photos", "trash", "bumps", "cashed", "inventions", "parades", "lost_kids", "starred", "hunts", "trained"]: Game.stats[id] = 99
+	road(10, 13, 30, 14); road(10, 15, 11, 28); road(29, 15, 30, 28); road(12, 27, 14, 28); road(25, 27, 28, 28); road(19, 15, 20, 28); road(19, 7, 20, 12); road(4, 7, 35, 8)
+	Game.money = 8000; Game.stats["days"] = 1
+	var a := OS.get_cmdline_user_args(); var days := int(a[2]) if a.size() > 2 else 9
+	var pk: Park = main.park; var s := {"n": 0, "clean": 0.0, "low": 100.0, "kap": 0, "zu": 0.0, "busy": {}, "wear": 0.0, "team": 0, "laune": 0.0, "lz": 0.0}; var was := {}
+	var leer := s.duplicate(true)
+	pk.director.day_over.connect(func(r):
+		var ex: Dictionary = r.get("extra", {}); var b := ""
+		for t in s.busy: b += " %s %d%%" % [t, 100.0 * s.busy[t][0] / maxf(1, s.busy[t][1])]
+		print("Tag %2d  Sauber %3d (tief %3d)  Pannen %2d  Ausfall %4.1f%%  laengste %3ds  Verschleiss %.2f  Laune %2d  Gaeste %3d  Bahnen %d  Helfer %s  zu tun:%s  Ein %5d Aus %5d Kasse %6d  Extra %s" % [pk.director.day_no, s.clean / s.n, s.low, s.kap, 100.0 * s.zu / maxf(1, s.n), s.lz, s.wear / s.n, s.laune / s.n, Game.guests, pk.count_cat("ride"), Staff.TYPES.map(func(t): return pk.staff.count(t)), b, int(r.earn), int(r.get("costs", 0)) if r is Dictionary else 0, Game.money, ex])
+		s.merge(leer.duplicate(true), true))
+	while pk.director.day_no <= days:
+		for k in 7:
+			pk.director.hold = false; sim(1.0); s.n += 1; var c := pk.cleanness(); s.clean += c; s.low = minf(s.low, c); s.laune += Game.happiness
+			var rides := pk.buildings.filter(func(x): return x is Ride); var w := 0.0; var z := 0.0
+			for r in rides:
+				w += r.wear
+				if was.get(r, 0) in [150, 300]: print("   HAENGT ", r.id, " Tor ", r.gate(), " verbunden ", pk.connected(r), " auf Weg ", pk.is_path(r.gate()), " ", pk.staff.list.filter(func(h): return h.type == "mechanic").map(func(h): return [h.name, h.stage, int(h.energy), h.cell, h.goal, h.job.id if h.job else "-", h.site, h.zone, h.turf.has(r.gate()), snappedf(h.work, 0.1), h.way.size()]))
+				if r.state == Ride.BROKEN: z += 1.0; was[r] = was.get(r, 0) + 1; s.lz = maxf(s.lz, was[r]); s.kap += int(was[r] == 1)
+				else: was.erase(r)
+			s.wear += w / maxf(1, rides.size()); s.zu += z / maxf(1, rides.size())
+			for h in pk.staff.list:
+				if not s.busy.has(h.type): s.busy[h.type] = [0, 0]
+				s.busy[h.type][1] += 1; s.busy[h.type][0] += int(h.work > 0.0 or h.job != null or h.goal.x > -900)
+		bot()
+	Saves.erase(Saves.slot)
+
+
+func wache() -> void:
+	# Wachi, Frechdachs und Kamera von nahem, dann eine echte Verfolgung (Modus demo)
+	var pk: Park = main.park; main.hud._show_game(false); main.hud._toasts.visible = false; Game.day_auto = false; Game.day = 0.28; sim(20)
+	for h in pk.staff.list.duplicate(): pk.staff.dismiss(h)
+	var w := pk.staff.hire("watch", true); w.cell = Vector2i(19, 30); w.pos = Park.pos_of(w.cell); w.target = w.pos; w.work = 90.0; w.yaw = 0.2
+	var r := pk.rascals.arrive(); r.cell = Vector2i(20, 30); r.pos = Park.pos_of(r.cell); r.target = r.pos; r.yaw = 0.0
+	var c := pk.place("cam", Vector2i(18, 30), 0, true); pk.set_process(false); pk.staff.draw(); pk.rascals.draw(); pk.cams.draw()
+	pk.staff._mm.watch.set_instance_custom_data(0, Color(2.2, 0, 0.15, 0.62))
+	main.rig.film(Park.pos_of(Vector2i(19, 30)) + Vector3(1.0, 1.5, 6.0), Park.pos_of(Vector2i(19, 30)) + Vector3(0.7, 0.85, 0), 34.0, true); await shot("w_figuren", 6)
+	main.rig.film(r.pos + Vector3(0.9, 1.1, 2.6), r.pos + Vector3(0, 0.6, 0), 30.0, true); await shot("w_dachs", 4)
+	r.yaw = PI * 0.8; pk.rascals.draw(); await shot("w_dachs2", 4)
+	main.rig.film(w.pos + Vector3(0.4, 1.2, 2.6), w.pos + Vector3(0, 0.65, 0), 30.0, true); await shot("w_wachi", 4)
+	main.rig.film(c.position + Vector3(1.6, 3.4, 4.2), c.position + Vector3(0, 2.2, 0), 34.0, true); await shot("w_kamera", 4)
+	main.rig.end_film(r.pos, 0.3, 0.7, 26.0); pk.set_process(true); w.work = 0.0; r.pos = Park.pos_of(Vector2i(24, 29)); r.cell = Vector2i(24, 29); r.target = r.pos; await get_tree().create_timer(0.5).timeout; await shot("w_jagd", 1)
+	for i in 20:
+		await get_tree().create_timer(0.3).timeout
+		if r.state == Rascals.CAUGHT: break
+	print("gefangen ", r.state == Rascals.CAUGHT, " von ", w.name, " Einsätze ", w.jobs); await get_tree().create_timer(0.3).timeout; await shot("w_gefasst", 1)
+	r.nerve = 200.0
+	for i in 60: sim(1.0)
+	print("Dachs weg ", not r in pk.rascals.list, " heute ", pk.director.today.get("extra", {}))
+
+
+func bereich() -> void:
+	# Arbeitsbereiche: Feld ziehen, Route tippen, aufteilen, Kamerabild, Lagern und Laden (Modus demo)
+	var pk: Park = main.park; var h: Hud = main.hud; var a := OS.get_cmdline_user_args(); var t: String = a[2] if a.size() > 2 else "b"
+	sim(30); Game.money = 90000
+	for i in 2: pk.staff.hire("watch", true)
+	var f := pk.staff.list[0]; h.team.show_helper(f); await get_tree().create_timer(1.0).timeout; await shot(t + "_karte", 6)
+	h.team.edit_area(f); await get_tree().create_timer(1.6).timeout; await shot(t + "_leer", 4)
+	var p := at(Vector2i(10, 12)); var q := at(Vector2i(20, 26)); await click(p, q - p); await get_tree().create_timer(0.3).timeout
+	print("Feld ", f.zone, " Kacheln ", f.turf.size()); await shot(t + "_feld", 6)
+	h.tools.area_mode(true)
+	for c in [Vector2i(19, 32), Vector2i(19, 26), Vector2i(12, 28), Vector2i(29, 27)]: await click(at(c)); await get_tree().create_timer(0.1).timeout
+	print("Route ", f.route, " Kacheln ", f.turf.size(), " Fahnen ", h.tools.turf._flags.map(func(x): return x.position)); await shot(t + "_route", 6)
+	h.tools.set_tool(0); h.team.open_list(); await shot(t + "_team", 6); h.saves.close()
+	print("aufgeteilt ", pk.staff.share_out(), " ", pk.staff.list.map(func(x): return [x.type, x.zone, x.turf.size()]))
+	h.team.edit_area(f); await get_tree().create_timer(1.4).timeout; await shot(t + "_alle", 6); h.tools.set_tool(0)
+	# bleiben sie in ihrem Bereich?
+	var out := 0; var all := 0
+	for i in 90:
+		sim(1.0)
+		for x in pk.staff.list:
+			if x.turf.is_empty() or x.stage != "" or x.energy < 26.0: continue
+			all += 1; out += int(not x.turf.has(Park.cell_of(x.pos)) and x.job == null)
+	print("außerhalb ", out, " von ", all)
+	pk.staff.set_route(f, [Vector2i(19, 32), Vector2i(12, 29)]); f.energy = 100.0; var seen := {}
+	for c in pk.litter.keys(): pk.clean(c)
+	for i in 160: sim(0.5); seen[Park.cell_of(f.pos)] = true; pk.litter.clear()
+	print("Stationen besucht ", seen.has(Vector2i(19, 32)), " ", seen.has(Vector2i(12, 29)))
+	var d := pk.staff.to_dict(); var n := pk.staff.list.size(); var z := pk.staff.list.map(func(x): return [x.zone, x.route.duplicate()])
+	for x in pk.staff.list.duplicate(): pk.staff.dismiss(x)
+	pk.staff.from_dict(JSON.parse_string(JSON.stringify(d))); sim(0.2); print("gespeichert gleich ", pk.staff.list.size() == n and pk.staff.list.map(func(x): return [x.zone, x.route.duplicate()]) == z, " Bereiche da ", pk.staff.list[1].turf.size() > 0)
+	pk.staff.from_dict({"team": [{"t": "cleaner", "n": "X", "z": "quatsch", "r": [1, 2, 3]}, {"t": "watch", "z": [900, -4, 99999, -1], "r": [500, 500]}, {"t": "boese"}]}); sim(5.0); print("kaputte Daten überlebt ", pk.staff.list.size())
+	h.open_tray("staff"); await shot(t + "_leiste", 6); h.close_tray()
+	for c in [Vector2i(18, 30), Vector2i(12, 12), Vector2i(30, 20)]:
+		var k: Vector2i = c
+		while pk.can_place("cam", k, 0) != "" : k += Vector2i(1, 0)
+		pk.place("cam", k, 0, true)
+	var r := pk.rascals.arrive(); r.cell = Vector2i(20, 29); r.pos = Park.pos_of(r.cell); r.target = r.pos; r.wait = 99.0
+	h.watch.open(0); await get_tree().create_timer(1.6).timeout; await shot(t + "_kamera", 2); print("gesehen ", r.seen > 0.0)
+	h.watch._step(1); await get_tree().create_timer(0.6).timeout; await shot(t + "_kamera2", 3); h.watch._call(); h.watch.close(); await get_tree().create_timer(0.3).timeout; print("wieder normal ", main.rig.mode == CamRig.ORBIT)
+	var s2 := pk.rascals.list.size(); r.pos = main.rig.focus; r.target = r.pos; await get_tree().process_frame; await click(main.rig.cam.unproject_position(r.pos + Vector3.UP * 0.6)); print("angetippt ", r.state == Rascals.CAUGHT, " ", s2)
+	h.show_building(null); h.days.report({"day": 5, "earn": 12000, "costs": 3000, "visits": 400, "mood": 74, "grade": 2, "medal": 1, "news": "", "extra": {"caught": 6, "stolen": 2, "spilt": 1}}); await shot(t + "_tag", 8)
+

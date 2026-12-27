@@ -14,6 +14,7 @@ var timer := 0.0
 var run_t := 0.0
 var pw := 0.0                      ## 0..1 Schwung, blendet Bewegungen weich ein
 var wear := 0.0
+var grave := false                 ## zu lange kaputt: großer Schaden, die Reparatur dauert länger
 var arms_up := false
 var cam_off := Vector3(0, 1.12, 0.12)  ## Augenhöhe beim Mitfahren, vom Sitz aus
 var drive := Vector2.ZERO          ## Eingabe des Spielers beim Mitfahren: x lenken, y vorwärts
@@ -137,6 +138,14 @@ func tick(dt: float) -> void:
 				var g: Guest = queue.pop_back()
 				g.leave_queue()
 				g.feel(-6.0, "sad")
+				park.crowd.wish("broken")
+			if timer > GRAVE and not grave:
+				grave = true
+				Fx.burst(park, global_position + Vector3.UP * 2.5, "dust", 3.0)
+				Sfx.at("break", global_position)
+				Game.toast.emit("%s: Der Schaden ist jetzt groß!" % title(), "warn")
+			elif grave and randf() < dt * 0.5:
+				Fx.burst(park, global_position + Vector3(randf_range(-1.5, 1.5), 1.6, randf_range(-1.5, 1.5)), "sparks")
 
 
 ## Freude hört man nur hier an der Bahn, mal lauter, mal leiser, mal gar nicht.
@@ -320,6 +329,9 @@ func _unloading() -> void:
 		state = LOAD
 
 
+const GRAVE := 70.0                ## nach so vielen Sekunden wird aus einer Panne ein großer Schaden
+
+
 func break_down() -> void:
 	state = BROKEN
 	timer = 0.0
@@ -334,6 +346,7 @@ func break_down() -> void:
 
 func repair() -> void:
 	wear = 0.0
+	grave = false
 	fix = 0.0
 	if state == BROKEN:
 		state = LOAD
