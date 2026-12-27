@@ -705,4 +705,4 @@ static func _put(buf: PackedFloat32Array, o: int, b: Basis, p: Vector3, col: Col
 	buf[o + 16] = fposmod(g.phase, 1.0) + (0.0 if g.happy < 40.0 else 1.0 if g.happy < 62.0 else 2.0)
 	buf[o + 17] = g.pose + ((g.act - 0.5) * 0.9 if g.pose >= 27 and g.pose <= 32 else 0.0)
 	buf[o + 18] = g.skin + (2.0 if g.painted else 0.0)
-	buf[o + 19] = g.pants
+	buf[o + 19] = g.pants + g.cut

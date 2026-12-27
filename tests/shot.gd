@@ -3107,3 +3107,106 @@ func ankunft() -> void:
 	for i in 60: await get_tree().process_frame
 	for a: Actor in main.park.play.givers: print("GEBER ", a.get_meta("quest"), " Abstand ", snappedf(a.position.distance_to(p.pos), 0.1), " vor der Kamera ", not main.rig.cam.is_position_behind(a.position), " Bild ", main.rig.cam.unproject_position(a.position + Vector3.UP), " du ", p.pos)
 	await shot("an_1", 3)
+
+func anprobe() -> void:
+	# Figur-Seite: Vorschau, Auswahl, Handy quer und hoch; Netzform hin und zurück
+	var p: PlayerGuest = await _spieler()
+	Game.look = {"shirt": 2, "hair": 3, "style": 1, "skin": 1, "pants": 2, "eyes": 1, "pattern": 1, "short": 1, "shoes": 0}
+	main.hud.open_book("look")
+	for i in 12: await get_tree().process_frame
+	await shot("lk_0", 4)
+	var lp: LookPage = main.hud._book.find_children("*", "LookPage", true, false)[0]
+	for e in [["skin", 4], ["style", 2], ["hair", 1], ["shirt", 5], ["pattern", 3], ["pants", 5], ["short", 0], ["shoes", 2], ["eyes", 2]]:
+		for c in lp._chips:
+			if c.key == e[0] and c.val == e[1]: c.pressed.emit()
+	lp._doll.turn = 0.6
+	for i in 90: await get_tree().process_frame
+	await shot("lk_1", 2)
+	print("LOOK ", Game.look, " Netz ", Guest.unpack(Guest.pack(Game.look)) == Game.look, " Spieler ", p.cut, " ", Guest.cut_of(Game.look), " Fenster ", lp.get_parent().get_parent().get_global_rect(), " von ", main.hud.root.size)
+	for k in 200:
+		lp._roll()
+		if Guest.unpack(Guest.pack(Game.look)) != Game.look: print("NETZ FALSCH ", Game.look)
+	for i in 60: await get_tree().process_frame
+	await shot("lk_2", 2)
+	main.hud._book.queue_free(); main.hud._book = null
+	main.rig.walk_yaw = p.yaw + 0.3
+	for i in 20: await get_tree().process_frame
+	await shot("lk_park", 2)
+
+func sterne18() -> void:
+	# Sterne hängen fest im Park: Wer nur in die Mitte klickt, fängt kaum etwas; wer hinschaut, die meisten
+	var p: PlayerGuest = await _spieler(); var pl: Play = main.park.play; var pk: Park = main.park
+	var a2 := OS.get_cmdline_user_args(); var sum := {}
+	for how in ["mitte", "ohne", "umschauen"]:
+		for id in (a2.slice(2) if a2.size() > 2 else ["coaster", "carousel", "whale", "ferris", "cups"]):
+			var rs := pk.buildings.filter(func(b): return b.id == id and b.is_open())
+			if rs.is_empty(): continue
+			var r: Ride = rs[0]
+			r.queue.clear(); p.money = 90; p.ate = 0.0; p.dizzy = 0.0; p.toilet = 0.0; p.patch = 120.0; p.pos = Park.pos_of(r.gate()); p.cell = r.gate(); p.state = Guest.FREE
+			p._queue_up(r); p._chef_pass(); var t := 0.0; var got := 0; var seen := 0; var wide := []; var click := 0.0; var shot_ := 0
+			while t < 200.0:
+				var dt := get_process_delta_time(); t += dt; click -= dt
+				Game.speed = 3.0 if p.state in [Guest.QUEUE, Guest.BOARD] or r.state != Ride.RUN else 1.0
+				if p.state == Guest.RIDE and r.state == Ride.RUN:
+					got = pl._caught; seen = pl._seen
+					var c := get_viewport().get_camera_3d(); var s := get_viewport().get_visible_rect().size
+					if pl._stars.size() > 0 and click <= 0.0:
+						var st: Dictionary = pl._stars[0]; var q := c.global_transform.affine_inverse() * (st.n as Node3D).global_position
+						var u := c.unproject_position((st.n as Node3D).global_position)
+						if how == "mitte": pl._tap(s * 0.5); click = 0.25
+						elif q.z < 0.0 and Rect2(Vector2.ZERO, s).has_point(u) and st.t > 0.7:
+							if how == "ohne" and a2.size() > 2 and shot_ < 2: await shot("st_%s_%d" % [id, shot_], 1); shot_ += 1
+							pl._tap(u); click = 0.6
+						elif how == "umschauen": main.rig.drag_look(Vector2(signf(q.x) * 14.0 if absf(q.x) > 1.0 or q.z > 0.0 else 0.0, clampf(-q.y, -1, 1) * 5.0))
+				elif seen > 0: break
+				if t > 150.0 and seen == 0: print("  hängt: Zustand ", p.state, " Bahn ", r.state, " offen ", r.is_open(), " Schlange ", r.queue.size()); break
+				await get_tree().process_frame
+			sum[how] = sum.get(how, []) + [got, seen]
+			print("STERNE %-10s %-9s %d von %d" % [how, id, got, seen])
+			# wieder raus: jede Fahrt fängt frisch an
+			for i in r.riders.size(): if r.riders[i] == p: r.riders[i] = null
+			r.queue.clear(); p.ride = null; p.goal = null; p.state = Guest.FREE; p.pos = Vector3(0, 0, 26)
+			for i in 30: await get_tree().process_frame
+
+func merken() -> void:
+	# Mehrere Aufträge: ansprechen, merken, wechseln, danach hinführen
+	var p: PlayerGuest = await _spieler(); var pl: Play = main.park.play; var ui: PlayUi = main.hud.play
+	Game.hero = {"xp": 300, "toy": "bubbles", "best": {}, "done": {}, "gems": {}}
+	p.pos = Vector3(0, 0, 26); p.cell = Park.cell_of(p.pos)
+	for g in pl.givers: g.queue_free()
+	pl.givers.clear()
+	var i := 0
+	for k in ["ice", "teddy", "water", "clean", "race"]:
+		var a := Actor.new(Quest.LIST[k].who) if Quest.LIST[k].who != "gast" else Actor.somebody()
+		a.position = Vector3(-1 + (i % 2) * 2, 0, 22 - i * 4); i += 1; a.set_meta("quest", k); a.set_meta("name", Quest.LIST[k].name if Quest.LIST[k].name != "" else "Mia"); pl.add_child(a); pl.givers.push_back(a); pl._mark(a, true)
+	var gs := pl.givers.duplicate()
+	var talk := func(a: Actor) -> bool:
+		p.pos = a.position + Vector3(1.2, 0, 0.8); p.cell = Park.cell_of(p.pos); p.state = Guest.FREE
+		for c in p.actions():
+			if "braucht dich" in c.text: c["do"].call(); return ui.busy()
+		return false
+	print("reden 1 ", talk.call(gs[0])); ui.yes(); print("läuft ", pl.quest.id)
+	for f in 4: await get_tree().process_frame
+	print("reden 2 ", talk.call(gs[1])); for f in 20: await get_tree().process_frame
+	var t0 := pl.quest.time; await shot("mk_0", 5); print("Uhr steht beim Reden ", is_equal_approx(t0, pl.quest.time)); ui.yes(); print("gemerkt ", pl.waiting.size(), " läuft ", pl.quest.id)
+	for j in [2, 3]: talk.call(gs[j]); ui.yes()
+	talk.call(gs[4]); ui.yes(); print("höchstens drei: ", pl.waiting.size())
+	talk.call(gs[4]); ui.close_offer(); pl.begin(gs[4]); print("gewechselt zu ", pl.quest.id, " wartend ", pl.waiting.map(func(a): return a.get_meta("quest")))
+	for f in 10: await get_tree().process_frame
+	pl.finish(3, "Test"); for f in 20: await get_tree().process_frame
+	ui.refresh(); print("Zeile: ", ui._task_l.text, " Pfeil ", pl._arrow.visible, " Wartende ", pl.waiting.size()); await shot("mk_1", 5)
+	print("reden 3 ", talk.call(pl.waiting[0])); ui.yes(); print("läuft ", pl.quest.id, " wartend ", pl.waiting.size())
+	pl.give_up(); pl.give_up(); print("abgelehnt, wartend ", pl.waiting.size())
+
+func pflaster() -> void:
+	var p: PlayerGuest = await _spieler()
+	var d := p.doctor(); print("Pflasterhaus ", d != null)
+	p.pos = Vector3(0, 0, 26); p.cell = Park.cell_of(p.pos); p._throw_up(); print("übel ", p.sick, " ", p.state == Guest.SICK)
+	for i in 400:
+		await get_tree().process_frame
+		if p.state == Guest.FREE and i > 5: break
+	main.hud.play.refresh(); for i in 5: await get_tree().process_frame
+	print("frei ", p.state == Guest.FREE, " flau ", p.sick, " noch ", p._queasy, " Zeichen ", main.hud.play._feel.visible); await shot("pf_0", 5)
+	p.pos = Park.pos_of(d.gate()); p.cell = d.gate(); p._plaster(d); print("danach übel ", p.sick, " Schutz ", p.patch)
+	p.state = Guest.FREE; p._throw_up(); print("mit Pflaster übel ", p.sick, " ", p.state == Guest.SICK)
+	main.hud.play.refresh(); await shot("pf_1", 5)

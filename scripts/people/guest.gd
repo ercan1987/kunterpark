@@ -9,6 +9,35 @@ const NAMES := ["Mia", "Ben", "Lina", "Emil", "Yusuf", "Ayla", "Oskar", "Frida",
 const SHIRTS := [Color("ff6b6b"), Color("ffc93c"), Color("4fc3f7"), Color("7ed957"), Color("b388ff"), Color("ff8ac5"), Color("ff9f45"), Color("37d3c0"), Color("ffffff"), Color("5b8def")]
 const HAIRS := [Color("4a3123"), Color("2b2430"), Color("e8b04a"), Color("b5562e"), Color("8a5a3a"), Color("f2d38b"), Color("6b4a86")]
 
+const SKINS := [0.0, 0.2, 0.45, 0.7, 1.0]
+
+
+## Muster, Hosenlänge, Schuhe und Augen als eine Zahl für crowd.gdshader (steckt vor dem Komma der Hosenfarbe).
+static func cut_of(l: Dictionary) -> float:
+	return 2.0 + posmod(int(l.pattern), 4) + 4.0 * posmod(int(l.short), 2) + 8.0 * posmod(int(l.shoes), 3) + 24.0 * posmod(int(l.eyes), 3)
+
+
+## Aussehen übers Netz: fünf Zahlen wie früher, das Neue steckt in den Zehnern und Sechsern.
+static func pack(l: Dictionary) -> Array:
+	return [int(l.shirt) % 10 + 10 * int(l.pattern), int(l.hair) % 7 + 7 * int(l.eyes), int(l.style), int(l.skin), int(l.pants) % 6 + 6 * (int(l.short) + 2 * int(l.shoes))]
+
+
+static func unpack(a: Array) -> Dictionary:
+	var c := int(a[4]) / 6
+	return {"shirt": int(a[0]) % 10, "pattern": int(a[0]) / 10 % 4, "hair": int(a[1]) % 7, "eyes": int(a[1]) / 7 % 3, "style": int(a[2]) % 4, "skin": int(a[3]) % 5,
+		"pants": int(a[4]) % 6, "short": c % 2, "shoes": c / 2 % 3}
+
+
+## Zieht an, was in l steht (Game.look oder unpack()).
+func put_on(l: Dictionary) -> void:
+	shirt = SHIRTS[posmod(int(l.shirt), SHIRTS.size())]
+	hair = HAIRS[posmod(int(l.hair), HAIRS.size())]
+	hair_type = posmod(int(l.style), 4)
+	skin = SKINS[posmod(int(l.skin), 5)]
+	pants = posmod(int(l.pants), 6) / 6.0
+	cut = cut_of(l)
+
+
 var park: Park
 var crowd: Crowd
 var name := ""
@@ -46,6 +75,7 @@ var hair_type := 0
 var skin := 0.0
 var pants := 0.0
 var phase := 0.0
+var cut := 0.0                     ## 0: Muster, Hosenlänge, Schuhe und Augen nach Zufall, sonst cut_of()
 var balloon := false
 var balloon_col := Color.WHITE
 var ate := 0.0                     ## voller Bauch: steigt mit jedem Bissen, sinkt um 1 je Sekunde

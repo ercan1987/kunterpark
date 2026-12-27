@@ -42,8 +42,7 @@ func _ready() -> void:
 
 
 static func meta(host: bool) -> Dictionary:
-	var l: Dictionary = Game.look
-	return {"n": [Net.how, Net.who], "l": [int(l.shirt), int(l.hair), int(l.style), int(l.skin), int(l.pants)], "h": int(host)}
+	return {"n": [Net.how, Net.who], "l": Guest.pack(Game.look), "h": int(host)}
 
 
 # --- Kommen und Gehen ----------------------------------------------------------------------------
@@ -163,6 +162,11 @@ func _hear(id: String, m: Dictionary) -> void:
 			_joined("")
 			if slot >= 0 and _first():
 				Net.send({"k": "all", "to": id, "t": slot, "g": range(stars.size()).filter(func(i: int) -> bool: return stars[i].by != "")})
+		"look":                             # hat sich gerade umgezogen
+			if m.get("l") is Array and m.l.size() == 5 and Net.people.has(id):
+				Net.people[id].look = m.l.map(func(v: Variant) -> int: return Share._n(v, 0, 99))
+				if buddies.has(id):
+					buddies[id].put_on(Guest.unpack(Net.people[id].look))
 		"p":
 			if role == "wirt" and not inside.has(id):
 				return

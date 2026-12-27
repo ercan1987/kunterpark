@@ -28,7 +28,7 @@ var difficulty := "normal"     ## easy, normal, hard
 var stats := {}                ## Zähler fürs Selbermachen (photos, wins, trash ...)
 var stamps := {}
 var pocket := 60               ## Taschengeld der eigenen Figur
-var look := {"shirt": 0, "hair": 0, "style": 1, "skin": 1, "pants": 2}
+var look := {"shirt": 0, "hair": 0, "style": 1, "skin": 1, "pants": 2, "eyes": 0, "pattern": 1, "short": 0, "shoes": 0}
 var bag := {}                  ## Rucksack: Ding -> Anzahl
 var home := {}                 ## Andenken zu Hause
 var earned := 0
@@ -114,7 +114,7 @@ func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	Saves.setup()
 	# jede neue Figur sieht anders aus, umziehen kann man sie jederzeit
-	look = {"shirt": randi() % 8, "hair": randi() % 7, "style": randi() % 3, "skin": randi() % 5, "pants": randi() % 6}
+	look = {"shirt": randi() % 8, "hair": randi() % 7, "style": randi() % 3, "skin": randi() % 5, "pants": randi() % 6, "eyes": randi() % 3, "pattern": randi() % 4, "short": randi() % 2, "shoes": randi() % 3}
 
 
 func _process(dt: float) -> void:

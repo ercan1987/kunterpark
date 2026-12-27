@@ -15,7 +15,7 @@ const LIST := {
 	"balloon": {"title": "Ballonjagd", "icon": "balloon", "who": "gast", "name": "", "ask": "Oh nein, meine Ballons fliegen davon! Hüpf und fang sie wieder ein!"},
 	"photo": {"title": "Fotosafari", "icon": "photo", "who": "trudel", "name": "Tante Trudel", "ask": "Ich brauche Bilder für mein Album. Machst du die Fotos für mich?"},
 	"riddle": {"title": "Rätseltour", "icon": "question", "who": "uhu", "name": "Professor Uhu", "ask": "Kennst du deinen Park wirklich? Drei Rätsel, drei Orte. Finde sie!"},
-	"ride": {"title": "Sternenfahrt", "icon": "star", "who": "gast", "name": "", "ask": "Fährst du für mich mit und fängst unterwegs Sterne? Tipp sie an oder schau genau hin!"},
+	"ride": {"title": "Sternenfahrt", "icon": "star", "who": "gast", "name": "", "ask": "Fährst du für mich mit und fängst unterwegs Sterne? Sie hängen überall an der Strecke. Schau dich um und tipp sie an!"},
 	"clean": {"title": "Futter fürs Monster", "icon": "trash", "who": "gerti", "name": "Gräfin Glitzer", "ask": "Wie das hier aussieht! Heb fünf Sachen auf, dann glänzt es wieder."},
 }
 

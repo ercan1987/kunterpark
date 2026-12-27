@@ -2179,29 +2179,13 @@ func open_book(tab: String) -> void:
 				if img:
 					g.add_child(_polaroid(ImageTexture.create_from_image(img), 176, ""))
 		"look":
-			for e: Array in [["shirt", "Pulli", Guest.SHIRTS.size()], ["style", "Frisur", 4], ["hair", "Haarfarbe", Guest.HAIRS.size()], ["skin", "Haut", 5], ["pants", "Hose", 6]]:
-				var r := UiKit.row(14)
-				r.alignment = BoxContainer.ALIGNMENT_CENTER
-				v.add_child(r)
-				var step := func(d: int) -> void:
-					Game.look[e[0]] = posmod(int(Game.look[e[0]]) + d, e[2])
-					if rig.player:
-						rig.player.dress()
-				var lb := UiKit.button("<", "", UiKit.BLUE, func() -> void: step.call(-1), Vector2(70, 56), 28)
-				r.add_child(lb)
-				var l := UiKit.label(e[1], 24, UiKit.INK, UiKit.bold)
-				l.custom_minimum_size.x = 170
-				l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-				r.add_child(l)
-				r.add_child(UiKit.button(">", "", UiKit.BLUE, func() -> void: step.call(1), Vector2(70, 56), 28))
-			# Fenster zur Seite, damit man die Figur sieht
-			p.set_anchors_preset(Control.PRESET_CENTER_RIGHT)
-			p.grow_horizontal = Control.GROW_DIRECTION_BEGIN
-			p.offset_right = -20
-			p.offset_left = -20
-			(_book as ColorRect).color.a = 0.0
-			if rig.player:
-				rig.player.yaw = rig.walk_yaw
+			var lp := LookPage.new(root.size)
+			lp.changed.connect(func() -> void:
+				if rig.player:
+					rig.player.dress()
+				if Net.online():
+					Net.send({"k": "look", "l": Guest.pack(Game.look)}))
+			v.add_child(lp)
 
 
 # --- Parktag ---------------------------------------------------------------------------

@@ -365,8 +365,8 @@ func riding() -> Ride:
 func drag_look(rel: Vector2) -> void:
 	if mode == RIDE or (player and player.state == Guest.RIDE):
 		_idle_look = 0.0
-		look.x = clampf(look.x + rel.x * 0.005, -2.6, 2.6)
-		look.y = clampf(look.y + rel.y * 0.005, -1.0, 1.0)
+		look.x = clampf(look.x - rel.x * 0.005, -2.6, 2.6)
+		look.y = clampf(look.y - rel.y * 0.005, -1.0, 1.0)
 	elif mode == WALK:
 		walk_yaw -= rel.x * 0.006
 		walk_pitch = clampf(walk_pitch - rel.y * 0.004, -1.1, 0.5)

@@ -24,6 +24,8 @@ var _plus := 0
 var _plus_l: Label
 var _plus_t := 0.0
 var _task_key := ""
+var _feel: TextureRect             ## flau oder verarztet
+var _edge: Edge
 
 
 func _init(h: Hud) -> void:
@@ -59,6 +61,8 @@ func build(root: Control, line: HBoxContainer) -> void:
 	r.add_child(_bar)
 	_plus_l = UiKit.label("", 20, Color("d98a00"), UiKit.bold)
 	r.add_child(_plus_l)
+	_feel = UiKit.icon("sick", 32)
+	r.add_child(_feel)
 	_task = UiKit.panel(UiKit.PAPER, 26, 9)
 	var y := 126.0 if hud.root.size.x > 1000.0 else 160.0
 	hud._safe(_task, Control.PRESET_TOP_LEFT, 14, y, 14, y)
@@ -163,7 +167,21 @@ func refresh() -> void:
 		toggle_tray()
 	var q := play.quest
 	var text := q.line() if q else ""
+	var next: Actor = play.waiting[0] if q == null and not play.waiting.is_empty() else null
+	if next:
+		text = "Geh zu %s: %s" % [next.get_meta("name"), Quest.LIST[next.get_meta("quest")].title]
+	_feel.visible = play.p != null and (play.p.sick or play.p.patch > 0.0)
+	if _feel.visible:
+		_feel.texture = Catalog.icon("sick" if play.p.sick else "bandage")
+		_feel.modulate.a = 1.0 if play.p.sick or play.p.patch > 10.0 or int(Game.gtime * 3.0) % 2 == 0 else 0.3
 	_task.visible = text != "" and not riding
+	if next and _task.visible:
+		_task_l.text = text
+		_clock.visible = false
+		if _task_key != "next":
+			_task_key = "next"
+			_task_i.texture = Catalog.icon("talk")
+			UiKit.bounce(_task)
 	if q and _task.visible:
 		_task_l.text = text
 		if _task_key != q.id:
@@ -173,7 +191,7 @@ func refresh() -> void:
 		_clock.visible = q.time >= 0.0
 		if q.time >= 0.0:
 			_clock.value = q.time / q.full
-	elif q == null:
+	elif q == null and next == null:
 		_task_key = ""
 	if _offer and is_instance_valid(_offer):
 		var a: Variant = _offer.get_meta("who")
@@ -235,10 +253,18 @@ func offer(a: Actor) -> void:
 	var b := UiKit.row(12)
 	b.alignment = BoxContainer.ALIGNMENT_CENTER
 	v.add_child(b)
-	b.add_child(UiKit.button("Später", "", UiKit.PAPER, close_offer, Vector2(140, 60), 21))
-	b.add_child(UiKit.button("Klar, los!", "play", UiKit.GREEN, func() -> void:
-		close_offer()
-		play.begin(a), Vector2(220, 66), 24))
+	b.add_child(UiKit.button("Später", "", UiKit.PAPER, close_offer, Vector2(110, 60), 21))
+	if play.quest:                         # man hilft gerade schon jemandem
+		var busy_ := UiKit.label("Gerade läuft noch: %s" % Quest.LIST[play.quest.id].title, 18, UiKit.SOFT)
+		v.add_child(busy_)
+		v.move_child(busy_, v.get_child_count() - 2)
+		b.add_child(UiKit.button("Jetzt wechseln", "swap", UiKit.YELLOW, func() -> void:
+			close_offer()
+			play.begin(a), Vector2(210, 60), 20))
+		if not a in play.waiting:
+			b.add_child(UiKit.button("Danach!", "check", UiKit.GREEN, yes, Vector2(160, 66), 23))
+	else:
+		b.add_child(UiKit.button("Klar, los!", "play", UiKit.GREEN, yes, Vector2(220, 66), 24))
 	UiKit.bounce(_offer)
 	a.talking = true
 	Game.speak(d.ask)
@@ -261,7 +287,13 @@ func yes() -> void:
 	if _offer:
 		var a: Actor = _offer.get_meta("who")
 		close_offer()
-		play.begin(a)
+		if play.quest == null:
+			play.begin(a)
+		elif play.remember(a):
+			Sfx.ui("star")
+			pop("%s wartet auf dich, bis du fertig bist." % a.get_meta("name"), "check")
+		else:
+			pop("Drei warten schon auf dich. Mach erst einen davon fertig!", "clock")
 
 
 # --- Tanzen --------------------------------------------------------------------------------------------------
@@ -372,6 +404,41 @@ func stars(n: int, of: int) -> void:
 		r.add_child(_count_l)
 	_count_l.text = str(n)
 	UiKit.bounce(_count)
+
+
+## Kleine Sterne am Bildrand zeigen, wohin man schauen muss.
+func edge(list: Array, cam: Camera3D) -> void:
+	if _edge == null or not is_instance_valid(_edge):
+		if list.is_empty() or not is_instance_valid(hud._special):
+			return
+		_edge = Edge.new()
+		_edge.set_anchors_preset(Control.PRESET_FULL_RECT)
+		_edge.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		hud._special.add_child(_edge)
+	_edge.at.clear()
+	var s := _edge.size
+	for e: Dictionary in list:
+		var q := cam.global_transform.affine_inverse() * (e.n as Node3D).global_position
+		var u := cam.unproject_position((e.n as Node3D).global_position)
+		if q.z < 0.0 and Rect2(Vector2.ZERO, s).grow(-24.0).has_point(u):
+			continue
+		var d := Vector2(q.x, -q.y).normalized() if q.z >= 0.0 else (u - s * 0.5).normalized()
+		var room := s * 0.5 - Vector2(48, 48)
+		_edge.at.push_back([s * 0.5 + d * minf(room.x / maxf(0.001, absf(d.x)), room.y / maxf(0.001, absf(d.y))), d, e.gold])
+	_edge.queue_redraw()
+
+
+class Edge extends Control:
+	var at := []
+
+	func _draw() -> void:
+		for e: Array in at:
+			var d: Vector2 = e[1]
+			var n := d.orthogonal()
+			var c: Vector2 = e[0]
+			draw_circle(c, 27.0, Color("fffdf8", 0.92), true, -1.0, true)
+			draw_colored_polygon([c + d * 42.0, c + d * 24.0 + n * 14.0, c + d * 24.0 - n * 14.0], Color("fffdf8", 0.92))
+			draw_texture_rect(Catalog.icon("star"), Rect2(c - Vector2(19, 19), Vector2(38, 38)), false, Color.WHITE if e[2] else Color(1, 1, 1, 0.85))
 
 
 func ride_card(r: Ride, got: int, of: int, st: int, snap: Image) -> void:
