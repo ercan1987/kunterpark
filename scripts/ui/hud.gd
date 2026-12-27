@@ -76,6 +76,7 @@ var saves := SavesUi.new(self)
 var map := MapUi.new(self)
 var team := TeamUi.new(self)
 var watch := WatchUi.new(self)
+var play := PlayUi.new(self)       ## Abenteuer im Besuchermodus
 var town := TownUi.new(self)
 var track := TrackUi.new(self)
 var trouble := TroubleUi.new(self)
@@ -131,6 +132,7 @@ func _ready() -> void:
 	trouble.setup()
 	friends.setup()
 	tale.setup()
+	play.attach(park.play)
 	park.director.goal_changed.connect(_refresh_day)
 	park.research.finished.connect(_invented)
 	park.season.changed.connect(_season_news)
@@ -1440,8 +1442,14 @@ func _build_guest() -> void:
 		_guest_ui[e[0]] = b
 	var mr := UiKit.panel(UiKit.PAPER, 26, 8)
 	var my := 72.0 if root.size.x > 1000.0 else 106.0
-	_safe(mr, Control.PRESET_TOP_LEFT, 14, my, 14, my)
-	_special.add_child(mr)
+	var ml_ := UiKit.row(8)
+	_safe(ml_, Control.PRESET_TOP_LEFT, 14, my, 14, my)
+	ml_.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_special.add_child(ml_)
+	ml_.add_child(mr)
+	play.build(_special, ml_)
+	_guest_ui["needs"] = p
+	_guest_ui["line"] = ml_
 	var r := UiKit.row(8)
 	mr.add_child(r)
 	r.add_child(UiKit.icon("coin", 32))
@@ -1459,11 +1467,12 @@ func _build_guest() -> void:
 	tr.offset_right = -14
 	tr.offset_top = 12
 	_special.add_child(tr)
+	_guest_ui["tools"] = tr
 	var slim := root.size.x < 900.0
 	var bb := UiKit.button("" if slim else "Rucksack", "backpack", UiKit.ORANGE, func() -> void: open_book("bag"), Vector2(64 if slim else 190, 60), 21, "Rucksack (R)")
 	tr.add_child(bb)
 	_guest_ui["bag"] = bb
-	tr.add_child(UiKit.button("" if slim else "Mein Heft", "stamp", UiKit.YELLOW, func() -> void: open_book("stamps"), Vector2(64 if slim else 165, 60), 21, "Stempel, Fotos, Zimmer"))
+	tr.add_child(UiKit.button("" if slim else "Mein Heft", "stamp", UiKit.YELLOW, func() -> void: open_book("hero"), Vector2(64 if slim else 165, 60), 21, "Heldenpass, Stempel, Fotos, Zimmer"))
 	if meet.building():
 		_guest_ui["chef"] = UiKit.button("Bauen", "hammer", UiKit.GREEN, leave_special, Vector2(150, 60), 22, "Beim Bauen helfen")
 	else:
@@ -1489,8 +1498,7 @@ func _build_guest() -> void:
 	er.offset_top = -16
 	er.offset_bottom = -16
 	_special.add_child(er)
-	for e: Array in [["jump", "Hüpfen (Leertaste)", func() -> void: rig.player.hop()], ["hand", "Winken (G)", func() -> void: rig.player.do_emote(9)], ["dance", "Tanzen (T)", func() -> void: rig.player.do_emote(8, 4.0)], ["photo", "Foto machen (F)", _photo], ["swap", "Blickwinkel (V)", _swap_view]]:
-		er.add_child(UiKit.button("", e[0], UiKit.PAPER, e[2], Vector2(64, 64), 20, e[1]))
+	play.row(er)
 	if Game.touch or DisplayServer.is_touchscreen_available():
 		var j := Joystick.new()
 		j.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
@@ -1508,7 +1516,7 @@ func _build_guest() -> void:
 		h.offset_top = -16
 		h.offset_bottom = -16
 		h.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		h.add_child(UiKit.label("Laufen: W A S D oder Pfeile\nUmschauen: Maus ziehen\nAktion: E, 2, 3, 4", 16, UiKit.SOFT))
+		h.add_child(UiKit.label("Laufen: W A S D oder Pfeile\nUmschauen: Maus ziehen\nAktion: E, 2, 3, 4\nHüpfen: Leertaste, Spielzeug: Q", 16, UiKit.SOFT))
 		_special.add_child(h)
 		var tw := h.create_tween()
 		tw.tween_interval(14.0)
@@ -1526,7 +1534,12 @@ func _refresh_guest() -> void:
 	_guest_ui.thirst.value = 1.0 - p.thirst / 100.0
 	_guest_ui.toilet.value = 1.0 - p.toilet / 100.0
 	_guest_ui.tired.value = 1.0 - p.tired / 100.0
-	_guest_ui.money.text = "%d Taschengeld" % p.money
+	_guest_ui.money.text = str(p.money)
+	var riding := p.state == Guest.RIDE
+	_guest_ui.needs.visible = not riding
+	_guest_ui.line.visible = not riding
+	_guest_ui.tools.visible = not riding
+	play.refresh()
 	_guest_ui.trash.visible = p.held != ""
 	if p.held != "":
 		_guest_ui.trash.texture = Catalog.icon("trash") if p.held == "trash" else Catalog.thing_pic(Catalog.thing_id(p.held, p.size) if p.held in Crowd.FOOD else p.held)
@@ -2040,6 +2053,7 @@ func _room_page(v: VBoxContainer) -> void:
 const PHOTOS := "user://fotos"
 
 func _photo() -> void:
+	park.play.photo_taken()
 	visible = false
 	await get_tree().process_frame
 	await RenderingServer.frame_post_draw
@@ -2115,14 +2129,15 @@ func open_book(tab: String) -> void:
 	tr.alignment = BoxContainer.ALIGNMENT_CENTER
 	v.add_child(tr)
 	var slim := root.size.x < 900.0
-	for e: Array in [["bag", "Rucksack", "backpack"], ["room", "Mein Zimmer", "home"], ["stamps", "Stempel", "stamp"], ["photos", "Fotos", "album"], ["look", "Figur", "shirt"]]:
-		tr.add_child(UiKit.button("" if slim else e[1], e[2], UiKit.YELLOW if e[0] == tab else UiKit.PAPER, open_book.bind(e[0]), Vector2(78 if slim else 160, 56), 19, e[1]))
+	for e: Array in [["hero", "Held", "spark"], ["bag", "Rucksack", "backpack"], ["room", "Zimmer", "home"], ["stamps", "Stempel", "stamp"], ["photos", "Fotos", "album"], ["look", "Figur", "shirt"]]:
+		tr.add_child(UiKit.button("" if slim else e[1], e[2], UiKit.YELLOW if e[0] == tab else UiKit.PAPER, open_book.bind(e[0]), Vector2(62 if slim else 142, 56), 18, e[1]))
 	tr.add_child(UiKit.button("", "cancel", UiKit.PAPER, func() -> void:
 		_book.queue_free()
 		_book = null, Vector2(56, 56)))
 	var cols := 10 if root.size.x > 900 else 6
 	close_stall()
 	match tab:
+		"hero": play.page(v)
 		"bag": _bag_page(v)
 		"room": _room_page(v)
 		"stamps":
@@ -2554,7 +2569,11 @@ func _unhandled_key_input(e: InputEvent) -> void:
 			return
 	if rig.mode == CamRig.WALK and rig.player and e is InputEventKey and e.pressed and not e.echo and not _mini and not _book:
 		match e.physical_keycode:
-			KEY_E, KEY_ENTER, KEY_1: _do_act(0)
+			KEY_E, KEY_ENTER, KEY_1:
+				if play.busy():
+					play.yes()
+				else:
+					_do_act(0)
 			KEY_2: _do_act(1)
 			KEY_3: _do_act(2)
 			KEY_4: _do_act(3)
@@ -2562,6 +2581,7 @@ func _unhandled_key_input(e: InputEvent) -> void:
 			KEY_G: rig.player.do_emote(9)
 			KEY_T: rig.player.do_emote(8, 4.0)
 			KEY_F: _photo()
+			KEY_Q: park.play.use_toy()
 			KEY_V: _swap_view()
 			KEY_R: open_book("bag")
 	if e.is_action_pressed("ui_cancel") and rig.mode != CamRig.ORBIT:

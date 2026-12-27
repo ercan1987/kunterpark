@@ -42,6 +42,7 @@ func _ready() -> void:
 		Game.isle = Share.isle_of(job.visit)
 		Game.park_name = Share.name_of(job.visit)
 		Game.wear(Saves.read().get("look"))
+		Game.hero = Hero.clean(Saves.read().get("hero", {}))
 		Game.stars = 99
 	else:
 		Game.isle = "home"

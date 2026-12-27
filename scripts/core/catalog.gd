@@ -170,6 +170,9 @@ const ITEMS := {
 	"swingseat": {"name": "Schaukelbank", "cat": "deco", "group": "way", "w": 1, "d": 1, "h": 1.9, "cost": 200, "beauty": 10, "stars": 6, "text": "Schaukeln und ausruhen für zwei."},
 	"lantern": {"name": "Lachlaterne", "cat": "deco", "group": "way", "w": 1, "d": 1, "h": 2.6, "cost": 400, "beauty": 9, "stars": 0, "tale": "h12"},
 	"cam": {"name": "Kamera", "cat": "deco", "group": "watch", "w": 1, "d": 1, "h": 3.2, "cost": 450, "beauty": 0, "stars": 4, "text": "Sieht Frechdachse und ruft den Wachi. In ihrer Nähe liegt weniger Müll."},
+	"trampoline": {"name": "Trampolin", "cat": "deco", "group": "play", "w": 1, "d": 1, "h": 0.6, "cost": 260, "beauty": 9, "stars": 0, "text": "Boing! Hier hüpfst du als Besucher immer höher."},
+	"piano": {"name": "Hüpfklavier", "cat": "deco", "group": "play", "w": 2, "d": 1, "h": 0.2, "cost": 420, "beauty": 12, "stars": 1, "text": "Jeder Schritt macht Musik. Auch die Gäste spielen mit."},
+	"spray": {"name": "Wasserspielplatz", "cat": "deco", "group": "play", "w": 2, "d": 2, "h": 0.3, "cost": 600, "beauty": 18, "stars": 2, "text": "Lauf durch die Fontänen! Kühlt ab und macht gute Laune."},
 	"lamp": {"name": "Laterne", "cat": "deco", "group": "way", "w": 1, "d": 1, "h": 2.6, "cost": 50, "beauty": 4, "stars": 0},
 	"hedge": {"name": "Heckenhase", "cat": "deco", "w": 1, "d": 1, "h": 2.4, "cost": 90, "beauty": 9, "stars": 1},
 	"flag": {"name": "Wimpel", "cat": "deco", "group": "way", "w": 1, "d": 1, "h": 3.5, "cost": 45, "beauty": 4, "stars": 1},
@@ -354,7 +357,7 @@ const MENU := {
 
 const PATH_COST := 5
 const RIDE_GROUPS := {"spin": "Rundherum", "high": "Hoch hinaus", "track": "Schienen", "water": "Wasser", "fun": "Quatsch", "show": "Shows"}
-const DECO_GROUPS := {"way": "Am Weg", "park": "Park", "room": "Kinderzimmer", "garden": "Ameisengarten", "sea": "Unterwasser", "pirate": "Piraten", "jungle": "Dschungel", "space": "Weltall", "fairy": "Märchen"}
+const DECO_GROUPS := {"way": "Am Weg", "play": "Zum Spielen", "park": "Park", "room": "Kinderzimmer", "garden": "Ameisengarten", "sea": "Unterwasser", "pirate": "Piraten", "jungle": "Dschungel", "space": "Weltall", "fairy": "Märchen"}
 const GROUPS := {"food": "Essen", "drink": "Trinken", "fun": "Andenken", "service": "Service"}
 const MAX_LEVEL := 3
 

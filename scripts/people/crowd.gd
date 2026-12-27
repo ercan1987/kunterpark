@@ -589,22 +589,17 @@ func draw() -> void:
 		var g := list[i]
 		var b: Basis
 		var own := false
-		if g.pose >= 40:
-			g.pose -= 40
 		if g.state == Guest.RIDE and g.ride:
 			var x := g.ride.seat_transform(g.seat)
 			g.pos = x.origin
 			g.pose = g.ride.pose_of(g.seat)
 			g.yaw = atan2(x.basis.z.x, x.basis.z.z)
 			own = not g.ride is BumperCrabs and (g.ride.player_seat == g.seat or (g.is_player and first_person))
-			if own:
-				# Kamera sitzt im Wagen: Man sieht seine eigenen Hände und Knie, aber nicht den Kopf
-				x.basis = g.ride.sit_basis
 			b = x.basis.orthonormalized() * g.scale * 0.92
 		else:
 			var c := cos(g.yaw) * g.scale
 			var s := sin(g.yaw) * g.scale
-			own = g.is_player and first_person       # Ich-Sicht: Hände und Essen ja, Kopf nein
+			own = g.is_player and first_person       # Ich-Sicht: nur das Essen in der Hand
 			b = Basis(Vector3(c, 0, -s), Vector3(0, g.scale, 0), Vector3(s, 0, c))
 		if g.hidden:
 			b = Basis.from_scale(Vector3.ONE * 0.001)
@@ -629,8 +624,10 @@ func draw() -> void:
 		if g.hat >= 0 and not own:
 			_one(_hats[g.hat], tc[g.hat], b, g)
 			tc[g.hat] += 1
-		if own:
-			g.pose += 40
+		if player and g != player and player.state != Guest.RIDE and g.pos.distance_squared_to(eye - Vector3.UP * 0.8) < 2.2:
+			b = Basis.from_scale(Vector3.ONE * 0.001)      # steht genau vor der Kamera
+		if own:                              # Die Kamera ist der Kopf: sich selbst sieht man nicht
+			b = Basis.from_scale(Vector3.ONE * 0.001)
 		var o := i * 20
 		_put(buf, o, b, g.pos, g.shirt, g)
 		if g.pos.distance_squared_to(eye) > 324.0:
@@ -639,10 +636,9 @@ func draw() -> void:
 		else:
 			_put(nb, nn * 20, b, g.pos, g.shirt, g)
 			nn += 1
-		if not own:
-			var ho: int = hn[g.hair_type] * 20
-			hn[g.hair_type] += 1
-			_put(hb[g.hair_type], ho, b, g.pos, g.hair, g)
+		var ho: int = hn[g.hair_type] * 20
+		hn[g.hair_type] += 1
+		_put(hb[g.hair_type], ho, b, g.pos, g.hair, g)
 		if g.balloon:
 			_put(bb, bn * 20, b, g.pos, g.balloon_col, g)
 			bn += 1

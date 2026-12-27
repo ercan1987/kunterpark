@@ -7,6 +7,7 @@ var _pose := PackedInt32Array()
 
 
 func _build() -> void:
+	snap = Vector3.ZERO                    # innen ist es zu eng für ein Foto
 	part("fun_base")
 	for i in 10:
 		seat(self, Vector3.ZERO)

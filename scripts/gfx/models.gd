@@ -56,6 +56,7 @@ static func all() -> Dictionary:
 	ModelsGrow.add(o)
 	ModelsTale.add(o)
 	ModelsWatch.add(o)
+	ModelsPlay.add(o)
 	return o
 
 

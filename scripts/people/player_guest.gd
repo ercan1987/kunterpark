@@ -13,7 +13,11 @@ signal tale                        ## mit der Figur am Tor reden
 var move := Vector2.ZERO           ## Steuerung, x rechts, y vorwärts
 var cam_yaw := 0.0
 var emote := 0
-var jump := 0.0
+var vy := 0.0                      ## Tempo nach oben oder unten
+var air := 0                       ## Sprünge seit dem letzten Boden
+var scoot := false                 ## fährt gerade Roller
+var float_t := 0.0                 ## so lange schwebt man noch an den Ballons
+var _roll := Vector3.ZERO
 var _bench: Building
 var _hammer := {}
 var _told := false
@@ -97,7 +101,7 @@ func _free(dt: float) -> void:
 		do_emote(5, 0.1)
 		Game.toast.emit("Ups! Das war zu spät. Schnell aufwischen!", "droplet")
 	var v := Basis(Vector3.UP, cam_yaw) * Vector3(move.x, 0, -move.y)
-	if state != FREE and (v.length() > 0.1 or jump > 0.5):
+	if state != FREE and (v.length() > 0.1 or vy > 0.5):
 		if state == SIT:
 			pos.y = 0.0
 		state = FREE
@@ -113,25 +117,97 @@ func _free(dt: float) -> void:
 		tired = maxf(0.0, tired - dt * (9.0 if _bench and is_instance_valid(_bench) and _bench.id == "lounger" else 6.5))
 		return
 	# müde Beine laufen langsamer
-	var sp := 4.4 * dt * lerpf(1.0, 0.62, smoothstep(75.0, 100.0, tired))
-	pose = 0
-	if v.length() > 0.1:
-		pose = 1
-		yaw = lerp_angle(yaw, atan2(v.x, v.z), minf(1.0, dt * 10.0))
-		for a: Vector3 in [Vector3(v.x, 0, 0), Vector3(0, 0, v.z)]:
-			var n := pos + a * sp
+	var sp := 4.4 * lerpf(1.0, 0.62, smoothstep(75.0, 100.0, tired))
+	if scoot:
+		sp = 8.6 if Hero.has("super") else 7.6
+	elif float_t > 0.0:
+		sp = 4.8
+	_roll = _roll.lerp(v * sp, minf(1.0, dt * (3.2 if scoot else 14.0)))
+	if v.length() < 0.1 and _roll.length() < 0.25:
+		_roll = Vector3.ZERO
+	pose = 33 if scoot else 0
+	if _roll != Vector3.ZERO:
+		if not scoot:
+			pose = 1
+		yaw = lerp_angle(yaw, atan2(_roll.x, _roll.z), minf(1.0, dt * (6.0 if scoot else 10.0)))
+		for a: Vector3 in [Vector3(_roll.x, 0, 0), Vector3(0, 0, _roll.z)]:
+			var n := pos + a * dt
 			if _walkable(n + a.normalized() * 0.25):
 				pos = Vector3(n.x, pos.y, n.z)
-	jump = maxf(0.0, jump - dt * 1.7)
-	pos.y = sin(jump * PI) * 0.75
+			elif scoot:
+				_roll -= a * minf(1.0, dt * 9.0)
 	cell = Park.cell_of(pos).clamp(Park.area.position, Park.area.end - Vector2i.ONE)
+	_fall(dt)
+
+
+## Schwerkraft, Trampolin und Ballons.
+func _fall(dt: float) -> void:
+	var b := park.building_at(cell)
+	var g := _ground(b)
+	if float_t > 0.0:
+		float_t -= dt
+		vy = 0.0
+		pos.y = lerpf(pos.y, 4.9 + sin(Game.gtime * 2.0) * 0.25, minf(1.0, dt * 1.3))
+		pose = 3
+		return
+	if pos.y <= g + 0.01 and vy <= 0.0:
+		pos.y = g
+		vy = 0.0
+		air = 0
+		if b and b.id == "trampoline" and g > 0.0:
+			_boing(4.6)
+		return
+	# über einem Haus landet man nicht, sondern gleitet zur Seite hinunter
+	if b and b.def.cat != "deco" and pos.y < float(b.def.h) + 0.4:
+		var way := pos - Vector3(b.position.x, pos.y, b.position.z)
+		pos += (way.normalized() if way.length() > 0.1 else Vector3.BACK) * dt * 5.0
+		vy = maxf(vy, -0.6)
+	vy = maxf(vy - dt * (10.5 if vy > 0.0 else 13.0), -9.0)
+	var hard := -vy
+	pos.y += vy * dt
+	pose = 4 if vy > 0.5 and not scoot else pose
+	if pos.y <= g and vy < 0.0:
+		pos.y = g
+		if b and b.id in ["trampoline", "mushroom"] and g > 0.0:
+			_boing(clampf(hard * 0.75 + 2.6, 4.6, 8.4) if b.id == "trampoline" else 7.8)
+			return
+		vy = 0.0
+		air = 0
+		if hard > 3.0:
+			Sfx.own("step", pos, 0.7)
+
+
+func _boing(v: float) -> void:
+	vy = v
+	air = 0
+	Sfx.own("pop", pos, 0.55)
+	if park.play:
+		park.play.boing(v)
+
+
+## Worauf steht man hier?
+func _ground(b: Building) -> float:
+	if b == null:
+		return 0.0
+	var d := Vector2(pos.x - b.position.x, pos.z - b.position.z).length()
+	match b.id:
+		"trampoline": return 0.5 if d < 0.95 else 0.0
+		"mushroom": return 1.95 if d < 1.0 and pos.y > 1.3 else 0.0
+	return 0.0
+
+
+func stop_toys() -> void:
+	scoot = false
+	float_t = 0.0
+	vy = 0.0
+	_roll = Vector3.ZERO
 
 
 func _walkable(p: Vector3) -> bool:
 	if not Park.inside(Park.cell_of(p)) or Park.clamp_pos(p, 0.5) != p:
 		return false
 	var b := park.building_at(Park.cell_of(p))
-	return b == null or (b.def.cat == "deco" and (float(b.def.h) < 1.2 or b.id in ["rainbow", "lamp", "cane"])) or (not _walkable_now() )
+	return b == null or pos.y > float(b.def.h) or (b.def.cat == "deco" and (float(b.def.h) < 1.2 or b.id in ["rainbow", "lamp", "cane"])) or (not _walkable_now() )
 
 
 ## Steckt die Figur in einem Gebäude fest, darf sie überall hinaus.
@@ -141,6 +217,7 @@ func _walkable_now() -> bool:
 
 
 func board(r: Ride, i: int) -> void:
+	stop_toys()
 	super(r, i)
 	if r.steer != "":
 		Game.toast.emit(r.steer, "hand")
@@ -295,7 +372,7 @@ func actions() -> Array:
 			state = FREE})
 		return o
 	if state == RIDE:
-		o.push_back({"text": "Abspringen", "icon": "exit", "do": _jump_off})
+		o.push_back({"text": "Aussteigen", "icon": "exit", "do": _jump_off})
 		return o
 	if state in [LINE, SERVE]:
 		o.push_back({"text": "Nicht warten", "icon": "exit", "do": func() -> void:
@@ -336,7 +413,7 @@ func actions() -> Array:
 		if absi(c.x - cell.x) <= 1 and absi(c.y - cell.y) <= 1:
 			o.push_back({"text": "Müll aufheben", "icon": "broom", "do": _pick_up.bind(c)})
 			break
-	if held in Crowd.FOOD and bites > 0 and bite_t <= 0.0:
+	if held in Crowd.FOOD and bites > 0 and bite_t <= 0.0 and not (park.play and park.play.quest is Quest.Ice):
 		o.push_front({"text": ("Trinken (noch %d)" if held == "cup" else "Abbeißen (noch %d)") % bites, "icon": "drink" if held == "cup" else "eat", "do": _bite})
 	if held == "trash":
 		o.push_back({"text": "Müll hinwerfen", "icon": "trash", "do": _litter})
@@ -368,6 +445,8 @@ func actions() -> Array:
 			Game.rare_met.emit(near)})
 	elif near:
 		o.push_back({"text": "Mit %s reden" % near.name, "icon": "talk", "do": _talk.bind(near)})
+	if park.play:
+		park.play.acts(o)              # zuletzt, damit der Auftrag ganz oben steht
 	return o
 
 
@@ -487,6 +566,7 @@ func _line_up(s: Shop) -> void:
 	if s.line.size() >= Shop.LINE.size():
 		Game.toast.emit("Die Schlange ist voll. Komm gleich wieder!", "clock")
 		return
+	stop_toys()
 	pos.y = 0.0
 	goal = s
 	cell = s.gate()
@@ -516,6 +596,7 @@ func _queue_up(r: Ride) -> void:
 	if not _afford(r.price):
 		return
 	pos.y = 0.0
+	stop_toys()
 	ride = r
 	r.queue.push_back(self)
 	state = QUEUE
@@ -742,9 +823,17 @@ func do_emote(e: int, secs := 2.4) -> void:
 
 
 func hop() -> void:
-	if state == FREE and jump <= 0.0:
-		jump = 1.0
-		Sfx.ui("swish", 0.6)
+	if state == SIT:
+		pos.y = 0.0
+		state = FREE
+	if state != FREE or float_t > 0.0:
+		return
+	var boots := Hero.has("boots")
+	if air >= (2 if boots else 1):
+		return
+	air += 1
+	vy = (7.4 if air == 1 else 6.4) if boots else 4.3
+	Sfx.ui("swish", 0.6)
 
 
 func in_hand() -> String:

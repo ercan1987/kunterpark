@@ -11,6 +11,7 @@ signal stats_changed
 signal post_came
 signal egg_touched
 signal rare_met(g: Guest)
+signal did(id: String, n: int)     ## der Besucher hat etwas gemacht, siehe count_stat
 
 var mode := "story"
 var money := 8000
@@ -44,6 +45,7 @@ var loan := {}                 ## offener Kredit, siehe Bank
 var floats: Array = []         ## selbst zusammengestellte Parade
 var away := {}                 ## Inseln, die gerade warten: Insel -> {park, director, money, mission, income}
 
+var hero := {}                     ## Heldenpass des Besuchers, siehe Hero
 var tale := {}                     ## Stand der Geschichte, siehe Tale
 var helper := {}                   ## beim Mitbauen im Park eines Freundes: {money, free, ids}, siehe Together
 var park: Park
@@ -214,6 +216,7 @@ func progress() -> int:
 
 func count_stat(id: String, n := 1) -> void:
 	stats[id] = int(stats.get(id, 0)) + n
+	did.emit(id, n)
 
 
 # --- Rucksack ------------------------------------------------------------------------
@@ -261,6 +264,7 @@ func stamp(id: String) -> void:
 	if stamps.has(id):
 		return
 	stamps[id] = true
+	did.emit("stamp", 1)
 	toast.emit("Neuer Stempel: %s" % Catalog.item(id).name, "stamp")
 	Sfx.ui("star")
 
@@ -304,7 +308,7 @@ func to_dict() -> Dictionary:
 	return {
 		"v": 7, "name": park_name, "when": int(Time.get_unix_time_from_system()), "mode": mode, "money": money, "stars": stars, "mission": mission, "difficulty": difficulty,
 		"earned": earned, "stats": stats, "stamps": stamps, "pocket": pocket, "look": look, "bag": bag, "home": home,
-		"isle": isle, "away": away, "friends": friends, "friend_day": friend_day, "post": post, "album": album, "pet": pet, "floats": floats, "loan": loan, "tale": tale,
+		"isle": isle, "away": away, "friends": friends, "friend_day": friend_day, "post": post, "album": album, "pet": pet, "floats": floats, "loan": loan, "tale": tale, "hero": hero,
 		"director": park.director.to_dict(), "park": park.to_dict(),
 	}
 
@@ -357,6 +361,7 @@ func reset(new_mode: String) -> void:
 	pet = {}
 	loan = {}
 	tale = {}
+	hero = {}
 	floats = []
 
 
@@ -405,6 +410,7 @@ func apply(d: Dictionary) -> void:
 	loan = d.get("loan", {})
 	if not (loan.has("left") and loan.has("rate")):
 		loan = {}
+	hero = Hero.clean(d.get("hero", {}))
 	tale = Tale.clean(d.get("tale", {}))
 	floats = d.get("floats", []).filter(func(k: String) -> bool: return Parade.WAGONS.has(k))
 	earned = int(d.get("earned", 0))
