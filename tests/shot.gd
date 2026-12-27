@@ -2644,3 +2644,17 @@ func alarm() -> void:
 			else: pk.trouble.choose(i)
 			sim(1.0); print("   Ausweg ", i, " sauber ", int(pk.cleanness()), " kaputt ", pk.buildings.filter(func(b): return b is Ride and b.state == Ride.BROKEN).size(), " Wirkung ", pk.director.buffs.map(func(b): return [b.who, b.fx]), " locken ", pk.crowd.wanted()); pk.director.buffs.clear()
 
+
+
+func dachslauf() -> void:
+	# als Besucher einen Frechdachs fangen, einer klaut wirklich, Wache weit weg wird per Kamera gerufen
+	var pk: Park = main.park; sim(30); for h in pk.staff.list.duplicate(): pk.staff.dismiss(h)
+	var r := pk.rascals.arrive(); var g: Guest = pk.crowd.list.filter(func(x): return x.state == Guest.WALK)[0]; g.held = "ice"
+	r.cell = g.cell; r.pos = g.pos + Vector3(0.9, 0, 0); r.target = r.pos; r.guest = g; r.wait = 0.0; pk.rascals.tick(0.05); print("geklaut ", g.held == "", " Beute ", r.loot, " ", pk.director.today.extra)
+	main.hud._enter_walk(); await get_tree().create_timer(0.5).timeout; var p: PlayerGuest = main.rig.player; p.pos = r.pos + Vector3(0.6, 0, 0); pk.rascals.tick(0.05); print("zu Fuß gefangen ", r.state == Rascals.CAUGHT); main.hud.leave_special()
+	var w := pk.staff.hire("watch", true); w.energy = 100.0; w.cell = Vector2i(19, 38); w.pos = Park.pos_of(w.cell); w.target = w.pos
+	var c := Vector2i(12, 12); while pk.can_place("cam", c, 0) != "": c += Vector2i(1, 0)
+	var k := pk.place("cam", c, 0, true); var q := pk.rascals.arrive(); q.cell = pk.path_beside(k, w.cell); q.pos = Park.pos_of(q.cell); q.target = q.pos; q.wait = 999.0; q.nerve = 999.0
+	print("Abstand ", int(w.pos.distance_to(q.pos)), " sieht selbst bis ", pk.staff.sight(w)); var t := 0.0
+	while q.state != Rascals.CAUGHT and t < 60.0: sim(0.2); t += 0.2
+	print("per Kamera gefangen ", q.state == Rascals.CAUGHT, " nach ", snappedf(t, 0.1), " s")
