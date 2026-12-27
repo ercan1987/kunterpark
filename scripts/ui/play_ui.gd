@@ -60,9 +60,10 @@ func build(root: Control, line: HBoxContainer) -> void:
 	_bar = UiKit.bar(0.0, UiKit.YELLOW, 84, 15)
 	r.add_child(_bar)
 	_plus_l = UiKit.label("", 20, Color("d98a00"), UiKit.bold)
+	_plus_l.custom_minimum_size.x = 44   # sonst wackelt das Schild bei jedem Funken
 	r.add_child(_plus_l)
 	_feel = UiKit.icon("sick", 32)
-	r.add_child(_feel)
+	line.add_child(_feel)
 	_task = UiKit.panel(UiKit.PAPER, 26, 9)
 	var y := 126.0 if hud.root.size.x > 1000.0 else 160.0
 	hud._safe(_task, Control.PRESET_TOP_LEFT, 14, y, 14, y)

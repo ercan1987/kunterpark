@@ -234,15 +234,6 @@ func _scatter() -> void:
 		pines = pines.slice(0, pines.size() / 3)
 	elif Game.isle == "cloud":
 		trees = trees.slice(0, trees.size() / 2)
-		# weiche Ränder um die Lücken
-		var puffs := []
-		for y in a.size.y:
-			for x in a.size.x:
-				var c := a.position + Vector2i(x, y)
-				if Isles.hole(c) and Park.DIRS.any(func(d: Vector2i) -> bool: return a.has_point(c + d) and not Isles.hole(c + d)):
-					var s := rng.randf_range(0.8, 1.15)
-					puffs.push_back(Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3(s, s * 0.8, s)), Park.pos_of(c) + Vector3(0, -0.85, 0)))
-		_nature.push_back(multi(Catalog.mesh("isle_puff"), puffs, false))
 	if Game.isle != "home":
 		_nature.push_back(prop("isle_back_" + Game.isle, {"desert": Vector3(-34, 1, -72 - g * 2.0), "snow": Vector3(20, 0, -74 - g * 2.0), "jungle": Vector3(-30, 0, -70 - g * 2.0), "cloud": Vector3(0, -3, -96 - g * 2.0)}[Game.isle], {"desert": 0.5, "jungle": 0.35}.get(Game.isle, 0.0), 1.25))
 	for e: Array in [[look[0], trees], [look[1], pines], [look[2], rocks], ["world_fence", f]]:
