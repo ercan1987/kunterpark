@@ -846,7 +846,6 @@ func _done(h: Helper) -> void:
 	h.job = null
 	h.goal = Vector2i(-1000, -1)
 	h.ride = null
-	h.beat = Vector2i(-1000, -1)
 
 
 ## Putzi schrubbt: Schaum, Besengeräusch, und das Schild am Klo zählt hoch.

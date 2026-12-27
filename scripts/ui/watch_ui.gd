@@ -108,12 +108,16 @@ func _step(d: int) -> void:
 ## Der nächste freie Wachi läuft zu dieser Kamera.
 func _call() -> void:
 	var c := hud.park.cams.list[at]
-	var to := hud.park.path_beside(c, hud.park.staff.list[0].cell if not hud.park.staff.list.is_empty() else Park.GATE_CELLS[0])
+	var to := hud.park.cams.spot(c)
 	var best: Staff.Helper = null
 	for h in hud.park.staff.list:
 		if h.type == "watch" and h.stage == "" and h.prey == null and (best == null or h.pos.distance_to(c.position) < best.pos.distance_to(c.position)):
 			best = h
-	if best == null or to.x < -900:
+	if to.x < -900:
+		hud.toast("Zu dieser Kamera führt kein Weg.", "path")
+		Sfx.ui("error")
+		return
+	if best == null:
 		hud.toast("Gerade hat kein Wachi Zeit." if hud.park.staff.count("watch") > 0 else "Du brauchst zuerst einen Wachi.", "info")
 		Sfx.ui("error")
 		return

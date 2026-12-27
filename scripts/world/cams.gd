@@ -78,6 +78,19 @@ func draw() -> void:
 		_mm.set_instance_transform(i, Transform3D(Basis(Vector3.UP, _yaw.get(list[i], 0.0)), eye(list[i])))
 
 
+## Wegkachel, von der aus man bei dieser Kamera ist.
+func spot(b: Building) -> Vector2i:
+	var best := Vector2i(-1000, -1)
+	var bd := 999.0
+	for y in range(-8, 9):
+		for x in range(-8, 9):
+			var c := b.origin + Vector2i(x, y)
+			if park.is_path(c) and Vector2(x, y).length() < bd and park.dist(Park.GATE_CELLS[0])[Park.ix(c)] >= 0:
+				bd = Vector2(x, y).length()
+				best = c
+	return best
+
+
 ## Welche Kamera wurde angetippt?
 func pick(from: Vector3, dir: Vector3) -> int:
 	for i in list.size():
