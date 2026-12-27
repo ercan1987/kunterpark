@@ -123,7 +123,16 @@ func hear(m: Dictionary) -> void:
 	_pose = p if p in MAY_POSE else 0
 	chef = Share._n(m.get("c"), 0, 1) == 1
 	var h := str(m.get("e", ""))
-	held = h if h in Crowd.HELD else ""
+	var po := Catalog.portion(h)
+	held = po[0] if po[0] in Crowd.HELD else ""
+	size = po[1]
+	var fo: Variant = m.get("f")
+	if held in Crowd.FOOD and fo is Array and fo.size() == 2:
+		bites = Share._n(fo[0], 0, 3)
+		if Share._n(fo[1], 0, 1) == 1 and bite_t <= 0.0:
+			bite_t = bite_len()
+	else:
+		bites = size
 	hat = Share._n(m.get("h"), -1, Crowd.HATS - 1)
 	balloon = Share._n(m.get("b"), 0, 1) == 1
 	_show_plan(m)
@@ -156,6 +165,7 @@ func tick(dt: float) -> void:
 	_age += dt
 	if icon_t > 0.0:
 		icon_t -= dt
+	bite_t = maxf(0.0, bite_t - dt)
 	if state == RIDE:
 		if ride == null or not is_instance_valid(ride) or seat >= ride.riders.size():
 			state = FREE

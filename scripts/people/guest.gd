@@ -48,10 +48,17 @@ var pants := 0.0
 var phase := 0.0
 var balloon := false
 var balloon_col := Color.WHITE
-var ate := 0.0
+var ate := 0.0                     ## voller Bauch: steigt mit jedem Bissen, sinkt um 1 je Sekunde
+var dizzy := 0.0                   ## Drehwurm: wächst mit wilden Fahrten, lässt langsam nach
 var pose := 1                      ## Haltung für den Shader
 var held := ""                     ## was in der Hand ist (siehe Crowd.HELD)
-var held_t := 0.0
+var size := 2                      ## Portion in der Hand: 1 klein, 2 mittel, 3 groß
+var bites := 0                     ## so oft wird noch abgebissen, klein einmal, groß dreimal
+var bite_t := 0.0                  ## läuft, während gerade abgebissen oder getrunken wird
+var next_bite := 0.0
+var meal := {}                     ## was die ganze Portion bewirkt, jeder Bissen gibt seinen Teil
+var act := 0.5                     ## wie weit der Biss ist, 0 bis 1 (für den Shader)
+var _tasted := false
 var hat := -1
 var painted := false
 var umbrella := false
@@ -71,6 +78,7 @@ var hidden := false                ## gerade hinter einer Tür
 var step := 0                      ## Schritt in einer Handlung
 var place := -1                    ## Kabine, Stand oder Sitzplatz
 var spot := {}                     ## {b, cell, kind} Bank, Müllmonster, Brunnen ...
+var order := 1                     ## bestellte Größe: 0 klein, 1 mittel, 2 groß
 var snack := ""                    ## woraus der Müll in der Hand mal war
 var carry := 0                     ## so viele Kacheln trägt er den Müll noch
 var _bench_look := -1
@@ -201,17 +209,15 @@ func tick(dt: float) -> void:
 	var w := park.director.weather
 	hunger = minf(100.0, hunger + dt * 0.26 * need * Isles.need("hunger"))
 	thirst = minf(100.0, thirst + dt * 0.33 * need * (2.0 if w == "heat" and not park.research.has("weather") else 1.0) * Isles.need("thirst"))
-	toilet = minf(100.0, toilet + dt * 0.12 * Isles.need("toilet"))
+	toilet = minf(100.0, toilet + dt * 0.125 * Isles.need("toilet"))
 	if state in [WALK, LEAVE, TICKET, QUEUE, LINE]:
 		tired = minf(100.0, tired + dt * (0.34 if state == WALK else 0.14) * need * (1.25 if w == "heat" else 1.0))
 	elif state == RIDE:
 		tired = maxf(0.0, tired - dt * 0.35)
 	_noises(dt)
-	if held_t > 0.0:
-		held_t -= dt
-		if held_t <= 0.0:
-			_finish_snack()
+	_munch(dt)
 	ate = maxf(0.0, ate - dt)
+	dizzy = maxf(0.0, dizzy - dt * 0.012)
 	if icon_t > 0.0:
 		icon_t -= dt
 	var bad := maxf(0.0, hunger - 75.0) + maxf(0.0, thirst - 75.0) + maxf(0.0, toilet - 75.0) + maxf(0.0, tired - 80.0) * 0.8
@@ -253,11 +259,7 @@ func tick(dt: float) -> void:
 			pose = 12 if toilet > 84.0 else 1
 			_grid_walk(dt)
 			if toilet >= 100.0 and state == WALK and not inspector:
-				_drop_goal()
-				state = OOPS
-				t = 0.0
-				step = 0
-				show("toilet", 2.0)
+				_wet_pants()
 		TICKET:
 			_at_desk(dt)
 		LOST:
@@ -273,6 +275,11 @@ func tick(dt: float) -> void:
 				yaw = lerp_angle(yaw, ride.rotation.y + PI, minf(1.0, dt * 4.0))
 			t += dt
 			happy = maxf(0.0, happy - dt * 0.12)
+			if toilet >= 100.0 and not inspector:
+				ride.queue.erase(self)
+				ride = null
+				_wet_pants()
+				return
 			if t > 75.0 / l and i > 4 and randf() < dt * 0.05 * l:
 				ride.queue.erase(self)
 				feel(-10.0, "clock")
@@ -300,6 +307,9 @@ func tick(dt: float) -> void:
 				_after_ride()
 		LINE:
 			_line(dt)
+			if state == LINE and toilet >= 100.0 and not inspector:
+				_leave_shop()
+				_wet_pants()
 		SERVE:
 			_serve(dt)
 		INSIDE:
@@ -316,6 +326,7 @@ func tick(dt: float) -> void:
 			if step == 0 and t > 1.1:
 				step = 1
 				park.add_litter(cell, Vector3(pos.x, 0.012, pos.z), "pee")
+				park.director.note("extra", "pee")
 				Sfx.at("splash", pos, 0.45)
 				Fx.burst(park, pos + Vector3.UP * 0.3, "pee", 0.5)
 				toilet = 12.0
@@ -341,11 +352,118 @@ func tick(dt: float) -> void:
 				Sfx.at("sick", pos, 0.8)
 			if was > 0.8 and t <= 0.8:
 				park.add_litter(cell, Vector3(p.x, 0.012, p.z), "sick")
+				park.director.note("extra", "sick")
 				feel(-8.0, "sick")
+				# Das steckt an: Wer gerade gegessen hat und zusieht, dem wird auch flau
+				for o in crowd.list:
+					if o != self and not o.is_player and o.state == WALK and o.ate > 35.0 and o.pos.distance_to(pos) < 3.2 and randf() < 0.16:
+						o._throw_up()
+						o.t = 2.4 + randf() * 0.8
 			if t <= 0.0:
 				state = WALK
 				if sick:
 					goal = _find_shop("sick")
+
+
+## Zu lange gewartet: Es geht in die Hose.
+func _wet_pants() -> void:
+	_drop_goal()
+	pos.y = 0.0
+	state = OOPS
+	t = 0.0
+	step = 0
+	show("toilet", 2.0)
+
+
+## Der Bauch macht nicht mehr mit.
+func _throw_up() -> void:
+	_drop_goal()
+	state = SICK
+	sick = true
+	t = 2.4
+	dizzy *= 0.4
+	show("sick", 1.6)
+
+
+# --- Essen und Trinken ---------------------------------------------------------------
+
+func bite_len() -> float:
+	return 1.5 if held == "cup" else 1.25
+
+
+## Wie viel schon weg ist, 0 bis 1. Der Biss selbst zählt ab der Mitte der Bewegung.
+func gone() -> float:
+	return clampf(1.0 - bites / float(maxi(1, size)), 0.0, 1.0) if bites > 0 or bite_t > 0.0 else 0.0
+
+
+## Etwas Leckeres in die Hand nehmen.
+func take_food(id: String, what: Dictionary) -> void:
+	var p := Catalog.portion(id)
+	held = p[0]
+	size = p[1]
+	bites = size
+	meal = what
+	bite_t = 0.0
+	next_bite = randf_range(1.0, 3.0)
+
+
+func eating() -> bool:
+	return held in Crowd.FOOD and bites > 0
+
+
+## Was noch in der Hand steckt und erst mit dem Essen wirkt.
+func coming(what: String) -> float:
+	return float(meal.get(what, 0.0)) * bites / float(maxi(1, size)) if eating() else 0.0
+
+
+func _munch(dt: float) -> void:
+	if not held in Crowd.FOOD or hidden or not (state in [WALK, LEAVE, QUEUE, LINE, SPOT, FREE, SIT, EMOTE, CHEER] or bite_t > 0.0 and state == PLAY):
+		return
+	if bite_t > 0.0:
+		var half := bite_len() * 0.5
+		bite_t -= dt
+		if not _tasted and bite_t <= half:
+			_tasted = true
+			_taste()
+		if bite_t <= 0.0:
+			bite_t = 0.0
+			next_bite = randf_range(3.0, 6.5)
+			if bites <= 0 and held in Crowd.FOOD:
+				_finish_snack()
+		return
+	if is_player:
+		return
+	next_bite -= dt
+	if next_bite <= 0.0:
+		start_bite()
+
+
+func start_bite() -> void:
+	if bites <= 0:
+		bites = 1
+	bite_t = bite_len()
+	_tasted = false
+
+
+## Ein Bissen oder Schluck: Jetzt wirkt sein Teil der Portion.
+func _taste() -> void:
+	bites -= 1
+	var part := 1.0 / maxi(1, size)
+	hunger = clampf(hunger - float(meal.get("hunger", 0.0)) * part, 0.0, 100.0)
+	thirst = clampf(thirst - float(meal.get("thirst", 0.0)) * part + float(meal.get("dry", 0.0)) * part, 0.0, 100.0)
+	toilet = minf(100.0, toilet + float(meal.get("toilet", 0.0)) * part)
+	ate += float(meal.get("full", 0.0)) * part
+	feel(float(meal.get("fun", 0.0)) * part, "heart" if is_player or randf() < 0.2 else "")
+	if pos.distance_squared_to(Sfx.listener) < 200.0:
+		Sfx.at("pour" if held == "cup" else "eat", pos, 0.55)
+		if held != "cup":
+			Fx.crumbs(park, pos + Vector3(sin(yaw) * 0.24, 0.74 * scale + pos.y * 0.0, cos(yaw) * 0.24), Color(ModelsFood.CUT[held][3]))
+	# viel zu viel auf einmal
+	if ate > 170.0 and randf() < 0.5 and state in [WALK, FREE]:
+		held = ""
+		bites = 0
+		bite_t = 0.0
+		_throw_up()
 
 
 ## Kleine Geräusche nebenbei: kauen, niesen, seufzen. Zu hören nur ganz in der Nähe.
@@ -353,9 +471,7 @@ func _noises(dt: float) -> void:
 	if hidden or pos.distance_squared_to(Sfx.listener) > 200.0:
 		return
 	var r := randf() / dt
-	if held in Crowd.FOOD and r < 0.12:
-		Sfx.at("eat" if held != "cup" else "pour", pos, 0.45)
-	elif r < 0.0025 * (3.0 if park.director.weather in ["rain", "snow"] else 1.0):
+	if r < 0.0025 * (3.0 if park.director.weather in ["rain", "snow"] else 1.0):
 		Sfx.at("sneeze", pos, 0.6)
 	elif tired > 75.0 and r < 0.05:
 		Sfx.at("sigh", pos, 0.5)
@@ -583,6 +699,8 @@ func _choose() -> void:
 	var hunger_ := hunger
 	var rain := park.director.weather == "rain"
 	var want := ""
+	thirst_ -= coming("thirst")
+	hunger_ -= coming("hunger")
 	if fam:
 		fam.share()
 		toilet_ = fam.need("toilet")
@@ -865,16 +983,39 @@ func _after_ride() -> void:
 	var match_ := 1.0 - 0.6 * absf(brave - ride.thrill)
 	feel(ride.joy() * 0.24 * match_ / (0.6 + 0.4 * int(ridden[k]) * park.director.level()))
 	think_t = randf_range(0.0, 2.0)
-	if ride.thrill > 0.45 and ate > 0.0 and randf() < ride.thrill * 0.4:
-		state = SICK
-		sick = true
-		t = 2.4
-		show("sick", 1.6)
+	dizzy += ride.thrill * 0.55 + (0.25 if ride.whirls or ride.def.get("group", "") == "spin" else 0.0)
+	if randf() < queasy(ride.thrill):
+		_throw_up()
+	elif toilet > 66.0 and ride.thrill > 0.4 and randf() < 0.14 and not inspector:
+		_wet_pants()                    # vor Lachen und Kribbeln
 	elif randf() < 0.55:
 		state = CHEER
 		t = randf_range(0.8, 1.8)
 		show("heart" if match_ > 0.75 else "smile")
 	ride = null
+
+
+## Wie leicht wird einem nach dieser Fahrt schlecht? Voller Bauch und Drehwurm zählen, dazu die Fahrt.
+func queasy(thrill: float) -> float:
+	var wild := smoothstep(0.2, 0.9, thrill)
+	return clampf((wild * (0.09 + ate / 46.0) + maxf(0.0, dizzy - 0.6) * (0.3 + 0.5 * wild)) * float({"easy": 0.6, "hard": 1.3}.get(Game.difficulty, 1.0)), 0.0, 0.8)
+
+
+## Welche Größe? Kinder und kleiner Hunger nehmen klein, ein Bärenhunger nimmt groß.
+func _portion(s: Shop) -> int:
+	if not s.def.need in ["hunger", "thirst"]:
+		return 1
+	var want: float = get(s.def.need)
+	if money >= int(s.price * 2.6) and want > 66.0 and randf() < 0.5:
+		return 2
+	if money < s.price * 1.4 or want < 42.0 or scale < 0.95 and randf() < 0.45:
+		return 0
+	return 1
+
+
+## Was kostet ihn die Portion?
+func bill(s: Shop) -> int:
+	return int(round(s.price * float(Catalog.MENU[s.id][order][1]))) if s.def.need in ["hunger", "thirst"] else s.price
 
 
 ## Zahlen und Wirkung. Danach geht es weiter.
@@ -883,11 +1024,12 @@ func _buy() -> void:
 	_leave_shop()
 	if s == null or not is_instance_valid(s):
 		return
-	if s.price > money:
+	var cost := bill(s)
+	if cost > money:
 		feel(-3.0, "money")
 		return
-	money -= s.price
-	s.served()
+	money -= cost
+	s.served(cost)
 	park.director.sold(s.id)
 	apply_shop(s)
 
@@ -995,12 +1137,13 @@ func _serve(dt: float) -> void:
 			pose = 10
 			if t > 0.45:
 				step = 1
+				order = _portion(s)
 				if s.def.need == "cash":
 					crowd.toss("coin", s.counter(), hand_pos(), 0.5, 0.5)
 				elif s.price > 0:
 					crowd.toss("coin", hand_pos(), s.counter(), 0.45, 0.4)
 					Sfx.at("coin", pos, 0.35)
-					crowd.price_tag(s.counter() + Vector3.UP * 0.9, s.price)
+					crowd.price_tag(s.counter() + Vector3.UP * 0.9, bill(s))
 		1:
 			pose = 0
 			if t > 0.95:
@@ -1021,6 +1164,8 @@ func _serve(dt: float) -> void:
 
 ## Was reicht einem diese Bude über die Theke?
 func thing_of(s: Shop) -> String:
+	if s.def.need in ["hunger", "thirst"]:
+		return Catalog.MENU[s.id][order][4]
 	if s.def.held != "":
 		return s.def.held
 	return {"info": "map"}.get(s.id, "")
@@ -1370,15 +1515,8 @@ func apply_shop(s: Shop) -> void:
 		feel(3.0)
 	match d.need:
 		"hunger":
-			hunger = maxf(0.0, hunger - d.gain * boost)
-			thirst = clampf(thirst + d.dry, 0.0, 100.0)
-			toilet = minf(100.0, toilet + 7.0)
-			ate = 0.0 if d.get("healthy", false) else 90.0
 			eaten[s.id] = int(eaten.get(s.id, 0)) + 1
 		"thirst":
-			thirst = maxf(0.0, thirst - d.gain * boost)
-			toilet = minf(100.0, toilet + 15.0)
-			ate = maxf(ate, 30.0)
 			eaten[s.id] = int(eaten.get(s.id, 0)) + 1
 		"toilet":
 			toilet = 0.0
@@ -1405,9 +1543,8 @@ func apply_shop(s: Shop) -> void:
 			if randf() < float(d.win) + 0.12 * (s.level - 1):
 				feel(10.0, "party")
 				plush = plush or randf() < 0.4
-	if d.held != "" and d.need in ["hunger", "thirst"]:
-		held = d.held
-		held_t = randf_range(12.0, 22.0)
+	if d.need in ["hunger", "thirst"]:
+		take_food(Catalog.MENU[s.id][order][4], portion_of(d, order, boost))
 	var again := int(eaten.get(s.id, 1))
 	feel(float(d.fun) * boost * minf(1.6, s.hot()) / (0.5 + 0.5 * again) + (6.0 if s.id == fav else 0.0), "heart" if randf() < 0.35 else "")
 
@@ -1422,6 +1559,14 @@ func _finish_snack() -> void:
 		carry = randi_range(5, 12)
 		if randf() < 0.22 * park.director.level():
 			carry = 1
+
+
+## Alles, was in einer Portion steckt. n: 0 klein, 1 mittel, 2 groß.
+static func portion_of(d: Dictionary, n: int, boost := 1.0) -> Dictionary:
+	var much: float = [0.65, 1.0, 1.7][n]
+	if d.need == "thirst":
+		return {"thirst": float(d.gain) * much * boost, "toilet": [8.0, 18.0, 36.0][n], "full": [8.0, 18.0, 45.0][n], "fun": [1.0, 2.0, 4.0][n]}
+	return {"hunger": float(d.gain) * much * boost, "dry": float(d.dry) * much, "toilet": [4.0, 8.0, 14.0][n], "full": [28.0, 60.0, 115.0][n] * (0.35 if d.get("healthy", false) else 1.0), "fun": [1.0, 2.0, 4.0][n]}
 
 
 ## Kein Müllmonster weit und breit: Dann landet der Müll auf dem Weg.

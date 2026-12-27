@@ -9,7 +9,6 @@ var _boo := 0.0
 
 
 func _build() -> void:
-	cam_off = Vector3(0, 1.1, 0.1)
 	part("ghost_base")
 	for i in 4:
 		var c := Node3D.new()

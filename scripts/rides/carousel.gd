@@ -9,7 +9,6 @@ var _look: MeshInstance3D
 
 
 func _build() -> void:
-	cam_off = Vector3(0, 1.0, 0.55)
 	part("carousel_base")
 	_spin = Node3D.new()
 	_spin.position = Vector3(0, 0, -1.0)

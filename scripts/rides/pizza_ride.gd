@@ -7,7 +7,6 @@ var _spin := 0.0
 
 
 func _build() -> void:
-	cam_off = Vector3(0, 1.1, 0.12)
 	part("pizza_base")
 	_disc = Node3D.new()
 	add_child(_disc)

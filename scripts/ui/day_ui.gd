@@ -197,6 +197,10 @@ func report(rep: Dictionary) -> void:
 	var bad := int(ex.get("stolen", 0)) + int(ex.get("spilt", 0)) + int(ex.get("loose", 0))
 	if bad + int(ex.get("caught", 0)) > 0:
 		hud._line(v, "detective", "Frechdachse: %d erwischt, %s" % [int(ex.get("caught", 0)), "kein Streich hat geklappt!" if bad == 0 else "ein Streich hat geklappt." if bad == 1 else "%d Streiche haben geklappt." % bad])
+	var ill := int(ex.get("sick", 0))
+	var wet := int(ex.get("pee", 0))
+	if ill + wet > 2:
+		hud._line(v, "sick", "%d mal übergeben, %d mal in die Hose. %s" % [ill, wet, "Mehr Klos und kürzere Schlangen helfen." if wet > ill else "Mit vollem Bauch und nach wilden Bahnen wird vielen schlecht."])
 	if rep.news != "":
 		hud._line(v, "rocket", rep.news)
 	hud._line(v, "calendar", "Was nehmen wir uns für heute vor?")

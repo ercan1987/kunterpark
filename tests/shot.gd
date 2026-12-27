@@ -327,7 +327,7 @@ func gast() -> void:
 		print("KEINE AKTION ", t, " in ", p.actions().map(func(x): return x.text)); return false
 	near.call("floss"); main.hud._refresh_guest(); act.call("Zuckerwatte"); print("Hand ", p.held, " Geld ", p.money)
 	main.rig.walk_yaw = 0.6; p.yaw = 2.0; await shot("g1", 6)
-	p.held_t = 0.05; await get_tree().process_frame; sim(0.2); print("Muell in Hand ", p.trash_hand)
+	p.bites = 1; p.start_bite(); await get_tree().process_frame; sim(2.0); print("Muell in Hand ", p.held)
 	near.call("toilet"); act.call("Klo")
 	near.call("hat"); act.call("Hutladen"); near.call("paint"); p.money = 80; act.call("Schmink"); near.call("plush"); act.call("Kuschel")
 	p.state = Guest.FREE; p.do_emote(8, 5.0); main.rig.walk_yaw = 0.0; await shot("g2", 6)
@@ -2662,3 +2662,208 @@ func dachslauf() -> void:
 		sim(0.2); near = near or w.cell == pk.cams.spot(k)
 	print("gerufen und angekommen ", near, " ", [w.cell, w.beat, w.stage, int(w.energy), w.prey != null, pk.rascals.list.size()])
 	print("per Kamera gefangen ", q.state == Rascals.CAUGHT, " nach ", snappedf(t, 0.1), " s")
+
+func richtung() -> void:
+	# Zeigt der Sitz dorthin, wohin man gerade fährt? Winkel zwischen Sitz und Bewegung, je Bahn
+	H = 1.0 / 30.0
+	var only := OS.get_cmdline_user_args().slice(2)
+	for id in (Catalog.ids("ride") if only.is_empty() else only):
+		var pk: Park = main.park
+		for b in pk.buildings.duplicate(): pk.remove(b, false)
+		pk.crowd.list.clear()
+		road(4, 22, 35, 23)
+		var d := Catalog.item(id)
+		var r: Ride = pk.place(id, Vector2i(20 - d.w / 2, 22 - d.d), 0, true)
+		if r is Coaster:
+			r.points = CoasterTrack.magic(r); r.rebuild(); r.finished_track = true
+		main.rig.start_ride(r); main.rig._blend = 1.0
+		var g0: Guest = pk.crowd.spawn(); var si := r._next_free(); r.riders[si] = g0; g0.board(r, si)
+		var last := Vector3.INF; var sum := 0.0; var w := 0.0; var vm := 0.0; var up := 0.0; var cam := 0.0; var n := 0; var spin := 0.0; var ly := 0.0; var flat := 0.0; var fw := 0.0
+		for k in 6000:
+			r.tick(H); pk.crowd.tick(H); Game.gtime += H; main.rig._process(H)
+			if r.state != Ride.RUN:
+				if n > 60: break
+				continue
+			var x := r.seat_transform(main.rig.seat).orthonormalized(); n += 1
+			if last != Vector3.INF:
+				var v := (x.origin - last) / H; var l := v.length()
+				vm = maxf(vm, l); up += absf(v.y) * H
+				var yy := atan2(x.basis.z.x, x.basis.z.z); spin = maxf(spin, absf(angle_difference(ly, yy)) / H)
+				if l > 0.5:
+					sum += rad_to_deg(x.basis.z.angle_to(v)) * l; w += l
+					cam += rad_to_deg((-main.rig.cam.global_basis.z).angle_to(v)) * l
+					var h := Vector3(v.x, 0, v.z)
+					if h.length() > 0.5: flat += rad_to_deg(absf(angle_difference(yy, atan2(h.x, h.z)))) * h.length(); fw += h.length()
+			ly = atan2(x.basis.z.x, x.basis.z.z); last = x.origin
+		main.rig.stop_special()
+		print("%-10s Sitz/Fahrt %3.0f Grad (waagerecht %3.0f)  Kamera/Fahrt %3.0f  max %4.1f m/s  Sitz dreht max %3.0f Grad/s  auf und ab %5.1f m" % [id, sum / maxf(w, 0.01), flat / maxf(fw, 0.01), cam / maxf(w, 0.01), vm, rad_to_deg(spin), up])
+
+func sitzblick() -> void:
+	# Bilder aus dem Sitz: je Bahn drei Augenblicke der Fahrt
+	main.hud.root.visible = false
+	H = 1.0 / 30.0
+	Look.calm = false
+	var only := OS.get_cmdline_user_args().slice(2)
+	for id in (Catalog.ids("ride") if only.is_empty() else only):
+		var pk: Park = main.park
+		for b in pk.buildings.duplicate(): pk.remove(b, false)
+		pk.crowd.list.clear()
+		road(4, 22, 35, 23)
+		var d := Catalog.item(id)
+		var r: Ride = pk.place(id, Vector2i(20 - d.w / 2, 22 - d.d), 0, true)
+		if r is Coaster:
+			r.points = CoasterTrack.magic(r); r.rebuild(); r.finished_track = true
+		for i in r.riders.size():
+			var g: Guest = pk.crowd.spawn(); r.riders[i] = g; g.board(r, i)
+		main.rig.start_ride(r); main.rig.seat = mini(1, r.seats.size() - 1); r.player_seat = main.rig.seat; main.rig._blend = 1.0
+		RenderingServer.render_loop_enabled = false
+		var n := 0; var up := 1.0
+		for k in 5000:
+			r.tick(H); pk.crowd.tick(H); Game.gtime += H; main.rig._process(H)
+			if r.state != Ride.RUN:
+				if n > 60: break
+				continue
+			n += 1
+			var uy := r.seat_transform(main.rig.seat).basis.orthonormalized().y.y
+			var sec := n * H
+			var hit := -1
+			for j in 3:
+				if absf(sec - r.duration * [0.25, 0.5, 0.72][j]) < H * 0.51: hit = j
+			if r is Coaster and uy < -0.5 and up >= -0.5: hit = 3
+			up = uy
+			if hit >= 0:
+				RenderingServer.render_loop_enabled = true
+				await shot("b_%s_%d" % [id, hit], 3)
+				RenderingServer.render_loop_enabled = false
+		main.rig.stop_special(); main.rig._blend = 1.0
+	RenderingServer.render_loop_enabled = true
+
+func portionen() -> void:
+	# Essen in der Hand: drei Größen nebeneinander, dann ein Biss in fünf Bildern
+	main.hud.root.visible = false
+	sim(3); main.hud._enter_walk(); main.rig._blend = 1.0
+	await get_tree().process_frame
+	var p: PlayerGuest = main.rig.player
+	var pk: Park = main.park
+	pk.crowd.list = pk.crowd.list.filter(func(g: Guest) -> bool: return g.is_player)
+	pk.director.hold = true
+	p.pos = Vector3(-30, 0, 10); p.hidden = true
+	var i := 0
+	for id: String in ["ice", "fries", "pizza", "burger", "donut", "floss", "popcorn", "pretzel", "fruit", "lolly", "cup"]:
+		for n in 3:
+			for part in 2:
+				var g: Guest = pk.crowd.spawn()
+				g.scale = 0.9; g.hat = -1; g.umbrella = false; g.balloon = false; g.fam = null; g.hair_type = 0
+				g.pos = Vector3(-7.5 + i * 1.5, 0, 12 + n * 1.5 + part * 5.2); g.yaw = 0.0; g.state = Guest.WALK; g.pose = 0; g.age = 500; g.plush = false
+				g.held = id; g.size = n + 1; g.bites = n + 1 if part == 0 else maxi(0, n); g.bite_t = 0.0 if part == 0 else g.bite_len() * 0.5
+				g.icon_t = 0.0
+		i += 1
+	Game.speed = 0.0
+	pk.crowd.process_mode = Node.PROCESS_MODE_DISABLED
+	var film := func(eye: Vector3, at_: Vector3, name: String) -> void:
+		main.rig.film(eye, at_, 40.0, true)
+		for g in pk.crowd.list:
+			if g.fam: g.fam = null
+			if not g.is_player: g.pose = 0
+		pk.crowd.draw()
+		await shot(name, 2)
+	for k in 3:
+		await film.call(Vector3(-5.0 + k * 5.0, 2.6, 19.6), Vector3(-5.0 + k * 5.0, 0.6, 13.2), "p_ganz%d" % k)
+		await film.call(Vector3(-5.0 + k * 5.0, 2.6, 24.8), Vector3(-5.0 + k * 5.0, 0.6, 18.4), "p_biss%d" % k)
+	# eine Figur nah, Ablauf
+	for id: String in ["burger", "cup", "ice"]:
+		var g: Guest = pk.crowd.list[-1]
+		for o in pk.crowd.list:
+			if o != g: o.pos = Vector3(-30, 0, 20)
+		g.pos = Vector3(0, 0, 30); g.held = id; g.size = 3; g.yaw = 0.5; g._tasted = true; g.toilet = 0.0
+		for k in 5:
+			g.bites = 3 if k < 2 else 1
+			g.bite_t = g.bite_len() * (1.0 - [0.02, 0.2, 0.45, 0.62, 0.95][k])
+			await film.call(Vector3(0.5, 1.2, 32.4), Vector3(0, 0.72, 30), "p_%s%d" % [id, k])
+			print(id, k, " Haltung ", g.pose, " act ", g.act, " weg ", g.gone())
+
+func naschen() -> void:
+	# Besucher: jede Größe kaufen, abbeißen, Wirkung, Müll hinwerfen, Wachi, Übelkeit, Unfall, Rucksack
+	H = 0.05
+	sim(20); main.hud._say_t = 0.01
+	main.hud._enter_walk(); main.rig._blend = 1.0
+	for i in 3: await get_tree().process_frame
+	var pk: Park = main.park
+	var p: PlayerGuest = main.rig.player
+	var near := func(id: String) -> Building:
+		for b in pk.buildings:
+			if b.id == id:
+				p.pos = Park.pos_of(b.gate()); p.cell = b.gate(); p.state = Guest.FREE
+				return b
+		print("FEHLT ", id); return null
+	var act := func(t: String) -> bool:
+		for a in p.actions():
+			if t in a.text: a["do"].call(); return true
+		print("KEINE AKTION ", t, " in ", p.actions().map(func(x): return x.text)); return false
+	for id: String in ["burger", "drink", "ice"]:
+		var s: Shop = near.call(id)
+		for n in 3:
+			p.money = 90; p.hunger = 95.0; p.thirst = 95.0; p.toilet = 10.0; p.ate = 0.0
+			near.call(id)
+			if n == 1:
+				main.hud._refresh_guest(); main.hud.open_stall(s); await shot("n_theke_" + id, 4); main.hud.close_stall()
+			var m0 := p.money
+			p.buy(s, n); 
+			await get_tree().create_timer(1.4).timeout
+			var bites := 0
+			var log_ := "%s Größe %d: Hand %s/%d kostet %d " % [id, n + 1, p.held, p.size, m0 - p.money]
+			while p.held in Crowd.FOOD and bites < 6:
+				p.state = Guest.FREE
+				if not act.call("noch"): break
+				bites += 1
+				if n == 2 and bites == 2:
+					sim(0.65); main.rig._blend = 1.0; await shot("n_biss_" + id, 3)
+				sim(1.8)
+			print(log_, "Bissen ", bites, " Hunger ", int(p.hunger), " Durst ", int(p.thirst), " Klo ", int(p.toilet), " Bauch ", int(p.ate), " danach ", p.held)
+			if n < 2: p.held = ""
+	# hinwerfen
+	p.pos = Vector3(0, 0, 25); p.cell = Park.cell_of(p.pos); p.state = Guest.FREE
+	var c0 := pk.litter_count()
+	for h in pk.staff.list: h.pos = Vector3(-60, 0, 0)
+	act.call("Müll hinwerfen"); print("hingeworfen: ", pk.litter_count() - c0, " Hand '", p.held, "' Geld ", p.money)
+	await shot("n_wurf", 5)
+	sim(1.0); var geld := p.money; act.call("Müll aufheben"); print("eigenen Müll aufheben bringt ", p.money - geld)
+	# Wachi
+	pk.staff.list.clear(); p.state = Guest.FREE
+	pk.staff.hire("watch", true)
+	for h in pk.staff.list: h.pos = p.pos + Vector3(1, 0, 0)
+	p.held = "trash"; geld = p.money
+	act.call("Müll hinwerfen"); print("mit Wachi (%d) kostet " % pk.staff.list.size(), geld - p.money)
+	# Rucksack: große Portion einpacken und wieder nehmen
+	p.state = Guest.FREE; p.held = ""; p.receive("popcorn3"); p.stow(); print("Rucksack ", Game.bag, " Hand '", p.held, "'"); p.use("popcorn3"); print("wieder in der Hand ", p.held, p.size, " Bissen ", p.bites)
+	act.call("noch"); sim(1.6); p.stow(); print("angebissen einpacken: Hand ", p.held)
+	# vollgestopft Achterbahn fahren
+	var sick := 0
+	for i in 40:
+		p.held = ""; p.state = Guest.RIDE; p.ate = 130.0; p.dizzy = 1.0; p.sick = false
+		for r in pk.buildings:
+			if r is Coaster: p.ride = r
+		p._after_ride()
+		if p.state == Guest.SICK: sick += 1
+		if i == 39:
+			p._throw_up(); sim(1.4); main.rig.walk_yaw = p.yaw + PI + 0.9; await shot("n_uebel", 3); sim(3.0)
+	print("vollgestopft: %d von 40 mal schlecht, danach Zustand frei: %s" % [sick, p.state == Guest.FREE])
+	p.pos = Vector3(0, 0, 25); p.cell = Park.cell_of(p.pos); p.toilet = 100.0; p.state = Guest.FREE; var c1 := pk.litter_count(); sim(0.2); print("Unfall: Pfützen +", pk.litter_count() - c1)
+	# Ich-Sicht beim Essen
+	main.rig.first_person = true; p.state = Guest.FREE; p.take_food("ice3", PlayerGuest.food_of("ice3")); p.start_bite(); sim(0.5); main.rig._blend = 1.0; await shot("n_ich", 4)
+	main.rig.first_person = false
+	main.hud.leave_special()
+	main.director_rep() if main.has_method("director_rep") else null
+
+func klein16() -> void:
+	# Theke und Einstellungen auf kleinen Bildschirmen
+	sim(5); main.hud._say_t = 0.01; main.hud._enter_walk(); main.rig._blend = 1.0
+	for i in 3: await get_tree().process_frame
+	var p: PlayerGuest = main.rig.player
+	for b in main.park.buildings:
+		if b.id == "popcorn": p.pos = Park.pos_of(b.gate()); main.hud.open_stall(b)
+	await shot("k16_theke", 5); main.hud.close_stall()
+	p.take_food("floss3", PlayerGuest.food_of("floss3")); await shot("k16_hand", 5)
+	p.held = "trash"; await shot("k16_muell", 5)
+	main.hud.leave_special(); main.hud.open_settings() if main.hud.has_method("open_settings") else main.hud._open_settings(); await shot("k16_einst", 6)
+	print(main.hud._settings.get_global_rect() if main.hud._settings else "-", " ", main.hud.root.size)

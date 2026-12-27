@@ -11,7 +11,9 @@ var _vel := 0.0
 
 
 func _build() -> void:
-	cam_off = Vector3(0, 0.95, 1.0)
+	cam_off = Vector3(0, 1.12, -0.34)
+	cam_tilt = -0.3
+	nods = true
 	part("ferris_base")
 	_wheel = Node3D.new()
 	_wheel.position = Vector3(0, Models.FERRIS_Y, -1.0)

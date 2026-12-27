@@ -11,7 +11,7 @@ var _col: Node3D
 
 
 func _build() -> void:
-	cam_off = Vector3(0, 1.1, 0.25)
+	nods = true
 	part("balloons_base")
 	_top = Node3D.new()
 	add_child(_top)
@@ -22,7 +22,7 @@ func _build() -> void:
 		part("balloons_car%d" % (i % 3), n)
 		_cars.push_back(n)
 		for x: float in [-0.2, 0.2]:
-			seat(n, Vector3(x, -2.85, 0.0))
+			seat(n, Vector3(0.0, -2.85, x), PI * 0.5)
 	_place()
 
 

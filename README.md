@@ -14,7 +14,7 @@ Ein 3D-Freizeitpark-Aufbauspiel für Kinder, gebaut mit Godot 4.8 (Compatibility
   - *Wasser:* Kanufahrt (aus dem Baukasten), Biberbahn, Strudel-Rafting, Piratenspritzer (selbst spritzen)
   - *Quatsch:* Riesenrutsche, Krabbenscooter (selbst lenken), Rollpizza, Waschtrommel, Verrückter Bus, Lachhaus
 - **22 Buden** (Essen, Trinken, Andenken, Service) und **4 Spielbuden**, dazu 20 allgemeine Deko-Teile und 24 für die Themenwelten. Alles lässt sich zu **Super** und **Mega** umbauen: Die Bahn selbst wächst, bekommt neue Bauteile, einen Garten und einen Torbogen.
-- **Ruhige Fahrten:** Alle Bahnen fahren gemütlich, jede Stufe ist nur ein wenig flotter. Die Mitfahr-Kamera hält den Horizont immer gerade. Der Umbau kostet das 2,5-Fache und dann das 6-Fache des Kaufpreises.
+- **Ruhige Fahrten:** Alle Bahnen fahren gemütlich, jede Stufe ist nur ein wenig flotter. Die Mitfahr-Kamera sitzt im Wagen und zeigt genau in Fahrtrichtung, auch im Looping; wem das zu viel ist, der stellt „Ruhiger Blick beim Mitfahren“ ein. Der Umbau kostet das 2,5-Fache und dann das 6-Fache des Kaufpreises.
 - **Man sieht, was passiert:** Gäste stehen an der Theke an, zahlen, beißen ab, gehen durch die Klotür, werfen Müll ins Müllmonster, sitzen auf Bänken und fotografieren. Müll, Kotzflecken und Pfützen liegen sichtbar auf den Wegen, Putzi schrubbt sie weg. Kaputte und geschlossene Gebäude bekommen Absperrband, Schranke und Schild, Schraubi repariert mit Leiter und Funken.
 - **Geführter Einstieg:** Eine Hand zeigt in elf Schritten, wo man tippt. Lässt sich in den Einstellungen wiederholen.
 - **Themenwelten:** Piraten, Dschungel, Weltall, Märchen. Ein Wahrzeichen färbt Boden und Wege um. Passen Bahnen, Buden und Deko dazu, gibt es bis zu fünf Sterne und mehr Freude.
@@ -28,6 +28,7 @@ Ein 3D-Freizeitpark-Aufbauspiel für Kinder, gebaut mit Godot 4.8 (Compatibility
 - **Hotels:** Zeltplatz, Pilzpension und Schlosshotel. Wer müde ist, übernachtet und bleibt länger.
 - **Bahn-Baukasten:** Achterbahn, Panoramabahn und Kanufahrt baut man Teil für Teil: Gerade, Links, Rechts, Hoch, Runter, Buckel, Looping, Heim. Punkte ziehen, Höhe am Pfeil ändern, auf die Schiene tippen für einen neuen Punkt, mehrere Schritte zurück. Ein Probezug fährt mit. Zauberstab baut alles allein, Zauber-Hilfe räumt rote Stellen weg.
 - **Helfer mit Bereich:** Jedem Helfer kann man ein Feld oder eine Route geben. Putzen und Reparieren dauert seine Zeit, wer zu wenig Helfer hat, bekommt Ärger.
+- **Naschen mit Folgen:** Essen und Trinken gibt es klein, mittel und groß, für einen, zwei oder drei Bissen. Wer sich vollstopft und dann wild fährt, dem wird schlecht, und zu viel Limo drückt auf die Blase. Müll kann man auch selbst hinwerfen, wenn kein Wachi zuschaut.
 - **Frechdachse, Wachis und Kameras:** Kleine Dachse mopsen Eis, kippen Müllmonster um und schrauben an Bahnen. Wachis fangen sie, Kameras verraten sie, und man kann sie selbst antippen.
 - **Geschichte:** Elf Kapitel mit kleinen Filmszenen. Tante Trudel, Gräfin Glitzer, Professor Uhu und Bommel suchen das Licht der Lachlaterne auf fünf Inseln. Szenen lassen sich überspringen und im Geschichtenbuch wieder ansehen.
 - **Zusammen bauen:** Freunde kommen mit vier Bildern als Schlüssel in den Park und bauen mit. Der Parkchef bezahlt, bei teuren Sachen wird er gefragt. Kein Chat, keine freien Texte.

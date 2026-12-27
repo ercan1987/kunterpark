@@ -10,7 +10,8 @@ var _col: Node3D
 
 
 func _build() -> void:
-	cam_off = Vector3(0, 1.05, 0.1)
+	whirls = true
+	cam_off = Vector3(0.34, 1.26, -0.5)
 	part("washer_base")
 	_drum = Node3D.new()
 	_drum.position = Vector3(0, 0.15, -1.0)

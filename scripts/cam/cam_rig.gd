@@ -188,7 +188,7 @@ func _process(dt: float) -> void:
 				stop_special()
 				return
 			t = _seat_view(ride, seat)
-			fov = 68.0
+			fov = 72.0
 			ride.drive = _keys() * Vector2(1, -1)
 			if ride.state == Ride.RUN:
 				Game.stats["rides"] = maxi(1, int(Game.stats.get("rides", 0)))
@@ -202,16 +202,21 @@ func _process(dt: float) -> void:
 			player.cam_yaw = walk_yaw
 			player.move = key
 			var riding := player.state == Guest.RIDE and player.ride != null
+			if not riding:
+				_seen = null
+				look = Vector2.ZERO
 			park.crowd.first_person = riding and not player.ride is BumperCrabs or first_person and player.state != Guest.SIT
 			if riding:
 				t = _seat_view(player.ride, player.seat)
-				fov = 68.0
+				fov = 72.0
 				player.ride.drive = key
 			else:
 				var b := Basis(Vector3.UP, walk_yaw) * Basis(Vector3.RIGHT, walk_pitch)
 				var head := player.pos + Vector3.UP * 1.05
 				if first_person and player.state in [Guest.FREE, Guest.EMOTE]:
-					t = Transform3D(b, head)
+					if player.bite_t > 0.0:     # beim Essen kurz auf die Hände schauen
+						b = b * Basis(Vector3.RIGHT, -0.62 * sin(clampf(player.bite_t / player.bite_len(), 0.0, 1.0) * PI))
+					t = Transform3D(b, head - Basis(Vector3.UP, walk_yaw) * Vector3(0, 0, -0.06))
 					fov = 65.0
 				else:
 					var want := 3.7
@@ -251,17 +256,76 @@ func _keys() -> Vector2:
 
 var _dt := 0.016
 var _eye := Vector3.ZERO
-var _head := 0.0                   ## Blickrichtung der ruhigen Kamera
+var _head := 0.0                   ## Blickrichtung (ruhiger Blick und Bahnen, die sich um sich selbst drehen)
 var _last_yaw := 0.0
 var _whirl := 0.0                  ## wie schnell sich der Sitz dreht
 var _nod := 0.0
 var _seen: Ride
+var _q := Quaternion.IDENTITY      ## so sitzt man gerade im Wagen
+var _was := Vector3.ZERO           ## wo der Sitz im letzten Bild war
+var _vel := Vector3.ZERO           ## wohin die Fahrt gerade geht
+var _idle_look := 0.0
+var _slip := Vector3.ZERO          ## gleicht kleine Sprünge des Sitzes aus (Leiter, Rutschenkante)
+const TURN := 3.9                  ## schneller dreht sich der Blick nie, in Bogenmaß je Sekunde
 
 
-## Ruhige Kamera: Der Horizont bleibt immer waagerecht. Sie folgt der Fahrtrichtung nur
-## langsam, und wenn sich der Sitz schnell dreht, schaut sie einfach ruhig in die Ferne.
+## Blick beim Mitfahren: Die Kamera sitzt fest im Wagen, ein Stück hinter dem eigenen Kopf, und
+## zeigt immer genau dorthin, wohin es gerade geht, auch kopfüber im Looping.
 func _seat_view(r: Ride, i: int) -> Transform3D:
+	if Look.calm or r is BumperCrabs:
+		return _calm_view(r, i)
 	var s := r.seat_transform(i).orthonormalized()
+	var dt := _dt
+	var fresh := _seen != r
+	if fresh:
+		_seen = r
+		_was = s.origin
+		_vel = Vector3.ZERO
+		_slip = Vector3.ZERO
+		_nod = 0.0
+		_head = atan2(s.basis.z.x, s.basis.z.z)
+	var live := dt > 0.0 and Game.speed > 0.0
+	if live:
+		var v := (s.origin - _was) / (dt * Game.speed)
+		_was = s.origin
+		if v.length() < 14.0:
+			_vel = _vel.lerp(v, 1.0 - exp(-dt * 9.0))
+		elif v.length() * dt * Game.speed < 3.0:
+			_slip -= v * dt * Game.speed
+		_slip = _slip.lerp(Vector3.ZERO, 1.0 - exp(-dt * 5.0))
+	var up := s.basis.y
+	var f := s.basis.z
+	if r.whirls:
+		# Tassen und Co. drehen sich um sich selbst: Hier zählt, wohin die Reise geht
+		var h := Vector2(_vel.x, _vel.z).length()
+		if live and h > 0.12:
+			var err := angle_difference(_head, atan2(_vel.x, _vel.z))
+			_head = wrapf(_head + clampf(err * 5.0, -2.4, 2.4) * smoothstep(0.12, 0.6, h) * dt, -PI, PI)
+		f = Vector3(sin(_head), 0, cos(_head))
+	f = (f - up * f.dot(up)).normalized()
+	var q := Basis(up.cross(f).normalized(), up, f).get_rotation_quaternion()
+	# nur ganz kleine Stöße schlucken, sonst hinkt der Blick der Fahrt hinterher
+	var gap := _q.angle_to(q)
+	_q = q if fresh or gap < 0.0005 else _q.slerp(q, minf(1.0 - exp(-dt * 24.0), TURN * maxf(1.0, Game.speed) * dt / gap))
+	var b := Basis(_q)
+	r.sit_basis = b
+	# Wer steigt oder sinkt, ohne dass sich der Sitz neigt, schaut trotzdem ein Stück mit
+	var want := 0.0
+	if r.nods and _vel.length() > 0.05:
+		want = (_vel.y / _vel.length()) * smoothstep(0.15, 1.0, _vel.length()) * (0.2 if _vel.y > 0.0 else 0.4)
+	_nod = lerpf(_nod, want, 1.0 - exp(-dt * 3.0))
+	# Nach dem Umschauen geht der Blick von allein wieder nach vorn
+	_idle_look += dt
+	if _idle_look > 1.6:
+		look = look.lerp(Vector2.ZERO, 1.0 - exp(-dt * 2.2))
+	return Transform3D(b * Basis(Vector3.UP, PI + look.x) * Basis(Vector3.RIGHT, look.y + _nod + r.cam_tilt), s.origin + _slip + b * r.cam_off)
+
+
+## Ruhiger Blick (Einstellungen) und Autoscooter: Der Horizont bleibt immer waagerecht. Die Kamera
+## folgt der Fahrtrichtung nur langsam und schaut beim Kreiseln einfach in die Ferne.
+func _calm_view(r: Ride, i: int) -> Transform3D:
+	var s := r.seat_transform(i).orthonormalized()
+	r.sit_basis = s.basis
 	var f := s.basis.z
 	var yaw_ := atan2(f.x, f.z)
 	var dt := _dt
@@ -302,6 +366,7 @@ func riding() -> Ride:
 
 func drag_look(rel: Vector2) -> void:
 	if mode == RIDE or (player and player.state == Guest.RIDE):
+		_idle_look = 0.0
 		look.x = clampf(look.x + rel.x * 0.005, -2.6, 2.6)
 		look.y = clampf(look.y + rel.y * 0.005, -1.0, 1.0)
 	elif mode == WALK:

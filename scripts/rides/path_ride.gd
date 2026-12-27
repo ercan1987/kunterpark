@@ -45,7 +45,14 @@ func _build() -> void:
 	_c = KINDS[id]
 	_path = RidePath.of(id)
 	_goal = _path.length * int(_c.laps)
-	cam_off = {"flume": Vector3(0, 1.38, 0.0), "train": Vector3(0, 1.6, -0.1), "raft": Vector3(0, 1.3, -0.15), "caravan": Vector3(0, 1.1, 0.05)}.get(id, Vector3(0, 1.08, 0.12))
+	whirls = id == "raft"
+	if id == "splash":
+		cam_off = Vector3(0, 1.04, -0.62)      # unter dem Segel hindurch
+		cam_tilt = -0.16
+	if id == "zip":
+		cam_off = Vector3(0, 0.98, -0.34)
+	if id == "train":
+		cam_off = Vector3(0, 1.5, -0.62)
 	part(id + "_base")
 	for i: int in _c.n:
 		var n := Node3D.new()

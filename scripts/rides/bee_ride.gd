@@ -13,7 +13,6 @@ var _col: Node3D
 
 
 func _build() -> void:
-	cam_off = Vector3(0, 1.12, 0.1)
 	steer = "Vorwärts: höher fliegen. Rückwärts: tiefer"
 	part("bees_base")
 	_hive = Node3D.new()

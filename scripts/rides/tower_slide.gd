@@ -13,7 +13,7 @@ var _yelled := 0
 
 
 func _build() -> void:
-	cam_off = Vector3(0, 0.95, 0.1)
+	cam_tilt = -0.42
 	part("slide_base")
 	for i in 8:
 		var s := seat(self, Vector3.ZERO)

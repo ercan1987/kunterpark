@@ -12,7 +12,6 @@ var _col: Node3D
 
 
 func _build() -> void:
-	cam_off = Vector3(0, 1.12, 0.05)
 	steer = "Links oder rechts drücken: Schale drehen"
 	part("octo_base")
 	_body = Node3D.new()

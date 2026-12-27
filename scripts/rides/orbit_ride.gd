@@ -18,7 +18,6 @@ var _turn := PackedFloat32Array()
 
 func _build() -> void:
 	_c = KINDS[id]
-	cam_off = Vector3(0, 1.12, 0.05)
 	if id == "floe":
 		steer = "Links oder rechts drücken: Scholle drehen"
 	part(id + "_base")
@@ -44,7 +43,7 @@ func _place() -> void:
 		var r: float = _c.r
 		var y: float = _c.y
 		var tilt := Basis.IDENTITY
-		var face := a + PI * 0.5
+		var face := a + PI     # alle schauen dorthin, wohin es im Kreis geht
 		match id:
 			"floe":
 				# zwei Schollen tanzen immer ein Stück umeinander herum

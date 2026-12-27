@@ -760,53 +760,21 @@ static func _hand(k: MeshKit) -> void:
 
 
 static func _held(o: Dictionary) -> void:
-	var names := ["ice", "fries", "cup", "pizza", "burger", "donut", "floss", "popcorn", "pretzel", "fruit", "plush", "umbrella", "duck", "pinwheel", "lolly", "pokal", "trash", "map", "camera", "coin", "ball", "ticket"]
+	var names := ModelsFood.CUT.keys() + ["plush", "umbrella", "duck", "pinwheel", "pokal", "trash", "map", "camera", "coin", "ball", "ticket"]
 	for both in names.size() * 2:
 		# held_ liegt in der Hand, toss_ fliegt durch die Luft
 		var n: String = names[both / 2]
 		var toss := both % 2 == 1
+		if ModelsFood.CUT.has(n):
+			if toss:
+				var f := MeshKit.new()
+				ModelsFood.build(f, n, 2)
+				o["toss_" + n] = f
+			continue
 		var k := MeshKit.new()
 		if not toss:
 			_hand(k)
 		match n:
-			"ice":
-				k.paint(Color("eeb565")).lathe([Vector2(0, -0.05), Vector2(0.05, 0.1)], 9)
-				k.paint(Color("ffb1d5")).push(Vector3(0, 0.14, 0)).ball(0.07, 9).pop()
-				k.paint(Color("a9ecd6")).push(Vector3(0, 0.23, 0)).ball(0.06, 9).pop()
-			"fries":
-				k.paint(M.RED).push(Vector3(0, 0.04, 0)).rbox(Vector3(0.13, 0.13, 0.08), 0.02, 1).pop()
-				for i in 5:
-					k.paint(Color("ffd35c")).push(Vector3(-0.045 + i * 0.022, 0.14, 0), Vector3(0, 0, i * 6 - 12)).rbox(Vector3(0.02, 0.12, 0.02), 0.004, 1).pop()
-			"cup":
-				k.lathe([Vector2(0, -0.04), Vector2(0.05, -0.04), Vector2(0.068, 0.13), Vector2(0, 0.14)], 12, [M.SKY, M.WHITE])
-				k.paint(M.RED).rod(Vector3(0.01, 0.12, 0), Vector3(0.03, 0.24, 0), 0.01, 5)
-			"pizza":
-				k.push(Vector3(0, 0.06, 0.05), Vector3(-60, 0, 0)).paint(Color("ffd45e")).prism(PackedVector2Array([Vector2(-0.11, 0.1), Vector2(0.11, 0.1), Vector2(0, -0.17)]), 0.03)
-				k.paint(M.RED).push(Vector3(0, 0.02, 0.02)).ball(0.03, 6).pop().push(Vector3(0.04, 0.08, 0.02)).ball(0.025, 6).pop()
-				k.pop()
-			"burger":
-				k.paint(Color("dd9440")).cyl(0.09, 0.04, 0.015, 12)
-				k.paint(Color("7a4630")).push(Vector3(0, 0.035, 0)).cyl(0.095, 0.03, 0.01, 12).pop()
-				k.paint(M.LEAF).push(Vector3(0, 0.07, 0)).cyl(0.1, 0.015, 0.005, 12).pop()
-				k.paint(Color("e8a24c")).push(Vector3(0, 0.08, 0)).sph(Vector3(0.09, 0.06, 0.09), 12, 6).pop()
-			"donut":
-				k.push(Vector3(0, 0.07, 0), Vector3(80, 0, 0)).paint(Color("ff8fc4")).torus(0.065, 0.035, 14, 7).pop()
-			"floss":
-				k.paint(M.CREAM).rod(Vector3(0, -0.08, 0), Vector3(0, 0.12, 0), 0.01, 5)
-				for i in 4:
-					k.paint(Color("ffc2e6")).push(Vector3(cos(i * 1.7) * 0.04, 0.2 + i * 0.035, sin(i * 1.7) * 0.04)).ball(0.09, 8).pop()
-			"popcorn":
-				k.lathe([Vector2(0, -0.04), Vector2(0.055, -0.04), Vector2(0.08, 0.12)], 12, [M.RED, M.WHITE])
-				for i in 7:
-					k.paint(Color("fff3c4")).push(Vector3(cos(i * 2.4) * 0.045, 0.14 + (i % 2) * 0.02, sin(i * 2.4) * 0.045)).ball(0.03, 6).pop()
-			"pretzel":
-				k.push(Vector3(0, 0.08, 0)).paint(Color("a85f2a"))
-				for s: float in [-1.0, 1.0]:
-					k.push(Vector3(s * 0.05, 0, 0), Vector3(90, 0, 0)).torus(0.05, 0.018, 12, 6).pop()
-				k.pop()
-			"fruit":
-				k.paint(M.RED).push(Vector3(0, 0.05, 0)).ball(0.075, 10).pop()
-				k.paint(M.LEAF).push(Vector3(0.02, 0.14, 0)).sph(Vector3(0.04, 0.012, 0.025), 6, 4).pop()
 			"plush":
 				k.push(Vector3(-0.02, -0.02, 0.02), Vector3.ZERO, Vector3.ONE * 0.24)
 				var p := k.part
@@ -827,9 +795,6 @@ static func _held(o: Dictionary) -> void:
 				for i in 4:
 					k.push(Vector3(0, 0.36, 0.03), Vector3(0, 0, i * 90)).paint([M.RED, M.SUN, M.SKY, M.LEAF][i]).prism(PackedVector2Array([Vector2(0, 0), Vector2(0.17, 0.02), Vector2(0.13, 0.13)]), 0.02).pop()
 				k.paint(M.GOLD).push(Vector3(0, 0.36, 0.05)).ball(0.025, 6).pop()
-			"lolly":
-				k.paint(M.WHITE).rod(Vector3(0, -0.1, 0), Vector3(0, 0.14, 0), 0.012, 5)
-				k.push(Vector3(0, 0.23, -0.02), Vector3(90, 0, 0)).lathe([Vector2(0, 0), Vector2(0.11, 0), Vector2(0.12, 0.02), Vector2(0.11, 0.04), Vector2(0, 0.04)], 16, [M.PINK, M.WHITE, M.SKY, M.WHITE]).pop()
 			"pokal":
 				k.paint(M.GOLD, 0.8, 0.3).lathe([Vector2(0.06, -0.04), Vector2(0.055, 0.0), Vector2(0.018, 0.03), Vector2(0.018, 0.08), Vector2(0.08, 0.14), Vector2(0.095, 0.27), Vector2(0.08, 0.27), Vector2(0.0, 0.16)], 16)
 				for s: float in [-1.0, 1.0]:
@@ -853,6 +818,7 @@ static func _held(o: Dictionary) -> void:
 				k.paint(M.SUN, 0.5, 0.2).push(Vector3(0, 0.04, 0), Vector3(0, 0, 14)).rbox(Vector3(0.24, 0.13, 0.02), 0.01, 1).pop()
 				k.paint(M.RED, 0.5).push(Vector3(0.06, 0.055, 0), Vector3(0, 0, 14)).rbox(Vector3(0.03, 0.12, 0.024), 0.004, 1).pop()
 		o[("toss_" if toss else "held_") + n] = k
+	o.merge(ModelsFood.all())
 	# Hüte
 	for h in 3:
 		var k := MeshKit.new()

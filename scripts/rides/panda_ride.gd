@@ -7,7 +7,8 @@ var _gondola: Node3D
 
 
 func _build() -> void:
-	cam_off = Vector3(0, 1.12, 0.15)
+	cam_tilt = -0.42
+	cam_off = Vector3(0, 1.32, -0.5)
 	part("panda_base")
 	for s: float in [-1.0, 1.0]:
 		var a := Node3D.new()

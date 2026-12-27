@@ -7,7 +7,7 @@ var _arms: Array[Node3D] = []
 
 
 func _build() -> void:
-	cam_off = Vector3(0, 1.1, 0.12)
+	nods = true
 	part("bus_base")
 	for x: float in [-2.2, 2.2]:
 		var a := Node3D.new()

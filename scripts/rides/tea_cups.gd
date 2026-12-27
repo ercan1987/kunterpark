@@ -8,7 +8,7 @@ var _pist: Array[Node3D] = []
 
 
 func _build() -> void:
-	cam_off = Vector3(0, 1.1, -0.1)
+	whirls = true
 	part("cups_base")
 	_plate = Node3D.new()
 	_plate.position = Vector3(0, 0, -1.0)

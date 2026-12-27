@@ -8,7 +8,6 @@ var _angle := 0.0
 
 
 func _build() -> void:
-	cam_off = Vector3(0, 1.1, 0.12)
 	part("sled_base")
 	for i in CNT:
 		var n := Node3D.new()

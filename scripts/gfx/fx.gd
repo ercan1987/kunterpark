@@ -35,6 +35,31 @@ static func _shrink() -> Curve:
 	return c
 
 
+## Krümel beim Abbeißen.
+static func crumbs(parent: Node, pos: Vector3, c: Color) -> void:
+	var p := CPUParticles3D.new()
+	p.one_shot = true
+	p.explosiveness = 0.8
+	p.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	p.mesh = _drop(0.018)
+	p.amount = 9
+	p.lifetime = 0.55
+	p.direction = Vector3.UP
+	p.spread = 70.0
+	p.initial_velocity_min = 0.4
+	p.initial_velocity_max = 1.0
+	p.gravity = Vector3(0, -5.0, 0)
+	p.scale_amount_min = 0.6
+	p.scale_amount_max = 1.5
+	p.color = c
+	p.material_override = _mat(false)
+	parent.add_child(p)
+	p.global_position = pos
+	p.finished.connect(p.queue_free)
+	p.restart()
+	p.emitting = true
+
+
 ## kind: dust (Bauen), confetti, stars, coins, firework
 static func burst(parent: Node, pos: Vector3, kind: String, size := 1.0) -> void:
 	var p := CPUParticles3D.new()
