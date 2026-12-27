@@ -22,12 +22,18 @@ float noise(vec2 p) {
 }
 uniform vec3 isle = vec3(21.0, 17.0, -6.0);
 uniform int biome = 0;   // 1 Wüste, 2 Schnee, 3 Dschungel, 4 Wolken
-bool in_hole(vec2 t) {   // wie Isles.hole()
+float gap(float v, float every) {   // Tiefe im Spalt, außerhalb negativ
+	float f = mod(v + 0.5, every);
+	return f < every * 0.6 ? min(f, 2.75 - f) : f - every;
+}
+float hole_depth(vec2 t) {   // wie Isles.hole(), aber weich: größer 0 heißt Lücke
 	vec2 c = t - 0.5;
-	if (c.y > 27.5 && abs(c.x * 2.0 - 39.0) < 22.0) { return false; }
-	float x = c.x + 1.6 * sin(c.y * 0.42) + 60.0;
-	float y = c.y + 1.6 * sin(c.x * 0.37 + 1.0) + 60.0;
-	return mod(x + 0.5, 15.0) < 2.75 || mod(y + 0.5, 14.0) < 2.75;
+	float dx = gap(c.x + 1.6 * sin(c.y * 0.42) + 60.0, 15.0);
+	float dy = gap(c.y + 1.6 * sin(c.x * 0.37 + 1.0) + 60.0, 14.0);
+	float h = clamp(0.5 + 0.5 * (dx - dy) / 0.9, 0.0, 1.0);
+	float d = mix(dy, dx, h) + 0.9 * h * (1.0 - h);   // runde Ecken statt Zacken
+	float gate = max(27.5 - c.y, (abs(c.x * 2.0 - 39.0) - 22.0) * 0.5);   // vor dem Tor ist fester Boden
+	return min(d, gate);
 }
 float edge(vec2 p) {
 	vec2 v = p - vec2(0.0, isle.z);
@@ -92,7 +98,7 @@ void fragment() {
 		if (h < 0.04) { col = mix(col, h < 0.02 ? vec3(1.0, 0.45, 0.55) : vec3(1.0, 0.80, 0.25), smoothstep(0.13, 0.09, d)); }
 	} else if (biome == 4) {   // Zuckerwatte
 		float puff = smoothstep(0.25, 0.75, n1 * 0.45 + n2 * 0.55);
-		col = mix(vec3(0.78, 0.77, 0.89), vec3(0.90, 0.85, 0.89), puff) + (n3 - 0.5) * 0.02;
+		col = mix(vec3(0.84, 0.83, 0.94), vec3(0.95, 0.91, 0.94), puff) + (n3 - 0.5) * 0.02;
 		if (h < 0.03) { col = mix(col, vec3(1.0, 0.85, 0.35), smoothstep(0.09, 0.05, d)); }
 	}
 	vec3 snc = mix(vec3(0.70, 0.78, 0.89), vec3(0.82, 0.87, 0.93), smoothstep(0.2, 0.8, n1 * 0.5 + n2 * 0.5)) + (n3 - 0.5) * 0.025;
@@ -206,7 +212,23 @@ void fragment() {
 	float cross_ = smoothstep(1.6, 0.7, abs(p.y - 44.7)) * step(abs(p.x), p.x < 0.0 ? side.x : side.y);
 	m = max(m, cross_);
 	float rough = 0.95;
-	if (biome == 4 && inside > 0.5 && t.x > area.x && t.y > area.y && t.x < area.z && t.y < area.w && m < 0.5 && in_hole(t)) { discard; }
+	float sky = 0.0;
+	if (biome == 4) {   // Blick durch die Wolken in den Himmel darunter
+		float brim = min(min(t.x - area.x, area.z - t.x), min(t.y - area.y, area.w - t.y));
+		float hd = min(hole_depth(t), brim) + (noise(p * 1.3) - 0.5) * 0.42 + (noise(p * 3.7) - 0.5) * 0.14;
+		// bauschiger Rand, innen im Schatten
+		col = mix(col, vec3(0.99, 0.97, 1.0), smoothstep(-0.75, -0.15, hd));
+		col = mix(col, vec3(0.70, 0.74, 0.93), smoothstep(-0.02, 0.16, hd));
+		vec3 eye = normalize(wp - CAMERA_POSITION_WORLD);
+		vec2 deep = p + eye.xz / max(0.22, -eye.y) * 16.0;
+		vec2 bend = vec2(noise(deep * 0.17 + 3.0), noise(deep * 0.17 + 11.0)) * 5.0 + vec2(noise(deep * 0.6), noise(deep * 0.6 + 5.0)) * 1.4;
+		mat2 turn = mat2(vec2(0.8, 0.6), vec2(-0.6, 0.8));   // schräg, sonst sieht man das Raster
+		float w1 = noise(turn * (deep + bend) * 0.11 + gtime * 0.02) * 0.62 + noise(deep * 0.33 + bend * 0.3 - gtime * 0.03) * 0.38;
+		vec3 below = mix(vec3(0.45, 0.68, 0.95), vec3(0.62, 0.80, 0.99), noise(deep * 0.03));
+		below = mix(below, vec3(0.95, 0.96, 1.0), smoothstep(0.46, 0.80, w1) * 0.92);
+		sky = smoothstep(0.10, 0.34, hd);
+		col = mix(col, below, sky);
+	}
 	if (m > 0.3) {
 		float shade = smoothstep(0.3, 0.49, m);
 		col *= mix(1.0, 0.86, shade);
@@ -277,7 +299,7 @@ void fragment() {
 		float line = smoothstep(0.5 - w, 0.5 - w * 0.4, max(gg.x, gg.y));
 		col = mix(col, vec3(1.0), line * 0.42 * grid);
 	}
-	ALBEDO = pow(col, vec3(2.2));
+	ALBEDO = pow(col, vec3(2.2)) * mix(1.0, 0.86, sky);
 	{ ALBEDO *= cloud_sun(p, gtime); }
 	// warmer Lichtschein von Laternen, Buden und Bahnen
 	EMISSION = ALBEDO * vec3(1.0, 0.72, 0.42) * pl.g * night * 1.5 + pow(neon, vec3(2.2)) * (0.35 + night);

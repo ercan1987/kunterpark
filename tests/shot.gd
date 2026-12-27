@@ -3321,3 +3321,45 @@ func fest() -> void:
 		h.open_park_book(t if t is String else t[0]); for i in 6: await get_tree().process_frame
 		pos[str(t)] = (h._ledger.get_child(0) as Control).get_global_rect(); await shot("pb_" + (t if t is String else t[0]), 2)
 	print("BUCH ", pos)
+
+func festplatz() -> void:
+	# Feste Plätze: Infotafel, Bauleiste und Aktionen vergleichen
+	var h: Hud = main.hud; h._say_t = 0.01; var pk: Park = main.park; var rs := {}
+	var find := func(id: String) -> Building: return pk.buildings.filter(func(b): return b.id == id)[0]
+	var i := 0
+	for id in ["whale", "coaster", "ice", "toilet", "firstaid"]:
+		var b: Building = find.call(id)
+		if id == "ice": b.break_down()
+		h.show_building(b); for k in 5: await get_tree().process_frame
+		var v: Control = h._info.get_child(0); rs[id] = v.get_children().map(func(c): return snappedf(c.global_position.y, 1.0)); rs[id].push_back(h._info.size)
+		await shot("pl_%d" % i, 2); i += 1
+	for k in rs: print("TAFEL ", k, " ", rs[k])
+	find.call("whale").start_works(); h.show_building(find.call("whale")); for k in 5: await get_tree().process_frame
+	print("TAFEL Umbau ", h._info.get_child(0).get_children().map(func(c): return snappedf(c.global_position.y, 1.0))); await shot("pl_bau", 2)
+	h.show_building(null); i = 0
+	for c in ["ride", "shop", "game", "hotel", "deco", "out"]:
+		h.open_tray(c); for k in 4: await get_tree().process_frame
+		print("LEISTE ", c, " ", h._tray.get_global_rect(), " ", h._tabs.values().map(func(t): return snappedf(t.global_position.x, 1.0)), " zu ", h._tray_close.global_position); await shot("tr_%d" % i, 2); i += 1
+	h.close_tray()
+	var p: PlayerGuest = await _spieler(); i = 0
+	for id in ["ice", "toilet", "bench", "game_cans"]:
+		var b: Building = find.call(id)
+		if b is Shop: b.repair()
+		p.state = Guest.FREE; p.pos = (Park.pos_of(b.gate()) if b is Shop else b.position + Vector3(0, 0, 1)); p.cell = Park.cell_of(p.pos); p.held = "burger" if i % 2 else ""; p.bites = 3; p.size = 3
+		h._refresh_guest(); for k in 4: await get_tree().process_frame
+		print("AKTION ", id, " ", h._acts.map(func(a): return a.get("text", "-")), " ", h._guest_ui.acts.get_children().map(func(c): return snappedf(c.global_position.y, 1.0))); await shot("ak_%d" % i, 2); i += 1
+
+func wolken() -> void:
+	# Ein paar Blicke auf eine Insel: wolken cloud
+	var a := OS.get_cmdline_user_args(); var isle: String = a[2] if a.size() > 2 else "cloud"; Saves.use(3)
+	Game.mode = "story"; Game.mission = 30; Game.stars = 60; Game.money = 400000
+	print("Reise ", Game.travel(isle)); await _reload(); main.hud.saves.close()
+	road(19, 8, 20, 30); road(6, 18, 34, 19)
+	for e in [["carousel", 8, 13], ["whale", 23, 13], ["ice", 17, 17], ["comet", 9, 21], ["ferris", 24, 21]]:
+		if main.park.can_place(e[0], Vector2i(e[1], e[2]), 0) == "": main.park.place(e[0], Vector2i(e[1], e[2]), 0, true)
+		else: print(e[0], ": ", main.park.can_place(e[0], Vector2i(e[1], e[2]), 0))
+	sim(30); main.hud.root.visible = false; main.rig.set_process(false)
+	var c: Camera3D = main.rig.cam; var i := 0
+	for e in [[Vector3(0, 0, 0), 62.0, 0.9], [Vector3(-6, 0, -4), 26.0, 0.75], [Vector3(4, 0, 6), 14.0, 0.45], [Vector3(-10, 0, -10), 40.0, 1.35]]:
+		var d: float = e[1]; c.global_transform = Transform3D(Basis.IDENTITY, e[0] + Vector3(0, sin(e[2]) * d, cos(e[2]) * d)).looking_at(e[0], Vector3.UP); await shot("wo_%d" % i, 4); i += 1
+	Saves.erase(3)
