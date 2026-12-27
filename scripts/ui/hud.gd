@@ -1529,7 +1529,7 @@ func _refresh_guest() -> void:
 	_guest_ui.money.text = "%d Taschengeld" % p.money
 	_guest_ui.trash.visible = p.held != ""
 	if p.held != "":
-		_guest_ui.trash.texture = Catalog.icon("trash") if p.held == "trash" else Catalog.thing_pic(p.held)
+		_guest_ui.trash.texture = Catalog.icon("trash") if p.held == "trash" else Catalog.thing_pic(Catalog.thing_id(p.held, p.size) if p.held in Crowd.FOOD else p.held)
 	if root.size.x >= 900.0:
 		_guest_ui.bag.text = "Rucksack %d" % Game.bag_count()
 	if _stall and (not is_instance_valid(_stall_shop) or not _stall_shop.is_open() or Vector2(p.pos.x - _stall_shop.position.x, p.pos.z - _stall_shop.position.z).length() > 5.0):
@@ -1970,7 +1970,7 @@ func _bag_page(v: VBoxContainer) -> void:
 	on.alignment = BoxContainer.ALIGNMENT_CENTER
 	v.add_child(on)
 	if p.held != "" and p.held != "trash":
-		on.add_child(_thing_card(p.held, 1, 58))
+		on.add_child(_thing_card(Catalog.thing_id(p.held, p.size) if p.held in Crowd.FOOD else p.held, 1, 58))
 		on.add_child(UiKit.button("In den Rucksack", "backpack", UiKit.BLUE, func() -> void:
 			p.stow()
 			reload.call(), Vector2(200, 56), 19))

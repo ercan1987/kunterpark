@@ -327,7 +327,7 @@ func gast() -> void:
 		print("KEINE AKTION ", t, " in ", p.actions().map(func(x): return x.text)); return false
 	near.call("floss"); main.hud._refresh_guest(); act.call("Zuckerwatte"); print("Hand ", p.held, " Geld ", p.money)
 	main.rig.walk_yaw = 0.6; p.yaw = 2.0; await shot("g1", 6)
-	p.held_t = 0.05; await get_tree().process_frame; sim(0.2); print("Muell in Hand ", p.trash_hand)
+	p.bites = 1; p.start_bite(); await get_tree().process_frame; sim(2.0); print("Muell in Hand ", p.held)
 	near.call("toilet"); act.call("Klo")
 	near.call("hat"); act.call("Hutladen"); near.call("paint"); p.money = 80; act.call("Schmink"); near.call("plush"); act.call("Kuschel")
 	p.state = Guest.FREE; p.do_emote(8, 5.0); main.rig.walk_yaw = 0.0; await shot("g2", 6)
@@ -2781,3 +2781,76 @@ func portionen() -> void:
 			g.bite_t = g.bite_len() * (1.0 - [0.02, 0.2, 0.45, 0.62, 0.95][k])
 			await film.call(Vector3(0.5, 1.2, 32.4), Vector3(0, 0.72, 30), "p_%s%d" % [id, k])
 			print(id, k, " Haltung ", g.pose, " act ", g.act, " weg ", g.gone())
+
+func naschen() -> void:
+	# Besucher: jede Größe kaufen, abbeißen, Wirkung, Müll hinwerfen, Wachi, Übelkeit, Unfall, Rucksack
+	H = 0.05
+	sim(20); main.hud._say_t = 0.01
+	main.hud._enter_walk(); main.rig._blend = 1.0
+	for i in 3: await get_tree().process_frame
+	var pk: Park = main.park
+	var p: PlayerGuest = main.rig.player
+	var near := func(id: String) -> Building:
+		for b in pk.buildings:
+			if b.id == id:
+				p.pos = Park.pos_of(b.gate()); p.cell = b.gate(); p.state = Guest.FREE
+				return b
+		print("FEHLT ", id); return null
+	var act := func(t: String) -> bool:
+		for a in p.actions():
+			if t in a.text: a["do"].call(); return true
+		print("KEINE AKTION ", t, " in ", p.actions().map(func(x): return x.text)); return false
+	for id: String in ["burger", "drink", "ice"]:
+		var s: Shop = near.call(id)
+		for n in 3:
+			p.money = 90; p.hunger = 95.0; p.thirst = 95.0; p.toilet = 10.0; p.ate = 0.0
+			near.call(id)
+			if n == 1:
+				main.hud._refresh_guest(); main.hud.open_stall(s); await shot("n_theke_" + id, 4); main.hud.close_stall()
+			var m0 := p.money
+			p.buy(s, n); 
+			await get_tree().create_timer(1.4).timeout
+			var bites := 0
+			var log_ := "%s Größe %d: Hand %s/%d kostet %d " % [id, n + 1, p.held, p.size, m0 - p.money]
+			while p.held in Crowd.FOOD and bites < 6:
+				p.state = Guest.FREE
+				if not act.call("noch"): break
+				bites += 1
+				if n == 2 and bites == 2:
+					sim(0.65); main.rig._blend = 1.0; await shot("n_biss_" + id, 3)
+				sim(1.8)
+			print(log_, "Bissen ", bites, " Hunger ", int(p.hunger), " Durst ", int(p.thirst), " Klo ", int(p.toilet), " Bauch ", int(p.ate), " danach ", p.held)
+			if n < 2: p.held = ""
+	# hinwerfen
+	p.pos = Vector3(0, 0, 25); p.cell = Park.cell_of(p.pos); p.state = Guest.FREE
+	var c0 := pk.litter_count()
+	for h in pk.staff.list: h.pos = Vector3(-60, 0, 0)
+	act.call("Müll hinwerfen"); print("hingeworfen: ", pk.litter_count() - c0, " Hand '", p.held, "' Geld ", p.money)
+	await shot("n_wurf", 5)
+	sim(1.0); var geld := p.money; act.call("Müll aufheben"); print("eigenen Müll aufheben bringt ", p.money - geld)
+	# Wachi
+	pk.staff.list.clear(); p.state = Guest.FREE
+	pk.staff.hire("watch", true)
+	for h in pk.staff.list: h.pos = p.pos + Vector3(1, 0, 0)
+	p.held = "trash"; geld = p.money
+	act.call("Müll hinwerfen"); print("mit Wachi (%d) kostet " % pk.staff.list.size(), geld - p.money)
+	# Rucksack: große Portion einpacken und wieder nehmen
+	p.state = Guest.FREE; p.held = ""; p.receive("popcorn3"); p.stow(); print("Rucksack ", Game.bag, " Hand '", p.held, "'"); p.use("popcorn3"); print("wieder in der Hand ", p.held, p.size, " Bissen ", p.bites)
+	act.call("noch"); sim(1.6); p.stow(); print("angebissen einpacken: Hand ", p.held)
+	# vollgestopft Achterbahn fahren
+	var sick := 0
+	for i in 40:
+		p.held = ""; p.state = Guest.RIDE; p.ate = 130.0; p.dizzy = 1.0; p.sick = false
+		for r in pk.buildings:
+			if r is Coaster: p.ride = r
+		p._after_ride()
+		if p.state == Guest.SICK: sick += 1
+		if i == 39:
+			p._throw_up(); sim(1.4); main.rig.walk_yaw = p.yaw + PI + 0.9; await shot("n_uebel", 3); sim(3.0)
+	print("vollgestopft: %d von 40 mal schlecht, danach Zustand frei: %s" % [sick, p.state == Guest.FREE])
+	p.pos = Vector3(0, 0, 25); p.cell = Park.cell_of(p.pos); p.toilet = 100.0; p.state = Guest.FREE; var c1 := pk.litter_count(); sim(0.2); print("Unfall: Pfützen +", pk.litter_count() - c1)
+	# Ich-Sicht beim Essen
+	main.rig.first_person = true; p.state = Guest.FREE; p.take_food("ice3", PlayerGuest.food_of("ice3")); p.start_bite(); sim(0.5); main.rig._blend = 1.0; await shot("n_ich", 4)
+	main.rig.first_person = false
+	main.hud.leave_special()
+	main.director_rep() if main.has_method("director_rep") else null

@@ -589,6 +589,8 @@ func draw() -> void:
 		var g := list[i]
 		var b: Basis
 		var own := false
+		if g.pose >= 40:
+			g.pose -= 40
 		if g.state == Guest.RIDE and g.ride:
 			var x := g.ride.seat_transform(g.seat)
 			g.pos = x.origin
@@ -598,15 +600,12 @@ func draw() -> void:
 			if own:
 				# Kamera sitzt im Wagen: Man sieht seine eigenen Hände und Knie, aber nicht den Kopf
 				x.basis = g.ride.sit_basis
-				g.pose += 40
 			b = x.basis.orthonormalized() * g.scale * 0.92
 		else:
 			var c := cos(g.yaw) * g.scale
 			var s := sin(g.yaw) * g.scale
-			if g.is_player and first_person:
-				c *= 0.001
-				s *= 0.001
-			b = Basis(Vector3(c, 0, -s), Vector3(0, g.scale if not (g.is_player and first_person) else 0.001, 0), Vector3(s, 0, c))
+			own = g.is_player and first_person       # Ich-Sicht: Hände und Essen ja, Kopf nein
+			b = Basis(Vector3(c, 0, -s), Vector3(0, g.scale, 0), Vector3(s, 0, c))
 		if g.hidden:
 			b = Basis.from_scale(Vector3.ONE * 0.001)
 		var hand := g.in_hand()
@@ -630,6 +629,8 @@ func draw() -> void:
 		if g.hat >= 0 and not own:
 			_one(_hats[g.hat], tc[g.hat], b, g)
 			tc[g.hat] += 1
+		if own:
+			g.pose += 40
 		var o := i * 20
 		_put(buf, o, b, g.pos, g.shirt, g)
 		if g.pos.distance_squared_to(eye) > 324.0:

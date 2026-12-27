@@ -214,7 +214,9 @@ func _process(dt: float) -> void:
 				var b := Basis(Vector3.UP, walk_yaw) * Basis(Vector3.RIGHT, walk_pitch)
 				var head := player.pos + Vector3.UP * 1.05
 				if first_person and player.state in [Guest.FREE, Guest.EMOTE]:
-					t = Transform3D(b, head)
+					if player.bite_t > 0.0:     # beim Essen kurz auf die Hände schauen
+						b = b * Basis(Vector3.RIGHT, -0.62 * sin(clampf(player.bite_t / player.bite_len(), 0.0, 1.0) * PI))
+					t = Transform3D(b, head - Basis(Vector3.UP, walk_yaw) * Vector3(0, 0, -0.06))
 					fov = 65.0
 				else:
 					var want := 3.7

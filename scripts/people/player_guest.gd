@@ -600,6 +600,8 @@ func _wish(b: Building) -> void:
 
 func _bite() -> void:
 	if bites > 0 and bite_t <= 0.0:
+		if move.length() < 0.1 and state in [FREE, EMOTE]:
+			yaw = cam_yaw + 0.55        # zur Kamera drehen, dann sieht man es auch
 		start_bite()
 
 
