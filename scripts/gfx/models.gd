@@ -100,7 +100,7 @@ static func all(where := "") -> Dictionary:
 
 ## Kleid des Landes, für das gerade gebaut wird (null: Heimatinsel)
 static func dress() -> Variant:
-	return {"desert": DressDesert, "snow": DressSnow, "jungle": DressJungle, "cloud": DressCloud, "deep": DressDeep}.get(land)
+	return {"desert": DressDesert, "snow": DressSnow, "jungle": DressJungle, "cloud": DressCloud, "deep": DressDeep, "dino": DressDino}.get(land)
 
 
 # --- Bausteine -------------------------------------------------------------

@@ -17,6 +17,8 @@ func _init() -> void:
 		for name: String in all:
 			if (all[name] as MeshKit).has_meta("from"):
 				ModelsFolk.fit(all[name], all[name].get_meta("from"))
+	elif OS.get_environment("NURLAND") != "":
+		all = Models.all(OS.get_environment("NURLAND"))
 	else:
 		all = Models.all()
 		for land: String in ["desert", "snow", "jungle", "cloud", "deep", "dino"]:

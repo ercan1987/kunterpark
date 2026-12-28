@@ -338,10 +338,10 @@ static func hatchling(k: MeshKit, p: Vector3, s: float, c := LEAF, hat := true, 
 static func bone(k: MeshKit, a: Vector3, b: Vector3, r: float, c := BONE) -> void:
 	var d := (b - a).normalized()
 	var s := d.cross(Vector3.UP if absf(d.y) < 0.9 else Vector3.RIGHT).normalized()
-	k.paint(c, 0.25).tube([a, a.lerp(b, 0.5), b], [r, r * 0.78, r], 9)
+	k.paint(c, 0.25).tube([a, a.lerp(b, 0.5), b], [r, r * 0.78, r], 9 if r > 0.1 else 7)
 	for e: Vector3 in [a, b]:
 		for g: float in [-1.0, 1.0]:
-			k.push(e + s * g * r * 0.85 + d * r * (0.35 if e == b else -0.35)).ball(r * 1.18, 9).pop()
+			k.push(e + s * g * r * 0.85 + d * r * (0.35 if e == b else -0.35)).ball(r * 1.18, 9 if r > 0.1 else 7).pop()
 
 
 ## Freundlicher Saurierschädel, schaut nach +z
