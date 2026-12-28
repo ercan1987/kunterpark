@@ -17,6 +17,11 @@ var _at := Vector2.ZERO
 var _k := -1
 var _base := {}                  ## Punkt -> Höhe beim Anfassen
 var _ring: MeshInstance3D
+var _mark: Node3D
+var _pole: MeshInstance3D
+var _top: MeshInstance3D
+var _num: Label3D
+var _h := 5.0
 
 
 func _init(tools: BuildTools) -> void:
@@ -47,6 +52,22 @@ func closed() -> bool:
 
 func tip() -> Vector3:
 	return t._last() + t._heading() * 1.7
+
+
+## Runde wieder aufmachen: Das letzte Stück vor dem Bahnhof kommt weg, dann geht es am Pfeil weiter.
+func reopen() -> void:
+	t._keep()
+	var pts := t.coaster.points
+	t.homed = false
+	t.coaster.shut = false
+	for i in 12:
+		if pts.size() <= 2 or i > 1 and not closed():
+			break
+		pts.pop_back()
+	mode = "draw"
+	t.sel = -1
+	Sfx.ui("pop")
+	t._track_dirty()
 
 
 ## Finger setzt auf. Wahr, wenn ab jetzt gezogen wird.
@@ -121,7 +142,7 @@ func _draw() -> void:
 		var d := t._heading()
 		var a := clampf(d.signed_angle_to(v.normalized(), Vector3.UP), -0.95, 0.95)
 		var p := last + d.rotated(Vector3.UP, a * 0.5) * STEP
-		p.y = move_toward(last.y, height(), 2.6)
+		p.y = move_toward(last.y, height(), 3.2)
 		t._push(p, d.rotated(Vector3.UP, a))
 		if (pts[-1].p as Vector3).distance_to(last) < 2.5:      # am Rand der Insel geht es nicht weiter
 			pts.pop_back()
@@ -160,7 +181,8 @@ func release(moved: bool) -> void:
 			t.homed = true
 			CoasterTrack.heal(t.coaster)
 			Sfx.ui("star")
-			Game.toast.emit("Die Runde ist zu! Tippe auf „Fertig“ oder bau noch Berge und Loopings ein.", "ok")
+			mode = "lift"                # weiter geht es mit Bergen, neue Schienen gibt es ja keine mehr
+			Game.toast.emit("Die Runde ist zu! Zieh jetzt Berge und bau Extras ein, damit die Fahrt Spaß macht.", "ok")
 		elif t.coaster.points.size() == _from and not moved:
 			t._hist.pop_back()
 			t.track_piece("")
@@ -240,8 +262,51 @@ func _point_near(i: int) -> int:
 	return best
 
 
+## Stange am Pfeil: So hoch wird die Schiene, wenn man weiterzieht.
+func _show_mark() -> void:
+	if _mark == null:
+		_mark = Node3D.new()
+		var k := MeshKit.new()
+		k.paint(Color("ff4f9a"), 0.4, 0.8).push(Vector3.ZERO).cyl(0.09, 1.0, 0.0, 8).pop()
+		_pole = MeshInstance3D.new()
+		_pole.mesh = k.commit()
+		k = MeshKit.new()
+		k.paint(Color("ff4f9a"), 0.4, 0.9).push(Vector3.ZERO, Vector3.ZERO, Vector3(1, 0.35, 1)).torus(1.1, 0.2, 28, 8).pop()
+		_top = MeshInstance3D.new()
+		_top.mesh = k.commit()
+		for m: MeshInstance3D in [_pole, _top]:
+			m.material_override = t.world.toy
+			m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			_mark.add_child(m)
+		_num = Label3D.new()
+		_num.font = UiKit.bold
+		_num.font_size = 64
+		_num.outline_size = 18
+		_num.modulate = Color.WHITE
+		_num.outline_modulate = Color("c02a6c")
+		_num.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+		_num.no_depth_test = true
+		_num.fixed_size = true
+		_num.pixel_size = 0.0007
+		_mark.add_child(_num)
+		t.add_child(_mark)
+	_mark.visible = t.tool == BuildTools.TRACK and mode == "draw" and not closed()
+	if not _mark.visible:
+		return
+	var p := tip()
+	_h = lerpf(_h, height(), 0.2)
+	_mark.position = Vector3(p.x, 0, p.z)
+	var a := minf(p.y, _h)
+	_pole.position.y = a
+	_pole.scale.y = maxf(0.05, absf(p.y - _h))
+	_top.position.y = _h
+	_num.position.y = _h + 1.3
+	_num.text = "%d m" % roundi(_h)
+
+
 ## Grüner Zielring vor dem Bahnhof.
 func _show() -> void:
+	_show_mark()
 	if _ring == null:
 		var k := MeshKit.new()
 		k.paint(Color("4ecb71"), 0.4, 0.9).push(Vector3.ZERO, Vector3.ZERO, Vector3(1, 0.4, 1)).torus(3.0, 0.32, 40, 8).pop()
@@ -262,5 +327,7 @@ func _show() -> void:
 func hide() -> void:
 	on = ""
 	near = false
+	if _mark:
+		_mark.visible = false
 	if _ring:
 		_ring.visible = false

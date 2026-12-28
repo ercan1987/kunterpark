@@ -316,7 +316,7 @@ func _place_gems() -> void:
 				var f := r.randf_range(0.08, 0.92)
 				var q := Vector3(edge.position.x + edge.size.x * (f if side < 2 else [0.04, 0.96][side - 2]), 0, edge.position.y + edge.size.y * (f if side >= 2 else [0.04, 0.9][side]))
 				var c := Park.cell_of(q)
-				if Park.inside(c) and park.building_at(c) == null and not park.is_path(c) and not Isles.hole(c):
+				if Park.inside(c) and park.building_at(c) == null and not park.is_path(c):
 					at = Park.pos_of(c)
 					break
 		var m := MeshInstance3D.new()

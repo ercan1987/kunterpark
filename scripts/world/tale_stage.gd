@@ -123,7 +123,7 @@ func hide_things(kind: String, n: int) -> void:
 	for i in Park.N * Park.N:
 		if park.path[i] == 0:
 			var c := Park.at_ix(i)
-			if Park.inside(c) and park.building_at(c) == null and not Isles.hole(c) and Park.DIRS.any(func(d: Vector2i) -> bool: return park.is_path(c + d)):
+			if Park.inside(c) and park.building_at(c) == null and Park.DIRS.any(func(d: Vector2i) -> bool: return park.is_path(c + d)):
 				spots.push_back(Park.pos_of(c))
 	spots.shuffle()
 	# ist der Park noch winzig, liegt der Rest vor dem Tor

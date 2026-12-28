@@ -17,6 +17,7 @@ var _mood: Label
 var _mood_icon: TextureRect
 var _stars: Label
 var _speed: Button
+var _fulls: Array[Button] = []     ## Vollbildknöpfe: im Bau, zu Fuß und im Startmenü
 var _top: Control
 var _left: Control
 var _bottom: Control
@@ -147,6 +148,7 @@ func _ready() -> void:
 
 
 func _fit() -> void:
+	_full_icon()
 	var s := Vector2(get_window().size)
 	var w := get_window()
 	get_viewport().scaling_3d_scale = Look.scale(s)
@@ -251,8 +253,33 @@ func _build_top() -> void:
 	_top.add_child(right)
 	_speed = UiKit.button("", "play", UiKit.PAPER, func() -> void: set_speed({1.0: 3.0, 3.0: 0.0}.get(Game.speed, 1.0)), Vector2(64, 58), 20, "Tempo: normal, schnell, Pause")
 	right.add_child(_speed)
+	right.add_child(_full_btn())
 	right.add_child(UiKit.button("", "menu", UiKit.PAPER, open_more, Vector2(64, 58), 20, "Menü"))
 	set_speed(1.0)
+
+
+## Vollbild an oder aus, ein Klick genügt. iPhones erlauben das nur für Spiele vom Startbildschirm.
+func full_screen() -> void:
+	if OS.has_feature("web") and not bool(JavaScriptBridge.eval("!!(document.fullscreenEnabled || document.webkitFullscreenEnabled)", true)):
+		toast("Dieser Browser erlaubt hier kein Vollbild. Leg das Spiel auf den Startbildschirm, dann füllt es alles aus.", "info", 7.0)
+		return
+	var on := DisplayServer.window_get_mode() in [DisplayServer.WINDOW_MODE_FULLSCREEN, DisplayServer.WINDOW_MODE_EXCLUSIVE_FULLSCREEN]
+	DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_WINDOWED if on else DisplayServer.WINDOW_MODE_FULLSCREEN)
+
+
+func _full_btn() -> Button:
+	var b := UiKit.button("", "full", UiKit.PAPER, full_screen, Vector2(64, 58), 20, "Vollbild an und aus")
+	_fulls.push_back(b)
+	b.tree_exiting.connect(func() -> void: _fulls.erase(b))
+	_full_icon.call_deferred()
+	return b
+
+
+## Das Zeichen zeigt, was der nächste Klick macht.
+func _full_icon() -> void:
+	var on := DisplayServer.window_get_mode() in [DisplayServer.WINDOW_MODE_FULLSCREEN, DisplayServer.WINDOW_MODE_EXCLUSIVE_FULLSCREEN]
+	for b in _fulls:
+		b.icon = Catalog.icon("window" if on else "full")
 
 
 func set_speed(v: float) -> void:
@@ -813,12 +840,12 @@ func _on_tool() -> void:
 	match tools.tool:
 		BuildTools.PLACE:
 			var d := Catalog.item(tools.item)
-			bar.add_child(_hint(d.name, "Tippe auf die Wiese, dann auf Bauen!" if Game.touch else "Klick zum Bauen, rechte Maustaste dreht.", load("res://assets/thumbs/%s.png" % tools.item)))
+			bar.add_child(_hint(d.name if park.lifted == null else "%s versetzen" % d.name, "Tippe auf die Wiese, dann auf Bauen!" if Game.touch else "Klick zum Bauen, rechte Maustaste dreht.", load("res://assets/thumbs/%s.png" % tools.item)))
 			bar.add_child(UiKit.button("Drehen", "rotate", UiKit.BLUE, tools.rotate_item, Vector2(150, 76)))
 			if Game.touch:
 				_bar_ok = UiKit.button("Bauen", "ok", UiKit.GREEN, tools.confirm, Vector2(150, 76))
 				bar.add_child(_bar_ok)
-			_bar_done = UiKit.button("Fertig", "", UiKit.PINK, done, Vector2(110, 76))
+			_bar_done = UiKit.button("Fertig" if park.lifted == null else "Lieber nicht", "", UiKit.PINK, done, Vector2(110 if park.lifted == null else 150, 76))
 			bar.add_child(_bar_done)
 		BuildTools.PATH:
 			bar.add_child(_hint("Wege", "Ziehe mit dem Finger über die Wiese." if Game.touch else "Halte die Maus gedrückt und ziehe einen Weg.", Catalog.icon("path")))
@@ -970,6 +997,10 @@ func _on_unlocked(ids: Array) -> void:
 
 
 func toast(text: String, icon: String, secs := 3.0) -> void:
+	for k in _toasts.get_children():       # dieselbe Meldung steht nie doppelt da
+		if k.get_meta("text", "") == text and not k.is_queued_for_deletion() and k.modulate.a > 0.9:
+			UiKit.bounce(k)
+			return
 	while _toasts.get_child_count() > 2:
 		var o := _toasts.get_child(0)
 		_toasts.remove_child(o)
@@ -977,6 +1008,7 @@ func toast(text: String, icon: String, secs := 3.0) -> void:
 	var p := UiKit.panel(UiKit.PAPER, 24, 10)
 	p.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	p.set_meta("text", text)
 	var r := UiKit.row(8)
 	p.add_child(r)
 	r.add_child(UiKit.icon(icon, 34))
@@ -1077,6 +1109,9 @@ func show_building(b: Building) -> void:
 		return
 	if b is Landmark:
 		_landmark_info(v, b as Landmark, stl)
+		return
+	if b.def.cat == "deco":
+		_deco_info(v, b, stl)
 		return
 	# Jede Zeile hat ihren festen Platz, egal was gerade los ist. Fehlt etwas, bleibt die Zeile leer.
 	var main := _slot(v, 64)           # 1. großer Knopf
@@ -1198,7 +1233,6 @@ func show_building(b: Building) -> void:
 	else:
 		tile.call("ride", "Strecke bauen", UiKit.BLUE, func() -> void: tools.edit_track(b as Coaster), b is Coaster and b.works <= 0.0)
 	tile.call("pencil", "Eigener Name", UiKit.PAPER, friends.rename.bind(b))
-	var colors := UiKit.row(6)
 	tile.call("open" if b.closed else "closed", "Öffnen" if b.closed else "Schließen", UiKit.GREEN if b.closed else UiKit.PAPER, func() -> void:
 		b.closed = not b.closed
 		if b.closed:
@@ -1207,20 +1241,70 @@ func show_building(b: Building) -> void:
 		Sfx.ui("place")
 		show_building(b))
 	tile.call("trash", "Abreißen, du bekommst %s zurück" % UiKit.num(int(b.def.cost) / 2), UiKit.PAPER, func() -> void: _ask_remove(b))
-	for i in 6:                        # 7. Farben, liegen immer bereit
+	v.add_child(_colors(b))            # 7. Farben, liegen immer bereit
+	_update_info()
+
+
+## Aufgebaute Deko: versetzen, drehen, noch eins davon, färben oder abreißen.
+func _deco_info(v: VBoxContainer, b: Building, sub: Label) -> void:
+	sub.text = "Macht den Park schön" if int(b.def.get("beauty", 0)) > 0 else "Steht im Park"
+	if b.def.has("text"):
+		var l := UiKit.label(b.def.text, 17, UiKit.SOFT)
+		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		l.custom_minimum_size.x = 286
+		v.add_child(l)
+	var r := _slot(v, 58)
+	r.add_child(UiKit.button("Versetzen", "hand", UiKit.BLUE, func() -> void:
+		show_building(null)
+		tools.lift(b), Vector2(0, 58), 20))
+	var turn := UiKit.button("Drehen", "rotate", UiKit.PAPER, func() -> void: _turn_deco(b), Vector2(0, 58), 20)
+	turn.disabled = b.on_way
+	turn.modulate.a = 0.35 if b.on_way else 1.0
+	r.add_child(turn)
+	var q := _slot(v, 54)
+	q.add_child(UiKit.button("Noch eins  %s" % UiKit.num(int(b.def.cost)), "plus", UiKit.GREEN, func() -> void:
+		show_building(null)
+		_pick_card(b.id), Vector2(0, 54), 19))
+	q.add_child(UiKit.button("Weg damit", "trash", UiKit.PAPER, func() -> void: _ask_remove(b), Vector2(0, 54), 19, "Du bekommst %s zurück" % UiKit.num(int(b.def.cost) / 2)))
+	v.add_child(_colors(b))
+	_update_info()
+
+
+## Um eine Vierteldrehung, wenn dort Platz ist.
+func _turn_deco(b: Building) -> void:
+	var to := (b.rot + 1) % 4
+	park.lifted = b
+	var why := park.can_place(b.id, b.origin, to)
+	park.lifted = null
+	if why != "":
+		toast("Zum Drehen ist hier kein Platz.", "info")
+		Sfx.ui("error")
+		return
+	var h := b.hue
+	var o := b.origin
+	var id := b.id
+	park.remove(b, false)
+	var n := park.place(id, o, to, true)
+	n.set_hue(h)
+	Sfx.ui("click")
+	show_building(n)
+
+
+func _colors(b: Building) -> HBoxContainer:
+	var r := UiKit.row(6)
+	r.custom_minimum_size.y = 40
+	for i in 6:
 		var h := i / 6.0
-		var cb := Button.new()
-		cb.custom_minimum_size = Vector2(42, 40)
-		cb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		UiKit.style_button(cb, Color.from_hsv(fposmod(0.99 + h, 1.0), 0.6, 1.0), 20, 0)
-		cb.tooltip_text = "Farbe"
-		cb.pressed.connect(func() -> void:
+		var c := Button.new()
+		c.custom_minimum_size = Vector2(42, 40)
+		c.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		UiKit.style_button(c, Color.from_hsv(fposmod(0.99 + h, 1.0), 0.6, 1.0), 20, 0)
+		c.tooltip_text = "Farbe"
+		c.pressed.connect(func() -> void:
 			b.set_hue(h)
 			Sfx.ui("pop"))
-		colors.add_child(cb)
-	colors.custom_minimum_size.y = 40
-	v.add_child(colors)
-	_update_info()
+		r.add_child(c)
+	return r
 
 
 ## Zeile mit fester Höhe in der Infotafel. Knöpfe darin teilen sich die Breite.
@@ -2580,6 +2664,14 @@ func open_menu() -> void:
 	bs.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	v.add_child(bs)
 	saves.menu(bs)
+	var fb := _full_btn()
+	fb.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+	fb.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	fb.offset_right = -14
+	fb.offset_left = -78
+	fb.offset_top = 12
+	fb.offset_bottom = 70
+	_menu.add_child(fb)
 
 
 func open_settings() -> void:

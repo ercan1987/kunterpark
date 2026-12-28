@@ -89,19 +89,6 @@ float noise(vec2 p) {
 }
 uniform vec3 isle = vec3(21.0, 17.0, -6.0);
 uniform int biome = 0;   // 1 Wüste, 2 Schnee, 3 Dschungel, 4 Wolken
-float gap(float v, float every) {   // Tiefe im Spalt, außerhalb negativ
-	float f = mod(v + 0.5, every);
-	return f < every * 0.6 ? min(f, 2.75 - f) : f - every;
-}
-float hole_depth(vec2 t) {   // wie Isles.hole(), aber weich: größer 0 heißt Lücke
-	vec2 c = t - 0.5;
-	float dx = gap(c.x + 1.6 * sin(c.y * 0.42) + 60.0, 15.0);
-	float dy = gap(c.y + 1.6 * sin(c.x * 0.37 + 1.0) + 60.0, 14.0);
-	float h = clamp(0.5 + 0.5 * (dx - dy) / 0.9, 0.0, 1.0);
-	float d = mix(dy, dx, h) + 0.9 * h * (1.0 - h);   // runde Ecken statt Zacken
-	float gate = max(27.5 - c.y, (abs(c.x * 2.0 - 39.0) - 22.0) * 0.5);   // vor dem Tor ist fester Boden
-	return min(d, gate);
-}
 float edge(vec2 p) {
 	vec2 v = p - vec2(0.0, isle.z);
 	float a = atan(v.y, v.x);
@@ -164,9 +151,11 @@ void fragment() {
 		if (h > 0.62) { col = mix(col, vec3(0.33, 0.50, 0.32), smoothstep(0.24, 0.10, d) * 0.6); }
 		if (h < 0.04) { col = mix(col, h < 0.02 ? vec3(1.0, 0.45, 0.55) : vec3(1.0, 0.80, 0.25), smoothstep(0.13, 0.09, d)); }
 	} else if (biome == 4) {   // Zuckerwatte
-		float puff = smoothstep(0.25, 0.75, n1 * 0.45 + n2 * 0.55);
-		col = mix(vec3(0.84, 0.83, 0.94), vec3(0.95, 0.91, 0.94), puff) + (n3 - 0.5) * 0.02;
-		if (h < 0.03) { col = mix(col, vec3(1.0, 0.85, 0.35), smoothstep(0.09, 0.05, d)); }
+		// ruhiger, weicher Wolkenboden; die Bauschen darauf sind echte Kuppen (Meadow)
+		float soft = noise(p * 0.16 + 5.0) * 0.6 + noise(p * 0.42 + 31.0) * 0.4;
+		col = mix(vec3(0.62, 0.75, 0.95), vec3(0.70, 0.79, 0.96), smoothstep(0.25, 0.70, soft));
+		col = mix(col, vec3(0.80, 0.77, 0.96), smoothstep(0.55, 0.9, noise(p * 0.07 + 60.0)) * 0.55);
+		if (h < 0.012) { col = mix(col, vec3(1.0, 0.85, 0.35), smoothstep(0.09, 0.05, d)); }
 	}
 	vec3 snc = mix(vec3(0.70, 0.78, 0.89), vec3(0.82, 0.87, 0.93), smoothstep(0.2, 0.8, n1 * 0.5 + n2 * 0.5)) + (n3 - 0.5) * 0.025;
 	// Hügel oben heller
@@ -178,7 +167,7 @@ void fragment() {
 	float sand = smoothstep(9.0, 6.5, e + n2 * 2.5 - max(wp.y, 0.0) * 2.0);
 	vec3 sc = mix(vec3(0.94, 0.86, 0.68), vec3(0.89, 0.79, 0.60), n2) + (n3 - 0.5) * 0.03;
 	sc = mix(sc, vec3(0.80, 0.68, 0.48), smoothstep(-0.55, -0.95, wp.y));
-	if (biome == 4) { sc = vec3(0.95, 0.93, 1.0) + (n2 - 0.5) * 0.06; }
+	if (biome == 4) { sc = col; }
 	sc = mix(sc, vec3(0.93, 0.93, 0.95), snow * 0.45 * smoothstep(0.3, 0.7, n2 + clamp(wp.y, -0.3, 0.3)));
 	col = mix(col, snc, snow * 0.96);
 	col = mix(col, sc, sand);
@@ -310,23 +299,6 @@ void fragment() {
 		fo.r = max(fo.r, clamp(0.5 + (hw - abs(p.y - 68.0)) * 0.25, 0.0, 1.0));
 	}
 	float rough = 0.95;
-	float sky = 0.0;
-	if (biome == 4) {   // Blick durch die Wolken in den Himmel darunter
-		float brim = min(min(t.x - area.x, area.z - t.x), min(t.y - area.y, area.w - t.y));
-		float hd = min(hole_depth(t), brim) + (noise(p * 1.3) - 0.5) * 0.42 + (noise(p * 3.7) - 0.5) * 0.14;
-		// bauschiger Rand, innen im Schatten
-		col = mix(col, vec3(0.99, 0.97, 1.0), smoothstep(-0.75, -0.15, hd));
-		col = mix(col, vec3(0.70, 0.74, 0.93), smoothstep(-0.02, 0.16, hd));
-		vec3 eye = normalize(wp - CAMERA_POSITION_WORLD);
-		vec2 deep = p + eye.xz / max(0.22, -eye.y) * 16.0;
-		vec2 bend = vec2(noise(deep * 0.17 + 3.0), noise(deep * 0.17 + 11.0)) * 5.0 + vec2(noise(deep * 0.6), noise(deep * 0.6 + 5.0)) * 1.4;
-		mat2 turn = mat2(vec2(0.8, 0.6), vec2(-0.6, 0.8));   // schräg, sonst sieht man das Raster
-		float w1 = noise(turn * (deep + bend) * 0.11 + gtime * 0.02) * 0.62 + noise(deep * 0.33 + bend * 0.3 - gtime * 0.03) * 0.38;
-		vec3 below = mix(vec3(0.45, 0.68, 0.95), vec3(0.62, 0.80, 0.99), noise(deep * 0.03));
-		below = mix(below, vec3(0.95, 0.96, 1.0), smoothstep(0.46, 0.80, w1) * 0.92);
-		sky = smoothstep(0.10, 0.34, hd);
-		col = mix(col, below, sky);
-	}
 	if (m > 0.3) {
 		float shade = smoothstep(0.3, 0.49, m);
 		col *= mix(1.0, 0.86, shade);
@@ -434,7 +406,7 @@ void fragment() {
 		float line = smoothstep(0.5 - w, 0.5 - w * 0.4, max(gg.x, gg.y));
 		col = mix(col, vec3(1.0), line * 0.42 * grid);
 	}
-	ALBEDO = pow(col, vec3(2.2)) * mix(1.0, 0.86, sky);
+	ALBEDO = pow(col, vec3(2.2));
 	{ ALBEDO *= cloud_sun(p, gtime); }
 	// warmer Lichtschein von Laternen, Buden und Bahnen
 	EMISSION = ALBEDO * vec3(1.0, 0.72, 0.42) * pl.g * night * 1.5 + pow(neon, vec3(2.2)) * (0.35 + night);

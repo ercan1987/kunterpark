@@ -366,7 +366,7 @@ const MENU := {
 	"shirt": [["Rot", 1.0, 1, 1, "shirt0"], ["Gelb", 1.0, 1, 1, "shirt1"], ["Blau", 1.0, 1, 1, "shirt2"], ["Grün", 1.0, 1, 1, "shirt3"], ["Lila", 1.0, 1, 1, "shirt4"], ["Rosa", 1.0, 1, 1, "shirt5"]],
 }
 
-const PATH_COST := 5
+const PATH_COST := 10
 const RIDE_GROUPS := {"spin": "Rundherum", "high": "Hoch hinaus", "track": "Schienen", "water": "Wasser", "fun": "Quatsch", "show": "Shows"}
 const DECO_GROUPS := {"way": "Am Weg", "play": "Zum Spielen", "park": "Park", "room": "Kinderzimmer", "garden": "Ameisengarten", "sea": "Unterwasser", "pirate": "Piraten", "jungle": "Dschungel", "space": "Weltall", "fairy": "Märchen"}
 const GROUPS := {"food": "Essen", "drink": "Trinken", "fun": "Andenken", "service": "Service"}

@@ -192,7 +192,7 @@ func grass(near: int, far: int, from := Vector3.INF) -> Array[Vector3]:
 	for c in cells(near, far, from):
 		for d in Park.DIRS:
 			var q := c + d
-			if Park.inside(q) and not play.park.is_path(q) and play.park.building_at(q) == null and not Isles.hole(q):
+			if Park.inside(q) and not play.park.is_path(q) and play.park.building_at(q) == null:
 				o.push_back(Park.pos_of(q))
 				break
 	return o

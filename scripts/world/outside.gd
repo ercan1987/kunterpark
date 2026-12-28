@@ -24,7 +24,7 @@ const T := {
 	"road": {"stars": 3, "names": ["Landstraße", "Schnellstraße", "Autobahn"], "cost": [2500, 11000, 38000], "draw": [2, 5, 10], "icon": "path",
 		"text": "Eine Brücke zum Festland. Ohne Straße kommen keine Autos und keine Busse."},
 	"street": {"stars": 3, "names": ["Straße malen"], "cost": [90], "draw": [0], "text": "Male Straßen, Kurven, Kreuzungen und Kreisel. Autos finden den Weg selbst."},
-	"walk": {"stars": 3, "names": ["Gehweg malen"], "cost": [25], "draw": [0], "text": "Auf Gehwegen laufen die Leute schneller zum Tor. Kreuzt er eine Straße, gibt es Zebrastreifen."},
+	"walk": {"stars": 3, "names": ["Gehweg malen"], "cost": [WALK_COST], "draw": [0], "text": "Ohne Gehweg findet niemand zum Tor. Kreuzt er eine Straße, gibt es Zebrastreifen."},
 	"clear": {"stars": 3, "names": ["Wegwischen"], "cost": [0], "draw": [0], "text": "Macht aus Straßen und Gehwegen wieder Wiese."},
 	"park": {"stars": 3, "names": ["Parkplatz", "Parkdeck", "Parkhaus"], "cost": [3000, 13000, 42000], "draw": [8, 15, 24], "h": [3.0, 4.6, 6.8], "icon": "ticket",
 		"text": "Familien kommen mit dem eigenen Auto. Mit Schranke kostet das Parken Geld."},
@@ -46,6 +46,7 @@ const T := {
 }
 const WORKS := [14.0, 40.0, 75.0]  ## Bauzeit je Stufe
 const GATE_COST := 1200
+const WALK_COST := 60               ## ein Feld Gehweg
 const SEAT := 10                   ## Autos je Etage
 
 class Site:
@@ -71,6 +72,7 @@ class Site:
 	var cell := Vector2i.ZERO       ## linkes oberes Feld
 	var rot := 0                    ## Vierteldrehungen, 0 schaut nach Süden
 	var lone := false               ## keine Straße vor der Einfahrt
+	var cut := false                ## kein Gehweg bis zum Tor
 	var warn: Label3D
 	var ride := {}                  ## Bus auf der Straße: {node, path, stage, t, v}
 
@@ -104,6 +106,8 @@ var brought := 0                   ## heute vor dem Tor angekommen
 var ground := PackedByteArray()    ## je Feld GRASS, PATH oder STREET
 var linked := {}                   ## Straßenfelder, die von der Brücke aus erreichbar sind
 var _steps := PackedFloat32Array() ## Fußweg bis zum Tor
+var paved := {}                    ## Gehwege und Zebrastreifen, die mit dem Tor verbunden sind
+var _tell_t := 0.0                 ## wann Bommel das nächste Mal an den Gehweg erinnert
 var rings: Array[Vector2i] = []    ## Mitten der Kreisel
 var _taken := {}                   ## Feld -> Bauplatz
 var _img: Image
@@ -318,14 +322,108 @@ func _net() -> void:
 			var o := site_at(q)
 			if o and not o.kind in ["bed", "flags", "lights"]:
 				continue
-			var n := _steps[c.y * W + c.x] + (1.0 if at(q) == PATH else 2.4 if at(q) == GRASS else 1.4 if zebra(q) else 7.0)
+			var n := _steps[c.y * W + c.x] + (1.0 if at(q) == PATH else 9.0 if at(q) == GRASS else 1.4 if zebra(q) else 20.0)
 			if n < _steps[q.y * W + q.x] - 0.001:
 				_steps[q.y * W + q.x] = n
 				open.push_back(q)
+	paved.clear()
+	var walk: Array[Vector2i] = [Vector2i(14, 0), Vector2i(15, 0)]
+	for c: Vector2i in walk:
+		paved[c] = true
+	while not walk.is_empty():
+		var c: Vector2i = walk.pop_back()
+		for d: Vector2i in DIRS:
+			var q := c + d
+			if not paved.has(q) and (at(q) == PATH or zebra(q)) and on(q):
+				paved[q] = true
+				walk.push_back(q)
 	for s: Site in sites.values():
 		s.lone = s.kind in ["park", "bus"] and _door(s).x < 0
-		if s.warn:
-			s.warn.visible = s.lone and s.works <= 0.0
+		s.cut = not s.deco() and not _doors(s).any(func(c: Vector2i) -> bool: return paved.has(c))
+		_warn(s)
+
+
+func _warn(s: Site) -> void:
+	if s.warn:
+		s.warn.visible = (s.lone or s.cut) and s.works <= 0.0
+		s.warn.text = "Straße fehlt!" if s.lone else "Gehweg fehlt!"
+
+
+## Felder vor den Ausgängen eines Baus.
+func _doors(s: Site) -> Array:
+	return DOORS.get(s.kind, []).map(func(d: Vector3) -> Vector2i: return field(s.xf() * d)).filter(func(c: Vector2i) -> bool: return site_at(c) != s)
+
+
+## Kürzester Gehweg vom Bau zum schon verbundenen Netz: die Felder, die noch fehlen. Straßen werden gerade überquert.
+func pave_plan(s: Site) -> Array[Vector2i]:
+	var cost := {}
+	var from := {}
+	var open: Array[Vector2i] = []
+	for c: Vector2i in _doors(s):
+		if on(c) and at(c) != STREET and (at(c) == PATH or can_paint(c, PATH)):
+			cost[c] = 0.0 if at(c) == PATH else 1.0
+			open.push_back(c)
+	var goal := Vector2i(-1, -1)
+	while not open.is_empty():
+		var c := open[0]
+		for k in open:
+			if cost[k] < cost[c]:
+				c = k
+		open.erase(c)
+		if paved.has(c):
+			goal = c
+			break
+		for d: Vector2i in DIRS:
+			var q := c + d
+			if not on(q) or at(c) == STREET and d != c - (from[c] as Vector2i):
+				continue
+			var n: float = cost[c]
+			if at(q) == PATH or paved.has(q):
+				n += 0.1
+			elif at(q) == STREET:
+				n += 1.5
+			elif can_paint(q, PATH):
+				n += 1.0
+			else:
+				continue
+			if n < float(cost.get(q, INF)) - 0.001:
+				cost[q] = n
+				from[q] = c
+				if not q in open:
+					open.push_back(q)
+	var r: Array[Vector2i] = []
+	if goal.x < 0:
+		return r
+	var c := goal
+	while true:
+		if at(c) == GRASS:
+			r.push_front(c)
+		if not from.has(c):
+			break
+		c = from[c]
+	return r
+
+
+## Legt den Gehweg. Gibt zurück, ob der Bau danach verbunden ist.
+func pave(s: Site, free := false) -> bool:
+	var l := pave_plan(s)
+	if not free and not l.is_empty():
+		Game.pay(l.size() * WALK_COST)
+	for c in l:
+		paint(c, PATH)
+	_net()
+	changed.emit()
+	return not s.cut
+
+
+## Findet man von hier zum Tor? Für Leute, die herumirren.
+func finds(plot: String) -> bool:
+	return not sites.has(plot) or not (sites[plot] as Site).cut
+
+
+## Weg vom Bau zum Tor, sobald es einen gibt.
+func way_from(p: Vector3) -> Array:
+	return _to_gate(p)
 
 
 const DIRS: Array[Vector2i] = [Vector2i.LEFT, Vector2i.RIGHT, Vector2i.UP, Vector2i.DOWN]
@@ -521,8 +619,9 @@ func _exit(s: Site, doors: Array) -> Vector3:
 	var bd := INF
 	for d: Vector3 in doors:
 		var c := field(s.xf() * d)
-		if on(c) and site_at(c) != s and _steps[c.y * W + c.x] < bd:
-			bd = _steps[c.y * W + c.x]
+		var far := _steps[c.y * W + c.x] + (0.0 if paved.has(c) else 500.0) if on(c) else INF
+		if far < bd and site_at(c) != s:
+			bd = far
 			best = d
 	return best
 
@@ -792,7 +891,7 @@ func _dress(s: Site) -> void:
 			s.car.rotation.y = PI * 0.5
 	if s.kind in ["park", "bus"]:
 		s.warn = _sign(s.node, Vector3(0, float(T[s.kind].h[s.level - 1]) + 0.9, 0), "Straße fehlt!", Color("ff6b6b"))
-		s.warn.visible = s.lone
+		_warn(s)
 	if s.car:
 		_drive(s)
 
@@ -1061,13 +1160,18 @@ func _drive(s: Site) -> void:
 
 func _arrive(s: Site) -> void:
 	var f := s.xf()
-	var from: Vector3 = {"bus": Vector3(1.2, 0.1, 3.9), "harbor": Vector3(1.4, 0.32, 21.0), "hangar": Vector3(-2.2, 0.05, 9.5), "station": Vector3(0.6, 1.24, 0.0)}[s.kind]
+	var from: Vector3 = {"bus": Vector3(1.2, 0.1, 3.9), "harbor": Vector3(1.4, 0.32, 21.0), "hangar": Vector3(-0.5, 0.05, 9.5), "station": Vector3(0.6, 1.24, 0.0)}[s.kind]
 	var way: Array = _inside(s).map(func(p: Vector3) -> Vector3: return f * p)
 	var door := f * _exit(s, DOORS[s.kind])
 	way.push_back(door)
-	way.append_array(_to_gate(door))
+	if s.cut:
+		way.append_array(_astray(door))
+	else:
+		way.append_array(_to_gate(door))
 	var c := s.pos()
-	var n := park.crowd.arrived(s.cap(), f * from, way, Park.GATE_CELLS[1 if c.x > 0.0 else 0], 5.5)
+	var n := park.crowd.arrived(s.cap(), f * from, way, Park.GATE_CELLS[1 if c.x > 0.0 else 0], 5.5, s.plot if s.cut else "", 0, s.cut)
+	if s.cut and n > 0:
+		_tell(s)
 	brought += n
 	s.full += n
 	Sfx.at({"bus": "bus", "harbor": "horn", "hangar": "bell", "station": "horn"}[s.kind], c, 0.5)
@@ -1075,11 +1179,32 @@ func _arrive(s: Site) -> void:
 		Sfx.at("honk", c, 0.5)
 
 
+## Ohne Gehweg irren die Leute vor dem Ausgang umher.
+func _astray(door: Vector3) -> Array:
+	var a := []
+	for i in 24:
+		var p := door + Vector3(randf_range(-7, 7), 0, randf_range(-7, 7))
+		var c := field(p)
+		if on(c) and at(c) == GRASS and site_at(c) == null and dry(c) > 4.0 and not fixed(c):
+			a.push_back(Vector3(p.x, 0, p.z))
+			if a.size() >= 6:
+				break
+	return a if not a.is_empty() else [Vector3(door.x, 0, door.z)]
+
+
+## Bommel erinnert daran, dass Leute Gehwege brauchen, aber höchstens alle anderthalb Minuten.
+func _tell(s: Site) -> void:
+	if _tell_t > 0.0 or Game.mode == "visit":
+		return
+	_tell_t = 90.0
+	Game.say.emit("Die Leute vom Bau „%s“ finden nicht zum Tor! Male einen Gehweg, oder tippe den Bau an und lass ihn legen." % T[s.kind].names[s.level - 1])
+
+
 ## Weg durch den Bau, vom Fahrzeug bis kurz vor den Ausgang (vom Bau aus gesehen).
 func _inside(s: Site) -> Array:
 	match s.kind:
 		"harbor": return [Vector3(1.4, 0.32, 4.0), Vector3(3.3 if s.level == 2 else 3.6, 0.1, 1.4 if s.level < 3 else 2.6), Vector3(3.8, 0.1, -3.0)]
-		"hangar": return [Vector3(-3.9, 0.05, 5.0), Vector3(-4.0, 0.05, -3.0)]
+		"hangar": return [Vector3(-0.6, 0.05, 4.4), Vector3(-3.8, 0.05, 3.5), Vector3(-3.95, 0.05, -3.0)]      # erst auf der Rampe bleiben
 		"station": return [Vector3(0.9, 1.24, -2.6), Vector3(0.9, 0.05, -4.2)]
 		"bus":
 			var d := _exit(s, DOORS.bus)
@@ -1190,6 +1315,7 @@ func _lot(s: Site, dt: float) -> void:
 
 
 func _traffic(dt: float) -> void:
+	_tell_t -= dt
 	_look_t -= dt
 	if _look_t <= 0.0:
 		_look_t = 0.15
@@ -1277,8 +1403,10 @@ func _park(c: Dictionary) -> void:
 	var p := f.affine_inverse() * slot_pos(s, c.slot).origin
 	var from := Vector3(p.x, 0.12, p.z + 0.6) if c.slot < SEAT else Vector3(-0.4, 0.12, -1.0)
 	var door := _exit(s, DOORS.park)
-	var way := [f * Vector3(0, 0.12, from.z), f * Vector3(0, 0.12, signf(door.z) * 3.2), f * door] + _to_gate(f * door)
-	c.n = park.crowd.arrived(c.n, f * from, way, Park.GATE_CELLS[1 if s.pos().x > 0.0 else 0], 4.0, s.plot, c.id)
+	var way := [f * Vector3(0, 0.12, from.z), f * Vector3(0, 0.12, signf(door.z) * 3.2), f * door] + (_astray(f * door) if s.cut else _to_gate(f * door))
+	c.n = park.crowd.arrived(c.n, f * from, way, Park.GATE_CELLS[1 if s.pos().x > 0.0 else 0], 4.0, s.plot, c.id, s.cut)
+	if s.cut and c.n > 0:
+		_tell(s)
 	brought += c.n
 	if c.n == 0:
 		# Park ist voll: sie schauen eine Weile aufs Meer
@@ -1329,7 +1457,7 @@ func _draw_parked() -> void:
 # --- Heimweg ----------------------------------------------------------------------------------------------------
 
 func lines() -> Array:
-	return sites.keys().filter(func(p: String) -> bool: return not (sites[p] as Site).kind in ["park"] and not (sites[p] as Site).deco() and (sites[p] as Site).open() and not (sites[p] as Site).lone)
+	return sites.keys().filter(func(p: String) -> bool: return not (sites[p] as Site).kind in ["park"] and not (sites[p] as Site).deco() and (sites[p] as Site).open() and not (sites[p] as Site).lone and not (sites[p] as Site).cut)
 
 
 func boarding(plot: String) -> bool:
@@ -1344,13 +1472,16 @@ func boarding(plot: String) -> bool:
 func home_way(plot: String, off: Vector2) -> Array:
 	var s: Site = sites.get(plot)
 	var a := [Vector3(off.x * 0.7, 0, 43.5)]
+	if s and off.y < -90.0:            # nur zurück zum Fahrzeug, ohne den Weg vom Tor
+		a.clear()
+		off = Vector2(off.x, 0)
 	if s == null:
 		return a + [Vector3(signf(off.x) * 2.6, 0, WALK), Vector3(off.x * 3.0, 0, Z0 + 8.0)]
 	var f := s.xf()
 	var door := _exit(s, DOORS[s.kind])
 	var back := _to_gate(f * door)
 	back.reverse()
-	for p: Vector3 in back:
+	for p: Vector3 in (back if not a.is_empty() else []):
 		a.push_back(p + Vector3(off.x * 0.5, 0, off.y * 0.5))
 	a.push_back(f * door)
 	var way := _inside(s)
@@ -1358,8 +1489,8 @@ func home_way(plot: String, off: Vector2) -> Array:
 	match s.kind:
 		"park": way = [Vector3(off.x, 0.12, signf(door.z) * 3.0), Vector3(off.x * 3.0, 0.12, signf(door.z) * 2.0)]
 		"bus": way = way.slice(0, -1) + [Vector3(off.x * 3.0, 0.1, 3.0 + off.y * 0.4), Vector3(off.x, 0.4, 4.6)] if way.size() > 1 else [Vector3(off.x * 3.0, 0.1, 3.0 + off.y * 0.4), Vector3(off.x, 0.4, 4.6)]
-		"harbor": way.append_array([Vector3(1.4 + off.x, 0.32, 20.0 + off.y * 2.0), Vector3(-0.6, 0.32, 21.5)])
-		"hangar": way.append_array([Vector3(-2.6 + off.x * 0.6, 0.05, 9.5 + off.y), Vector3(-0.6, 0.6, 10.5)])
+		"harbor": way.append_array([Vector3(1.4 + off.x * 0.7, 0.32, 20.0 + off.y * 2.0), Vector3(0.6, 0.32, 21.0)])
+		"hangar": way.append_array([Vector3(-0.4 + off.x * 0.7, 0.05, 9.5 + off.y), Vector3(0.0, 0.6, 10.5)])
 		"station": way.append_array([Vector3(0.9 + off.x * 0.6, 1.24, off.y * 3.5), Vector3(-0.6, 1.24, off.y * 3.0)])
 	for p: Vector3 in way:
 		a.push_back(f * p)
@@ -1490,8 +1621,7 @@ func _restore(s: Site, e: Dictionary) -> void:
 	s.works_all = maxf(1.0, float(e.get("a", 1.0)))
 	if not s.deco():
 		_dress(s)
-		if s.warn:
-			s.warn.visible = s.lone
+		_warn(s)
 
 
 ## Aus alten Spielständen: Inselbus, Schwebebahn und Traumschiff ziehen auf die neuen Plätze um.
@@ -1501,4 +1631,6 @@ func migrate(id: String) -> void:
 		return
 	if k == "bus" and road == 0:
 		build_road(true)
-	put(k, 2)
+	var s := put(k, 2)
+	if s:
+		pave(s, true)

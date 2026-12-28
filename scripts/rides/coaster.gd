@@ -24,6 +24,7 @@ var shut := true                 ## im Baukasten: die Runde ist zu
 var editing := false              ## im Baukasten: der Zug fährt zur Probe
 var gap := 1.6
 var _splash := 0.0
+var _old := false                  ## Spielstand von vor der strengeren Bewertung
 
 
 func style() -> String:
@@ -99,6 +100,9 @@ func rebuild() -> void:
 		for i in pl[k].size():
 			mm.set_instance_transform(i, pl[k][i])
 	fun = track.fun
+	if _old and finished_track and track.bad_count == 0:
+		_old = false
+		price = mini(price, roundi(Guest.fair_price(self)))      # sonst wäre die Bahn plötzlich allen zu teuer
 	thrill = clampf(0.35 + track.max_h * 0.03 + track.loops * 0.15 + track.max_v * 0.012, 0.3, 1.0) if style() == "coaster" else clampf(0.2 + track.drops * 0.08 + track.max_h * 0.02, 0.2, 0.6) if style() == "river" else 0.15
 	s = fposmod(s, maxf(track.length, 1.0)) if editing and points.size() > 1 else PARK_S
 	_place_train()
@@ -192,6 +196,7 @@ func to_dict() -> Dictionary:
 	d["pts"] = points.map(func(q: Dictionary) -> Array: return [q.p.x, q.p.y, q.p.z, q.loop])
 	d["done"] = finished_track
 	d["paid"] = paid
+	d["judge"] = 2
 	return d
 
 
@@ -202,3 +207,4 @@ func from_dict(d: Dictionary) -> void:
 		points.push_back({"p": Vector3(q[0], q[1], q[2]), "loop": bool(q[3])})
 	paid = int(d.get("paid", 0))
 	finished_track = bool(d.get("done", false))
+	_old = int(d.get("judge", 1)) < 2

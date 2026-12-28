@@ -99,6 +99,7 @@ var met := false
 var plush := false
 var fav := ""
 var sick := false
+var astray := false                ## findet ohne Gehweg nicht zum Tor
 var eaten := {}
 var knows_map := false
 var bought := {}
@@ -276,9 +277,14 @@ func tick(dt: float) -> void:
 				t += dt
 				if t > 45.0:
 					state = GONE
-			elif _go(way[0], dt):
+			elif astray and state == ARRIVE and icon == "question" and icon_t > 1.4:
+				pose = 0                # stehen bleiben und ratlos schauen
+				yaw += sin(icon_t * 4.0) * dt * 1.6
+			elif _go(way[0], dt, 0.7 if astray else 1.0):
 				way.pop_front()
-				if way.is_empty():
+				if astray and state == ARRIVE:
+					_search_way()
+				elif way.is_empty():
 					if state == LEAVE:
 						state = GONE
 					elif ticket == "" and cell in Park.GATE_CELLS:
@@ -957,6 +963,31 @@ func _enter() -> void:
 		show("ticket", 1.6)
 
 
+## Kein Gehweg: ratlos umherlaufen, sauer werden und schließlich wieder heimfahren.
+func _search_way() -> void:
+	if park.outside.finds(came):
+		astray = false
+		show("idea", 2.4)
+		way.assign(park.outside.way_from(pos))
+		return
+	if at_door():
+		return
+	feel(-9.0, "question")
+	icon_t = randf_range(2.6, 4.2)
+	if way.is_empty():
+		show("sad", 5.0)
+		park.director.note("extra", "astray")
+		state = LEAVE
+		t = 0.0
+		exit_by = came
+		way.assign(park.outside.home_way(came, Vector2(off.x, -99.0)))
+
+
+## Noch im Bau unterwegs? Dann gibt es nichts zu suchen.
+func at_door() -> bool:
+	return park.outside.site_at(Outside.field(pos)) != null
+
+
 func turn_away() -> void:
 	park.desk.leave(self)
 	show("money", 4.0)
@@ -1017,8 +1048,17 @@ func _after_ride() -> void:
 	feel(ride.joy() * 0.24 * match_ / (0.6 + 0.4 * int(ridden[k]) * park.director.level()))
 	think_t = randf_range(0.0, 2.0)
 	dizzy += ride.thrill * 0.55 + (0.25 if ride.whirls or ride.def.get("group", "") == "spin" else 0.0)
-	if randf() < queasy(ride.thrill):
+	var shaky := 1.0
+	var weak := false
+	if ride is Coaster and (ride as Coaster).track:
+		var tr := (ride as Coaster).track
+		shaky += 0.35 * tr.spots.filter(func(e: Array) -> bool: return e[1] == "rough").size()
+		weak = tr.fun < 34.0
+	if randf() < queasy(ride.thrill) * minf(shaky, 2.5):
 		_throw_up()
+	elif weak and randf() < 0.6:
+		show("sleepy")                  # langweilige Strecke
+		park.director.note("extra", "bored")
 	elif toilet > 66.0 and ride.thrill > 0.4 and randf() < 0.14 and not inspector:
 		_wet_pants()                    # vor Lachen und Kribbeln
 	elif randf() < 0.55:

@@ -9,13 +9,16 @@ var _mat := ShaderMaterial.new()
 var _fields := {}            ## Vector2i -> {grass, bloom, sig}
 var _grass: Mesh
 var _bloom: Mesh
+var _soft: StandardMaterial3D
 var _todo: Array[Vector2i] = []
+var puffy := false           ## Wolkenland: Bauschen statt Gras
 
 
 func setup(p: Park) -> void:
 	park = p
 	_mat.shader = preload("res://shaders/blade.gdshader")
-	_grass = _make_grass()
+	puffy = Game.isle == "cloud"
+	_grass = _make_puff() if puffy else _make_grass()
 	_bloom = _make_bloom()
 	park.changed.connect(refresh)
 	refresh()
@@ -40,6 +43,64 @@ static func _make_grass() -> Mesh:
 			k._vert(e[0], Vector3.UP)
 		k.idx.append_array([first, first + 1, first + 2, first + 1, first + 3, first + 2, first + 2, first + 3, first + 4])
 	return k.commit()
+
+
+## Eine kleine Bauschwolke, die auf dem Boden liegt: große Kuppe in der Mitte, kleinere drumherum.
+## Die Normalen zeigen fast nach oben, dadurch bleibt sie rundum weich und hell; die Form kommt aus den Farben.
+static func _make_puff() -> Mesh:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var at := 0
+	for e: Array in [[0.0, 0.0, 0.62, 0.60], [0.55, 0.12, 0.46, 0.40], [-0.52, 0.16, 0.48, 0.44], [0.16, 0.50, 0.42, 0.33], [-0.22, -0.46, 0.44, 0.40], [0.40, -0.40, 0.38, 0.34], [-0.92, 0.02, 0.28, 0.22], [0.94, -0.06, 0.26, 0.20], [-0.34, 0.60, 0.28, 0.20]]:
+		var rings := 4
+		var segs := 9
+		for i in rings + 1:
+			var a := PI * 0.5 * i / rings
+			for j in segs:
+				var b := TAU * (j + 0.5 * (i % 2)) / segs
+				var n := Vector3(cos(b) * cos(a), sin(a), sin(b) * cos(a))
+				var q := Vector3(e[0] + n.x * e[2], n.y * e[3], e[1] + n.z * e[2])
+				var light := clampf(q.y / 0.60 * 0.62 + 0.34 + n.dot(Vector3(-0.5, 0.0, -0.6)) * 0.26, 0.0, 1.0)
+				var c := Color("a9b2ea").lerp(Color("dcd9f5"), smoothstep(0.0, 0.5, light)).lerp(Color("fff3f6"), smoothstep(0.45, 0.95, light))
+				st.set_color(c)
+				st.set_normal((n * 0.22 + Vector3.UP).normalized())
+				st.add_vertex(q)
+		for i in rings:
+			for j in segs:
+				var p := at + i * segs + j
+				var q := at + i * segs + (j + 1) % segs
+				for k: int in [p, q, p + segs, q, q + segs, p + segs]:
+					st.add_index(k)
+		at += (rings + 1) * segs
+	return st.commit()
+
+
+## Wolken für ein Feld: nur dort, wo ringsum Platz ist, damit nichts über Wege und Häuser ragt.
+func _clouds(sig: PackedByteArray, f: Vector2i, rng: RandomNumberGenerator) -> Array:
+	var l := []
+	var taken: Array[Vector3] = []
+	for i in 46:
+		var c := f * FIELD + Vector2i(rng.randi() % FIELD, rng.randi() % FIELD)
+		var o := Vector3(rng.randf_range(-0.8, 0.8), 0, rng.randf_range(-0.8, 0.8))
+		var turn := rng.randf() * TAU
+		var big := rng.randf()
+		if sig[posmod(c.y, FIELD) * FIELD + posmod(c.x, FIELD)] != 0:
+			continue
+		var room := 2                       # freie Kacheln ringsum
+		for dy in range(-2, 3):
+			for dx in range(-2, 3):
+				var d := c + Vector2i(dx, dy)
+				if not Park.inside(d) or _kind(d) != 0:
+					room = mini(room, maxi(absi(dx), absi(dy)) - 1)
+		if room == 0 and big < 0.6:
+			continue
+		var s: float = [0.42, 1.1, 2.1][room] * lerpf(0.75, 1.15, big)
+		var p := Park.pos_of(c) + (o if room > 0 else o * 0.5)
+		if taken.any(func(t: Vector3) -> bool: return Vector2(t.x - p.x, t.z - p.z).length() < (t.y + s) * 0.92):
+			continue
+		taken.push_back(Vector3(p.x, s, p.z))
+		l.push_back(Transform3D(Basis(Vector3.UP, turn * 0.2 - 0.6).scaled(Vector3(s, s * lerpf(0.62, 0.9, big), s * 0.86)), p + Vector3.DOWN * 0.03))
+	return l
 
 
 static func _make_bloom() -> Mesh:
@@ -81,7 +142,7 @@ func detail(q: int) -> void:
 	for e: Dictionary in _fields.values():
 		var m: MultiMesh = (e.grass as MultiMeshInstance3D).multimesh
 		m.visible_instance_count = -1 if q > 1 else m.instance_count / 2
-		(e.grass as MultiMeshInstance3D).visibility_range_end = 58.0 if q > 1 else 34.0
+		(e.grass as MultiMeshInstance3D).visibility_range_end = (190.0 if puffy else 58.0) if q > 1 else 70.0 if puffy else 34.0
 		(e.bloom as MultiMeshInstance3D).visibility_range_end = 58.0 if q > 1 else 34.0
 
 
@@ -136,7 +197,7 @@ func _field(f: Vector2i) -> void:
 		for x in FIELD:
 			var c := f * FIELD + Vector2i(x, y)
 			var kind: int = sig[y * FIELD + x]
-			if kind in [1, 2, 9]:
+			if kind in [1, 2, 9] or puffy:
 				continue
 			var m := Park.pos_of(c)
 			for i in 11:
@@ -158,6 +219,8 @@ func _field(f: Vector2i) -> void:
 						var t := rng.randf_range(-0.98, 0.98)
 						var off := Vector3(d.x, 0, d.y) * rng.randf_range(0.84, 0.99) + Vector3(d.y, 0, d.x) * t
 						put.call(m + off, rng.randf_range(0.7, 1.1))
+	if puffy:
+		gl = _clouds(sig, f, rng)
 	var e: Dictionary = _fields.get(f, {})
 	if e.is_empty():
 		e = {"grass": _mmi(_grass), "bloom": _mmi(_bloom)}
@@ -175,11 +238,22 @@ func _mmi(m: Mesh) -> MultiMeshInstance3D:
 	mm.mesh = m
 	var n := MultiMeshInstance3D.new()
 	n.multimesh = mm
-	n.material_override = _mat
+	n.material_override = _puff_mat() if puffy else _mat
 	n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	n.visibility_range_end = 58.0
 	add_child(n)
 	return n
+
+
+func _puff_mat() -> StandardMaterial3D:
+	if _soft == null:
+		_soft = StandardMaterial3D.new()
+		_soft.vertex_color_use_as_albedo = true
+		_soft.vertex_color_is_srgb = true
+		_soft.roughness = 1.0
+		_soft.albedo_color = Color(1.16, 1.20, 1.32)      # strahlend weiß, auch in der warmen Sonne
+		_soft.metallic_specular = 0.0
+	return _soft
 
 
 func _fill(n: MultiMeshInstance3D, list: Array) -> void:

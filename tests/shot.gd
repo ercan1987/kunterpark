@@ -3642,6 +3642,145 @@ func wueste() -> void:
 	for s in o.sites.values().duplicate(): o.tear_down(s)
 	main.tools.set_tool(BuildTools.LANE, "street"); o._net(); main.rig.jump(Vector3(20, 0, 66), 0.0, 1.1, 46.0); await shot("wu_1", 6); main.rig.jump(Vector3(8, 0, 64), 0.3, 0.8, 24.0); await shot("wu_2", 6)
 
+func dekotipp() -> void:
+	# demo: jede Deko antippen, versetzen, drehen, färben, abreißen
+	var t = main.tools; var pk: Park = main.park; var seen := {}; var miss := []
+	for b in pk.buildings.duplicate():
+		if b.def.cat != "deco" or seen.has(b.id): continue
+		seen[b.id] = true
+		main.rig.jump(b.position, 0.4, 0.8, 16.0); main.rig.cam.force_update_transform(); await get_tree().process_frame; await get_tree().process_frame
+		var h: Building = t.pick(main.rig.cam.unproject_position(b.position + Vector3.UP * minf(0.9, b.def.h * 0.5)))
+		if h != b: miss.push_back([b.id, h.id if h else "-"])
+	print("Deko-Sorten ", seen.size(), " nicht getroffen ", miss)
+	var f: Building = pk.buildings.filter(func(b): return b.id == "hedge" or b.id == "gnome")[0]
+	main.rig.jump(f.position, 0.4, 0.8, 16.0); main.hud.show_building(f); await shot("de_1", 6)
+	var n0: int = pk.buildings.size(); var g0: int = Game.money
+	f.set_hue(0.5); t.lift(f); await shot("de_2", 6)
+	t.set_tool(BuildTools.NONE); print("abgebrochen: noch da ", f.visible, " ", pk.buildings.size() == n0, " lifted ", pk.lifted)
+	t.lift(f); var was: Vector2i = f.origin; var free := Vector2i(-1, -1)
+	for x in range(4, 36):
+		for y in range(4, 30):
+			if free.x < 0 and pk.can_place(f.id, Vector2i(x, y), 0) == "": free = Vector2i(x, y)
+	t.cell = free; t._move_ghost(); t.confirm(); await get_tree().process_frame
+	var n: Building = main.hud._info_b
+	print("versetzt ", was, " -> ", n.origin, " gewollt ", free, " Farbe ", n.hue, " Anzahl gleich ", pk.buildings.size() == n0, " Geld gleich ", Game.money == g0, " alter Platz frei ", pk.building_at(was) == null)
+	main.rig.jump(n.position, 0.4, 0.8, 16.0); await shot("de_3", 8)
+	var r0: int = n.rot; main.hud._turn_deco(n); print("gedreht ", r0, " -> ", main.hud._info_b.rot)
+	var way: Array = pk.buildings.filter(func(b): return b.on_way)
+	if not way.is_empty(): main.hud.show_building(way[0]); main.rig.jump(way[0].position, 0.4, 0.8, 14.0); await shot("de_4", 6); t.lift(way[0]); print("Wegmöbel darf auf eigenen Platz ", pk.can_place(way[0].id, way[0].origin, 0) == ""); t.set_tool(BuildTools.NONE)
+	var m: Array = pk.buildings.filter(func(b): return b is Landmark)
+	if not m.is_empty(): main.hud.show_building(m[0]); await shot("de_5", 6)
+
+func bahnurteil() -> void:
+	# demo: Wie gut sind Zauberstab-Bahnen, eine einfache und eine richtig gute?
+	var pk: Park = main.park; Game.mode = "free"
+	for b in pk.buildings.duplicate():
+		if b.origin.y < 29: pk.remove(b, false)
+	for id in ["coaster", "river", "mono"]:
+		var co: Coaster = pk.place(id, Vector2i(18, 24), 0, true) as Coaster; var l := []; var sum := {}
+		for k in 24:
+			co.points = CoasterTrack.magic(co); co.rebuild(); l.push_back(int(co.track.fun))
+			for q in co.track.parts + co.track.faults: sum[q[0]] = float(sum.get(q[0], 0.0)) + q[1] / 24.0
+		l.sort(); print(id, " Zauberstab ", l, " ", sum)
+		# Wie weit kommt man höchstens? Kleine Verbesserungen, bis nichts mehr geht
+		var best: Array = co.points; var bf: float = 0.0
+		for run in 3:
+			var cur: Array = CoasterTrack.magic(co); var cf := 0.0
+			for k in 1400:
+				var c: Array = cur.duplicate(true); var r := randf()
+				if r < 0.15 and c.size() < 24: var j := randi_range(0, c.size()); var a: Vector3 = c[j - 1].p if j > 0 else c[0].p; var e: Vector3 = c[j].p if j < c.size() else c[-1].p; c.insert(j, {"p": CoasterTrack._clamp((a + e) * 0.5 + Vector3(randf_range(-6, 6), randf_range(-5, 6), randf_range(-6, 6))), "loop": false})
+				elif r < 0.2 and c.size() > 4: c.remove_at(randi() % c.size())
+				elif r < 0.27 and id == "coaster": var q: Dictionary = c.pick_random(); q.loop = not q.loop; q.p.y = 1.5 if q.loop else q.p.y
+				else: var q: Dictionary = c.pick_random(); q.p = CoasterTrack._clamp(q.p + Vector3(randf_range(-4, 4), randf_range(-4, 4), randf_range(-4, 4)))
+				var f := CoasterTrack._score(co, co.global_transform, c)
+				if f > cf: cf = f; cur = c
+			if cf > bf: bf = cf; best = cur
+		co.points = best; co.rebuild(); print(id, " bestes ", snappedf(bf, 1), " Punkte ", best.size(), " Länge ", int(co.track.length), " ", co.track.parts.map(func(q): return "%s %d/%d" % [q[0], q[1], q[2]]), co.track.faults.map(func(q): return "%s -%d" % [q[0], q[1]]))
+		main.hud.root.visible = false; main.rig.jump(Vector3(0, 0, -4), 0.5, 0.75, 70.0); await shot("bu_" + id, 6)
+		pk.remove(co, false); await get_tree().process_frame
+
+func ratlos() -> void:
+	# demo: Vor dem Tor ohne Gehweg: Fragezeichen, Laune, heimfahren; dann Weg legen
+	var o: Outside = main.park.outside; Game.mode = "story"; Game.money = 50000
+	print("Beispielpark ohne Gehweg: ", o.sites.values().filter(func(s): return s.cut).map(func(s): return s.kind))
+	main.hud.root.visible = true; main.rig.jump(Vector3(6, 0, 66), 0.0, 1.2, 84.0); await shot("ra_0", 6)
+	for y in Outside.H: for x in Outside.W: if o.at(Vector2i(x, y)) == Outside.PATH and not Outside.fixed(Vector2i(x, y)): o.ground[y * Outside.W + x] = Outside.GRASS
+	o._net(); print("abgeschnitten: ", o.sites.values().filter(func(s): return s.cut).map(func(s): return s.kind))
+	for g in main.park.crowd.list.duplicate(): if not g.is_player: main.park.crowd.list.erase(g)
+	var says := []; Game.say.connect(func(t): says.push_back(t)); var most := 0; var m0: float = Game.happiness
+	for k in 1600:
+		sim(0.05); most = maxi(most, main.park.crowd.list.filter(func(g): return g.astray).size())
+		if k == 900:
+			var a = main.park.crowd.list.filter(func(g): return g.astray and g.icon == "question")
+			if not a.is_empty(): main.rig.jump(a[0].pos, 0.2, 0.7, 24.0); await shot("ra_1", 6)
+	print("irren umher bis ", most, " Laune ", m0, " -> ", Game.happiness, " heute verirrt ", main.park.director.today.get("extra", {}), " Bommel: ", says)
+	var s: Outside.Site = o.sites.values().filter(func(q): return q.kind == "harbor")[0]
+	main.hud.town.show_site(s.plot); await shot("ra_2", 6); var g0: int = Game.money; var plan := o.pave_plan(s); o.pave(s); print("Weg ", plan.size(), " Felder, bezahlt ", g0 - Game.money, " verbunden ", not s.cut)
+	for q in o.sites.values(): if q.cut: print(q.kind, " Plan ", o.pave_plan(q).size(), " geht ", o.pave(q))
+	main.rig.jump(Vector3(6, 0, 66), 0.0, 1.2, 84.0); await shot("ra_3", 6); var in0: int = main.park.crowd.list.filter(func(g): return g.inside()).size(); sim(90); print("im Park ", in0, " -> ", main.park.crowd.list.filter(func(g): return g.inside()).size(), " noch ratlos ", main.park.crowd.list.filter(func(g): return g.astray).size())
+
+func zonen() -> void:
+	# free: grün und grau vor dem Tor
+	var o: Outside = main.park.outside; o.from_dict({"road": 1}); Game.mode = "free"
+	for k in ["harbor", "park", "bed", "walk"]:
+		main.tools.set_tool(BuildTools.LANE if k == "walk" else BuildTools.SITE, k); await get_tree().create_timer(0.8).timeout
+		if k != "harbor": main.rig.jump(Vector3(4, 0, 66), 0.0, 1.1, 84.0)
+		await shot("zo_" + k, 6)
+	for q in 4: Game.toast.emit("Doppelt?", "warn")
+	print("Meldungen ", main.hud._toasts.get_child_count())
+
+func stege() -> void:
+	# free: jede Stufe von Hafen, Hangar und Bahnhof von oben, mit den Wegen der Leute als Punkte
+	var o: Outside = main.park.outside; main.hud.root.visible = false; o.from_dict({"road": 1})
+	for lv in 3:
+		for s in o.sites.values().duplicate(): o.tear_down(s)
+		var x := 11
+		for k in ["harbor", "hangar", "station"]:
+			var s: Outside.Site = o.build(k, Vector2i(x, 8), 0, lv + 1, true); x -= 4
+			if s == null: print("nicht gebaut ", k); continue
+			for off in [Vector2(-0.6, -0.6), Vector2(0.6, 0.6)]:
+				var from: Vector3 = {"harbor": Vector3(1.4, 0.32, 21.0), "hangar": Vector3(-0.5, 0.05, 9.5), "station": Vector3(0.6, 1.24, 0.0)}[k]
+				for w in [[s.xf() * from] + o._inside(s).map(func(p): return s.xf() * p), o.home_way(s.plot, off)]:
+					for j in w.size() - 1:
+						for q in 10:
+							var m := MeshInstance3D.new(); m.mesh = SphereMesh.new(); m.scale = Vector3.ONE * 0.35; m.position = (w[j] as Vector3).lerp(w[j + 1], q / 10.0) + Vector3.UP * 0.4; o.add_child(m)
+		main.rig.jump(Vector3(-24, 0, 88), 0.0, 1.25, 50.0); await shot("sg_%d" % (lv + 1), 5)
+
+func ufer() -> void:
+	# demo: Schwebt am Ufer jemand über dem Wasser?
+	var o: Outside = main.park.outside; var bad := {}; var n := 0
+	for k in 5000:
+		sim(0.05)
+		if k % 4: continue
+		for g in main.park.crowd.list:
+			if g.hidden or g.is_player: continue
+			var e: float = Island.edge(g.pos.x, g.pos.z, Island.shape(Park.land))
+			if e > 5.0 or absf(g.pos.x) < 3.6: continue
+			n += 1; var best := INF; var who := ""
+			for s in o.sites.values():
+				if not Outside.shore(s.kind): continue
+				var q: Vector3 = s.xf().affine_inverse() * g.pos; var w: Array = {"harbor": [1.4, 1.3], "hangar": [0.0, 1.7], "station": [0.0, 1.6]}[s.kind]
+				var d: float = maxf(0.0, absf(q.x - w[0]) - w[1])
+				if d < best: best = d; who = "%s%d %s" % [s.kind, s.level, ["ARRIVE","?","","","","","","LEAVE"][g.state] if g.state < 8 else str(g.state)]
+			if best > 0.05:
+				if not bad.has(who): bad[who] = [0, 0.0, null]
+				bad[who][0] += 1
+				if best > bad[who][1]: bad[who][1] = best; bad[who][2] = [g.pos, g.off, g.fam != null, g.way.slice(0, 3)]
+	print("am Ufer gezählt ", n)
+	for b in bad: print("  daneben ", b, " ", bad[b])
+
+func baukasten2() -> void:
+	# free: Höhenstange, geschlossene Runde, Urteil und Gesichter
+	Game.mode = "free"; main.hud.town
+	var t = main.tools; t.set_tool(BuildTools.PLACE, "coaster"); t.cell = Vector2i(20, 24); t._move_ghost(); t.confirm(); await get_tree().process_frame
+	print("Werkzeug ", t.tool, " ", t.coaster != null)
+	for lv in [0, 3]:
+		t.pen.level = lv; main.hud.track.refresh(); await get_tree().create_timer(0.7).timeout; await shot("bk_h%d" % lv, 4)
+	t.track_magic(); t.pen.mode = "draw"; main.hud.track.refresh(); await get_tree().create_timer(0.4).timeout; await shot("bk_zu", 5)
+	print("zu ", t.pen.closed(), " Spaß ", int(t.coaster.track.fun), " ", TrackJudge.grade(t.coaster.track.fun), " Tipps ", TrackJudge.tips(t.coaster.track, 3))
+	t.pen.reopen(); await get_tree().create_timer(0.3).timeout; print("wieder offen ", not t.pen.closed(), " Punkte ", t.coaster.points.size()); await shot("bk_auf", 5)
+	t.track_magic(); t.finish_track(); await shot("bk_ende", 5); print("Vollbildknöpfe ", main.hud._fulls.size())
+
 func busweg() -> void:
 	# free: wo wendet der Bus? Mehrere Straßenformen, Haltestelle oben und unten an der Straße
 	var o: Outside = main.park.outside; main.hud.root.visible = false; var n := 0
@@ -3858,7 +3997,7 @@ func wolken() -> void:
 	for e in [["carousel", 8, 13], ["whale", 23, 13], ["ice", 17, 17], ["comet", 9, 21], ["ferris", 24, 21]]:
 		if main.park.can_place(e[0], Vector2i(e[1], e[2]), 0) == "": main.park.place(e[0], Vector2i(e[1], e[2]), 0, true)
 		else: print(e[0], ": ", main.park.can_place(e[0], Vector2i(e[1], e[2]), 0))
-	sim(30); main.hud.root.visible = false; main.rig.set_process(false)
+	sim(30); main.meadow.all_now() if main.meadow else null; main.hud.root.visible = false; main.rig.set_process(false)
 	var c: Camera3D = main.rig.cam; var i := 0
 	for e in [[Vector3(0, 0, 0), 62.0, 0.9], [Vector3(-6, 0, -4), 26.0, 0.75], [Vector3(4, 0, 6), 14.0, 0.45], [Vector3(-10, 0, -10), 40.0, 1.35]]:
 		var d: float = e[1]; c.global_transform = Transform3D(Basis.IDENTITY, e[0] + Vector3(0, sin(e[2]) * d, cos(e[2]) * d)).looking_at(e[0], Vector3.UP); await shot("wo_%d" % i, 4); i += 1
