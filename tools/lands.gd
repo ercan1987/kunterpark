@@ -1,0 +1,55 @@
+extends SceneTree
+## Jedes Land hat ein eigenes Paket, das erst bei der Reise dorthin geladen wird (scripts/core/lands.gd).
+## godot --headless -s tools/lands.gd -- filter          trägt in export_presets.cfg ein, was nicht ins Hauptpaket kommt
+## godot --headless -s tools/lands.gd -- pack <Ordner>   schreibt land_<name>.pck
+## Ins Landespaket gehören: alles mit „__<land>“, die Modelle der eigenen Bahnen und die Bilder ihrer Zimmer.
+
+const BOTH := ["fen_zzz"]          ## braucht auch ein anderes Land, bleibt im Hauptpaket
+static var OWN := {"desert": [[ModelsDesert, ModelsDesert2], "room_n_"], "snow": [[ModelsSnow, ModelsSnow2], "room_i_"]}
+
+
+func _initialize() -> void:
+	var a := OS.get_cmdline_user_args()
+	var all := {}
+	for land: String in OWN:
+		all[land] = _files(land)
+	if a[0] == "filter":
+		var out := PackedStringArray(["tests/*", "tools/*", "web/*", "docs/*", "build/*", "scripts/gfx/models.gd.uid"])
+		for land: String in all:
+			for f: String in all[land]:
+				out.push_back(f)
+		var s := FileAccess.get_file_as_string("res://export_presets.cfg").split("\n")
+		for i in s.size():
+			if s[i].begins_with("exclude_filter="):
+				s[i] = "exclude_filter=\"%s\"" % ",".join(out)
+		FileAccess.open("res://export_presets.cfg", FileAccess.WRITE).store_string("\n".join(s))
+	else:
+		for land: String in all:
+			var p := PCKPacker.new()
+			p.pck_start("%s/land_%s.pck" % [a[1], land])
+			for f: String in all[land]:
+				if not f.ends_with(".png"):
+					p.add_file("res://" + f, "res://" + f)
+				else:                      # Bilder: Beschreibung und die umgewandelte Fassung
+					p.add_file("res://" + f + ".import", "res://" + f + ".import")
+					var c := ConfigFile.new()
+					c.load("res://" + f + ".import")
+					var real: String = c.get_value("remap", "path")
+					p.add_file(real, real)
+			p.flush()
+			print(land, " ", all[land].size(), " Dateien")
+	quit()
+
+
+func _files(land: String) -> Array:
+	var o := {}
+	for c: Variant in OWN[land][0]:
+		c.add(o)
+	var l := []
+	for f in DirAccess.get_files_at("res://assets/meshes"):
+		if f.ends_with(".res") and (f.ends_with("__%s.res" % land) or o.has(f.get_basename()) and not f.get_basename() in BOTH):
+			l.push_back("assets/meshes/" + f)
+	for f in DirAccess.get_files_at("res://assets/thumbs"):
+		if f.ends_with(".png") and (f.ends_with("__%s.png" % land) or f.begins_with(OWN[land][1])):
+			l.push_back("assets/thumbs/" + f)
+	return l

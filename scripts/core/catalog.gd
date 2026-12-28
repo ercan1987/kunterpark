@@ -497,6 +497,12 @@ static func mesh(name: String) -> Mesh:
 
 static var _pics := {}
 
+## Nach dem Laden eines Landespakets: vergessen, was es vorher nicht gab.
+static func forget() -> void:
+	_worn.clear()
+	_pics.clear()
+
+
 static func pic(id: String) -> Texture2D:
 	var k := id if land == "" else id + "__" + land
 	if not _pics.has(k):
