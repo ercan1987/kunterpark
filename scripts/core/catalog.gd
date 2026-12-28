@@ -93,6 +93,22 @@ const ITEMS := {
 		"text": "An Affenarmen hoch durch die Baumkronen gleiten."},
 	"lily": {"group": "spin", "name": "Seerosenhüpfer", "cat": "ride", "isle": "jungle", "isle_need": 4, "w": 5, "d": 5, "h": 3.6, "cost": 5900, "price": 14, "fun": 73, "thrill": 0.5, "run": 22.0, "draw": 24, "stars": 0,
 		"text": "Die Frösche hüpfen nacheinander, wie eine Welle."},
+	"croc": {"group": "water", "name": "Krokodilkanal", "cat": "ride", "isle": "jungle", "isle_need": 0, "w": 7, "d": 6, "h": 4.0, "cost": 5200, "price": 12, "fun": 68, "thrill": 0.2, "run": 36.0, "draw": 23, "stars": 0,
+		"text": "Auf dem Rücken freundlicher Krokodile durch versunkene Tempelbögen gleiten."},
+	"jumbo": {"group": "spin", "name": "Elefantendusche", "cat": "ride", "isle": "jungle", "isle_need": 1, "w": 5, "d": 5, "h": 4.4, "cost": 5600, "price": 13, "fun": 70, "thrill": 0.3, "run": 30.0, "draw": 24, "stars": 0,
+		"text": "Sechs kleine Elefanten stapfen um den Teich, und Mama duscht alle nass."},
+	"chameleon": {"group": "spin", "name": "Chamäleonkreisel", "cat": "ride", "isle": "jungle", "isle_need": 2, "w": 5, "d": 5, "h": 4.6, "cost": 5900, "price": 14, "fun": 73, "thrill": 0.45, "run": 28.0, "draw": 24, "stars": 0,
+		"text": "Im Käfer übers Blätterdach. Schnappt das Chamäleon zu, wechselt es die Farbe!"},
+	"ape": {"group": "track", "name": "Affenbahn", "cat": "ride", "isle": "jungle", "isle_need": 3, "w": 7, "d": 6, "h": 6.8, "cost": 7400, "price": 16, "fun": 78, "thrill": 0.65, "run": 34.0, "draw": 27, "stars": 0,
+		"text": "In Bananen über die Bambusschienen sausen, vorn sitzt ein Affe am Steuer."},
+	"treetop": {"group": "high", "name": "Wipfelturm", "cat": "ride", "isle": "jungle", "isle_need": 3, "w": 5, "d": 5, "h": 9.6, "cost": 6800, "price": 15, "fun": 75, "thrill": 0.5, "run": 32.0, "draw": 26, "stars": 0,
+		"text": "Vogelnester schweben am Urwaldriesen hinauf bis unter die Krone."},
+	"falls": {"group": "water", "name": "Wasserfallsturz", "cat": "ride", "isle": "jungle", "isle_need": 4, "w": 7, "d": 6, "h": 6.4, "cost": 8200, "price": 17, "fun": 82, "thrill": 0.7, "run": 38.0, "draw": 29, "stars": 0,
+		"text": "Im Einbaum hinauf zum Tempel und zwischen zwei Wasserfällen hinunter. Platsch!"},
+	"toucan": {"group": "high", "name": "Tukanflug", "cat": "ride", "isle": "jungle", "isle_need": 5, "w": 5, "d": 5, "h": 7.6, "cost": 7800, "price": 16, "fun": 80, "thrill": 0.5, "run": 32.0, "draw": 28, "stars": 0,
+		"text": "Bunte Riesenschnäbel fliegen an Lianen rund um den alten Baum."},
+	"temple": {"group": "track", "name": "Tempel der tausend Augen", "cat": "ride", "isle": "jungle", "isle_need": 5, "w": 5, "d": 4, "h": 6.0, "cost": 9200, "price": 18, "fun": 83, "thrill": 0.4, "run": 24.0, "draw": 30, "stars": 0,
+		"text": "Drinnen wohnen Baumfrösche mit Trommeln und ganz viel Gold. Jedes Zimmer suchst du selbst aus."},
 	"comet": {"group": "track", "name": "Sternschnuppe", "cat": "ride", "isle": "cloud", "isle_need": 0, "w": 7, "d": 6, "h": 7.4, "cost": 8800, "price": 19, "fun": 86, "thrill": 0.6, "run": 34.0, "draw": 30, "stars": 0,
 		"text": "Auf dem Regenbogen rund um den schlafenden Mond."},
 	"dream": {"group": "spin", "name": "Wolkenwalzer", "cat": "ride", "isle": "cloud", "isle_need": 4, "w": 5, "d": 5, "h": 6.2, "cost": 7600, "price": 17, "fun": 81, "thrill": 0.4, "run": 24.0, "draw": 28, "stars": 0,
@@ -331,6 +347,14 @@ const UPGRADES := {
 	"bob": ["Der Bob gleitet ein wenig flotter.", "Goldener Bob, noch etwas flotter."],
 	"floe": ["Die Schollen wippen etwas mehr.", "Noch etwas mehr Wellengang."],
 	"zip": ["Die Affen schwingen etwas flotter.", "Goldene Rollen, noch etwas flotter."],
+	"croc": ["Fackeln und Blüten säumen den Kanal.", "Ein Riesenkrokodil mit Krone gähnt dazu."],
+	"jumbo": ["Seifenblasen schweben über dem Teich.", "Zwei goldene Elefanten schauen zu."],
+	"chameleon": ["Bunte Riesenpilze rundherum.", "Mit leuchtendem Ring in allen Farben."],
+	"ape": ["Drei Affen feuern dich an.", "König Banane schaut von seinem Thron zu."],
+	"treetop": ["Zwei Baumhäuser in der Krone.", "Sternfrüchte leuchten rund um die Krone."],
+	"falls": ["Fackeln und Papageien auf dem Felsen.", "Mit Regenbogen über dem Wasserfall."],
+	"toucan": ["Riesenblüten rundherum.", "Mit goldenem Nest auf der Krone."],
+	"temple": ["Zwei Froschwächter mit Bambusstab.", "Das goldene Auge schwebt über dem Tempel."],
 	"lily": ["Die Frösche hüpfen etwas höher.", "Noch ein bisschen höher."],
 	"comet": ["Die Sterne ziehen etwas schneller.", "Goldene Sternschnuppen."],
 	"dream": ["Die Wolken steigen ein Stück höher.", "Noch höher, bis fast zur Sonne."],
@@ -460,6 +484,20 @@ const LOCAL := {
 		"hotel_shroom": {"name": "Berghütte", "text": "Kuschelige Zimmer mit Kamin. 14 Betten."},
 		"hotel_castle": {"name": "Eisschloss", "text": "Schlafen wie die Schneekönigin. 30 Betten."},
 	},
+	"jungle": {
+		"cocoa": {"name": "Kokosnuss-Bar", "text": "Frisch aufgeschlagen, mit Strohhalm und Schirmchen. Schmeckt auch im Regen."},
+		"slush": {"name": "Mangosaft", "text": "Süß, orange und eiskalt. An heißen Tagen der Renner."},
+		"fruit": {"name": "Bananenspieße", "text": "Obst vom Baum auf den Spieß. Davon wird keinem schlecht."},
+		"carousel": {"name": "Dschungelkarussell"},
+		"cups": {"name": "Kokosnusswirbel"},
+		"bumper": {"name": "Schildkrötenscooter"},
+		"slide": {"name": "Schlangenrutsche"},
+		"flowers": {"name": "Tropenbeet"},
+		"bin": {"name": "Fresspflanze"},
+		"hotel_tent": {"name": "Safarilager", "text": "Vier Zelte rund ums Lagerfeuer. 6 Betten."},
+		"hotel_shroom": {"name": "Baumhaus-Lodge", "text": "Schlafen hoch oben zwischen den Blättern. 14 Betten."},
+		"hotel_castle": {"name": "Tempelpalast", "text": "Schlafen wie ein Dschungelkönig. 30 Betten."},
+	},
 }
 static var _local := {}
 
@@ -467,7 +505,8 @@ static var _local := {}
 ## Speisekarte mit den Namen des Landes
 static func menu(id: String) -> Array:
 	var names: Array = {"desert": {"cocoa": ["Kleines Teeglas", "Großer Minztee", "Teekanne"], "slush": ["Kleine Dattelmilch", "Große Dattelmilch", "Dattelmilch XXL"]},
-		"snow": {"slush": ["Kleiner Beerenpunsch", "Großer Beerenpunsch", "Punschkrug"], "donut": ["Waffelherz", "Beerenwaffel", "Waffelturm"], "fruit": ["Tasse Suppe", "Teller Suppe", "Suppentopf"]}}.get(land, {}).get(id, [])
+		"snow": {"slush": ["Kleiner Beerenpunsch", "Großer Beerenpunsch", "Punschkrug"], "donut": ["Waffelherz", "Beerenwaffel", "Waffelturm"], "fruit": ["Tasse Suppe", "Teller Suppe", "Suppentopf"]},
+		"jungle": {"cocoa": ["Kleine Kokosnuss", "Große Kokosnuss", "Riesenkokosnuss"], "slush": ["Kleiner Mangosaft", "Großer Mangosaft", "Mango XXL"], "fruit": ["Banane", "Bananenspieß", "Dschungelspieß"]}}.get(land, {}).get(id, [])
 	if names.is_empty():
 		return MENU[id]
 	return range(MENU[id].size()).map(func(i: int) -> Array: return [names[i]] + (MENU[id][i] as Array).slice(1))

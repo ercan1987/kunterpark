@@ -42,12 +42,12 @@ const MISSIONS := {
 		{"k": "guests", "need": 205, "reward": 20000, "text": "Hab 205 Besucher auf einmal auf der Insel", "tip": "Das letzte Ziel im Schnee!"},
 	],
 	"jungle": [
-		{"k": "build", "id": "zip", "need": 1, "reward": 6000, "text": "Baue die Lianenbahn", "tip": "Uff, ganz schön zugewachsen! Bau einfach los, die Pflanzen machen Platz. Such eine Stelle für die Lianenbahn."},
-		{"k": "shopkinds", "need": 8, "reward": 7000, "text": "Hab 8 verschiedene Buden", "tip": "Auch im Urwald will man etwas naschen."},
-		{"k": "mood", "need": 85, "with": 100, "reward": 8000, "text": "100 Besucher und 85 % gute Laune", "tip": "Viel Deko, saubere Wege und kurze Schlangen."},
-		{"k": "ridekinds", "need": 8, "reward": 8000, "text": "Hab 8 verschiedene Fahrgeschäfte", "tip": "Danach hüpft etwas Grünes in deinen Park."},
-		{"k": "build", "id": "lily", "need": 1, "reward": 9000, "text": "Baue den Seerosenhüpfer", "tip": "Quak! Du findest ihn bei „Rundherum“."},
-		{"k": "deco", "need": 200, "reward": 10000, "text": "Behalte 200 Bäume und Pflanzen", "tip": "Bau nicht alles zu. Neue Bäume findest du bei der Deko."},
+		{"k": "build", "id": "zip", "need": 1, "reward": 6000, "text": "Baue die Lianenbahn", "tip": "Uff, ganz schön zugewachsen! Bau einfach los, die Pflanzen machen Platz. Such eine Stelle für die Lianenbahn. Und im Kanal warten schon die Krokodile!"},
+		{"k": "shopkinds", "need": 8, "reward": 7000, "text": "Hab 8 verschiedene Buden", "tip": "Kokosnüsse, Mangosaft und Bananenspieße! Hörst du das Trompeten? Die Elefantendusche ist jetzt da."},
+		{"k": "mood", "need": 85, "with": 100, "reward": 8000, "text": "100 Besucher und 85 % gute Laune", "tip": "Viel Deko, saubere Wege und kurze Schlangen. Neu für dich: der Chamäleonkreisel. Schau genau hin, welche Farbe er hat!"},
+		{"k": "ridekinds", "need": 8, "reward": 8000, "text": "Hab 8 verschiedene Fahrgeschäfte", "tip": "Die Affenbahn und der Wipfelturm sind neu! Danach hüpft etwas Grünes in deinen Park."},
+		{"k": "build", "id": "lily", "need": 1, "reward": 9000, "text": "Baue den Seerosenhüpfer", "tip": "Quak! Du findest ihn bei „Rundherum“. Und wer sich traut, stürzt sich jetzt den Wasserfall hinunter."},
+		{"k": "deco", "need": 200, "reward": 10000, "text": "Behalte 200 Bäume und Pflanzen", "tip": "Bau nicht alles zu. Die Tukane fliegen los, und im Tempel haben tausend Augen geblinzelt. Schau mal nach!"},
 		{"k": "world", "need": 4, "reward": 15000, "text": "Bring eine Themenwelt auf 4 Sterne", "tip": "Der Dschungeltempel passt hier besonders gut hin."},
 		{"k": "guests", "need": 205, "reward": 30000, "text": "Hab 205 Besucher auf einmal auf der Insel", "tip": "Das letzte Ziel im Dschungel!"},
 	],
@@ -75,7 +75,8 @@ static func need(what: String) -> float:
 ## Warum darf das hier nicht stehen? "" heißt erlaubt.
 ## Welche Bahnen der Heimatinsel es in einem Land auch gibt. Fehlt ein Land hier, sind (noch) alle erlaubt.
 const HERE := {"desert": ["coaster", "ferris", "carousel", "cups", "bumper", "train", "slide", "fun", "stage", "puppet"],
-	"snow": ["coaster", "ferris", "carousel", "cups", "bumper", "train", "slide", "fun", "stage", "puppet"]}
+	"snow": ["coaster", "ferris", "carousel", "cups", "bumper", "train", "slide", "fun", "stage", "puppet"],
+	"jungle": ["coaster", "ferris", "carousel", "cups", "bumper", "train", "slide", "fun", "stage", "puppet", "flume", "raft"]}
 
 
 static var old := false             ## ein geteilter Park von früher wird aufgebaut: seine Bahnen dürfen bleiben

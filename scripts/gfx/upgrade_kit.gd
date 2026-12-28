@@ -56,6 +56,16 @@ static func garden(w: float, d: float, lvl: int, small: bool, open := false) -> 
 						k.paint([Color("a4d8ef"), Color("d3effa")][i % 2], 0.92, 0.05).push(p + Vector3(0, 0.13, 0), Vector3(0, 12 * sin(i * 2.0), 0)).rbox(Vector3(0.36, 0.26, 0.30), 0.06, 1).pop()
 						k.paint([Color("ffd86b"), Color("ff8a7a"), Color("8fd8ff")][i % 3], 0.6, 1.3).push(p + Vector3(0, 0.31, 0)).sph(Vector3(0.055, 0.07, 0.055), 6, 4).pop()
 					continue
+				if Catalog.land == "jungle":  # Dschungel: Bambushecke, dazwischen Blattbüschel und Blüten
+					if i % 3 == 0:
+						for q in 5:
+							DressJungle.leaf(k, p + Vector3(0, 0.03, 0), Vector3(-48 - 9 * (q % 2), q * 72 + i * 31, 0), 0.42 + 0.10 * (lvl - 2), 0.11, DressJungle.LEAFY.lightened(0.07 * (q % 3)), 0.4, false)
+						DressJungle.flower(k, p + Vector3(0, h * 1.25, 0), 0.13, cs[(i / 3) % 5] if i % 2 else DressJungle.BLOOM)
+					else:
+						for q in 2:
+							var o := Vector3(q * 0.17 - 0.085, 0, 0) if side < 2 else Vector3(0, 0, q * 0.17 - 0.085)
+							k.paint([DressJungle.BAMB, DressJungle.BAMB2][q], 0.35).push(p + o).cyl(0.062, h * 1.5 + 0.06 * ((i + q) % 3), 0.012, 6).pop()
+					continue
 				if dry:                       # Wüste: Lehmmäuerchen, darauf abwechselnd Kaktus, Blüte und Kachel
 					if i % 2 == 0:
 						k.paint(Color("6da564").lightened(0.10 * r), 0.1).push(p + Vector3(0, 0.30 + h * 0.6, 0)).sph(Vector3(0.17, h * 0.85, 0.17), 7, 5).pop()
@@ -75,7 +85,7 @@ static func garden(w: float, d: float, lvl: int, small: bool, open := false) -> 
 					var ln: float = (e[0] as Vector3).distance_to(e[1])
 					k.paint(Color("dba873"), 0.08).push(mid + Vector3(0, 0.16, 0)).rbox(Vector3(ln, 0.34, 0.34) if side < 2 else Vector3(0.34, 0.34, ln), 0.06, 1).pop()
 				continue
-			if Catalog.land == "snow":
+			if Catalog.land in ["snow", "jungle"]:
 				continue
 			# Randsteine
 			var st := int(len_ / 0.55)

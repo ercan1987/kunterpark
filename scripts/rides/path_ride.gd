@@ -30,6 +30,12 @@ const KINDS := {
 		"seats": [[-0.20, 0.42, -0.04], [0.20, 0.42, -0.04]]},
 	"skilift": {"n": 7, "mesh": ["skilift_car0", "skilift_car1", "skilift_car2"], "len": 0.0, "at": 0.0, "half": 0.6, "gap": 0.0, "laps": 1, "lift": 1.35, "cruise": 1.35, "pull": 0.0, "relax": 0.8,
 		"seats": [[-0.25, -1.72, -0.08], [0.25, -1.72, -0.08]]},
+	"ape": {"n": 4, "mesh": ["ape_car0", "ape_car1", "ape_car2"], "len": 2.45, "at": 3.0, "half": 0.42, "gap": 3.6, "laps": 1, "lift": 1.8, "cruise": 2.8, "pull": 6.0, "relax": 0.6,
+		"seats": [[-0.2, 0.5, -0.20], [0.2, 0.5, -0.20]]},
+	"croc": {"n": 4, "mesh": ["croc_boat0", "croc_boat1", "croc_boat2"], "len": 4.3, "at": 3.6, "half": 0.9, "gap": 0.0, "laps": 1, "lift": 1.3, "cruise": 1.45, "pull": 0.0, "relax": 0.8,
+		"seats": [[-0.2, 0.42, 0.34], [0.2, 0.42, 0.34], [-0.2, 0.42, -0.40], [0.2, 0.42, -0.40]]},
+	"falls": {"n": 4, "mesh": ["falls_boat0", "falls_boat1", "falls_boat2"], "len": 3.0, "at": 3.4, "half": 0.7, "gap": 4.4, "laps": 1, "lift": 1.6, "cruise": 2.2, "pull": 7.0, "relax": 1.4,
+		"seats": [[-0.19, 0.44, 0.38], [0.19, 0.44, 0.38], [-0.19, 0.44, -0.38], [0.19, 0.44, -0.38]]},
 	"zip": {"n": 4, "mesh": ["zip_car0", "zip_car1", "zip_car2"], "len": 1.75, "at": 2.6, "half": 0.95, "gap": 3.4, "laps": 1, "lift": 1.7, "cruise": 2.3, "pull": 3.0, "relax": 0.7,
 		"seats": [[-0.25, -1.62, -0.08], [0.25, -1.62, -0.08]]},
 	"comet": {"n": 4, "mesh": ["comet_car0", "comet_car1", "comet_car2"], "len": 2.1, "at": 3.2, "half": 0.4, "gap": 3.4, "laps": 1, "lift": 1.8, "cruise": 2.6, "pull": 5.0, "relax": 0.6,
@@ -45,6 +51,7 @@ var _s := PackedFloat32Array()     ## gefahrene Strecke je Wagen
 var _v := PackedFloat32Array()
 var _down: Array[bool] = []
 var _jets: Array[CPUParticles3D] = []
+var _flow: Array[Node3D] = []      ## strömendes Wasser am Wasserfall
 var _pals: Array[Node3D] = []      ## Huskys vor dem Schlitten, Pinguine hinter dem Schwan
 var _goal := 0.0
 var _hit := 0.0
@@ -96,6 +103,13 @@ func _build() -> void:
 				_spin[i].add_child(a)
 				part("husky_dog%d" % ((i * 2 + int(x > 0.0)) % 3) if id == "husky" else "skate_pin%d" % (i % 3), a)
 				_pals.push_back(a)
+	if id == "falls":
+		for i in 2:
+			var f := Node3D.new()
+			f.position = Vector3(-1.6, -0.7, [-2.05, -2.65][i])
+			add_child(f)
+			part("falls_flow", f)
+			_flow.push_back(f)
 	match id:
 		"cycle": steer = "Vorwärts drücken: schneller treten!"
 		"splash":
@@ -131,8 +145,12 @@ func _place() -> void:
 		elif id in ["zip", "skilift"]:
 			# der Sitz hängt immer senkrecht unter dem Seil und schwingt leicht
 			_cars[i].basis = Basis(Vector3.UP, atan2(f.x, f.z)) * Basis(Vector3.RIGHT, sin(_s[i] * 0.8) * 0.03)
-		if id == "splash":
+		if id in ["splash", "croc"]:
 			_cars[i].position.y += sin(Game.gtime * 2.0 + i * 1.6) * 0.04
+		if id == "croc":                       # Krokodile schlängeln beim Schwimmen
+			_cars[i].basis = _cars[i].basis * Basis(Vector3.UP, sin(_s[0] * 2.2 + i * 1.3) * 0.05 * _roll)
+	for i in _flow.size():
+		_flow[i].position.y = -0.7 - fmod(Game.gtime * (1.9 + 0.5 * i), 0.8)
 
 
 	_roll = clampf(_v[0] / 1.2, 0.0, 1.0)
@@ -196,13 +214,13 @@ func _run(dt: float) -> void:
 			arms_up = true
 			if not _down[i]:
 				_down[i] = true
-				if id in ["flume", "mouse", "bob", "pyramid", "oasis"]:
+				if id in ["flume", "mouse", "bob", "pyramid", "oasis", "ape", "falls"]:
 					Sfx.at("whee", global_position, 0.5)
 		elif _down[i] and slope > -0.12:
 			_down[i] = false
-			if id in ["flume", "raft", "oasis"]:
-				Fx.burst(park, _cars[i].global_position + Vector3.UP * 0.4, "splash", (1.6 if id == "flume" else 0.8))
-				Sfx.at("splash", _cars[i].global_position, 0.8 if id == "flume" else 0.4)
+			if id in ["flume", "raft", "oasis", "falls"]:
+				Fx.burst(park, _cars[i].global_position + Vector3.UP * 0.4, "splash", (1.6 if id in ["flume", "falls"] else 0.8))
+				Sfx.at("splash", _cars[i].global_position, 0.8 if id in ["flume", "falls"] else 0.4)
 	if id == "raft":
 		for i in _spin.size():
 			_spin[i].rotation.y += dt * _v[i] * 0.16 * (1.0 if i % 2 == 0 else -1.0) * float(_s[i] < _goal)
@@ -252,6 +270,8 @@ func _finished() -> bool:
 
 
 func _idle(dt: float) -> void:
+	if not _flow.is_empty() or id == "croc":
+		_place()
 	if not _jets.is_empty():
 		for j in _jets:
 			j.emitting = false

@@ -3,7 +3,7 @@ extends RefCounted
 ## Die Kleider und Bahnen der Länder liegen im Browser in eigenen Paketen, damit der erste Start klein bleibt.
 ## Geladen wird, wenn man hinreist (Main._restart). Gebaut mit tools/lands.gd und tools/pack.py.
 
-const PACKS := ["desert", "snow"]
+const PACKS := ["desert", "snow", "jungle"]
 
 
 static func have(isle: String) -> bool:
