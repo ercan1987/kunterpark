@@ -23,11 +23,11 @@ const STORM := {"sand": "Ein Sandsturm! Putzi muss die Wege freifegen.", "snow":
 const MISSIONS := {
 	"desert": [
 		{"k": "build", "id": "caravan", "need": 1, "reward": 3000, "text": "Baue die Kamelkarawane", "tip": "Willkommen in der Wüste! Unter den Fahrgeschäften findest du etwas ganz Neues."},
-		{"k": "drinks", "need": 4, "reward": 2500, "text": "Hab 4 Buden mit etwas zu trinken", "tip": "Limo, Eis-Slush, Kakao und Obst löschen den Durst. Hier haben alle doppelt so viel davon!"},
-		{"k": "guests", "need": 120, "reward": 4000, "text": "Hab 120 Besucher auf einmal auf der Insel", "tip": "Viele verschiedene Bahnen locken Leute in die Wüste."},
-		{"k": "ridekinds", "need": 6, "reward": 5000, "text": "Hab 6 verschiedene Fahrgeschäfte", "tip": "Danach wartet eine Überraschung, die fliegen kann."},
+		{"k": "drinks", "need": 4, "reward": 2500, "text": "Hab 4 Buden mit etwas zu trinken", "tip": "Limo, Dattelmilch, Minztee und Obst löschen den Durst. Hier haben alle doppelt so viel davon!"},
+		{"k": "guests", "need": 120, "reward": 4000, "text": "Hab 120 Besucher auf einmal auf der Insel", "tip": "Neu für dich: das Skarabäus-Karussell! Viele verschiedene Bahnen locken Leute in die Wüste."},
+		{"k": "ridekinds", "need": 6, "reward": 5000, "text": "Hab 6 verschiedene Fahrgeschäfte", "tip": "Reib mal an der Wunderlampe, die gibt es jetzt auch! Danach wartet eine Überraschung, die fliegen kann."},
 		{"k": "build", "id": "carpet", "need": 1, "reward": 6000, "text": "Baue den Fliegenden Teppich", "tip": "Du hast den Teppich freigeschaltet! Du findest ihn bei „Hoch hinaus“."},
-		{"k": "deco", "need": 40, "reward": 5000, "text": "Mach die Wüste bunt: 40 Stück Deko", "tip": "Blumen und Brunnen mitten im Sand, das wird eine Oase!"},
+		{"k": "deco", "need": 40, "reward": 5000, "text": "Mach die Wüste bunt: 40 Stück Deko", "tip": "Die Pyramidenbahn ist da! Und mit Kakteen und Brunnen mitten im Sand wird das eine Oase."},
 		{"k": "mood", "need": 88, "with": 90, "reward": 8000, "text": "90 Besucher und 88 % gute Laune", "tip": "Saubere Wege und kurze Schlangen helfen."},
 		{"k": "guests", "need": 200, "reward": 15000, "text": "Hab 200 Besucher auf einmal auf der Insel", "tip": "Das letzte Ziel in der Wüste!"},
 	],
@@ -73,7 +73,16 @@ static func need(what: String) -> float:
 
 
 ## Warum darf das hier nicht stehen? "" heißt erlaubt.
+## Welche Bahnen der Heimatinsel es in einem Land auch gibt. Fehlt ein Land hier, sind (noch) alle erlaubt.
+const HERE := {"desert": ["coaster", "ferris", "carousel", "cups", "bumper", "train", "slide", "fun", "stage", "puppet"]}
+
+
 static func forbids(id: String) -> String:
+	var d := Catalog.item(id)
+	if d.has("isle") and d.isle != Game.isle:
+		return "%s gibt es nur auf der %s!" % [d.name, T[d.isle].name]
+	if d.cat == "ride" and not d.has("isle") and HERE.has(Game.isle) and not id in HERE[Game.isle]:
+		return "%s gibt es hier nicht. Dafür hat jedes Land eigene Bahnen!" % d.name
 	if Game.isle == "snow" and Catalog.item(id).get("group", "") == "water":
 		return "Hier friert das Wasser ein!"
 	if Game.isle == "cloud" and id in ["travel_bus_"]:

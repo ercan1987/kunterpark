@@ -48,6 +48,7 @@ func _ready() -> void:
 	else:
 		var land: String = str((job.look if job.has("look") else job).get("isle", "home"))
 		Game.isle = land if land in Isles.LIST else "home"
+	Catalog.land = Game.isle
 	add_child(world)
 	park.world = world
 	if Game.isle in ["home", "cloud"]:

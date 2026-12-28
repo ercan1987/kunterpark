@@ -4113,3 +4113,20 @@ func neubahn() -> void:
 				RenderingServer.render_loop_enabled = false
 				n += 1
 	RenderingServer.render_loop_enabled = true
+
+func landschau() -> void:
+	# look landschau <land> <größe>: fertiger Park im Kleid des Landes, dazu Nahaufnahmen
+	for c in main.hud.get_children(): if c is CanvasItem: c.visible = false
+	main.rig.set_process(false); main.set_process(false)
+	var pk: Park = main.park; sim(40)
+	print("Bahnen ", pk.buildings.filter(func(b): return b is Ride).map(func(b): return b.id))
+	var see := func(n: String, p: Vector3, off: Vector3, fov := 40.0) -> void:
+		main.rig.cam.fov = fov; main.rig.cam.global_position = p + off; main.rig.cam.look_at(p); pk.crowd.draw(); await shot(n, 4)
+	await see.call("bl_weit", Vector3(0, 0, 4), Vector3(14, 34, 44))
+	await see.call("bl_tor", Vector3(0, 3.2, 40), Vector3(5, 2.5, 17))
+	var n := 0
+	for id in (OS.get_environment("NUR").split(",") if OS.get_environment("NUR") != "" else ["drink", "burger", "toilet", "ferris", "carousel", "cups", "bumper", "slide"]):
+		var l := pk.buildings.filter(func(b): return b.id == id)
+		if l.is_empty(): print("fehlt ", id); continue
+		var b: Building = l[0]; var h := float(b.def.get("h", 2.4)); var w := float(b.def.w)
+		await see.call("bl_%d" % n, b.position + Vector3(0, h * 0.42, 0), b.basis * Vector3(w * 0.5 + 1.0, h * 0.35 + 1.0, w * 1.4 + h * 0.7 + 2.0)); n += 1

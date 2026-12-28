@@ -579,7 +579,7 @@ func _top(v: VBoxContainer, width: float) -> void:
 			r.add_child(UiKit.icon("trophy", 38))
 		else:
 			r.add_child(place)
-		r.add_child(UiKit.pic(load("res://assets/thumbs/%s.png" % b.id), 58))
+		r.add_child(UiKit.pic(Catalog.pic(b.id), 58))
 		var c := UiKit.col(1)
 		c.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		c.alignment = BoxContainer.ALIGNMENT_CENTER
@@ -724,7 +724,7 @@ func _say(v: VBoxContainer) -> void:
 		for k: String in t:
 			var r := UiKit.row(8)
 			c.add_child(r)
-			r.add_child(UiKit.pic(load("res://assets/thumbs/%s.png" % k.get_slice(":", 1)), 40) if ":" in k else UiKit.icon(b.icon_of(k, nice), 32))
+			r.add_child(UiKit.pic(Catalog.pic(k.get_slice(":", 1)), 40) if ":" in k else UiKit.icon(b.icon_of(k, nice), 32))
 			var tc := UiKit.col(-3)
 			tc.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			r.add_child(tc)

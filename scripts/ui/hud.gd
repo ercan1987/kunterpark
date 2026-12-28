@@ -581,6 +581,7 @@ func open_tray(c: String) -> void:
 	var ids := Catalog.ids(c) + (["cam"] + Catalog.ids("crew") + Catalog.ids("lab") if c == "staff" else [])
 	if not groups.is_empty():
 		ids = ids.filter(func(k: String) -> bool: return Catalog.item(k).get("group", "park") == _groups[c])
+	ids = ids.filter(func(k: String) -> bool: return Isles.forbids(k) == "")
 	var worth := func(k: String) -> int: return int(Catalog.item(k).get("stars", 0))
 	ids.sort_custom(func(x: String, y: String) -> bool: return worth.call(x) < worth.call(y))
 	var mine := ids.filter(func(k: String) -> bool: return Game.is_unlocked(k))
@@ -697,7 +698,7 @@ func _card(id: String) -> Control:
 	v.offset_top = 4
 	v.offset_bottom = -9
 	v.alignment = BoxContainer.ALIGNMENT_CENTER
-	var p := UiKit.pic(load("res://assets/thumbs/%s.png" % id), 104)
+	var p := UiKit.pic(Catalog.pic(id), 104)
 	p.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	v.add_child(p)
 	var n := UiKit.label(d.name, 17, UiKit.INK, UiKit.bold)
@@ -844,7 +845,7 @@ func _on_tool() -> void:
 	match tools.tool:
 		BuildTools.PLACE:
 			var d := Catalog.item(tools.item)
-			bar.add_child(_hint(d.name if park.lifted == null else "%s versetzen" % d.name, "Tippe auf die Wiese, dann auf Bauen!" if Game.touch else "Klick zum Bauen, rechte Maustaste dreht.", load("res://assets/thumbs/%s.png" % tools.item)))
+			bar.add_child(_hint(d.name if park.lifted == null else "%s versetzen" % d.name, "Tippe auf die Wiese, dann auf Bauen!" if Game.touch else "Klick zum Bauen, rechte Maustaste dreht.", Catalog.pic(tools.item)))
 			bar.add_child(UiKit.button("Drehen", "rotate", UiKit.BLUE, tools.rotate_item, Vector2(150, 76)))
 			if Game.touch:
 				_bar_ok = UiKit.button("Bauen", "ok", UiKit.GREEN, tools.confirm, Vector2(150, 76))
@@ -1091,7 +1092,7 @@ func show_building(b: Building) -> void:
 	var v := _new_info()
 	var head := UiKit.row(10)
 	v.add_child(head)
-	head.add_child(UiKit.pic(load("res://assets/thumbs/%s.png" % b.id), 72))
+	head.add_child(UiKit.pic(Catalog.pic(b.id), 72))
 	var hv := UiKit.col(0)
 	hv.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	hv.alignment = BoxContainer.ALIGNMENT_CENTER
@@ -1392,7 +1393,7 @@ func _landmark_info(v: VBoxContainer, m: Landmark, sub: Label) -> void:
 	g.columns = 6
 	v.add_child(g)
 	for id: String in t.fits:
-		var p := UiKit.pic(load("res://assets/thumbs/%s.png" % id), 44)
+		var p := UiKit.pic(Catalog.pic(id), 44)
 		p.tooltip_text = Catalog.item(id).name
 		p.mouse_filter = Control.MOUSE_FILTER_PASS
 		p.modulate.a = 1.0 if Game.is_unlocked(id) else 0.35
@@ -2194,14 +2195,14 @@ func open_stall(shop: Shop) -> void:
 	p.add_child(v)
 	var head := UiKit.row(10)
 	v.add_child(head)
-	head.add_child(UiKit.pic(load("res://assets/thumbs/%s.png" % shop.id), 64))
+	head.add_child(UiKit.pic(Catalog.pic(shop.id), 64))
 	var t := UiKit.col(0)
 	t.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	head.add_child(t)
 	t.add_child(UiKit.label("Was darf es sein?", 26, UiKit.INK, UiKit.bold))
 	t.add_child(UiKit.label(shop.title(), 17, UiKit.SOFT))
 	head.add_child(UiKit.button("", "cancel", UiKit.PAPER, close_stall, Vector2(52, 52)))
-	var menu: Array = Catalog.MENU[shop.id]
+	var menu: Array = Catalog.menu(shop.id)
 	var g := GridContainer.new()
 	g.columns = menu.size() if root.size.x > 900.0 or menu.size() < 4 else 3
 	g.add_theme_constant_override("h_separation", 10)
@@ -2480,7 +2481,7 @@ func open_book(tab: String) -> void:
 				n += 1
 				var got: bool = Game.stamps.has(id)
 				var c := UiKit.panel(Color("ffe9a8") if got else Color("efebf5"), 16, 4)
-				var pic := UiKit.pic(load("res://assets/thumbs/%s.png" % id), 82)
+				var pic := UiKit.pic(Catalog.pic(id), 82)
 				pic.modulate = Color.WHITE if got else Color(0.3, 0.25, 0.45, 0.25)
 				c.add_child(pic)
 				c.tooltip_text = Catalog.item(id).name

@@ -73,7 +73,7 @@ static func work(id: String) -> float:
 
 ## Drei Vorschläge: eine Bahn, etwas für Buden oder Welten und eine Idee.
 func offers() -> Array:
-	offer = offer.filter(func(id: String) -> bool: return not has(id) and not (Catalog.ITEMS.has(id) and Game.is_unlocked(id)))
+	offer = offer.filter(func(id: String) -> bool: return not has(id) and not (Catalog.ITEMS.has(id) and (Game.is_unlocked(id) or Isles.forbids(id) != "")))
 	if offer.size() < 3:
 		shuffle()
 	return offer
@@ -81,7 +81,7 @@ func offers() -> Array:
 
 func shuffle() -> void:
 	offer = []
-	var lock := Catalog.ITEMS.keys().filter(func(k: String) -> bool: return not Game.is_unlocked(k))
+	var lock := Catalog.ITEMS.keys().filter(func(k: String) -> bool: return not Game.is_unlocked(k) and Isles.forbids(k) == "")
 	lock.sort_custom(func(a: String, b: String) -> bool: return Catalog.item(a).stars < Catalog.item(b).stars)
 	var rides := lock.filter(func(k: String) -> bool: return Catalog.item(k).cat == "ride").slice(0, 6)
 	var other := lock.filter(func(k: String) -> bool: return Catalog.item(k).cat in ["shop", "game", "hotel"] or Catalog.item(k).has("mark")).slice(0, 7)

@@ -383,7 +383,36 @@ const MAX_LEVEL := 3
 
 
 static func item(id: String) -> Dictionary:
+	if land != "" and LOCAL.has(land) and LOCAL[land].has(id):
+		var k := id + "@" + land
+		if not _local.has(k):
+			_local[k] = ITEMS[id].merged(LOCAL[land][id], true)
+		return _local[k]
 	return ITEMS[id]
+
+
+## Dieselbe Bude heißt in jedem Land anders.
+const LOCAL := {
+	"desert": {
+		"cocoa": {"name": "Minztee-Stube", "text": "Süßer Tee mit frischer Minze. Toll bei Regen und nach Sonnenuntergang."},
+		"slush": {"name": "Dattelmilch-Bude", "text": "Kalte Milch mit süßen Datteln. Das Beste gegen die Hitze!"},
+		"carousel": {"name": "Kamelkarussell"},
+		"cups": {"name": "Teekannenwirbel"},
+		"bumper": {"name": "Käferscooter"},
+		"slide": {"name": "Dünenrutsche"},
+		"flowers": {"name": "Kaktusbeet"},
+		"bin": {"name": "Müllkäfer"},
+	},
+}
+static var _local := {}
+
+
+## Speisekarte mit den Namen des Landes
+static func menu(id: String) -> Array:
+	var names: Array = {"desert": {"cocoa": ["Kleines Teeglas", "Großer Minztee", "Teekanne"], "slush": ["Kleine Dattelmilch", "Große Dattelmilch", "Dattelmilch XXL"]}}.get(land, {}).get(id, [])
+	if names.is_empty():
+		return MENU[id]
+	return range(MENU[id].size()).map(func(i: int) -> Array: return [names[i]] + (MENU[id][i] as Array).slice(1))
 
 
 ## Diese Dinge dürfen auch direkt auf einem Weg stehen, dann rücken sie an den Rand.
@@ -395,16 +424,26 @@ static func ids(cat: String) -> Array:
 	return ITEMS.keys().filter(func(k: String) -> bool: return ITEMS[k].cat == cat)
 
 
+static var land := ""              ## Land, dessen Kleid die Modelle tragen, siehe dress_desert.gd
+static var _worn := {}
+
 static func mesh(name: String) -> Mesh:
+	if land != "":
+		var n := name + "__" + land
+		if not _worn.has(n):
+			_worn[n] = ResourceLoader.exists("res://assets/meshes/%s.res" % n)
+		if _worn[n]:
+			return load("res://assets/meshes/%s.res" % n)
 	return load("res://assets/meshes/%s.res" % name)
 
 
 static var _pics := {}
 
 static func pic(id: String) -> Texture2D:
-	if not _pics.has("pic_" + id):
-		_pics["pic_" + id] = load("res://assets/thumbs/%s.png" % id)
-	return _pics["pic_" + id]
+	var k := id if land == "" else id + "__" + land
+	if not _pics.has(k):
+		_pics[k] = load("res://assets/thumbs/%s.png" % (k if ResourceLoader.exists("res://assets/thumbs/%s.png" % k) else id))
+	return _pics[k]
 
 
 ## Aus "ice3" wird ["ice", 3]. Ohne Zahl ist es die mittlere Größe.

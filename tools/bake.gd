@@ -4,6 +4,8 @@ extends SceneTree
 func _init() -> void:
 	var t := Time.get_ticks_msec()
 	var all := Models.all()
+	for land: String in ["desert"]:
+		all.merge(Models.all(land))
 	var total := 0
 	var only := Array(OS.get_cmdline_user_args())     # nur Modelle, deren Name so anfängt
 	for name: String in all:

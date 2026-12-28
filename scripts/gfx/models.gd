@@ -27,7 +27,12 @@ const BULB := Color("fff1b0")
 static var fmap: Dictionary = {}
 
 
-static func all() -> Dictionary:
+## In diesem Land steht gerade alles, was gebaut wird („“ = Heimatinsel). Nur beim Backen gesetzt.
+static var land := ""
+
+
+static func all(where := "") -> Dictionary:
+	land = where
 	var o := {}
 	MeshKit.recolor = true
 	_carousel(o)
@@ -63,6 +68,16 @@ static func all() -> Dictionary:
 	for name: String in o.keys():
 		if (o[name] as MeshKit).extra:
 			o["seller_" + name] = (o[name] as MeshKit).extra
+	if land != "":
+		var only := {}
+		match land:
+			"desert":
+				DressDesert.add(o)
+				for name: String in o:
+					if DressDesert.wants(name):
+						only[name + "__desert"] = o[name]
+		o = only
+		land = ""
 	return o
 
 

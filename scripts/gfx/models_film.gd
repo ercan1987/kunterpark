@@ -167,7 +167,10 @@ static func _trees(o: Dictionary) -> void:
 
 # --- Eingang: Holzsteg und Seil, der Bogen kommt erst mit dem Umbau --------------------
 
-static func queue(k: MeshKit, w: int, d: int, c1: Color, _c2: Color) -> void:
+static func queue(k: MeshKit, w: int, d: int, c1: Color, c2: Color) -> void:
+	if M.land == "desert":
+		DressDesert.queue(k, w, d, c1, c2)
+		return
 	var hw := w * 1.0
 	var zf := d * 1.0
 	k.paint(Color("d9cbb4"), 0.15).push(Vector3(0, 0.04, zf - 1.0)).rbox(Vector3(w * 2 - 0.12, 0.08, 1.9), 0.04, 1).pop()
@@ -425,6 +428,9 @@ static func _slat(k: MeshKit, c: Vector3, s: Vector3) -> void:
 
 ## Tresen aus Holzlatten mit farbigen Feldern, Blumenkasten und Steinsockel.
 static func counter(k: MeshKit, c1: Color, c2: Color) -> void:
+	if M.land == "desert":
+		DressDesert.counter(k, c1, c2)
+		return
 	var a := c1.lerp(CREAM, 0.22)
 	k.paint(Color("d9cbb4"), 0.1).push(Vector3(0, 0.05, 0)).rbox(Vector3(1.92, 0.1, 1.92), 0.04).pop()
 	k.paint(TIMBER, 0.15).push(Vector3(0, 0.45, -0.1)).rbox(Vector3(1.56, 0.74, 1.36), 0.05, 2).pop()
@@ -456,7 +462,7 @@ static func seller(stand: MeshKit, hat: Color) -> void:
 	k.push(Vector3(0, 0.9, -0.28), Vector3.ZERO, Vector3.ONE * 1.12)
 	k.paint(hat.lerp(CREAM, 0.15), 0.15).lathe([Vector2(0, -0.12), Vector2(0.20, -0.12), Vector2(0.205, 0.08), Vector2(0.17, 0.24), Vector2(0.09, 0.30), Vector2(0, 0.31)], 14)
 	k.paint(CREAM, 0.15).push(Vector3(0, 0.05, 0.125)).sph(Vector3(0.14, 0.17, 0.085), 8, 5).pop()
-	var skin := Color("f0b48c")
+	var skin := Color("c98f63") if M.land == "desert" else Color("f0b48c")
 	for s: float in [-1.0, 1.0]:
 		k.paint(hat.lerp(CREAM, 0.15), 0.15).tube([Vector3(s * 0.17, 0.2, 0), Vector3(s * 0.26, 0.06, 0.10)], [0.075, 0.06], 7)
 		k.paint(skin, 0.2).tube([Vector3(s * 0.26, 0.06, 0.10), Vector3(s * 0.17, 0.0, 0.27)], [0.05, 0.055], 7)
@@ -476,6 +482,11 @@ static func seller(stand: MeshKit, hat: Color) -> void:
 	k.paint(Color("ffffff"), 0.3).push(Vector3(0, -0.066, 0.205)).sph(Vector3(0.046, 0.013, 0.016), 7, 4).pop()
 	# Haare und Mütze
 	k.paint(Color("6b4630"), 0.1).push(Vector3(0, 0.05, -0.045)).sph(Vector3(0.247, 0.20, 0.215), 14, 9).pop()
+	if M.land == "desert":
+		DressDesert.turban(k, hat, 0.245)
+		k.pop()
+		k.pop()
+		return
 	k.paint(CREAM, 0.15).push(Vector3(0, 0.13, 0)).cyl(0.205, 0.09, 0.025, 16).pop()
 	for i in 7:
 		var a := TAU * i / 7
@@ -487,6 +498,9 @@ static func seller(stand: MeshKit, hat: Color) -> void:
 
 ## Stoffdach, das zwischen den Stangen durchhängt, mit runder Borte.
 static func awning(k: MeshKit, y: float, c1: Color, c2: Color) -> void:
+	if M.land == "desert":
+		DressDesert.awning(k, y, c1, c2)
+		return
 	c1 = c1.lerp(CREAM, 0.20)
 	c2 = CREAM
 	for x: float in [-0.78, 0.78]:
