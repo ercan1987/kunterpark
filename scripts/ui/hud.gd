@@ -17,6 +17,7 @@ var _mood: Label
 var _mood_icon: TextureRect
 var _stars: Label
 var _speed: Button
+var _info_gone := -9               ## Bild, in dem die Infotafel zuletzt verschwand
 var _fulls: Array[Button] = []     ## Vollbildknöpfe: im Bau, zu Fuß und im Startmenü
 var _top: Control
 var _left: Control
@@ -532,6 +533,7 @@ func close_tray() -> void:
 
 
 func open_tray(c: String) -> void:
+	var fresh := not _tray.visible     # nur beim Öffnen aufploppen, nicht bei jedem Reiter
 	_cat = c
 	_bar.visible = false
 	for box: Container in [_tray_box, _chips, _tab_row]:
@@ -599,7 +601,8 @@ func open_tray(c: String) -> void:
 	_tray.visible = true
 	_tray_scroll.scroll_horizontal = 0
 	_tray_size()
-	UiKit.bounce.call_deferred(_tray)
+	if fresh:
+		UiKit.bounce.call_deferred(_tray)
 
 
 ## Themenwelten als Bildknopf, nur die gewählte zeigt ihren Namen. Gesperrte sieht man erst, wenn sie nahe sind.
@@ -1028,6 +1031,7 @@ func toast(text: String, icon: String, secs := 3.0) -> void:
 # --- Infotafel -------------------------------------------------------------------
 
 func _new_info() -> VBoxContainer:
+	var fresh := _info == null and Engine.get_process_frames() - _info_gone > 2      # neu gezeichnet ist nicht neu geöffnet
 	if _info:
 		_info.queue_free()
 	_info_live.clear()
@@ -1043,7 +1047,8 @@ func _new_info() -> VBoxContainer:
 	var v := UiKit.col(7)
 	v.custom_minimum_size.x = 286
 	_info.add_child(v)
-	UiKit.bounce.call_deferred(_info)
+	if fresh:
+		UiKit.bounce.call_deferred(_info)
 	_keep_info.call_deferred()
 	return v
 
@@ -1060,6 +1065,7 @@ func show_building(b: Building) -> void:
 	if _info:
 		_info.queue_free()
 		_info = null
+		_info_gone = Engine.get_process_frames()
 	if _info_b and is_instance_valid(_info_b):
 		if _info_b is Landmark:
 			(_info_b as Landmark).ring(false)
