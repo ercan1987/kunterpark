@@ -21,6 +21,8 @@ var _pool: Array[MeshInstance3D] = []
 var _tags: Array[Label3D] = []
 var _tag_t: Array[float] = []
 var _body: MultiMesh
+var spot := Vector3.ZERO           ## hier steht gerade noch eine Kamera (Fahrtfoto)
+var lens: Camera3D                 ## Kamera dafür: Wer ihr zu nah ist, würde durchgeschnitten und bleibt weg
 var _plain := false                ## langsames Gerät: alle einfach
 var _far: MultiMesh                ## neuer Look: weiter weg reichen einfache Körper
 var _shadow: MultiMesh
@@ -637,6 +639,8 @@ func draw() -> void:
 			b = Basis(Vector3(c, 0, -s), Vector3(0, g.scale, 0), Vector3(s, 0, c))
 		if g.hidden:
 			b = Basis.from_scale(Vector3.ONE * 0.001)
+		if lens and g != player and (lens.global_transform.affine_inverse() * (g.pos + Vector3.UP * 0.6)).z > -lens.near - 0.55:
+			b = Basis.from_scale(Vector3.ONE * 0.001)
 		var hand := g.in_hand()
 		if g.fam and g.pose == 1 and hand == "" and g.state != Guest.LOST:
 			var h := g.fam.hands(g)
@@ -664,7 +668,7 @@ func draw() -> void:
 			b = Basis.from_scale(Vector3.ONE * 0.001)
 		var o := i * 20
 		_put(buf, o, b, g.pos, g.shirt, g)
-		var away := _plain or g.pos.distance_squared_to(eye) > NEAR
+		var away := _plain or g.pos.distance_squared_to(eye) > NEAR and g.pos.distance_squared_to(spot) > NEAR
 		if away:
 			_put(fb, fn * 20, b, g.pos, g.shirt, g)
 			fn += 1

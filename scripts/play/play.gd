@@ -995,12 +995,18 @@ func _take_snap(r: Ride) -> void:
 	a.set_process(false)
 	for mm in a._mm:
 		mm.set_instance_custom_data(0, Color(a._phase + 2.0, 3 if r.pose_of(i) in [2, 3] else 4, float(a.get_meta("skin")), float(a.get_meta("pants"))))
+	p.crowd.spot = x.origin
+	p.crowd.lens = cam
 	for k in 3:
 		place.call()
+		p.crowd.draw()
 		await RenderingServer.frame_post_draw
 		if not is_instance_valid(r):
 			break
 	_snap = vp.get_texture().get_image()
+	if is_instance_valid(p.crowd):
+		p.crowd.spot = Vector3.ZERO
+		p.crowd.lens = null
 	vp.queue_free()
 	a.queue_free()
 	Sfx.ui("camera", 0.7)
