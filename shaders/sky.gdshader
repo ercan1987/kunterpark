@@ -2,6 +2,7 @@ shader_type sky;
 global uniform float night;
 #include "res://shaders/deep.gdshaderinc"
 uniform vec3 top : source_color = vec3(0.25, 0.62, 0.98);
+uniform int biome = 0;           // 1 Wüste, 2 Schnee, 3 Dschungel, 4 Wolken
 uniform vec3 horizon : source_color = vec3(0.80, 0.94, 1.0);
 uniform vec3 sun_dir = vec3(0.3, 0.6, 0.4);
 uniform vec3 sun_col : source_color = vec3(1.0, 0.92, 0.7);
@@ -23,7 +24,31 @@ void sky() {
 		vec3 cl = mix(mix(top, vec3(1.0), 0.74), mix(vec3(1.0), sun_col, 0.25) * 1.2, smoothstep(-0.10, 0.12, a - b + 0.03));
 		c = mix(c, cl, m * 0.88 * (1.0 - night * 0.8));
 	}
-	c *= mix(0.80, 1.0, smoothstep(0.0, 0.07, h));   // Dunst am Horizont, damit Meer und Himmel weich ineinander laufen
+	if (biome == 1) {   // Glutsonne und staubiger Horizont
+		c = mix(c, mix(horizon, vec3(1.0, 0.80, 0.52), 0.55), smoothstep(0.40, 0.0, h) * 0.75 * (1.0 - night * 0.8));
+		c += sun_col * (pow(s, 40.0) * 0.45 + smoothstep(0.9930, 0.9950, s) * 0.9) * (1.0 - night * 0.7);
+	}
+	if (biome == 4 && h > 0.01) {   // Zuckerhimmel: zarte Regenbogenbänder und Sterne auch am Tag
+		float q = EYEDIR.x * 1.5 + EYEDIR.z * 0.8 + h * 2.2 + 0.25 * sin(EYEDIR.x * 5.0);
+		vec3 rb = 0.5 + 0.5 * cos(6.283 * (q * 0.55 + vec3(0.0, 0.33, 0.67)));
+		c = mix(c, c * 0.72 + rb * 0.42, 0.30 * smoothstep(0.02, 0.3, h) * (1.0 - night * 0.5));
+		vec3 e = EYEDIR * 46.0; vec3 i = floor(e); float st = hash(i);
+		vec2 f = fract(e.xy) - 0.5;
+		c += vec3(1.0, 0.95, 0.75) * step(0.972, st) * smoothstep(0.30, 0.0, length(fract(e) - 0.5)) * (0.55 + 0.45 * sin(TIME * 1.6 + st * 900.0)) * 0.8;
+	}
+	if (biome == 2 && h > 0.02) {   // Polarlicht: nachts kräftig, am Tag ein Hauch
+		vec2 q = EYEDIR.xz / (h + 0.35);
+		float bend = sin(q.x * 1.6 + TIME * 0.05) * 0.5 + n2(vec2(q.x * 1.2, TIME * 0.05)) * 0.9;
+		float band = exp(-pow((q.y + 0.75 - bend * 0.55) * 2.6, 2.0)) + 0.7 * exp(-pow((q.y + 1.55 - bend * 0.7) * 3.0, 2.0));
+		float curt = 0.55 + 0.45 * n2(vec2(q.x * 14.0 + TIME * 0.25, 2.0));
+		vec3 au = mix(vec3(0.20, 1.0, 0.62), vec3(0.62, 0.36, 1.0), clamp(h * 1.6 - 0.15 + 0.3 * sin(q.x * 2.0), 0.0, 1.0));
+		c += au * band * curt * smoothstep(0.03, 0.22, h) * mix(0.20, 0.95, night);
+	}
+	if (biome == 3) {   // feuchter Dunst, der zum Horizont hin golden wird
+		float hz = puff(EYEDIR.xz / (h + 0.30) * 0.6 + 3.0);
+		c = mix(c, mix(horizon, vec3(1.0, 0.98, 0.84), 0.4), (0.30 + 0.5 * hz) * smoothstep(0.75, 0.05, h) * (1.0 - night * 0.75));
+	}
+	c *= mix(biome == 3 ? 0.96 : 0.80, 1.0, smoothstep(0.0, 0.07, h));   // Dunst am Horizont, damit Meer und Himmel weich ineinander laufen
 	c += sun_col * (pow(s, 6.0) * 0.16 + smoothstep(0.9975, 0.9985, s) * 1.2);
 	if (night > 0.2 && h > 0.02) {
 		vec3 q = EYEDIR * 90.0; vec3 i = floor(q);

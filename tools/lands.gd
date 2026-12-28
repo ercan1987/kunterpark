@@ -47,7 +47,7 @@ func _files(land: String) -> Array:
 		c.add(o)
 	var l := []
 	for f in DirAccess.get_files_at("res://assets/meshes"):
-		if f.ends_with(".res") and (f.ends_with("__%s.res" % land) or o.has(f.get_basename()) and not f.get_basename() in BOTH):
+		if f.ends_with(".res") and (f.ends_with("__%s.res" % land) or f.begins_with("wild_%s_" % land) or o.has(f.get_basename()) and not f.get_basename() in BOTH):
 			l.push_back("assets/meshes/" + f)
 	for f in DirAccess.get_files_at("res://assets/thumbs"):
 		if f.ends_with(".png") and (f.ends_with("__%s.png" % land) or f.begins_with(OWN[land][1])):

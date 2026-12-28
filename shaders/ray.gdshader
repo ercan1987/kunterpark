@@ -4,6 +4,7 @@ render_mode unshaded, blend_add, cull_disabled, depth_draw_never, shadows_disabl
 global uniform float gtime;
 global uniform float night;
 varying float k;
+uniform vec3 tint : source_color = vec3(0.70, 0.95, 1.0);
 void vertex() {
 	k = 0.55 + 0.45 * sin(gtime * 0.35 + MODEL_MATRIX[3].x * 0.7 + MODEL_MATRIX[3].z);
 	vec3 o = MODEL_MATRIX[3].xyz;                 // dreht sich nur um die Hochachse zur Kamera
@@ -18,6 +19,6 @@ void vertex() {
 void fragment() {
 	float x = abs(UV.x * 2.0 - 1.0);
 	float a = (1.0 - smoothstep(0.0, 1.0, x)) * smoothstep(1.0, 0.45, UV.y) * smoothstep(0.0, 0.12, UV.y);
-	ALBEDO = vec3(0.70, 0.95, 1.0);
+	ALBEDO = tint;
 	ALPHA = a * k * 0.17 * (1.0 - night * 0.7);
 }

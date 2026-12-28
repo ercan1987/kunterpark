@@ -10,14 +10,14 @@ const GAMES := [2, 4, 6, 8]
 const WORLDS := [1, 2, 3, 4]
 const STYLES := {"grid": "Straßen wie in einer Stadt", "ring": "Ein großer Rundweg", "snake": "Ein Weg in Schlangenlinien", "clover": "Viele kleine Runden"}
 ## Welche Themenwelten zu einem Land passen, die ersten kommen am ehesten
-const FITS := {"home": ["room", "garden", "fairy", "pirate", "sea", "space", "jungle"], "desert": [], "snow": ["fairy", "room", "space", "sea"],
-	"jungle": ["jungle", "garden", "pirate", "sea"], "cloud": ["fairy", "space", "room", "garden"], "deep": ["sea", "sea", "pirate", "fairy"]}
+const FITS := {"home": ["room", "garden", "fairy", "pirate", "sea", "space", "jungle"], "desert": [], "snow": ["fairy", "room", "space"],
+	"jungle": ["jungle", "garden", "pirate"], "cloud": ["fairy", "space", "room", "garden"], "deep": ["sea", "sea", "pirate", "fairy"]}
 const DECO := {"home": ["flowers", "gnome", "picnic", "mill", "flag", "speaker", "planter", "dino", "pond", "trampoline"], "desert": ["flowers", "fountain", "planter", "palm", "flag", "torch", "picnic", "pond", "chest", "trampoline"], "snow": ["flowers", "planter", "snowman", "snowman", "cane", "planter", "gnome", "flag", "speaker", "trampoline"],
 	"jungle": ["flowers", "bloom", "torch", "idol", "monkey", "planter", "fountain", "bamboo", "pond", "trampoline"],
 	"cloud": ["flowers", "planter", "rainbow", "unicorn", "heart", "fountain", "planter", "flag", "speaker", "trampoline"],
 	"deep": ["coral", "coral", "seaweed", "pearl", "krakel", "diver", "bubbler", "flowers", "planter", "fountain", "chest"]}
-const TREES := {"home": ["tree", "pine", "mushroom", "hedge", "flowers"], "desert": ["palm", "palm", "flowers", "flowers", "bench"], "snow": ["pine", "pine", "snowman", "cane"],
-	"jungle": ["palm", "fern", "bamboo", "bloom"], "cloud": ["flowers", "planter", "flowers", "unicorn", "heart", "rainbow"], "deep": ["seaweed", "flowers", "planter", "seaweed", "coral", "pearl"]}
+const TREES := {"home": ["tree", "pine", "mushroom", "hedge", "flowers"], "desert": ["palm", "pine", "tree", "flowers", "palm", "hedge", "bench"], "snow": ["pine", "tree", "pine", "snowman", "hedge", "cane"],
+	"jungle": ["palm", "fern", "tree", "bamboo", "bloom", "hedge"], "cloud": ["tree", "pine", "flowers", "palm", "unicorn", "hedge", "heart", "rainbow"], "deep": ["seaweed", "tree", "palm", "flowers", "pine", "hedge", "coral", "pearl"]}
 
 var park: Park
 var size := 0

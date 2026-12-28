@@ -28,16 +28,18 @@ func _ready() -> void:
 	vp.add_child(cam)
 	var mat := ShaderMaterial.new()
 	mat.shader = load("res://shaders/toy.gdshader")
+	var wild := ShaderMaterial.new()
+	wild.shader = load("res://shaders/wild.gdshader")
 	var names := a.slice(2)
 	var out := Image.create(420 * cols, 360 * ceili(float(names.size()) / cols), false, Image.FORMAT_RGB8)
 	for i in names.size():
 		var back := names[i].ends_with("!")
 		var m := MeshInstance3D.new()
 		m.mesh = load("res://assets/meshes/%s.res" % names[i].trim_suffix("!"))
-		m.material_override = mat
+		m.material_override = wild if names[i].begins_with("wild_") else mat
 		vp.add_child(m)
 		var b := m.get_aabb()
-		if b.end.z > 9.0:
+		if b.end.z > 9.0 and not wild == m.material_override:
 			b.size.z = 9.0 - b.position.z
 		if b.position.y < 0.0:
 			b.size.y += b.position.y; b.position.y = 0.0
@@ -45,6 +47,7 @@ func _ready() -> void:
 		var dir := Vector3(0.75, 0.55, -1.0 if back else 1.0).normalized()
 		cam.position = b.get_center() + dir * r / sin(deg_to_rad(14.0)) * 0.86
 		cam.look_at(b.get_center())
+		RenderingServer.global_shader_parameter_set("focus", cam.position + Vector3(0, 900, 0))
 		for k in 4:
 			await get_tree().process_frame
 		var im := vp.get_texture().get_image()

@@ -1325,6 +1325,8 @@ func _process(dt: float) -> void:
 	var want := 1.0 if tool != NONE else 0.0
 	_grid = move_toward(_grid, want, dt * 5.0)
 	world.ground_mat.set_shader_parameter("grid", _grid)
+	if world.wilds:
+		world.wilds.duck(tool != NONE)
 	if _dirty and coaster:
 		_dirty = false
 		coaster.shut = pen.closed()

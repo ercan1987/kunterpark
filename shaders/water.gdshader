@@ -33,15 +33,43 @@ void fragment() {
 	float band = fract(e * 0.16 + t * 0.35);
 	float foam = smoothstep(0.82, 0.95, band) * smoothstep(9.0, 0.0, e) * step(-8.0, e) * smoothstep(0.35, 0.6, noise(p * 0.7));
 	col = mix(col, vec3(1.0), foam * 0.75);
-	if (biome == 1) { col = mix(col, vec3(0.30, 0.88, 0.80), 0.35); }
+	float dry = 0.0;
+	if (biome == 1) {   // Sandmeer bis zum Horizont, im Süden fließt ein breiter Strom
+		col = mix(col, vec3(0.22, 0.78, 0.74), 0.45);
+		float bank = p.y + 5.0 * noise(p * 0.03) + 4.0 * sin(p.x * 0.03);
+		dry = 1.0 - smoothstep(74.0, 80.0, bank) * smoothstep(182.0, 172.0, bank);
+		float rr = sin(p.x * 0.34 + p.y * 0.95 + noise(p * 0.05) * 9.0) * 0.5 + 0.5;
+		vec3 sa = mix(vec3(0.80, 0.55, 0.33), vec3(0.97, 0.80, 0.53), smoothstep(0.1, 0.9, rr * 0.45 + noise(p * 0.035) * 0.65));
+		vec3 green = mix(vec3(0.45, 0.62, 0.28), vec3(0.62, 0.72, 0.36), noise(p * 0.4));
+		sa = mix(sa, green, smoothstep(0.75, 0.99, 1.0 - abs(dry - 0.75) * 1.6) * step(0.4, dry) * 0.7);
+		col = mix(col, sa, dry);
+	}
 	else if (biome == 2) {   // Eismeer mit Schollen
 		col = mix(col, vec3(0.42, 0.70, 0.88), 0.5);
 		float ic = noise(p * 0.16 + vec2(t * 0.04, 0.0)) * 0.7 + noise(p * 0.5) * 0.3;
-		col = mix(col, vec3(0.93, 0.97, 1.0), smoothstep(0.56, 0.60, ic) * smoothstep(-6.0, 6.0, e) * smoothstep(330.0, 200.0, length(p)));
-	} else if (biome == 3) { col = mix(col, vec3(0.16, 0.66, 0.58), 0.55); }
+		// fast geschlossenes Packeis mit dunklen Rinnen, im Süden bleibt die Fahrrinne der Fähre offen
+		vec2 gc = p * 0.085 + vec2(noise(p * 0.03) * 1.5);
+		float d1 = 9.0; float d2 = 9.0;
+		for (int j = -1; j <= 1; j++) { for (int i = -1; i <= 1; i++) {
+			vec2 c = floor(gc) + vec2(float(i), float(j));
+			float dd = length(c + vec2(hash(c), hash(c + 7.7)) - gc);
+			if (dd < d1) { d2 = d1; d1 = dd; } else if (dd < d2) { d2 = dd; }
+		} }
+		float gap = d2 - d1;
+		float open_ = smoothstep(16.0, 4.0, abs(p.y - 107.0 - abs(p.x) * 0.10)) ;
+		col = mix(vec3(0.12, 0.42, 0.66), col, 0.35);
+		vec3 floe_ = mix(vec3(0.84, 0.93, 1.0), vec3(0.98, 1.0, 1.0), noise(p * 0.12) );
+		col = mix(col, vec3(0.45, 0.80, 0.95), smoothstep(0.02, 0.07, gap) * (1.0 - open_));
+		col = mix(col, floe_, smoothstep(0.08, 0.12, gap) * (1.0 - open_));
+	} else if (biome == 3) {   // breiter Urwaldstrom
+		col = mix(vec3(0.42, 0.62, 0.42), vec3(0.13, 0.47, 0.42), smoothstep(-2.0, 18.0, e));
+		col += smoothstep(0.98, 1.12, w) * 0.10;
+		col = mix(col, vec3(0.75, 0.90, 0.72), foam * 0.5);
+	}
 	else if (biome == 4) {   // Wolkenmeer
 		float cl = noise(p * 0.05 + t * 0.03) * 0.5 + noise(p * 0.16 - t * 0.05) * 0.32 + noise(p * 0.5 + t * 0.06) * 0.18;
-		col = mix(vec3(0.66, 0.76, 0.98), vec3(1.0, 0.95, 0.98), smoothstep(0.3, 0.68, cl));
+		col = mix(vec3(0.62, 0.68, 0.97), vec3(1.0, 0.90, 0.97), smoothstep(0.32, 0.66, cl));
+		col = mix(col, vec3(1.0, 0.78, 0.86), smoothstep(0.55, 0.8, noise(p * 0.018 + 4.0)) * 0.5);
 	}
 	if (biome == 5) {   // unter Wasser gibt es keine Wasserfläche: Der Grund fällt ab und wird blau
 		col = mix(vec3(0.60, 0.76, 0.74), vec3(0.24, 0.55, 0.72), smoothstep(-6.0, 34.0, e));
@@ -50,7 +78,7 @@ void fragment() {
 	}
 	ALBEDO = pow(col, vec3(2.2));
 	EMISSION = pow(col, vec3(2.2)) * 0.12 * (1.0 - night);
-	ROUGHNESS = biome >= 4 ? 1.0 : 0.25;
-	SPECULAR = biome >= 4 ? 0.0 : 0.5;
+	ROUGHNESS = biome >= 4 ? 1.0 : mix(0.25, 1.0, dry);
+	SPECULAR = biome >= 4 ? 0.0 : 0.5 * (1.0 - dry);
 	NORMAL = normalize((VIEW_MATRIX * vec4(normalize(vec3((noise(p * 1.1 + t) - 0.5) * 0.16, 1.0, (noise(p * 1.1 - t + 5.0) - 0.5) * 0.16)), 0.0)).xyz);
 }
