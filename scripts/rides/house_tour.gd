@@ -5,7 +5,8 @@ extends Node3D
 
 const DEEP := -300.0
 const HALL := 5.0                  ## Gang vor dem ersten Zimmer
-const PACE := {"ghost": 1.75, "fun": 1.55}
+const PACE := {"ghost": 1.75, "fun": 1.55, "fennek": 1.7}
+const PEEK := {"ghost": "house_peek%d", "fun": "house_nose%d", "fennek": "fen_peek%d"}      ## wer sich versteckt: gewöhnlich, golden
 
 var kind := "ghost"
 var ids: Array = []
@@ -91,7 +92,7 @@ func place_at(ahead: float) -> Transform3D:
 	if kind == "fun" and not r.get("sit", false):
 		z = Vector3(z.x, 0, z.z).normalized()
 	var x := up.cross(z).normalized()
-	return Transform3D(Basis(x, z.cross(x).normalized(), z), global_position + a + Vector3.UP * (0.1 if kind == "ghost" else 0.04))
+	return Transform3D(Basis(x, z.cross(x).normalized(), z), global_position + a + Vector3.UP * (0.04 if kind == "fun" else 0.1))
 
 
 ## Sitzt man an dieser Stelle (Rutsche)?
@@ -110,7 +111,7 @@ func _ready() -> void:
 	global_transform = Transform3D(Basis.IDENTITY, Vector3(0, DEEP, 0))
 	mat = Game.park.world.toy.duplicate()
 	mat.set_shader_parameter("swept", 1.0)
-	var fun := int(kind == "fun")
+	var fun: int = {"ghost": 0, "fun": 1, "fennek": 2}[kind]
 	_mesh("house_hall%d" % fun, self)
 	var end := _mesh("house_end%d" % fun, self)
 	var fall := 0.0
@@ -128,8 +129,8 @@ func _ready() -> void:
 	var back := _mesh("house_hall%d" % fun, self)
 	back.position = end.position
 	back.rotation.y = PI
-	_cart.light_color = Color("ffd9a8") if fun == 0 else Color("fff4e4")
-	_cart.light_energy = 2.0 if fun == 0 else 0.45
+	_cart.light_color = Color("ffd9a8") if fun != 1 else Color("fff4e4")
+	_cart.light_energy = [2.0, 0.45, 1.3][fun]
 	_cart.omni_range = 7.0
 	_cart.omni_attenuation = 0.9
 	add_child(_cart)
@@ -183,7 +184,7 @@ func _open_room(i: int) -> void:
 		var o := OmniLight3D.new()
 		o.position = l[0]
 		o.light_color = l[1]
-		o.light_energy = l[2] * (1.35 if kind == "ghost" else 0.6)
+		o.light_energy = l[2] * float({"ghost": 1.35, "fun": 0.6, "fennek": 1.0}[kind])
 		o.omni_range = l[3]
 		o.omni_attenuation = 0.8
 		n.add_child(o)
@@ -212,7 +213,7 @@ func _open_room(i: int) -> void:
 		var h := Node3D.new()
 		h.position = spots[q]
 		n.add_child(h)
-		_mesh(("house_peek%d" if kind == "ghost" else "house_nose%d") % int(gold), h)
+		_mesh(PEEK[kind] % int(gold), h)
 		h.scale = Vector3.ONE * 0.01
 		var e := {"n": h, "at": spots[q], "z": n.position.z + float(spots[q].z), "gold": gold, "t": 0.0, "tour": true, "ph": randf() * TAU}
 		hides.push_back(e)
@@ -262,7 +263,7 @@ func _go(dt: float) -> void:
 			d["snd"] = true
 			Sfx.at("door", global_position + Vector3(0, 1.5, d.z), 0.8)
 	var r: Dictionary = HouseRooms.LIST[ids[room]]
-	Game.park.world.inside = {"air": r.air, "night": 1.0 if kind == "ghost" else 0.3}
+	Game.park.world.inside = {"air": r.air, "night": {"ghost": 1.0, "fun": 0.3, "fennek": 0.8}[kind]}
 	if r.get("music", false):
 		_play_tune(dt)
 	var cam := get_viewport().get_camera_3d()
@@ -292,7 +293,7 @@ const TUNE := [0, 4, 7, 4, 2, 5, 9, 5, 4, 7, 11, 7, 5, 4, 2, 0]
 func _play_tune(dt: float) -> void:
 	_beat -= dt
 	if _beat <= 0.0:
-		_beat = 0.38 if ids[room] == "g_band" else 0.52
+		_beat = 0.38 if ids[room] in ["g_band", "n_drum"] else 0.52
 		Sfx.tone(TUNE[_note % TUNE.size()], 0.32)
 		_note += 1
 

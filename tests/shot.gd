@@ -4100,7 +4100,7 @@ func neubahn() -> void:
 			for u: float in us:
 				while r.run_t < u * r.duration:
 					r.run_t += H; Game.gtime += H; r._run(H)
-				for i in 8: pk.crowd.tick(0.0001)
+				for i in 30: pk.crowd.tick(0.05)
 				RenderingServer.render_loop_enabled = true
 				var c := r.position + Vector3(0, d.h * 0.42, 0)
 				main.rig.cam.fov = 40; main.rig.set_process(false)
@@ -4127,6 +4127,7 @@ func landschau() -> void:
 	await see.call("bl_tor", Vector3(0, 3.2, 40), Vector3(5, 2.5, 17))
 	var n := 0
 	for id in (OS.get_environment("NUR").split(",") if OS.get_environment("NUR") != "" else ["drink", "burger", "toilet", "ferris", "carousel", "cups", "bumper", "slide"]):
+		if OS.get_environment("DAZU") != "": pk.place(id, Vector2i(24 if n % 2 else 14, 4 + 6 * (n / 2)), 0, true)
 		var l := pk.buildings.filter(func(b): return b.id == id)
 		if l.is_empty(): print("fehlt ", id); continue
 		var b: Building = l[0]; var h := float(b.def.get("h", 2.4)); var w := float(b.def.w)
@@ -4179,3 +4180,21 @@ func puppen() -> void:
 		n += 1
 	await see.call("pu_oben", Vector3(0, 0, 24), Vector3(0, 17, 20), 40.0)
 	await see.call("pu_desk", Vector3(1.5, 0.8, 41), Vector3(4, 1.4, 6), 36.0)
+
+func nahbau() -> void:
+	# free nahbau <id…>: leere Insel, jede Sache einzeln von vorn und schräg oben (L Stufe), Bilder nb2_<id>_<0|1>
+	main.hud.root.visible = false; var pk: Park = main.park; main.rig.set_process(false); main.rig.cam.projection = Camera3D.PROJECTION_PERSPECTIVE
+	for id in OS.get_cmdline_user_args().slice(2):
+		for b in pk.buildings.duplicate(): pk.remove(b, false)
+		var d := Catalog.item(id); var b: Building = pk.place(id, Vector2i(20 - d.w / 2, 20 - d.d), 0, true)
+		for i in range(2, 1 + (int(OS.get_environment("L")) if OS.get_environment("L") != "" else 1)): b.set_level(i)
+		if b is Ride:
+			for i in b.riders.size(): var g: Guest = pk.crowd.spawn(); b.riders[i] = g; g.board(b, i)
+			b._start(); b.state = Ride.RUN; b.run_t = 0.0
+			var u := float(OS.get_environment("U")) if OS.get_environment("U") != "" else 0.4
+			while b.run_t < b.duration * u: b.run_t += H; Game.gtime += H; b._run(H)
+			for i in 30: pk.crowd.tick(0.05)
+		var c := b.position + Vector3(0, d.h * 0.40, 0); var s := maxf(d.w, d.h * 0.6)
+		main.rig.cam.fov = 38
+		for k in 2:
+			main.rig.cam.global_position = c + [Vector3(s * 0.35, d.h * 0.12 + 0.5, s * 1.75 + 3.0), Vector3(-s * 0.7, s * 1.3 + 1.0, s * 1.2 + 2.0)][k]; main.rig.cam.look_at(c); pk.crowd.draw(); await shot("nb2_%s_%d" % [id, k], 3)

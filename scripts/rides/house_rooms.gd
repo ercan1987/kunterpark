@@ -8,7 +8,7 @@ extends RefCounted
 ## peek: Verstecke für die Kleinen zum Antippen.
 
 const LEN := 14.0
-const START := {"ghost": ["g_hall", "g_kitchen", "g_yard", "g_band"], "fun": ["f_floor", "f_mirror", "f_balls", "f_pie"]}
+const START := {"ghost": ["g_hall", "g_kitchen", "g_yard", "g_band"], "fun": ["f_floor", "f_mirror", "f_balls", "f_pie"], "fennek": ["n_dune", "n_tea", "n_lake", "n_gold"]}
 const MOST := 10
 const ADD := [2500, 4000, 6500, 10000, 15000, 22000]      ## das 5. bis 10. Zimmer
 const SWAP := 900                                          ## ein Zimmer umgestalten
@@ -174,6 +174,58 @@ const LIST := {
 		"air": Color("7f98c8"), "lamps": [[Vector3(0, 2.8, 3.6), Color("fff0d0"), 2.4, 8.5], [Vector3(0, -2.4, 9.8), Color("ffd8e8"), 2.6, 8.5]],
 		"act": [["house_duck", Vector3(3.2, -6.0, 9.4), Vector3(0, 210, 0), 1.2, "float", {"a": 0.1, "s": 1.6}], ["house_clown", Vector3(-3.4, -6.0, 12.2), Vector3(0, 150, 0), 1.0, "wiggle", {"a": 12.0, "s": 2.8}], ["house_clown", Vector3(3.2, -6.0, 12.4), Vector3(0, 215, 0), 1.0, "wiggle", {"a": 12.0, "s": 2.4}]],
 		"peek": [Vector3(3.9, 1.0, 5.8), Vector3(-3.0, 0.2, 6.0), Vector3(-4.0, -1.8, 9.8), Vector3(2.2, -3.0, 9.4), Vector3(2.4, -4.9, 12.6)]},
+
+	"n_dune": {"kind": "fennek", "name": "Rieselgang", "text": "Sand rieselt von der Decke, und Fips buddelt schon wieder.",
+		"way": [Vector3(0.6, 0, 3.8), Vector3(-0.5, 0, 7.6), Vector3(0.3, 0, 11.0)], "stop": 5.0,
+		"air": Color("8a6244"), "lamps": [[Vector3(-0.6, 3.8, 4.0), Color("ffd08a"), 2.6, 8.0], [Vector3(0.8, 3.8, 10.0), Color("ffc070"), 2.6, 8.0]],
+		"act": [["fen_digger", Vector3(2.5, 0, 7.6), Vector3(0, 215, 0), 1.35, "wiggle", {"a": 9.0, "s": 3.4, "r": 6.0, "snd": "hello"}],
+			["fen_fox", Vector3(5.9, 1.25, 3.4), Vector3(0, -100, 0), 0.95, "slide", {"r": 3.6, "d": Vector3(-1.0, 0, 0), "snd": "giggle"}], ["fen_fox", Vector3(-5.9, 1.55, 7.2), Vector3(0, 100, 0), 0.95, "slide", {"r": 4.0, "d": Vector3(1.0, 0, 0), "snd": "hello"}],
+			["fen_fox", Vector3(5.9, 1.35, 11.2), Vector3(0, -110, 0), 0.95, "slide", {"r": 4.0, "d": Vector3(-1.0, 0, 0), "snd": "giggle"}],
+			["fen_fox", Vector3(-2.6, -1.4, 5.6), Vector3(0, 130, 0), 1.1, "pop", {"d": Vector3(0, 1.4, 0), "r": 3.2, "snd": "pop"}]],
+		"peek": [Vector3(-3.4, 1.5, 4.0), Vector3(3.7, 1.6, 8.2), Vector3(-3.6, 1.6, 10.8), Vector3(3.2, 3.6, 5.4), Vector3(-2.8, 3.4, 12.2)]},
+	"n_tea": {"kind": "fennek", "name": "Teestube", "text": "Onkel Samir schenkt Minztee ein, ohne einen Tropfen zu verschütten.",
+		"way": [Vector3(-0.9, 0, 3.8), Vector3(-1.2, 0, 7.6), Vector3(-0.2, 0, 11.2)], "stop": 4.6,
+		"air": Color("94504a"), "lamps": [[Vector3(2.4, 3.4, 7.6), Color("ffcf8a"), 3.2, 8.5], [Vector3(-2.8, 3.2, 10.0), Color("ff9f8a"), 1.8, 6.0]],
+		"act": [["fen_host", Vector3(3.0, 0.1, 9.6), Vector3(0, 205, 0), 1.5, "bow", {"r": 6.4, "snd": "hello"}], ["fen_fox", Vector3(2.9, 0.28, 5.8), Vector3(0, 240, 0), 1.15, "bob", {"a": 0.05, "s": 2.4}],
+			["fen_fox", Vector3(4.3, 0.28, 8.5), Vector3(0, 250, 0), 1.05, "hop", {"a": 0.14, "s": 2.8}], ["fen_fox", Vector3(-3.6, 0.28, 4.4), Vector3(0, 110, 0), 1.1, "sway", {"a": 5.0, "s": 1.7}],
+			["house_plate", Vector3(2.9, 2.4, 7.6), Vector3.ZERO, 0.9, "orbit", {"R": 1.1, "s": 0.8}], ["house_plate", Vector3(2.9, 2.7, 7.6), Vector3.ZERO, 0.8, "orbit", {"R": 1.2, "s": 0.8, "ph": 2.1, "tilt": 0.4}], ["house_plate", Vector3(2.9, 2.5, 7.6), Vector3.ZERO, 0.85, "orbit", {"R": 1.1, "s": 0.8, "ph": 4.2, "tilt": -0.4}]],
+		"peek": [Vector3(-4.1, 2.6, 6.4), Vector3(-4.0, 1.0, 9.8), Vector3(3.8, 3.4, 4.0), Vector3(4.2, 1.2, 11.8), Vector3(-3.0, 3.6, 12.2)]},
+	"n_nap": {"kind": "fennek", "name": "Schlummerhöhle", "text": "Psst! Hier schlafen die Kleinen. Fast alle.",
+		"way": [Vector3(0.7, 0, 3.8), Vector3(-0.2, 0, 7.4), Vector3(-0.7, 0, 11.0)], "stop": 4.4,
+		"air": Color("45457c"), "lamps": [[Vector3(-2.6, 3.0, 8.4), Color("ffeeb0"), 2.8, 8.0], [Vector3(2.6, 3.0, 4.6), Color("a8b8ff"), 2.6, 7.5]],
+		"act": [["fen_sleep", Vector3(2.9, 3.3, 6.4), Vector3(0, 205, 0), 1.35, "sway", {"a": 5.0, "s": 0.9}], ["fen_sleep", Vector3(-3.1, 3.4, 7.4), Vector3(0, 150, 0), 1.25, "sway", {"a": 6.0, "s": 0.8, "ph": 1.4}], ["fen_sleep", Vector3(-2.9, 3.4, 11.6), Vector3(0, 160, 0), 1.2, "sway", {"a": 5.0, "s": 1.0, "ph": 2.6}],
+			["fen_zzz", Vector3(2.5, 2.3, 6.2), Vector3(0, 190, 0), 1.2, "rise", {"h": 1.7, "s": 0.30}], ["fen_zzz", Vector3(2.7, 2.3, 6.3), Vector3(0, 190, 0), 0.9, "rise", {"h": 1.9, "s": 0.30, "ph": 0.5}],
+			["fen_zzz", Vector3(-2.7, 2.4, 7.2), Vector3(0, 170, 0), 1.2, "rise", {"h": 1.6, "s": 0.26, "ph": 0.2}], ["fen_zzz", Vector3(-2.8, 2.4, 7.2), Vector3(0, 170, 0), 0.9, "rise", {"h": 1.8, "s": 0.26, "ph": 0.7}],
+			["fen_fox", Vector3(3.4, 0.62, 10.5), Vector3(0, 215, 0), 1.1, "spring", {"a": 0.55, "s": 2.2, "r": 5.0, "snd": "giggle"}]],
+		"peek": [Vector3(-3.4, 1.1, 4.0), Vector3(4.0, 1.4, 12.2), Vector3(3.9, 3.8, 8.8), Vector3(-4.2, 1.0, 9.6), Vector3(3.8, 0.9, 4.0)]},
+	"n_lake": {"kind": "fennek", "name": "Glitzersee", "text": "Tief unter der Wüste leuchtet das Wasser, und die Fische springen.",
+		"way": [Vector3(-0.3, 0.1, 3.8), Vector3(0.4, 0.1, 7.4), Vector3(-0.2, 0.1, 11.0)], "stop": 5.4,
+		"air": Color("2f6478"), "lamps": [[Vector3(-2.6, 1.6, 5.0), Color("8ff0ff"), 2.6, 7.5], [Vector3(2.8, 1.8, 9.4), Color("d8a8ff"), 2.6, 7.5]],
+		"act": [["fen_boat", Vector3(3.1, 0.06, 8.6), Vector3(0, 205, 0), 1.15, "float", {"a": 0.06, "s": 1.4}], ["fen_boat", Vector3(-3.2, 0.06, 11.4), Vector3(0, 150, 0), 0.95, "float", {"a": 0.06, "s": 1.6, "ph": 1.3}],
+			["fen_fish", Vector3(-2.4, -0.6, 4.2), Vector3(0, 70, 0), 1.2, "burst", {"r": 2.4, "h": 2.6, "snd": "splash"}], ["fen_fish", Vector3(2.4, -0.6, 5.6), Vector3(0, -70, 0), 1.1, "burst", {"r": 2.6, "h": 2.4, "snd": "splash"}],
+			["fen_fish", Vector3(-2.6, -0.6, 7.6), Vector3(0, 80, 0), 1.3, "burst", {"r": 2.4, "h": 2.8, "snd": "splash"}], ["fen_fish", Vector3(2.3, -0.6, 11.4), Vector3(0, -80, 0), 1.1, "burst", {"r": 2.4, "h": 2.5, "snd": "splash"}]],
+		"peek": [Vector3(3.8, 1.2, 3.6), Vector3(-3.9, 1.3, 6.2), Vector3(4.0, 3.2, 6.8), Vector3(-3.6, 3.3, 9.6), Vector3(3.6, 1.0, 12.4)]},
+	"n_gold": {"kind": "fennek", "name": "Schatzkammer", "text": "König Flitz jongliert mit Goldmünzen. Zählen kann er sie nicht.",
+		"way": [Vector3(-0.7, 0, 3.8), Vector3(-0.6, 0, 7.6), Vector3(0.6, 0, 11.0)], "stop": 4.2,
+		"air": Color("8a6030"), "lamps": [[Vector3(2.6, 3.4, 6.4), Color("ffe08a"), 3.4, 8.5], [Vector3(-2.8, 2.8, 10.4), Color("ffb0c8"), 2.0, 6.5]],
+		"act": [["fen_king", Vector3(3.5, 0.86, 6.7), Vector3(0, 220, 0), 1.35, "hop", {"a": 0.08, "s": 3.0, "r": 6.0, "snd": "hello"}],
+			["fen_coin", Vector3(3.2, 2.9, 6.4), Vector3.ZERO, 1.5, "orbit", {"R": 0.62, "s": 2.4}], ["fen_coin", Vector3(3.2, 3.1, 6.4), Vector3.ZERO, 1.5, "orbit", {"R": 0.66, "s": 2.4, "ph": 1.57}], ["fen_coin", Vector3(3.2, 2.8, 6.4), Vector3.ZERO, 1.5, "orbit", {"R": 0.6, "s": 2.4, "ph": 3.14}], ["fen_coin", Vector3(3.2, 3.2, 6.4), Vector3.ZERO, 1.5, "orbit", {"R": 0.64, "s": 2.4, "ph": 4.71}],
+			["fen_gem", Vector3(-3.7, 2.1, 10.6), Vector3.ZERO, 1.15, "spin", {"s": 0.8}],
+			["fen_fox", Vector3(-3.8, -0.9, 4.2), Vector3(0, 130, 0), 1.1, "pop", {"d": Vector3(0, 1.5, 0), "r": 3.0, "snd": "giggle"}], ["fen_fox", Vector3(3.9, -1.0, 11.6), Vector3(0, 215, 0), 1.0, "pop", {"d": Vector3(0, 1.5, 0), "r": 3.4, "snd": "giggle"}]],
+		"peek": [Vector3(-4.0, 3.4, 5.6), Vector3(4.1, 3.6, 9.2), Vector3(-2.9, 1.0, 8.6), Vector3(2.9, 0.8, 9.6), Vector3(-3.4, 3.4, 12.6)]},
+	"n_sky": {"kind": "fennek", "name": "Sternenfenster", "text": "Oben ist die Düne offen. Wünsch dir was!",
+		"way": [Vector3(0.5, 0, 3.8), Vector3(0.3, 0, 7.4), Vector3(-0.4, 0, 11.0)], "stop": 4.8,
+		"air": Color("2c3668"), "lamps": [[Vector3(3.0, 3.6, 9.0), Color("fff0c8"), 2.6, 9.0], [Vector3(-2.8, 1.4, 6.4), Color("ffb070"), 2.0, 5.5]],
+		"act": [["fen_fox", Vector3(-3.2, 0.3, 5.6), Vector3(0, 115, 0), 1.2, "sway", {"a": 4.0, "s": 1.2}], ["fen_fox", Vector3(-3.6, 0.3, 8.4), Vector3(0, 120, 0), 1.0, "bob", {"a": 0.05, "s": 2.0}], ["fen_fox", Vector3(3.4, 0.3, 10.8), Vector3(0, 220, 0), 1.15, "hop", {"a": 0.12, "s": 2.2}],
+			["fen_star", Vector3(-4.6, 4.2, 5.0), Vector3.ZERO, 1.3, "throw", {"to": Vector3(4.6, 3.2, 10.0), "h": 0.5, "s": 0.26}], ["fen_star", Vector3(4.6, 4.4, 8.0), Vector3.ZERO, 1.1, "throw", {"to": Vector3(-4.6, 3.0, 12.6), "h": 0.5, "s": 0.22, "ph": 0.5}],
+			["fen_lamp", Vector3(-2.2, 0.4, 9.8), Vector3.ZERO, 1.1, "rise", {"h": 4.4, "s": 0.10}], ["fen_lamp", Vector3(2.4, 0.4, 4.2), Vector3.ZERO, 1.0, "rise", {"h": 4.4, "s": 0.09, "ph": 0.4}], ["fen_lamp", Vector3(2.6, 0.4, 8.8), Vector3.ZERO, 1.1, "rise", {"h": 4.4, "s": 0.11, "ph": 0.7}]],
+		"peek": [Vector3(4.0, 1.9, 4.4), Vector3(-4.0, 2.6, 7.0), Vector3(3.9, 2.0, 8.8), Vector3(-3.8, 2.5, 11.2), Vector3(2.4, 0.9, 12.8)]},
+	"n_drum": {"kind": "fennek", "name": "Trommelhöhle", "text": "Bumm, tschak, tütü: Die Wüstenflitzer proben ihr neues Lied.",
+		"way": [Vector3(-0.8, 0, 3.8), Vector3(-1.1, 0, 7.6), Vector3(-0.3, 0, 11.2)], "stop": 3.8,
+		"air": Color("5c3a68"), "lamps": [[Vector3(2.4, 3.6, 7.6), Color("ffd49a"), 3.6, 8.5], [Vector3(-2.6, 3.0, 6.0), Color("ff8fb8"), 2.2, 7.0]],
+		"act": [["fen_band0", Vector3(3.2, 0.32, 7.6), Vector3(0, -105, 0), 1.35, "hop", {"a": 0.12, "s": 4.2}], ["fen_band1", Vector3(3.4, 0.32, 5.4), Vector3(0, -80, 0), 1.25, "sway", {"a": 9.0, "s": 4.2}], ["fen_band2", Vector3(3.4, 0.32, 9.9), Vector3(0, -125, 0), 1.25, "sway", {"a": 7.0, "s": 2.1}],
+			["fen_fox", Vector3(-3.6, 0.28, 4.4), Vector3(0, 90, 0), 0.95, "hop", {"a": 0.3, "s": 2.1}], ["fen_fox", Vector3(-3.8, 0.28, 7.4), Vector3(0, 90, 0), 1.0, "hop", {"a": 0.3, "s": 2.1, "ph": 1.0}], ["fen_fox", Vector3(-3.5, 0.28, 10.4), Vector3(0, 100, 0), 0.9, "hop", {"a": 0.3, "s": 2.1, "ph": 2.0}]],
+		"peek": [Vector3(-3.9, 2.4, 5.8), Vector3(4.1, 3.4, 3.6), Vector3(-3.9, 2.6, 9.0), Vector3(4.0, 3.5, 11.6), Vector3(-3.2, 0.9, 12.4)], "music": true},
 }
 
 

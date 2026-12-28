@@ -9,12 +9,16 @@ var _s := 0.0
 var _boo := 0.0
 
 
+func _skin() -> Dictionary:
+	return {"base": "ghost_base", "cart": "ghost_cart", "pop": "ghost_spook", "cry": ["boo", "ooh"]}
+
+
 func _build() -> void:
-	part("ghost_base")
+	part(_skin().base)
 	for i in 4:
 		var c := Node3D.new()
 		add_child(c)
-		part("ghost_cart", c)
+		part(_skin().cart, c)
 		_carts.push_back(c)
 		seat(c, Vector3(-0.26, 0.32, 0.0))
 		seat(c, Vector3(0.26, 0.32, 0.0))
@@ -23,7 +27,7 @@ func _build() -> void:
 		g.position = Vector3(-3.0 + i * 1.5, -1.3, -3.45 if i % 2 == 0 else -1.75)
 		g.rotation.y = 0.0 if i % 2 == 0 else PI
 		add_child(g)
-		part("ghost_spook", g)
+		part(_skin().pop, g)
 		_spooks.push_back(g)
 	_place()
 
@@ -76,7 +80,7 @@ func _outside(part_: float, dt: float) -> void:
 	_boo -= dt
 	if inside and _boo <= 0.0:
 		_boo = 4.5
-		Sfx.at("boo" if randf() < 0.5 else "ooh", global_position, 0.6)
+		Sfx.at((_skin().cry as Array).pick_random(), global_position, 0.6)
 
 
 func _idle(_dt: float) -> void:
