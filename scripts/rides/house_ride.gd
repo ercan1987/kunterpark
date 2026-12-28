@@ -65,6 +65,7 @@ func _run(dt: float) -> void:
 			tour.setup(kind(), rooms)
 			add_child(tour)
 			jumped += 1
+			mat.set_shader_parameter("swept", 1.0)      # kein Schnee auf den Wagen
 		tour.go(run_t - IN, dt)
 		_inside()
 	else:
@@ -85,6 +86,7 @@ func _shut_tour() -> void:
 		tour.queue_free()
 		tour = null
 		park.world.inside = {}
+		mat.set_shader_parameter("swept", 0.0)
 
 
 # Bewegungen, die jedes Haus selbst kennt

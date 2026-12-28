@@ -161,6 +161,7 @@ func _mesh(id: String, parent: Node3D) -> MeshInstance3D:
 	m.mesh = Catalog.mesh(id)
 	m.material_override = mat
 	m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	m.lod_bias = 5.0                   # drinnen ist alles nah, da sollen Gesichter auch auf schwachen Geräten stimmen
 	parent.add_child(m)
 	return m
 
