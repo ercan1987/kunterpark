@@ -20,6 +20,7 @@ var _rail: MeshInstance3D
 var _pillar: MultiMeshInstance3D
 var _foot: MultiMeshInstance3D
 var _clack := 0.0
+var shut := true                 ## im Baukasten: die Runde ist zu
 var editing := false              ## im Baukasten: der Zug fährt zur Probe
 var gap := 1.6
 var _splash := 0.0
@@ -86,6 +87,7 @@ func _multi(mesh_name: String) -> MultiMeshInstance3D:
 func rebuild() -> void:
 	track = CoasterTrack.new(style()).build(global_transform, points)
 	track.check(park, self)
+	track.loose = editing and not shut
 	_rail.global_transform = Transform3D.IDENTITY
 	_rail.mesh = track.mesh()
 	_pillar.global_transform = Transform3D.IDENTITY

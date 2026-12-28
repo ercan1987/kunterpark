@@ -3278,6 +3278,53 @@ func vorsichern() -> void:
 	var c: Outside = neu.call({"road": 0, "plots": {}}); print("leer: ", c.sites.size(), " Straße ", c.road)
 	c.build_road(true); print("erste Straße: ", c.linked.size(), " Felder, Kreisel ", c.rings)
 
+func ziehhandy() -> void:
+	Game.touch = true; main.hud.start_game(); for i in 30: await get_tree().process_frame
+	var c: Coaster = main.park.place("coaster", Vector2i(18, 24), 0, true); main.tools.edit_track(c); main.tools.track_magic(); if main.hud._guide: main.hud._guide.finish(false)
+	await shot("zh_%d" % get_viewport().size.x, 20); print(main.hud.root.size)
+
+func ziehbahn() -> void:
+	# Strecke mit der Maus ziehen, in den Ring, Berge, Extras, Teile, Ball, Fertig
+	main.hud.start_game(); for i in 30: await get_tree().process_frame
+	var t: BuildTools = main.tools; var pk: Park = main.park; Game.money = 90000
+	for st in ["coaster", "mono", "river"]:
+		var c: Coaster = pk.place(st, Vector2i(18, 24), 0, true); t.edit_track(c); main.rig.jump(c.position - Vector3(0, 0, 10), 0.0, 0.85, 62.0)
+		for i in 4: await get_tree().process_frame
+		if st == "coaster": await shot("zi_0", 6)
+		var path := [Vector3(20, 0, 12), Vector3(22, 0, -4), Vector3(10, 0, -14), Vector3(-6, 0, -12), Vector3(-20, 0, -8), Vector3(-22, 0, 4), t.pen.goal()]
+		var from: Vector2 = main.rig.cam.unproject_position(t.pen.tip())
+		await maus(from, true)
+		var q := t.pen.tip(); q.y = 0
+		var n := 0
+		for g in path:
+			var a := q
+			for i in 14:
+				q = a.lerp(g, (i + 1) / 14.0); await maus(main.rig.cam.unproject_position(q), null); n += 1
+			if st == "coaster" and g == path[3]: await shot("zi_1", 4)
+		await maus(main.rig.cam.unproject_position(t.pen.goal()), false)
+		for i in 6: await get_tree().process_frame
+		print(st, " gezogen: Punkte ", c.points.size(), " Länge ", int(c.track.length), " rot ", c.track.bad_count, " zu ", t.pen.closed(), " Spaß ", int(c.track.fun))
+		await shot("zi_2" + st, 6)
+		if st == "coaster":
+			t.pen.mode = "lift"; main.hud.track.refresh()
+			var s: Vector2 = main.rig.cam.unproject_position(c.points[6].p); var y0: float = c.points[6].p.y
+			await click(s, Vector2(0, -70)); print("Berg: ", y0, " -> ", c.points[6].p.y); await shot("zi_3", 6)
+			t.pen.mode = "extra"; main.hud.track.refresh(); var tr := c.track
+			await click(main.rig.cam.unproject_position(tr.pos[tr.pos.size() / 2])); for i in 3: await get_tree().process_frame
+			print("Looping: ", c.track.loops); await shot("zi_4", 6)
+			t.pen.mode = "parts"; main.hud.track.refresh(); await shot("zi_5", 6)
+			t.pen.mode = "draw"; await click(main.rig.cam.unproject_position(c.points[2].p)); await shot("zi_6", 6); print("Ball ", t.sel)
+			t.track_undo()
+		t.finish_track(); print("  fertig ", c.finished_track, " gültig ", c.valid(), " Rest ", c.rest_price(), " Geld ", Game.money, " Punkte ", c.points.size(), " rot ", c.track.bad_count, " Werkzeug ", t.tool); sim(20); print("  läuft ", c.state); pk.remove(c)
+
+func maus(p: Vector2, down) -> void:
+	if down == null:
+		var d := InputEventMouseMotion.new(); d.position = p; d.button_mask = MOUSE_BUTTON_MASK_LEFT; Input.parse_input_event(d)
+	else:
+		var m := InputEventMouseMotion.new(); m.position = p; Input.parse_input_event(m); await get_tree().process_frame
+		var e := InputEventMouseButton.new(); e.button_index = MOUSE_BUTTON_LEFT; e.pressed = down; e.position = p; Input.parse_input_event(e)
+	await get_tree().process_frame
+
 func verkehr() -> void:
 	# Fahren die Autos sauber? Stau, Durchfahren, Abstand; kommen alle Leute an und wieder heim?
 	var o: Outside = main.park.outside
