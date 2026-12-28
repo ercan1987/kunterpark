@@ -154,10 +154,12 @@ func _ready() -> void:
 					sm.set_shader_parameter("shirt", Staff.SHIRT[id])
 					var sm2 := MultiMesh.new()      # nur so kennt die Figur ihre Laune
 					sm2.transform_format = MultiMesh.TRANSFORM_3D
+					sm2.use_colors = true
 					sm2.use_custom_data = true
 					sm2.mesh = m.mesh
 					sm2.instance_count = 1
 					sm2.set_instance_transform(0, Transform3D.IDENTITY)
+					sm2.set_instance_color(0, Color.WHITE)
 					sm2.set_instance_custom_data(0, Color(2.31, 0, 0.12, 0.1))
 					var mi2 := MultiMeshInstance3D.new()
 					mi2.multimesh = sm2
