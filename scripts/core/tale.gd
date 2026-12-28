@@ -1,6 +1,7 @@
 class_name Tale
 extends RefCounted
-## Die Geschichte: elf Kapitel über Tante Trudel, Gräfin Glitzer und die Lachlaterne. Hier stehen Stand und Regeln,
+## Die Geschichte: elf Kapitel über Tante Trudel, Gräfin Glitzer und die Lachlaterne, danach je ein Kapitel für
+## jedes später dazugekommene Land (AFTER). Die stehen für sich und gehen vor und nach dem großen Finale. Hier stehen Stand und Regeln,
 ## die Texte stehen in TaleText. Der Stand liegt in Game.tale:
 ##   at     Insel -> so viele Szenen hat man dort gesehen
 ##   task   offene Aufgabe zwischen zwei Szenen: {got}
@@ -11,7 +12,7 @@ extends RefCounted
 const WHO := {
 	"trudel": ["Tante Trudel", "heart", Color("8f6aa6"), 1.0], "gerti": ["Gräfin Glitzer", "crown", Color("d2608f"), 1.25], "uhu": ["Professor Uhu", "idea", Color("8d6446"), 0.75],
 	"bommel": ["Bommel", "talk", Color("e0713a"), 1.6], "fennek": ["Fridolin", "desert", Color("c98a3f"), 1.45], "pinguin": ["Pia", "snowland", Color("4a62a0"), 1.7],
-	"faultier": ["Fiete", "forest", Color("8a6f52"), 0.6], "schaf": ["Wilma", "cloud", Color("5f9cc4"), 1.35], "du": ["Du", "smile", Color("57a35a"), 1.3], "all": ["Alle", "people", Color("57a35a"), 1.3],
+	"faultier": ["Fiete", "forest", Color("8a6f52"), 0.6], "schaf": ["Wilma", "cloud", Color("5f9cc4"), 1.35], "krake": ["Olli", "fish", Color("8a5fc0"), 1.2], "du": ["Du", "smile", Color("57a35a"), 1.3], "all": ["Alle", "people", Color("57a35a"), 1.3],
 }
 const CHAPTERS := [
 	["Das rostige Tor", "Tante Trudel schenkt dir eine Insel mit einem Geheimnis."],
@@ -25,6 +26,7 @@ const CHAPTERS := [
 	["Grün wie die Geduld", "Fiete auf der Lianen-Insel hat es nie eilig."],
 	["Rosa wie die Freundschaft", "Wilma auf der Wolkeninsel vermisst ihre Lämmchen."],
 	["Das große Lachfest", "Vier Splitter, zwei Freundinnen und ein kleiner Bommel."],
+	["Das Lied der Singmuschel", "Olli hat acht Arme und trotzdem alles fallen gelassen."],
 ]
 ## ch Kapitel, at so viele Aufgaben müssen auf der Insel geschafft sein, who wartet am Tor,
 ## task danach zu tun: hunt = suchen, crowd = viele fröhliche Gäste auf einmal
@@ -63,8 +65,14 @@ const BEATS := {
 		{"id": "c2", "ch": 9, "at": 3, "who": "schaf", "task": {"k": "hunt", "thing": "lamb", "n": 5, "name": "Lämmchen", "icon": "heart"}},
 		{"id": "c3", "ch": 9, "at": 3, "who": "schaf"},
 	],
+	"deep": [
+		{"id": "u1", "ch": 11, "at": 0, "who": "krake"},
+		{"id": "u2", "ch": 11, "at": 3, "who": "krake", "task": {"k": "hunt", "thing": "pearl", "n": 5, "name": "Singperlen", "icon": "gem"}},
+		{"id": "u3", "ch": 11, "at": 3, "who": "krake"},
+	],
 }
 const SHARD_ISLES := ["desert", "snow", "jungle", "cloud"]
+const FINALE := 10                 ## Kapitel mit dem Lachfest
 const REWARD := 1000               ## je Kapitel, mal Nummer
 const PULL := 1.1                  ## so viel mehr Gäste lockt die brennende Laterne
 

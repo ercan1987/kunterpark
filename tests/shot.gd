@@ -2368,7 +2368,7 @@ func figuren() -> void:
 	await tale_skip()
 	main.hud._show_game(false); main.hud._toasts.visible = false; if main.hud._guide: main.hud._guide.queue_free()
 	var st: TaleStage = main.park.tale; var i := 0
-	for w in ["trudel", "gerti", "uhu", "bommel", "fennek", "pinguin", "faultier", "schaf"]:
+	for w in ["trudel", "gerti", "uhu", "bommel", "fennek", "pinguin", "faultier", "schaf", "krake"]:
 		var a := Actor.new(w); a.position = TaleStage.PLACE + Vector3(-3.9 + i * 1.1, 0, 1.2); a.mood = 2; a.talking = i % 2 == 0; st.add_child(a); i += 1
 	main.rig.film(TaleStage.PLACE + Vector3(0, 1.3, 9.0), TaleStage.PLACE + Vector3(0, 0.8, 0), 34.0, true); await get_tree().create_timer(1.0).timeout; await shot("t_figuren", 6)
 	for k in 4: main.rig.film(TaleStage.PLACE + Vector3(-2.8 + k * 2.2, 1.1, 4.4), TaleStage.PLACE + Vector3(-3.35 + k * 2.2, 0.78, 0), 32.0, true); await shot("t_nah%d" % k, 6)
@@ -2463,13 +2463,13 @@ func durchlauf() -> void:
 	road(19, 15, 20, 28); road(10, 20, 30, 21)
 	Game.money = 200000; await erzaehlt()
 	for m in [3, 7, 12, 17, 22, 30, 34, 40]: Game.mission = m; await erzaehlt("dl" if m == 7 else "")
-	Game.stars = 60; print("Kapitel ", range(11).map(func(i): return Tale.state(i)), " Zeile: ", main.hud.tale.line_now())
-	for isle in ["desert", "snow", "jungle", "cloud"]:
+	Game.stars = 60; print("Kapitel ", range(Tale.CHAPTERS.size()).map(func(i): return Tale.state(i)), " Zeile: ", main.hud.tale.line_now())
+	for isle in ["desert", "snow", "jungle", "cloud", "deep"]:
 		Game.stars = 60; Game.money = 900000; print("Reise ", isle, " ", Game.travel(isle)); await _reload(); await get_tree().process_frame; main.hud.saves.close()
 		await get_tree().create_timer(1.0).timeout; Game.money = 50000
 		await erzaehlt("dl"); Game.mission = 3; await erzaehlt("dl" if isle in ["desert", "cloud"] else "")
 	print("Heim ", Game.travel("home")); await _reload(); main.hud.saves.close(); await get_tree().create_timer(1.0).timeout
-	await erzaehlt("dl"); print("Kapitel ", range(11).map(func(i): return Tale.state(i)), " Laterne frei ", Game.is_unlocked("lantern"), " Zug ", main.park.crowd.wanted())
+	await erzaehlt("dl"); print("Kapitel ", range(Tale.CHAPTERS.size()).map(func(i): return Tale.state(i)), " Laterne frei ", Game.is_unlocked("lantern"), " Zug ", main.park.crowd.wanted())
 	await get_tree().create_timer(1.0).timeout; await shot("dl_fertig", 4)
 	Game.save_game(); var t0 := str(Game.tale); await _reload(); print("nach Laden gleich: ", t0 == str(Game.tale), " ", Game.tale)
 	main.hud.saves.close(); main.hud.open_more(); await shot("dl_menue", 6); main.hud.tale.open_book(); await shot("dl_buch", 6); main.hud.tale._open_chapter(3); await shot("dl_kapitel", 6)
@@ -2479,7 +2479,8 @@ func kapitelbilder() -> void:
 	# Bilder fürs Geschichtenbuch: k_1 … k_11 (danach verkleinern nach assets/tale/chN.jpg)
 	Saves.use(3); await tale_skip(); Game.stars = 60; Game.money = 90000
 	var L := {"home": [[1, ["trudel", "du", "bommel"], "", [9, 0, 0]], [2, ["gerti", "du"], "", [25, 0]], [3, ["trudel", "du", "bommel"], "find_photo", [25, 0, 0]], [4, ["uhu", "du", "bommel"], "find_dust", [25, 0, 0]], [5, ["trudel", "du"], "letter", [4, 0]], [6, ["gerti", "du", "trudel", "bommel"], "", [25, 0, 25, 15]], [11, [], "", []]],
-		"desert": [[7, ["fennek", "du"], "shard0", [4, 0]]], "snow": [[8, ["pinguin", "du"], "shard1", [9, 0]]], "jungle": [[9, ["faultier", "du"], "shard2", [9, 0]]], "cloud": [[10, ["schaf", "du"], "shard3", [4, 0]]]}
+		"desert": [[7, ["fennek", "du"], "shard0", [4, 0]]], "snow": [[8, ["pinguin", "du"], "shard1", [9, 0]]], "jungle": [[9, ["faultier", "du"], "shard2", [9, 0]]], "cloud": [[10, ["schaf", "du"], "shard3", [4, 0]]], "deep": [[12, ["krake", "du", "bommel"], "conch", [9, 0, 0]]]}
+	if OS.get_environment("NUR") != "": L = {OS.get_environment("NUR"): L[OS.get_environment("NUR")]}
 	for isle in L:
 		if isle != "home":
 			Game.stars = 60; Game.money = 900000; print("Reise ", isle, " ", Game.travel(isle)); await _reload(); main.hud.saves.close(); await get_tree().create_timer(0.6).timeout
@@ -4247,3 +4248,11 @@ func wildtest() -> void:
 	await idle.call(60); main.rig.walk_yaw = 1.2; await idle.call(40); await shot("wt_%s_1" % l, 4)
 	main.rig.walk_yaw = 3.4; main.rig.walk_pitch = -0.1; await idle.call(40); await shot("wt_%s_2" % l, 4)
 	Game.day = 0.76; await idle.call(40); await shot("wt_%s_3" % l, 4)
+
+func landkapitel() -> void:
+	# story landkapitel <land>: nur das Kapitel eines Landes durchspielen
+	var l := OS.get_cmdline_user_args()[2]; Saves.use(3); H = 0.1; await tale_skip(); Game.stars = 99; Game.money = 9000000
+	print("Reise ", Game.travel(l)); await _reload(); main.hud.saves.close(); await get_tree().create_timer(1.0).timeout; Game.money = 50000
+	await erzaehlt(); print("nach 1: ", Tale.at(l), " ", main.hud.tale.line_now()); Game.mission = 3; await erzaehlt()
+	print("fertig ", Tale.at(l), " Kapitel ", range(Tale.CHAPTERS.size()).map(func(i): return Tale.state(i)), " Geld ", Game.money, " ", main.hud.tale.line_now())
+	var t0 := str(Game.tale); Game.save_game(); await _reload(); print("nach Laden gleich ", t0 == str(Game.tale)); Saves.erase(3)

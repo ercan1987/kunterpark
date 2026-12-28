@@ -8,6 +8,11 @@ func _init() -> void:
 	var wild := not only.is_empty() and only.all(func(p: String) -> bool: return p.begins_with("wild_") or p in ["deco_tree__", "deco_pine__", "deco_palm__", "deco_hedge__", "deco_mushroom__", "world_tree__"])
 	if wild:                                          # nur Landschaft: geht viel schneller
 		ModelsWild.add(all)
+	elif not only.is_empty() and only.all(func(p: String) -> bool: return p.begins_with("tale_")):
+		ModelsTale.add(all)
+		for name: String in all:
+			if (all[name] as MeshKit).has_meta("from"):
+				ModelsFolk.fit(all[name], all[name].get_meta("from"))
 	else:
 		all = Models.all()
 		for land: String in ["desert", "snow", "jungle", "cloud", "deep"]:

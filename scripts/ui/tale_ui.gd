@@ -250,12 +250,14 @@ func play(b: Dictionary, again := false, after := Callable()) -> void:
 
 
 func _chapter_done(ch: int) -> void:
-	var pay := END_COINS if ch == 10 else Tale.REWARD * (ch + 1)
+	var pay := END_COINS if ch == Tale.FINALE else Tale.REWARD * (ch + 1)
 	Game.earn(pay)
 	hud._on_mission_done("Kapitel %d: %s" % [ch + 1, Tale.CHAPTERS[ch][0]], pay)
-	if ch == 10:
+	if ch == Tale.FINALE:
 		Game.unlocked.emit(["lantern"])
 		hud.say("Die Lachlaterne brennt! Jetzt kommen noch mehr Gäste. Und du kannst kleine Laternen in deinem Park aufstellen.")
+	elif ch > Tale.FINALE:
+		hud.say(["Olli ist jetzt dein Freund. Hör mal, die Singmuschel singt wieder!"][ch - Tale.FINALE - 1])
 	elif ch >= 6:
 		hud.say("Du hast einen Lichtsplitter! %s" % ("Das war der letzte. Ab nach Hause, zur Heimatinsel!" if Tale.shards() == 4 else "Jetzt sind es %d von 4." % Tale.shards()))
 
@@ -556,6 +558,13 @@ func _act(what: String, again: bool) -> void:
 			Fx.burst(stage, TaleStage.PLACE + Vector3.UP * 2.2, "confetti", 1.6)
 			park.crowd.cheer_all()
 			Sfx.ui("cheer", 0.7)
+		"song":                            # die Muschel singt: Noten, Blasen, alle freuen sich
+			var m := _mesh("conch", TaleStage.PLACE + Vector3(0.15, 0, 0.75), 1.0)
+			_extra.push_back(m)
+			for i in 4:
+				Fx.burst(stage, TaleStage.PLACE + Vector3(-1.4 + i * 0.95, 1.3 + 0.3 * (i % 2), 0.6), ["stars", "splash", "stars", "splash"][i], 1.1)
+			park.crowd.cheer_all()
+			Sfx.ui("fanfare", 0.8)
 		"lambs":
 			for i in 5:
 				var m := _mesh("find_lamb", TaleStage.PLACE + Vector3(-2.2 + i * 0.95, 0, 1.15 + (i % 2) * 0.35), 0.75)
@@ -680,7 +689,7 @@ func line_now() -> String:
 		return Tale.task_text()
 	var b := Tale.next()
 	if b.is_empty():
-		return "Die Laterne lacht wieder!" if Tale.lit() else "Hier ist alles erzählt."
+		return "Die Laterne lacht wieder!" if Tale.lit() and Game.isle == "home" else "Hier ist alles erzählt."
 	if Tale.due():
 		return "%s wartet am Tor!" % Tale.WHO[b.who][0]
 	if Game.mission >= int(b.at):

@@ -6,7 +6,7 @@ extends RefCounted
 const F := preload("res://scripts/gfx/models_film.gd")
 const G := preload("res://scripts/gfx/models_grow.gd")
 
-const FIGURES := ["trudel", "gerti", "uhu", "fennek", "pinguin", "faultier", "schaf"]
+const FIGURES := ["trudel", "gerti", "uhu", "fennek", "pinguin", "faultier", "schaf", "krake"]
 const HEAD := Vector2(5, 6)
 const TORSO := Vector2(0, 6)
 const LEFT := Vector2(3, 6)
@@ -33,6 +33,7 @@ static func add(o: Dictionary) -> void:
 	_pinguin(o)
 	_faultier(o)
 	_schaf(o)
+	_krake(o)
 	_things(o)
 	_tower(o)
 
@@ -279,6 +280,42 @@ static func _schaf(o: Dictionary) -> void:
 	_muzzle(k, Color("fbe5d4"), Color("e58f94"))
 
 
+## Olli: großer weicher Kopf, sechs Arme als Rock, zwei zum Winken. Rote Fliege, Matrosenmütze.
+static func _krake(o: Dictionary) -> void:
+	var k := _fig(o, "krake", true)
+	var c := Color("a98be0")
+	var pale := Color("f3c8e6")
+	k.part = TORSO
+	_e(k, Vector3(0, 0.40, 0), Vector3(0.215, 0.15, 0.20), c, Vector3.ZERO, 13)
+	for i in 6:
+		var a := TAU * (i + 0.5) / 6.0
+		var d := Vector3(cos(a), 0, sin(a))
+		var s := Vector3(-d.z, 0, d.x) * (1.0 if i % 2 else -1.0)
+		var pts := [d * 0.10 + Vector3(0, 0.40, 0), d * 0.21 + Vector3(0, 0.27, 0), d * 0.27 + Vector3(0, 0.11, 0), d * 0.36 + s * 0.02 + Vector3(0, 0.045, 0), d * 0.45 + s * 0.05 + Vector3(0, 0.075, 0), d * 0.47 + s * 0.09 + Vector3(0, 0.145, 0), d * 0.425 + s * 0.09 + Vector3(0, 0.155, 0)]
+		k.paint(c.darkened(0.04 * (i % 2)), 0.3).tube(pts, [0.092, 0.080, 0.066, 0.054, 0.042, 0.030, 0.018], 8)
+		for j in 4:                              # Saugnäpfe
+			var q: Vector3 = (pts[1] as Vector3).lerp(pts[3], j / 3.0)
+			_e(k, q + d * (0.062 - 0.006 * j) + Vector3(0, 0.022, 0), Vector3.ONE * (0.022 - 0.002 * j), pale, Vector3.ZERO, 6)
+	k.paint(Color("e8506a"), 0.25)
+	for s: float in [-1.0, 1.0]:                # Fliege
+		k.push(Vector3(s * 0.065, 0.585, 0.165), Vector3(0, 0, s * 90)).lathe([Vector2(0.018, 0), Vector2(0.055, 0.085), Vector2(0, 0.09)], 9).pop()
+	_e(k, Vector3(0, 0.585, 0.17), Vector3.ONE * 0.027, Color("ffd45a"), Vector3.ZERO, 8)
+	for s: float in [-1.0, 1.0]:
+		k.part = LEFT if s < 0.0 else RIGHT
+		for j in 3:
+			_e(k, Vector3(s * (0.262 + 0.010 * j), 0.45 - 0.055 * j, 0.052), Vector3.ONE * 0.020, pale, Vector3.ZERO, 6)
+	k.part = HEAD
+	_e(k, Vector3(0, 0.99, -0.055), Vector3(0.288, 0.275, 0.262), c, Vector3(-10, 0, 0), 16)
+	for e: Array in [[-0.16, 1.12, 0.12, 0.034], [-0.20, 1.02, 0.115, 0.022], [0.19, 1.06, 0.115, 0.030], [0.13, 0.98, 0.185, 0.018]]:
+		_e(k, Vector3(e[0], e[1], e[2]), Vector3(e[3], e[3], float(e[3]) * 0.6), pale, Vector3.ZERO, 7)
+	k.push(Vector3(0.09, 1.235, -0.03), Vector3(-8, 0, -16))      # Matrosenmütze
+	k.paint(Color("fffaf0"), 0.2).lathe([Vector2(0.125, 0), Vector2(0.140, 0.028), Vector2(0.175, 0.055), Vector2(0.165, 0.088), Vector2(0, 0.100)], 16)
+	k.paint(Color("3f78c8"), 0.25).push(Vector3(0, 0.022, 0)).torus(0.134, 0.016, 18, 5).pop()
+	k.paint(Color("e8506a"), 0.3).push(Vector3(0, 0.108, 0)).ball(0.026, 7).pop()
+	k.pop()
+	_brows(k, Color("7d5fb8"))
+
+
 # --- Dinge zum Suchen ---------------------------------------------------------------------------
 
 static func _things(o: Dictionary) -> void:
@@ -345,6 +382,28 @@ static func _things(o: Dictionary) -> void:
 	k.paint(Color("d8574f"), 0.3).push(Vector3(0, -0.02, 0.03)).prism(MeshKit.heart(0.07), 0.02).pop()
 	k.pop()
 	o["tale_letter"] = k
+	k = MeshKit.new()                      # Singperle auf kleiner Muschel
+	for half: float in [0.0, 1.0]:           # unten flach, oben aufgeklappt
+		k.push(Vector3(0, 0.06, -0.10), Vector3(-6 - half * 66, 0, 0))
+		for i in 9:
+			var u := (i - 4) / 4.0
+			k.paint([Color("ff9a8a"), Color("ffcdb8")][i % 2], 0.35).push(Vector3(u * 0.10, 0.0, 0.0), Vector3(0, u * 58, 0)).push(Vector3(0, 0, 0.16)).sph(Vector3(0.058, 0.036, 0.19), 8, 6).pop().pop()
+		k.pop()
+	k.paint(Color("fff4fb"), 1.0, 0.45).push(Vector3(0, 0.19, 0.05)).ball(0.115, 14).pop()
+	o["tale_find_pearl"] = k
+	k = MeshKit.new()                      # die große Singmuschel, eine gewundene Schnecke mit rosa Trichter
+	k.push(Vector3(0, 0.30, 0), Vector3(0, 0, 14), Vector3.ONE * 0.66)
+	for i in 34:
+		var t := i / 33.0
+		var a := t * TAU * 2.7
+		var r := lerpf(0.30, 0.02, pow(t, 0.8))
+		k.paint(Color("ffe2bf").lerp(Color("ff9fae"), 0.5 + 0.5 * sin(t * 30.0)), 0.6).push(Vector3(0.12 - t * 0.62, sin(a) * r * 0.55, cos(a) * r * 0.55)).ball(lerpf(0.27, 0.05, t), 10).pop()
+	for i in 9:                            # Zacken
+		var t := i / 8.0
+		k.paint(Color("fff0d8"), 0.5).push(Vector3(0.10 - t * 0.55, lerpf(0.36, 0.10, t), 0), Vector3(0, 0, 14)).lathe([Vector2(0.05 - 0.03 * t, 0), Vector2(0, 0.16 - 0.10 * t)], 7).pop()
+	k.paint(Color("ff8fb4"), 0.8, 0.1).push(Vector3(0.20, -0.04, 0.06), Vector3(0, 0, -78)).lathe([Vector2(0.10, 0), Vector2(0.20, 0.12), Vector2(0.33, 0.24), Vector2(0.36, 0.30), Vector2(0.30, 0.27), Vector2(0.14, 0.12), Vector2(0, 0.05)], 20).pop()
+	k.pop()
+	o["tale_conch"] = k
 	for i in 4:                            # Lichtsplitter
 		k = MeshKit.new()
 		k.paint(SHARDS[i], 0.8, 0.75)
