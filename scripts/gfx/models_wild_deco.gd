@@ -10,6 +10,7 @@ const S := preload("res://scripts/gfx/models_wild_snow.gd")
 const D := preload("res://scripts/gfx/models_wild_desert.gd")
 const C := preload("res://scripts/gfx/models_wild_cloud.gd")
 const U := preload("res://scripts/gfx/models_wild_deep.gd")
+const N := preload("res://scripts/gfx/models_wild_dino.gd")
 const F := preload("res://scripts/gfx/models_film.gd")
 const SNOW := Color("ffffff")
 const SHADE := Color("cfe2fa")
@@ -43,7 +44,12 @@ static func add(o: Dictionary) -> void:
 	o["deco_hedge__desert"] = _bunny("desert", D.CAC, D.CAC2)
 	o["deco_hedge__cloud"] = _bunny("cloud", Color("e2d4fa"), Color("fffafd"))
 	o["deco_hedge__deep"] = _bunny("deep", Color("ff7a9c"), Color("ffc0b0"))
-	for land: String in ["jungle", "snow", "desert", "cloud", "deep"]:
+	o["deco_tree__dino"] = _umbrella()
+	o["deco_pine__dino"] = N._horsetail(3, 2.9)
+	o["deco_palm__dino"] = _size(N._cycad(), 1.0)
+	o["deco_mushroom__dino"] = _shroom([Color("d9683c"), Color("f3b13f")], Color("e9c99a"), Color("fff3d8"), 0.08)
+	o["deco_hedge__dino"] = _bunny("dino", DressDino.FERN.darkened(0.15), DressDino.FERN2)
+	for land: String in ["jungle", "snow", "desert", "cloud", "deep", "dino"]:
 		o["world_tree__" + land] = o["deco_tree__" + land]
 	MeshKit.recolor = was
 
@@ -266,6 +272,16 @@ static func _jelly() -> MeshKit:                   ## Quallenpilz
 	return k
 
 
+# --- Dinoland ------------------------------------------------------------------------------------------------------
+
+static func _umbrella() -> MeshKit:                ## kleine Schirmaraukarie mit Gesicht
+	var k := _size(N._arau(15.0, 0), 0.215)
+	for s: float in [-1.0, 1.0]:
+		M.eye(k, Vector3(s * 0.11, 0.86, 0.17), 0.075)
+	M.smile(k, Vector3(0, 0.68, 0.20), 0.08, 0.014, 0.02)
+	return k
+
+
 # --- überall -------------------------------------------------------------------------------------------------------
 
 ## Der freundliche Riesenpilz: Hut in zwei Farben, Punkte, leuchtet ein wenig
@@ -291,7 +307,7 @@ static func _shroom(hat: Array, stem: Color, dots: Color, glow: float) -> MeshKi
 ## Der Heckenhase, geschnitten aus dem, was im Land wächst
 static func _bunny(land: String, low: Color, high: Color) -> MeshKit:
 	var k := MeshKit.new()
-	var pot: Color = {"jungle": Color("8a5a3a"), "snow": Color("7fc4ee"), "desert": Color("cf6a3c"), "cloud": Color("ffb6d8"), "deep": Color("ffe0b0")}[land]
+	var pot: Color = {"jungle": Color("8a5a3a"), "snow": Color("7fc4ee"), "desert": Color("cf6a3c"), "cloud": Color("ffb6d8"), "deep": Color("ffe0b0"), "dino": Color("b5825c")}[land]
 	k.paint(pot, 0.4).cyl(0.42, 0.4, 0.05, 18, 0.55)
 	var body := func(p: Vector3, r: Vector3, segs: int) -> void:
 		var first := k.v.size()
@@ -322,6 +338,11 @@ static func _bunny(land: String, low: Color, high: Color) -> MeshKit:
 			"desert":
 				if i % 3 == 0:
 					k.paint([Color("ff4f8a"), Color("ffd23e")][i % 2], 0.3, 0.1).push(p).sph(Vector3(0.09, 0.07, 0.09), 7, 5).pop()
+			"dino":
+				if i % 2 == 0:
+					DressDino.fern(k, p * Vector3(0.94, 1, 0.94), 0.17, DressDino.FERN2, 5)
+				elif i % 3 == 0:
+					DinoKit.egg(k, p * Vector3(1.0, 1, 1.0) + Vector3(0, -0.08, 0), 0.20, DressDino.CREAM, DinoKit.RUST, Vector3.ZERO, 8)
 			"deep":
 				k.paint(U.REEF[(i * 2 + 1) % 7], 0.35).push(p).ball(0.07 + 0.02 * (i % 3), 7).pop()
 			"cloud":

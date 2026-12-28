@@ -9,7 +9,7 @@ extends RefCounted
 
 const LEN := 14.0
 const START := {"ghost": ["g_hall", "g_kitchen", "g_yard", "g_band"], "fun": ["f_floor", "f_mirror", "f_balls", "f_pie"], "fennek": ["n_dune", "n_tea", "n_lake", "n_gold"],
-	"iglu": ["i_hall", "i_kitchen", "i_lake", "i_disco"], "temple": ["j_hall", "j_drum", "j_pond", "j_gold"], "dreamland": ["w_bed", "w_stars", "w_candy", "w_music"], "wreck": ["u_cabin", "u_galley", "u_gold", "u_organ"]}
+	"iglu": ["i_hall", "i_kitchen", "i_lake", "i_disco"], "temple": ["j_hall", "j_drum", "j_pond", "j_gold"], "dreamland": ["w_bed", "w_stars", "w_candy", "w_music"], "wreck": ["u_cabin", "u_galley", "u_gold", "u_organ"], "fossil": ["k_dig", "k_nest", "k_paint", "k_band"]}
 const MOST := 10
 const ADD := [2500, 4000, 6500, 10000, 15000, 22000]      ## das 5. bis 10. Zimmer
 const SWAP := 900                                          ## ein Zimmer umgestalten
@@ -413,6 +413,62 @@ const LIST := {
 		"act": [["wrk_shark0", Vector3(-3.5, 1.05, 6.4), Vector3(0, 110, 0), 1.1, "spring", {"a": 0.5, "s": 2.4, "r": 5.2, "snd": "giggle"}], ["wrk_shark1", Vector3(0, 2.9, 8.6), Vector3.ZERO, 0.95, "orbit", {"R": 2.4, "s": 0.8}], ["wrk_shark2", Vector3(2.7, 0.75, 8.2), Vector3(0, 236, 0), 1.1, "wiggle", {"a": 16.0, "s": 3.2, "r": 5.0, "snd": "hello"}],
 			["wrk_ball", Vector3(-3.0, 1.2, 10.6), Vector3.ZERO, 1.2, "throw", {"to": Vector3(3.0, 1.2, 10.6), "h": 1.6, "s": 0.42}], ["wrk_b", Vector3(-2.7, 0, 11.6), Vector3(0, 150, 0), 1.15, "sway", {"a": 9.0, "s": 2.2}], ["wrk_boy", Vector3(2.8, 0, 11.8), Vector3(0, 214, 0), 1.2, "hop", {"a": 0.3, "s": 3.0}]],
 		"peek": [Vector3(-3.7, 1.1, 2.6), Vector3(3.9, 1.1, 5.9), Vector3(3.6, 3.3, 7.4), Vector3(-3.6, 1.1, 8.6), Vector3(-3.5, 3.3, 12.2)]},
+	"k_dig": {"kind": "fossil", "name": "Ausgrabung", "text": "Dr. Rosa Raptor gräbt ihren Ururopa aus. Er hat noch alle Zähne!",
+		"way": [Vector3(-0.5, 0, 3.8), Vector3(-0.8, 0, 7.4), Vector3(-0.2, 0, 11.0)], "stop": 4.8,
+		"air": Color("b58a68"), "lamps": [[Vector3(-1.6, 3.4, 4.6), Color("ffe4b8"), 2.4, 8.5], [Vector3(1.6, 3.4, 10.0), Color("ffdcb0"), 2.4, 8.5]],
+		"act": [["bon_dig", Vector3(1.95, 0, 9.4), Vector3(0, 218, 0), 1.05, "bow", {"r": 6.2, "snd": "hello"}], ["bon_bone", Vector3(2.4, 1.2, 9.6), Vector3.ZERO, 1.0, "throw", {"to": Vector3(-3.4, 1.1, 10.4), "h": 1.7, "s": 0.42}],
+			["bon_a", Vector3(-3.0, 0, 5.4), Vector3(0, 130, 0), 1.0, "hop", {"a": 0.22, "s": 3.0}], ["bon_b", Vector3(-3.3, 0, 8.2), Vector3(0, 120, 0), 1.0, "wiggle", {"a": 9.0, "s": 2.6, "r": 4.6, "snd": "giggle"}],
+			["bon_glow", Vector3(0, 3.2, 7.0), Vector3.ZERO, 1.0, "orbit", {"R": 2.2, "s": 0.7}]],
+		"peek": [Vector3(3.9, 1.3, 2.4), Vector3(-3.8, 1.35, 3.2), Vector3(-3.6, 3.1, 11.2), Vector3(3.6, 1.0, 12.3), Vector3(3.7, 3.2, 6.0)]},
+	"k_nest": {"kind": "fossil", "name": "Brutstube", "text": "Psst! Hier schlüpft gleich jemand. Und da auch! Und da drüben schon wieder!",
+		"way": [Vector3(0.3, 0, 3.8), Vector3(-0.3, 0, 7.4), Vector3(0.2, 0, 11.0)], "stop": 5.2,
+		"air": Color("c9966c"), "lamps": [[Vector3(-1.8, 2.6, 4.6), Color("ffc890"), 2.8, 8.0], [Vector3(1.8, 2.6, 9.6), Color("ffc890"), 2.8, 8.0]],
+		"act": [["bon_egg", Vector3(-2.85, 0.30, 4.4), Vector3(0, 110, 0), 0.95, "sway", {"a": 11.0, "s": 5.0}], ["bon_egg", Vector3(2.75, 0.30, 5.5), Vector3(0, 240, 0), 0.80, "sway", {"a": 9.0, "s": 6.0, "ph": 1.0}], ["bon_egg", Vector3(-2.8, 0.30, 8.9), Vector3(0, 130, 0), 0.95, "sway", {"a": 12.0, "s": 5.5, "ph": 2.0}],
+			["bon_egg", Vector3(2.85, 0.30, 10.6), Vector3(0, 210, 0), 0.9, "sway", {"a": 10.0, "s": 5.2, "ph": 0.6}], ["bon_lid", Vector3(3.20, 0.88, 6.65), Vector3(0, -118, 0), 1.0, "jaw", {"r": 3.6, "a": -62.0, "snd": "pop"}],
+			["bon_c", Vector3(-3.7, 0, 6.6), Vector3(0, 115, 0), 1.35, "sway", {"a": 7.0, "s": 1.8, "r": 5.0, "snd": "hello"}], ["bon_rex", Vector3(3.3, 0, 8.6), Vector3(0, 236, 0), 0.8, "hop", {"a": 0.3, "s": 3.2}], ["bon_glow", Vector3(0, 3.3, 8.0), Vector3.ZERO, 1.0, "orbit", {"R": 2.4, "s": 0.6, "ph": 2.0}]],
+		"peek": [Vector3(3.6, 1.0, 3.4), Vector3(-3.7, 3.1, 3.2), Vector3(3.6, 3.2, 8.4), Vector3(-3.4, 1.0, 11.4), Vector3(3.5, 0.9, 12.7)]},
+	"k_paint": {"kind": "fossil", "name": "Höhlenmalerei", "text": "Hier darf man an die Wände malen! Aber nur hier. Zu Hause fragst du bitte vorher.",
+		"way": [Vector3(0.7, 0, 3.8), Vector3(-0.6, 0, 7.4), Vector3(0.3, 0, 11.0)], "stop": 4.4,
+		"air": Color("c8a67e"), "lamps": [[Vector3(-1.8, 3.2, 4.4), Color("fff0d0"), 2.6, 8.5], [Vector3(1.8, 3.2, 10.0), Color("fff0d0"), 2.6, 8.5]],
+		"act": [["bon_painter", Vector3(-3.0, 0, 6.6), Vector3(0, 128, 0), 1.0, "sway", {"a": 8.0, "s": 2.4, "r": 5.4, "snd": "hello"}], ["bon_brush", Vector3(-3.9, 2.9, 8.2), Vector3(0, 90, 40), 1.2, "sway", {"a": 26.0, "s": 3.2}], ["bon_brush", Vector3(3.9, 2.2, 5.2), Vector3(0, -90, -40), 1.2, "sway", {"a": 26.0, "s": 2.8, "ph": 1.0}],
+			["bon_a", Vector3(3.0, 0, 6.8), Vector3(0, 232, 0), 1.0, "hop", {"a": 0.25, "s": 3.0, "r": 4.4, "snd": "giggle"}], ["bon_b", Vector3(-2.8, 0, 11.4), Vector3(0, 150, 0), 1.0, "wiggle", {"a": 10.0, "s": 2.8}], ["bon_rex", Vector3(2.9, 0, 11.6), Vector3(0, 214, 0), 0.9, "hop", {"a": 0.2, "s": 2.6}]],
+		"peek": [Vector3(3.5, 1.1, 3.2), Vector3(-3.6, 1.1, 2.6), Vector3(3.6, 3.3, 9.0), Vector3(-3.6, 3.3, 10.6), Vector3(3.6, 1.0, 12.8)]},
+	"k_bones": {"kind": "fossil", "name": "Knochensaal", "text": "Zwei alte Knochen tanzen Walzer. Sie klappern nur, wenn sie aus dem Takt kommen.",
+		"way": [Vector3(-1.0, 0, 3.6), Vector3(-1.5, 0, 7.0), Vector3(-0.8, 0, 11.0)], "stop": 3.6,
+		"air": Color("7a6488"), "lamps": [[Vector3(0.6, 3.4, 5.4), Color("ffe0b0"), 2.8, 8.5], [Vector3(1.8, 3.0, 10.4), Color("e0c0ff"), 2.4, 8.0]],
+		"act": [["bon_skel0", Vector3(2.0, 0, 6.6), Vector3.ZERO, 1.0, "waltz", {"R": 1.1, "s": 0.8}], ["bon_skel1", Vector3(2.0, 0, 6.6), Vector3.ZERO, 0.92, "waltz", {"R": 1.1, "s": 0.8, "ph": 3.14}],
+			["bon_skel0", Vector3(-3.6, 0, 5.2), Vector3(0, 112, 0), 0.95, "bow", {"r": 4.4, "snd": "clank"}], ["bon_skel1", Vector3(-3.7, 0, 9.2), Vector3(0, 125, 0), 0.90, "hop", {"a": 0.16, "s": 3.6}], ["bon_rex", Vector3(3.2, 0, 10.4), Vector3(0, 220, 0), 1.0, "sway", {"a": 10.0, "s": 2.4, "r": 5.0, "snd": "yay"}]],
+		"peek": [Vector3(3.6, 1.0, 3.8), Vector3(-3.6, 3.2, 3.6), Vector3(3.7, 3.2, 8.8), Vector3(-3.5, 1.0, 7.3), Vector3(-3.6, 3.2, 12.4)], "music": true},
+	"k_soup": {"kind": "fossil", "name": "Steinzeitküche", "text": "Farnsuppe mit extra Farn. Zum Nachtisch gibt es, richtig geraten, Farn.",
+		"way": [Vector3(0.6, 0, 3.8), Vector3(0.8, 0, 7.4), Vector3(0.2, 0, 11.0)], "stop": 4.0,
+		"air": Color("a08c66"), "lamps": [[Vector3(-2.4, 3.0, 6.6), Color("ffd8a0"), 2.6, 8.0], [Vector3(1.8, 3.4, 10.0), Color("fff0d0"), 2.2, 8.5]],
+		"act": [["bon_cook", Vector3(-3.4, 0, 5.0), Vector3(0, 120, 0), 1.0, "sway", {"a": 7.0, "s": 2.6, "r": 5.0, "snd": "cutlery"}], ["bon_bubble", Vector3(-3.3, 1.9, 7.2), Vector3.ZERO, 1.0, "rise", {"h": 2.2, "s": 0.34}], ["bon_bubble", Vector3(-2.9, 1.9, 7.7), Vector3.ZERO, 0.7, "rise", {"h": 2.0, "s": 0.28, "ph": 0.4}], ["bon_bubble", Vector3(-3.6, 1.9, 7.8), Vector3.ZERO, 1.2, "rise", {"h": 2.4, "s": 0.40, "ph": 0.7}],
+			["bon_a", Vector3(3.1, 0, 10.9), Vector3(0, 220, 0), 1.0, "hop", {"a": 0.2, "s": 2.8, "r": 4.4, "snd": "giggle"}], ["bon_c", Vector3(-3.2, 0, 10.4), Vector3(0, 140, 0), 1.2, "sway", {"a": 8.0, "s": 2.0}]],
+		"peek": [Vector3(3.6, 1.75, 5.0), Vector3(-3.6, 1.0, 2.8), Vector3(3.6, 1.75, 8.8), Vector3(-3.6, 3.3, 9.4), Vector3(3.5, 3.2, 12.3)]},
+	"k_amber": {"kind": "fossil", "name": "Bernsteingrotte", "text": "Glühkäfer Glimm fliegt voraus und zeigt dir den Weg. Meistens den richtigen.",
+		"way": [Vector3(-0.6, 0, 3.8), Vector3(0.6, 0, 7.4), Vector3(-0.3, 0, 11.0)], "stop": 5.4,
+		"air": Color("8a5440"), "lamps": [[Vector3(-2.4, 2.0, 4.4), Color("ffb040"), 3.0, 8.0], [Vector3(2.4, 2.0, 9.4), Color("ffb040"), 3.0, 8.0]],
+		"act": [["bon_glow", Vector3(0, 2.3, 5.0), Vector3.ZERO, 1.5, "orbit", {"R": 1.5, "s": 1.1}], ["bon_glow", Vector3(0, 2.8, 7.4), Vector3.ZERO, 1.2, "orbit", {"R": 2.2, "s": 0.9, "ph": 1.6}], ["bon_glow", Vector3(0, 2.5, 9.6), Vector3.ZERO, 1.3, "orbit", {"R": 1.8, "s": -1.0, "ph": 3.0}], ["bon_glow", Vector3(0, 3.1, 11.4), Vector3.ZERO, 1.0, "orbit", {"R": 1.5, "s": 1.2, "ph": 4.4}],
+			["bon_rex", Vector3(2.6, 0, 6.0), Vector3(0, 226, 0), 1.0, "sway", {"a": 9.0, "s": 2.2, "r": 5.2, "snd": "ooh"}], ["bon_b", Vector3(-2.6, 0, 9.0), Vector3(0, 140, 0), 1.0, "hop", {"a": 0.2, "s": 2.8}]],
+		"peek": [Vector3(3.2, 1.0, 3.2), Vector3(-3.2, 1.0, 6.2), Vector3(3.6, 3.2, 8.0), Vector3(-3.6, 3.2, 10.8), Vector3(3.1, 1.0, 11.9)]},
+	"k_band": {"kind": "fossil", "name": "Urzeitband", "text": "Die Rock-Saurier spielen auf. Schon in der Steinzeit war das Schlagzeug am lautesten!",
+		"way": [Vector3(-0.8, 0, 3.8), Vector3(-1.1, 0, 7.4), Vector3(-0.3, 0, 11.0)], "stop": 4.4,
+		"air": Color("a86c58"), "lamps": [[Vector3(1.4, 3.2, 5.6), Color("fff0d0"), 2.8, 8.5], [Vector3(-2.0, 3.2, 10.0), Color("ffd0b0"), 2.2, 8.0]],
+		"act": [["bon_skel0", Vector3(3.6, 0.4, 5.4), Vector3(0, -96, 0), 0.95, "hop", {"a": 0.12, "s": 4.2, "r": 6.0, "snd": "note"}], ["bon_rex", Vector3(3.9, 0.4, 7.2), Vector3(0, -100, 0), 1.1, "hop", {"a": 0.16, "s": 4.2, "ph": 0.8}], ["bon_c", Vector3(3.2, 0.4, 10.2), Vector3(0, -128, 0), 1.35, "sway", {"a": 10.0, "s": 2.1}],
+			["bon_a", Vector3(-3.4, 0, 4.8), Vector3(0, 100, 0), 1.0, "hop", {"a": 0.3, "s": 4.2}], ["bon_b", Vector3(-3.5, 0, 7.4), Vector3(0, 96, 0), 1.0, "wiggle", {"a": 11.0, "s": 4.2}], ["bon_a", Vector3(-3.4, 0, 9.8), Vector3(0, 116, 0), 0.9, "hop", {"a": 0.3, "s": 4.2, "ph": 1.5}]],
+		"peek": [Vector3(3.6, 1.2, 3.0), Vector3(-3.6, 3.2, 6.0), Vector3(3.7, 3.3, 8.8), Vector3(-3.5, 1.0, 12.0), Vector3(3.4, 3.2, 12.5)], "music": true},
+}
+
+## Wer sich in welchem Haus versteckt: Modelle, Name in Hinweisen, Tempo, Licht des Wagens, Licht der Zimmer, Dunkelheit.
+const WHO := {
+	"ghost": {"peek": "house_peek%d", "tap": "Tipp die kleinen Geister an!", "got": "Geister entdeckt!", "pace": 1.75, "cart": 2.0, "room": 1.35, "night": 1.0},
+	"fun": {"peek": "house_nose%d", "tap": "Tipp die frechen Nasen an!", "got": "Nasen gestupst!", "pace": 1.55, "cart": 0.45, "room": 0.6, "night": 0.3},
+	"fennek": {"peek": "fen_peek%d", "tap": "Tipp die kleinen Füchse an!", "got": "Füchse entdeckt!", "pace": 1.7, "cart": 1.3, "room": 1.0, "night": 0.8},
+	"iglu": {"peek": "pin_peek%d", "tap": "Tipp die kleinen Pinguine an!", "got": "Pinguine entdeckt!", "pace": 1.7, "cart": 1.2, "room": 1.0, "night": 0.7},
+	"temple": {"peek": "jng_peek%d", "tap": "Tipp die kleinen Frösche an!", "got": "Frösche entdeckt!", "pace": 1.7, "cart": 1.3, "room": 1.0, "night": 0.7},
+	"dreamland": {"peek": "drm_peek%d", "tap": "Tipp die kleinen Schäfchen an!", "got": "Schäfchen entdeckt!", "pace": 1.65, "cart": 1.0, "room": 0.8, "night": 0.5},
+	"wreck": {"peek": "wrk_peek%d", "tap": "Tipp die kleinen Krebse an!", "got": "Krebse entdeckt!", "pace": 1.65, "cart": 1.1, "room": 0.9, "night": 0.6},
+	"fossil": {"peek": "bon_peek%d", "tap": "Tipp die kleinen Schlüpflinge an!", "got": "Schlüpflinge entdeckt!", "pace": 1.65, "cart": 1.1, "room": 0.95, "night": 0.6},
 }
 
 

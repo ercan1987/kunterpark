@@ -77,6 +77,17 @@ static func garden(w: float, d: float, lvl: int, small: bool, open := false) -> 
 					else:
 						DressDeep.shell(k, p + Vector3(0, 0.05, 0), 0.22 + 0.04 * (lvl - 2), hue, Vector3(-10, yaw, 0), 0.30, DressDeep.PEARL, 5)
 					continue
+				if Catalog.land == "dino":    # Dinoland: Findlinge, dazwischen Farne, Eier und Knochen
+					if i % 4 == 2:
+						DressDino.fern(k, p + Vector3(0, 0.04, 0), 0.36 + 0.12 * (lvl - 2), DressDino.FERN, 6)
+					elif i % 4 == 0:
+						if lvl > 2:
+							DinoKit.egg(k, p + Vector3(0, 0.10, 0), 0.52, DressDino.CREAM, DinoKit.COATS[(i / 4 + side) % 7], Vector3(6, 0, 6 * (1 if i % 8 else -1)), 11)
+						else:
+							DinoKit.skull(k, p + Vector3(0, 0.06, 0), 0.42, Vector3(0, [0.0, 180.0, 90.0, -90.0][side], 0))
+					else:
+						DressDino.rock(k, p + Vector3(0, 0.05, 0), Vector3(0.24, h * 1.05, 0.22), i + side * 7.0, [DressDino.ROCK, DressDino.ROCK2, DressDino.ROCK3][i % 3], i % 3 == 0)
+					continue
 				if Catalog.land == "jungle":  # Dschungel: Bambushecke, dazwischen Blattbüschel und Blüten
 					if i % 3 == 0:
 						for q in 5:
@@ -106,7 +117,7 @@ static func garden(w: float, d: float, lvl: int, small: bool, open := false) -> 
 					var ln: float = (e[0] as Vector3).distance_to(e[1])
 					k.paint(Color("dba873"), 0.08).push(mid + Vector3(0, 0.16, 0)).rbox(Vector3(ln, 0.34, 0.34) if side < 2 else Vector3(0.34, 0.34, ln), 0.06, 1).pop()
 				continue
-			if Catalog.land in ["snow", "jungle", "cloud", "deep"]:
+			if Catalog.land in ["snow", "jungle", "cloud", "deep", "dino"]:
 				continue
 			# Randsteine
 			var st := int(len_ / 0.55)
@@ -152,6 +163,11 @@ static func _pot(k: MeshKit, p: Vector3, s: float, tall: bool) -> void:
 		DressDeep.pearl(k, Vector3(0.10, 0.34, 0.12), 0.07, DressDeep.PEARL, 0.8)
 		k.pop()
 		return
+	if Catalog.land == "dino":                    # Farn und Ei
+		DressDino.fern(k, Vector3(0, 0.27, 0), 0.62 if tall else 0.42, DressDino.FERN, 8)
+		DinoKit.egg(k, Vector3(0, 0.24, 0), 0.52 if tall else 0.34, DressDino.CREAM, DinoKit.RUST, Vector3.ZERO, 11)
+		k.pop()
+		return
 	k.paint(ModelsFilm.PINE, 0.05).push(Vector3(0, 0.44, 0)).sph(Vector3(0.21, 0.2, 0.21), 9, 6).pop()
 	if tall:
 		k.paint(ModelsFilm.TIMBER, 0.1).rod(Vector3(0, 0.5, 0), Vector3(0, 0.86, 0), 0.03, 5)
@@ -180,6 +196,13 @@ static func arch(lvl: int) -> Mesh:
 						DressDeep.pearl(k, p, 0.085, DressDeep.PEARL, 0.7)
 					else:
 						DressDeep.starfish(k, p, 0.17, DressDeep.REEF[i % 6], Vector3(0, rad_to_deg(PI * 0.5 - a), 12))
+				continue
+			if Catalog.land == "dino":            # Farnbüschel und Knochen
+				for i in 4:
+					var yaw := i * 95.0
+					DinoKit.bone(k, Vector3(s * hw, 0.52 + i * 0.44, 0) - Basis(Vector3.UP, deg_to_rad(yaw)) * Vector3(0.20, 0.03, 0), Vector3(s * hw, 0.52 + i * 0.44, 0) + Basis(Vector3.UP, deg_to_rad(yaw)) * Vector3(0.20, 0.03, 0), 0.045)
+				DressDino.fern(k, Vector3(s * hw, y + 0.05, 0), 0.40, DressDino.FERN, 7)
+				DressDino.fern(k, Vector3(s * hw, 0.10, 0), 0.40, DressDino.FERN2, 7)
 				continue
 			for i in 9:
 				var a := i * 2.4

@@ -349,7 +349,7 @@ static func make(id: String) -> Building:
 		"bumper": return BumperCrabs.new()
 		"slide": return TowerSlide.new()
 		"ghost": return GhostHouse.new()
-		"flume", "raft", "splash", "mouse", "train", "cycle", "caravan", "bob", "zip", "comet", "pyramid", "oasis", "husky", "skate", "skilift", "ape", "croc", "falls", "storm", "drake", "moby", "turtles", "subs": return PathRide.new()
+		"flume", "raft", "splash", "mouse", "train", "cycle", "caravan", "bob", "zip", "comet", "pyramid", "oasis", "husky", "skate", "skilift", "ape", "croc", "falls", "storm", "drake", "moby", "turtles", "subs", "trex", "lavaboat", "raptors": return PathRide.new()
 		"seahorses": return SeahorseRide.new()
 		"medusa": return MedusaRide.new()
 		"clams": return ClamRide.new()
@@ -357,6 +357,13 @@ static func make(id: String) -> Building:
 		"puffer": return PufferRide.new()
 		"kraken": return KrakenRide.new()
 		"wreck": return WreckCave.new()
+		"dinos": return DinoRide.new()
+		"pteros": return PteroRide.new()
+		"eggs": return EggRide.new()
+		"bronto": return BrontoRide.new()
+		"horns": return HornRide.new()
+		"geysers": return GeyserRide.new()
+		"fossil": return FossilCave.new()
 		"scarab": return ScarabRide.new()
 		"genie": return LampRide.new()
 		"snake": return SnakeRide.new()
@@ -613,7 +620,7 @@ func clean(c: Vector2i) -> void:
 		wet[c] = 11.0
 
 
-const WIND := ["sand", "snow", "vine", "puff", "kelp"]
+const WIND := ["sand", "snow", "vine", "puff", "kelp", "ash"]
 var swept := 0                     ## weggefegte Haufen von Sand, Schnee, Ranken oder Wölkchen
 const BIN_MAX := 10
 
@@ -803,7 +810,7 @@ func _draw_deco() -> void:
 				continue
 			_deco_mm[id] = world.multi(Catalog.mesh("deco_" + id), [])
 			if ResourceLoader.exists("res://assets/meshes/deco_%s__%s.res" % [id, Catalog.land]) and id != "flowers":
-				if Catalog.land in ["jungle", "deep"] and id in ["tree", "pine", "palm"]:
+				if Catalog.land in ["jungle", "deep", "dino"] and id in ["tree", "pine", "palm"]:
 					_deco_mm[id].material_override = world.pine
 			elif id in ["tree", "hedge", "bloom", "flowers"]:
 				_deco_mm[id].material_override = world.leaf
@@ -815,7 +822,7 @@ func _draw_deco() -> void:
 			mm.set_instance_transform(i, list[i])
 
 
-const LITTER := ["cup", "paper", "peel", "sick", "pee", "sand", "snow", "vine", "puff", "kelp"]
+const LITTER := ["cup", "paper", "peel", "sick", "pee", "sand", "snow", "vine", "puff", "kelp", "ash"]
 
 func _draw_litter() -> void:
 	var by := {"litter_stink": [], "work_wet": [], "bin_pile": []}

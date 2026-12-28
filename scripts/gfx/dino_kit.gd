@@ -311,6 +311,7 @@ static func half_egg(k: MeshKit, p: Vector3, r: float, h: float, c := BELLY, dot
 				var rr := sin((0.08 + t * 0.92) * PI * 0.5) * (1.0 if not lid else 0.98)
 				k._vert(Vector3(cos(a) * rr * s, (1.0 - cos(t * PI * 0.5)) * (0.92 if side == 0 else 0.93) + z + (0.03 if side == 1 else 0.0), sin(a) * rr * s), Vector3(cos(a) * rr, -0.4 * (1.0 - t), sin(a) * rr) * (1.0 if side == 0 else -1.0))
 		k._grid(first, n * 4 + 1, 8)
+	k.paint(c, 0.45).push(Vector3(0, 0.005, 0)).sph(Vector3(0.15, 0.022, 0.15), 14, 4).pop()
 	for i in 8:
 		var a := i * 2.4
 		var t := 0.45 + 0.05 * i

@@ -200,3 +200,13 @@ static func _hats(o: Dictionary) -> void:
 		DressDeep.starfish(k, Vector3(s * 0.21, 1.06, 0.17), 0.085, DressDeep.CORAL, Vector3(-12, s * 34, 0))
 		DressDeep.pearl(k, Vector3(s * 0.115, 1.09, 0.225), 0.035)
 	o["hat21"] = k
+	k = MeshKit.new()                                        # 22 Forscherhelm mit Lampe, Knochen und Farn
+	cap.call(k, Color("8a5a3a"))
+	k.push(Vector3(0, 0.93, 0.0), Vector3(-7, 0, 0))
+	k.paint(Color("e9c98a"), 0.25).lathe([Vector2(0.56, -0.02), Vector2(0.57, 0.02), Vector2(0.385, 0.075), Vector2(0.37, 0.20), Vector2(0.29, 0.33), Vector2(0.12, 0.40), Vector2(0, 0.41)], 24)
+	k.paint(Color("a8653a"), 0.2).push(Vector3(0, 0.105, 0)).torus(0.378, 0.030, 24, 6).pop()
+	k.paint(Color("fff2b8"), 0.8, 1.6).push(Vector3(0, 0.19, 0.38)).ball(0.075, 11).pop()
+	DinoKit.bone(k, Vector3(-0.20, 0.44, -0.02), Vector3(0.20, 0.44, -0.02), 0.045)
+	k.pop()
+	DressDino.fern(k, Vector3(0.33, 1.05, -0.16), 0.20, DressDino.FERN, 5)
+	o["hat22"] = k

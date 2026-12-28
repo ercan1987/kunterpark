@@ -120,7 +120,7 @@ func _detail(v: VBoxContainer) -> void:
 	if _pick == Game.isle:
 		b.add_child(UiKit.label("Hier bist du gerade.", 21, UiKit.SOFT))
 	elif done >= 0:
-		b.add_child(UiKit.button("Abtauchen" if _pick == "deep" else "Hinfahren", "boat", UiKit.GREEN, _go, Vector2(260, 64), 24))
+		b.add_child(UiKit.button("Abtauchen" if _pick == "deep" else "Ab in die Urzeit" if _pick == "dino" else "Hinfahren", "boat", UiKit.GREEN, _go, Vector2(260, 64), 24))
 	elif Game.stars < int(t.stars) and not Game.free_mode():
 		b.add_child(UiKit.icon("lock", 34))
 		b.add_child(UiKit.label("Ab %d Sternen (du hast %d)" % [t.stars, Game.stars], 21, UiKit.SOFT))

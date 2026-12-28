@@ -24,6 +24,7 @@ const LIST := {
 	"flocke": ["Eisprinz Flocke", "snowland", 18, "a9dcff", 1.04, "Lebt auf der Frostnasen-Insel.", "Nicht umarmen, sonst schmelze ich."],
 	"banjo": ["Affe Banane", "jungle", 19, "9a6240", 0.86, "Lebt auf der Lianen-Insel.", "Uh uh! Hast du die Bananen gesehen?"],
 	"maeh": ["Wolkenschaf Mäh", "cloud", 20, "fffaf2", 0.9, "Lebt auf der Wolkeninsel.", "Mäh! Hier oben ist das Gras aus Zucker."],
+	"urs": ["Knochenforscher Urs", "dino", 22, "c9a06a", 1.1, "Forscht im Dinoland.", "Ich sammle alte Knochen. Meine eigenen knacken auch schon."],
 	"perla": ["Nixe Perla", "fish", 21, "3fb8b0", 1.02, "Lebt in der Unterwasserwelt.", "Beine! Wie praktisch. Wo kann man die kaufen?"],
 }
 
@@ -50,6 +51,7 @@ static func fits(id: String, p: Park) -> bool:
 		"flocke": return Game.isle == "snow"
 		"banjo": return Game.isle == "jungle"
 		"maeh": return Game.isle == "cloud"
+		"urs": return Game.isle == "dino"
 		"perla": return Game.isle == "deep"
 	return false
 
