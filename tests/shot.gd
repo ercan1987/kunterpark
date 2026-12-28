@@ -1432,7 +1432,7 @@ func fern() -> void:
 					pk.set_path(c, true)
 		pk.paths_changed()
 		if ids.size() == 1 and id == "jungle": Saves.erase(3); return
-		for b in ["cactus", "snake", "funnel", "oasis", "fennek", "caravan", "carpet", "scarab", "genie", "pyramid", "bob", "floe", "zip", "lily", "comet", "dream", "drink", "fries", "toilet"]:
+		for b in ["husky", "angler", "skate", "polar", "snowtower", "skilift", "aurora", "iglu", "cactus", "snake", "funnel", "oasis", "fennek", "caravan", "carpet", "scarab", "genie", "pyramid", "bob", "floe", "zip", "lily", "comet", "dream", "drink", "fries", "toilet"]:
 			if Catalog.item(b).get("isle", id) != id: continue
 			if id == "jungle":
 				for k in pk.buildings.duplicate():
@@ -4186,6 +4186,7 @@ func nahbau() -> void:
 	main.hud.root.visible = false; var pk: Park = main.park; main.rig.set_process(false); main.rig.cam.projection = Camera3D.PROJECTION_PERSPECTIVE
 	for id in OS.get_cmdline_user_args().slice(2):
 		for b in pk.buildings.duplicate(): pk.remove(b, false)
+		pk.crowd.list.clear()
 		var d := Catalog.item(id); var b: Building = pk.place(id, Vector2i(20 - d.w / 2, 20 - d.d), 0, true)
 		for i in range(2, 1 + (int(OS.get_environment("L")) if OS.get_environment("L") != "" else 1)): b.set_level(i)
 		if b is Ride:

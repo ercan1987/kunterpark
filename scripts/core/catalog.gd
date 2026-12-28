@@ -73,6 +73,22 @@ const ITEMS := {
 		"text": "Im Bob den Eiskanal hinunter, einmal um den Schneeberg."},
 	"floe": {"group": "spin", "name": "Tanzende Schollen", "cat": "ride", "isle": "snow", "isle_need": 4, "w": 5, "d": 5, "h": 4.4, "cost": 5600, "price": 13, "fun": 71, "thrill": 0.45, "run": 22.0, "draw": 23, "stars": 0,
 		"text": "Die Eisschollen tanzen um den jonglierenden Eisbären."},
+	"husky": {"group": "track", "name": "Husky-Rennen", "cat": "ride", "isle": "snow", "isle_need": 0, "w": 7, "d": 5, "h": 3.4, "cost": 4800, "price": 12, "fun": 68, "thrill": 0.35, "run": 36.0, "draw": 22, "stars": 0,
+		"text": "Vier Schlitten, acht Huskys und ein Ziel: einmal quer durchs Hundedorf."},
+	"angler": {"group": "spin", "name": "Eisangler", "cat": "ride", "isle": "snow", "isle_need": 1, "w": 5, "d": 5, "h": 5.4, "cost": 5300, "price": 12, "fun": 68, "thrill": 0.4, "run": 27.0, "draw": 22, "stars": 0,
+		"text": "Walter Walross hat euch an der Angel! Die Fischgondeln tauchen fast ins Wasser."},
+	"skate": {"group": "spin", "name": "Schlittschuhreigen", "cat": "ride", "isle": "snow", "isle_need": 2, "w": 6, "d": 5, "h": 3.4, "cost": 5000, "price": 12, "fun": 66, "thrill": 0.2, "run": 34.0, "draw": 22, "stars": 0,
+		"text": "Pinguine schieben euch in Schwanenschlitten große Achten übers Eis."},
+	"polar": {"group": "high", "name": "Eisbärschaukel", "cat": "ride", "isle": "snow", "isle_need": 3, "w": 5, "d": 4, "h": 6.6, "cost": 6200, "price": 14, "fun": 73, "thrill": 0.5, "run": 26.0, "draw": 24, "stars": 0,
+		"text": "Opa Eisbär hält den Balken, und die Scholle schwingt sacht vor seinem Bauch."},
+	"snowtower": {"group": "high", "name": "Schneemannturm", "cat": "ride", "isle": "snow", "isle_need": 3, "w": 4, "d": 4, "h": 7.6, "cost": 5700, "price": 13, "fun": 71, "thrill": 0.5, "run": 28.0, "draw": 23, "stars": 0,
+		"text": "Der Schal rutscht bis zum Hals hinauf. Oben lüpft der Schneemann den Hut!"},
+	"skilift": {"group": "track", "name": "Skilift", "cat": "ride", "isle": "snow", "isle_need": 4, "w": 7, "d": 6, "h": 7.6, "cost": 7200, "price": 15, "fun": 75, "thrill": 0.4, "run": 40.0, "draw": 26, "stars": 0,
+		"text": "Im Sessel über die Gipfel schweben und den Pinguinen beim Slalom zusehen."},
+	"aurora": {"group": "high", "name": "Nordlichtflieger", "cat": "ride", "isle": "snow", "isle_need": 5, "w": 5, "d": 5, "h": 8.0, "cost": 7600, "price": 16, "fun": 80, "thrill": 0.5, "run": 32.0, "draw": 28, "stars": 0,
+		"text": "Schneeeulen tragen euch hinauf ins tanzende Nordlicht."},
+	"iglu": {"group": "track", "name": "Iglu-Geheimnis", "cat": "ride", "isle": "snow", "isle_need": 5, "w": 5, "d": 4, "h": 5.6, "cost": 8900, "price": 18, "fun": 82, "thrill": 0.4, "run": 24.0, "draw": 30, "stars": 0,
+		"text": "Von außen ein Iglu, innen eine ganze Pinguinwelt. Jedes Zimmer suchst du selbst aus."},
 	"zip": {"group": "high", "name": "Lianenbahn", "cat": "ride", "isle": "jungle", "isle_need": 0, "w": 7, "d": 6, "h": 6.8, "cost": 7200, "price": 16, "fun": 79, "thrill": 0.55, "run": 32.0, "draw": 27, "stars": 0,
 		"text": "An Affenarmen hoch durch die Baumkronen gleiten."},
 	"lily": {"group": "spin", "name": "Seerosenhüpfer", "cat": "ride", "isle": "jungle", "isle_need": 4, "w": 5, "d": 5, "h": 3.6, "cost": 5900, "price": 14, "fun": 73, "thrill": 0.5, "run": 22.0, "draw": 24, "stars": 0,
@@ -304,6 +320,14 @@ const UPGRADES := {
 	"scarab": ["Die Käfer fliegen ein Stück höher.", "Noch höher, vor einer großen Tempelwand."],
 	"genie": ["Der Dschinni reckt sich etwas höher.", "Noch höher, bis über die Türme des Palasts."],
 	"pyramid": ["Die Wagen rollen etwas flotter.", "Mit goldener Sonne und noch etwas mehr Schwung."],
+	"husky": ["Die Huskys laufen etwas schneller, Fahnen wehen am Weg.", "Ein riesiger Schneehusky schaut zu."],
+	"angler": ["Die Fische zappeln etwas höher.", "Hinten taucht ein singender Wal auf."],
+	"skate": ["Lichterketten über dem Eis.", "Mit Eiskristallen und schwebenden Schneesternen."],
+	"polar": ["Zwei kleine Eisbären schauen zu.", "Mit leuchtendem Bogen aus Eis."],
+	"snowtower": ["Zwei Schneekinder feuern dich an.", "Mit Lichterketten bis zum Hut."],
+	"skilift": ["Pinguine wedeln die Piste hinunter.", "Mit goldenem Schneestern auf dem Gipfel."],
+	"aurora": ["Leuchtende Eiskristalle rundherum.", "Sterne tanzen über dem Nordlicht."],
+	"iglu": ["Zwei Pinguine halten Wache.", "Mit Bommelmütze und funkelnden Sternen."],
 	"bob": ["Der Bob gleitet ein wenig flotter.", "Goldener Bob, noch etwas flotter."],
 	"floe": ["Die Schollen wippen etwas mehr.", "Noch etwas mehr Wellengang."],
 	"zip": ["Die Affen schwingen etwas flotter.", "Goldene Rollen, noch etwas flotter."],
@@ -421,13 +445,29 @@ const LOCAL := {
 		"hotel_shroom": {"name": "Lehmhaus-Pension", "text": "Kühle Zimmer unter runden Kuppeln. 14 Betten."},
 		"hotel_castle": {"name": "Wüstenpalast", "text": "Schlafen wie in Tausendundeiner Nacht. 30 Betten."},
 	},
+	"snow": {
+		"cocoa": {"text": "Warmer Kakao mit Marshmallows. Hier will ihn jeder!"},
+		"slush": {"name": "Beerenpunsch", "text": "Heiß, süß und voller Beeren. Wärmt bis in die Zehen.", "hot": false, "rain": true},
+		"donut": {"name": "Waffelbude", "text": "Warme Waffeln mit Sahne und Beeren."},
+		"fruit": {"name": "Suppenküche", "text": "Heiße Gemüsesuppe. Gesund, davon wird keinem schlecht."},
+		"carousel": {"name": "Rentierkarussell"},
+		"cups": {"name": "Kakaobecher"},
+		"bumper": {"name": "Pinguinscooter"},
+		"slide": {"name": "Eisrutsche"},
+		"flowers": {"name": "Winterbeet"},
+		"bin": {"name": "Müll-Yeti"},
+		"hotel_tent": {"name": "Igludorf", "text": "Vier Iglus rund ums Lagerfeuer. 6 Betten."},
+		"hotel_shroom": {"name": "Berghütte", "text": "Kuschelige Zimmer mit Kamin. 14 Betten."},
+		"hotel_castle": {"name": "Eisschloss", "text": "Schlafen wie die Schneekönigin. 30 Betten."},
+	},
 }
 static var _local := {}
 
 
 ## Speisekarte mit den Namen des Landes
 static func menu(id: String) -> Array:
-	var names: Array = {"desert": {"cocoa": ["Kleines Teeglas", "Großer Minztee", "Teekanne"], "slush": ["Kleine Dattelmilch", "Große Dattelmilch", "Dattelmilch XXL"]}}.get(land, {}).get(id, [])
+	var names: Array = {"desert": {"cocoa": ["Kleines Teeglas", "Großer Minztee", "Teekanne"], "slush": ["Kleine Dattelmilch", "Große Dattelmilch", "Dattelmilch XXL"]},
+		"snow": {"slush": ["Kleiner Beerenpunsch", "Großer Beerenpunsch", "Punschkrug"], "donut": ["Waffelherz", "Beerenwaffel", "Waffelturm"], "fruit": ["Tasse Suppe", "Teller Suppe", "Suppentopf"]}}.get(land, {}).get(id, [])
 	if names.is_empty():
 		return MENU[id]
 	return range(MENU[id].size()).map(func(i: int) -> Array: return [names[i]] + (MENU[id][i] as Array).slice(1))

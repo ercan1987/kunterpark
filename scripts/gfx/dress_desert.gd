@@ -401,6 +401,10 @@ static func turban(k: MeshKit, c: Color, r: float) -> void:
 	k.paint(D.TURK, 0.9, 0.2).push(Vector3(0, r * 0.74, r * 0.90)).sph(Vector3(r * 0.14, r * 0.17, r * 0.09), 9, 6).pop()
 
 
+static func cap(k: MeshKit, c: Color, r: float) -> void:
+	turban(k, c, r)
+
+
 ## Eingang der Bahnen: Sandsteinplatte, Webteppich, Messingpfosten.
 static func queue(k: MeshKit, w: int, d: int, c1: Color, c2: Color) -> void:
 	var hw := w * 1.0

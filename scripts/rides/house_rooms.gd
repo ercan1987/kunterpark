@@ -8,7 +8,8 @@ extends RefCounted
 ## peek: Verstecke für die Kleinen zum Antippen.
 
 const LEN := 14.0
-const START := {"ghost": ["g_hall", "g_kitchen", "g_yard", "g_band"], "fun": ["f_floor", "f_mirror", "f_balls", "f_pie"], "fennek": ["n_dune", "n_tea", "n_lake", "n_gold"]}
+const START := {"ghost": ["g_hall", "g_kitchen", "g_yard", "g_band"], "fun": ["f_floor", "f_mirror", "f_balls", "f_pie"], "fennek": ["n_dune", "n_tea", "n_lake", "n_gold"],
+	"iglu": ["i_hall", "i_kitchen", "i_lake", "i_disco"]}
 const MOST := 10
 const ADD := [2500, 4000, 6500, 10000, 15000, 22000]      ## das 5. bis 10. Zimmer
 const SWAP := 900                                          ## ein Zimmer umgestalten
@@ -226,6 +227,55 @@ const LIST := {
 		"act": [["fen_band0", Vector3(3.2, 0.32, 7.6), Vector3(0, -105, 0), 1.35, "hop", {"a": 0.12, "s": 4.2}], ["fen_band1", Vector3(3.4, 0.32, 5.4), Vector3(0, -80, 0), 1.25, "sway", {"a": 9.0, "s": 4.2}], ["fen_band2", Vector3(3.4, 0.32, 9.9), Vector3(0, -125, 0), 1.25, "sway", {"a": 7.0, "s": 2.1}],
 			["fen_fox", Vector3(-3.6, 0.28, 4.4), Vector3(0, 90, 0), 0.95, "hop", {"a": 0.3, "s": 2.1}], ["fen_fox", Vector3(-3.8, 0.28, 7.4), Vector3(0, 90, 0), 1.0, "hop", {"a": 0.3, "s": 2.1, "ph": 1.0}], ["fen_fox", Vector3(-3.5, 0.28, 10.4), Vector3(0, 100, 0), 0.9, "hop", {"a": 0.3, "s": 2.1, "ph": 2.0}]],
 		"peek": [Vector3(-3.9, 2.4, 5.8), Vector3(4.1, 3.4, 3.6), Vector3(-3.9, 2.6, 9.0), Vector3(4.0, 3.5, 11.6), Vector3(-3.2, 0.9, 12.4)], "music": true},
+	"i_hall": {"kind": "iglu", "name": "Eiszapfenhalle", "text": "Die Eiszapfen klingen wie Glöckchen, und Pinguine flitzen quer durch den Saal.",
+		"way": [Vector3(0.5, 0, 3.8), Vector3(-0.4, 0, 7.6), Vector3(0.3, 0, 11.0)], "stop": 5.0,
+		"air": Color("5f8fb8"), "lamps": [[Vector3(-1.6, 3.6, 4.4), Color("dff2ff"), 2.4, 8.5], [Vector3(1.8, 3.6, 10.0), Color("ffe0b0"), 2.4, 8.0]],
+		"act": [["pin_a", Vector3(2.7, 0, 7.4), Vector3(0, 215, 0), 1.35, "bow", {"r": 6.4, "snd": "hello"}], ["pin_b", Vector3(-2.7, 0, 9.8), Vector3(0, 145, 0), 1.25, "hop", {"a": 0.12, "s": 2.6}],
+			["pin_slide", Vector3(5.6, 0.0, 5.4), Vector3(0, -90, 0), 1.0, "slide", {"r": 4.2, "d": Vector3(-2.6, 0, 0), "snd": "giggle"}], ["pin_slide", Vector3(-5.6, 0.0, 12.4), Vector3(0, 90, 0), 1.0, "slide", {"r": 4.4, "d": Vector3(2.6, 0, 0), "snd": "giggle"}],
+			["pin_icicle", Vector3(-1.9, 5.0, 5.4), Vector3.ZERO, 1.0, "sway", {"a": 7.0, "s": 2.4}], ["pin_icicle", Vector3(1.9, 5.0, 8.6), Vector3.ZERO, 1.2, "sway", {"a": 6.0, "s": 2.0, "ph": 1.0}], ["pin_icicle", Vector3(-1.7, 5.0, 11.6), Vector3.ZERO, 1.1, "sway", {"a": 7.0, "s": 2.2, "ph": 2.0}]],
+		"peek": [Vector3(-3.4, 1.4, 4.4), Vector3(3.7, 1.6, 9.4), Vector3(-3.5, 2.8, 7.6), Vector3(3.3, 3.0, 4.8), Vector3(-3.0, 1.2, 12.4)]},
+	"i_kitchen": {"kind": "iglu", "name": "Fischküche", "text": "Koch Pelle rührt die Suppe, und die Fische springen freiwillig hinein.",
+		"way": [Vector3(-0.8, 0, 3.8), Vector3(-0.9, 0, 7.4), Vector3(0.2, 0, 11.0)], "stop": 4.6,
+		"air": Color("a07850"), "lamps": [[Vector3(2.4, 3.4, 7.0), Color("ffcf8a"), 3.0, 8.5], [Vector3(-2.8, 3.4, 9.6), Color("ffdcae"), 2.0, 7.0]],
+		"act": [["pin_cook", Vector3(3.2, 0.0, 9.4), Vector3(0, 205, 0), 1.5, "wiggle", {"a": 8.0, "s": 2.8, "r": 6.4, "snd": "hello"}], ["pin_b", Vector3(-3.6, 0, 3.0), Vector3(0, 120, 0), 1.25, "bob", {"a": 0.05, "s": 2.2}],
+			["pin_fish0", Vector3(2.9, 1.7, 7.2), Vector3(0, -60, 0), 1.0, "burst", {"r": 5.0, "h": 2.2, "snd": "splash"}], ["pin_fish1", Vector3(2.7, 1.7, 7.4), Vector3(0, 40, 0), 0.9, "burst", {"r": 3.0, "h": 1.8, "snd": "splash"}],
+			["house_plate", Vector3(-3.3, 2.0, 6.6), Vector3.ZERO, 0.9, "orbit", {"R": 0.9, "s": 0.9}], ["house_plate", Vector3(-3.3, 2.2, 6.6), Vector3.ZERO, 0.8, "orbit", {"R": 1.0, "s": 0.9, "ph": 3.1, "tilt": 0.4}]],
+		"peek": [Vector3(-4.0, 1.9, 8.2), Vector3(4.0, 3.0, 4.4), Vector3(-3.9, 3.7, 4.2), Vector3(4.0, 1.0, 12.2), Vector3(-3.2, 1.0, 12.0)]},
+	"i_sleep": {"kind": "iglu", "name": "Winterschlaf", "text": "Leise! Opa Eisbär schläft bis zum Frühling. Die Kleinen denken nicht daran.",
+		"way": [Vector3(-0.7, 0, 3.8), Vector3(-1.0, 0, 7.4), Vector3(-0.2, 0, 11.0)], "stop": 4.4,
+		"air": Color("3f4f88"), "lamps": [[Vector3(-2.8, 3.0, 7.4), Color("ffeeb0"), 2.8, 8.0], [Vector3(2.4, 3.2, 4.6), Color("a8b8ff"), 2.6, 7.5]],
+		"act": [["pin_bear", Vector3(3.0, 0.68, 6.6), Vector3(0, 188, 0), 1.35, "bob", {"a": 0.05, "s": 1.1}], ["fen_zzz", Vector3(2.4, 2.9, 5.0), Vector3(0, 190, 0), 1.6, "rise", {"h": 1.8, "s": 0.26}], ["fen_zzz", Vector3(2.7, 2.9, 5.1), Vector3(0, 190, 0), 1.2, "rise", {"h": 2.0, "s": 0.26, "ph": 0.5}],
+			["pin_cub", Vector3(3.6, 1.15, 8.0), Vector3(0, 215, 0), 1.1, "spring", {"a": 0.75, "s": 2.4, "r": 6.0, "snd": "giggle"}], ["pin_cub", Vector3(-3.6, 0.42, 4.4), Vector3(0, 120, 0), 1.15, "hop", {"a": 0.25, "s": 2.4}],
+			["pin_cub", Vector3(-3.7, -1.0, 10.4), Vector3(0, 130, 0), 1.2, "pop", {"d": Vector3(0, 1.45, 0), "r": 3.4, "snd": "giggle"}]],
+		"peek": [Vector3(-3.6, 2.2, 6.0), Vector3(4.1, 3.4, 11.4), Vector3(-3.9, 1.0, 8.6), Vector3(3.8, 0.9, 3.4), Vector3(-3.0, 3.3, 12.0)]},
+	"i_disco": {"kind": "iglu", "name": "Nordlichtdisco", "text": "DJ Pingo legt auf, und das Nordlicht tanzt mit.",
+		"way": [Vector3(0.4, 0, 3.8), Vector3(-0.3, 0, 7.6), Vector3(-0.6, 0, 11.2)], "stop": 3.8,
+		"air": Color("2c3a70"), "lamps": [[Vector3(-2.4, 3.0, 5.0), Color("7ff0c0"), 2.8, 8.0], [Vector3(2.6, 3.0, 8.6), Color("d08cff"), 2.8, 8.0], [Vector3(0.0, 3.4, 11.6), Color("ffd0a0"), 2.0, 6.0]],
+		"act": [["pin_dj", Vector3(3.95, 0.35, 12.2), Vector3(0, 205, 0), 1.35, "hop", {"a": 0.12, "s": 4.2}], ["pin_a", Vector3(2.9, 0.05, 5.4), Vector3(0, -110, 0), 1.2, "sway", {"a": 12.0, "s": 4.2}], ["pin_b", Vector3(3.6, 0.05, 8.2), Vector3(0, -100, 0), 1.25, "hop", {"a": 0.34, "s": 2.1}],
+			["pin_b", Vector3(-3.0, 0.05, 5.0), Vector3(0, 100, 0), 1.15, "hop", {"a": 0.34, "s": 2.1, "ph": 1.0}], ["pin_a", Vector3(-3.6, 0.05, 8.0), Vector3(0, 95, 0), 1.25, "sway", {"a": 12.0, "s": 4.2, "ph": 1.6}], ["pin_seal", Vector3(-3.0, 0.05, 11.0), Vector3(0, 130, 0), 1.2, "wiggle", {"a": 10.0, "s": 4.2, "r": 9.0}],
+			["pin_disco", Vector3(0.0, 3.4, 8.4), Vector3.ZERO, 1.0, "spin", {"s": 1.1}]],
+		"peek": [Vector3(-3.9, 2.0, 3.4), Vector3(3.9, 2.4, 6.8), Vector3(-3.8, 2.4, 9.6), Vector3(3.8, 2.6, 10.2), Vector3(-3.2, 0.9, 12.6)], "music": true},
+	"i_lake": {"kind": "iglu", "name": "Unter dem Eis", "text": "Durch die Bullaugen schaut das Meer herein, und Robbe Rosa balanciert ihren Ball.",
+		"way": [Vector3(-0.3, 0.1, 3.8), Vector3(0.4, 0.1, 7.4), Vector3(-0.2, 0.1, 11.0)], "stop": 5.4,
+		"air": Color("2f6c98"), "lamps": [[Vector3(-2.6, 1.8, 5.0), Color("8fe0ff"), 2.8, 8.0], [Vector3(2.8, 2.0, 9.6), Color("a8c8ff"), 2.8, 8.0]],
+		"act": [["pin_seal", Vector3(3.0, 0.12, 7.4), Vector3(0, 215, 0), 1.45, "sway", {"a": 5.0, "s": 1.8}], ["pin_ball", Vector3(2.75, 1.95, 7.1), Vector3.ZERO, 1.2, "hop", {"a": 0.5, "s": 1.8}],
+			["pin_whale", Vector3(-3.6, -0.9, 9.0), Vector3(0, 160, 0), 1.0, "pop", {"d": Vector3(0, 1.3, 0), "r": 4.6, "snd": "whalecall"}],
+			["pin_fish0", Vector3(-2.4, -0.6, 4.4), Vector3(0, 70, 0), 1.3, "burst", {"r": 2.6, "h": 2.6, "snd": "splash"}], ["pin_fish1", Vector3(2.4, -0.6, 4.8), Vector3(0, -70, 0), 1.2, "burst", {"r": 2.6, "h": 2.4, "snd": "splash"}], ["pin_fish0", Vector3(2.4, -0.6, 11.6), Vector3(0, -80, 0), 1.2, "burst", {"r": 2.4, "h": 2.5, "snd": "splash"}]],
+		"peek": [Vector3(3.6, 1.0, 3.4), Vector3(-3.7, 1.0, 6.0), Vector3(3.8, 1.1, 10.2), Vector3(-3.6, 1.1, 12.0), Vector3(2.8, 3.6, 12.4)]},
+	"i_gift": {"kind": "iglu", "name": "Geschenkelager", "text": "Hier packen fleißige Flossen. In welchem Paket steckt wohl jemand drin?",
+		"way": [Vector3(-0.5, 0, 3.8), Vector3(-0.7, 0, 7.6), Vector3(0.2, 0, 11.0)], "stop": 4.6,
+		"air": Color("8a4a50"), "lamps": [[Vector3(2.4, 3.4, 7.4), Color("ffd8a0"), 3.2, 8.5], [Vector3(-2.8, 3.0, 4.6), Color("ffc0a8"), 2.2, 7.0]],
+		"act": [["pin_gift", Vector3(4.2, 0, 7.6), Vector3(0, -95, 0), 1.35, "hop", {"a": 0.08, "s": 2.8}], ["pin_gift", Vector3(-3.0, 0, 8.8), Vector3(0, 140, 0), 1.2, "wiggle", {"a": 9.0, "s": 2.6, "r": 5.6, "snd": "hello"}],
+			["pin_box0", Vector3(3.1, 0.84, 6.2), Vector3.ZERO, 0.75, "throw", {"to": Vector3(3.1, 0.84, 9.5), "h": 0.0, "s": 0.16}], ["pin_box1", Vector3(3.1, 0.84, 6.2), Vector3.ZERO, 0.75, "throw", {"to": Vector3(3.1, 0.84, 9.5), "h": 0.0, "s": 0.16, "ph": 0.33}], ["pin_box2", Vector3(3.1, 0.84, 6.2), Vector3.ZERO, 0.75, "throw", {"to": Vector3(3.1, 0.84, 9.5), "h": 0.0, "s": 0.16, "ph": 0.66}],
+			["pin_a", Vector3(-3.9, 0.6, 6.2), Vector3(0, 130, 0), 1.15, "pop", {"d": Vector3(0, 1.3, 0), "r": 3.6, "snd": "giggle"}]],
+		"peek": [Vector3(3.8, 3.0, 4.2), Vector3(-3.8, 3.1, 7.4), Vector3(3.9, 3.4, 11.4), Vector3(-3.6, 1.0, 10.4), Vector3(3.4, 1.7, 9.8)]},
+	"i_slide": {"kind": "iglu", "name": "Rutschsaal", "text": "Bauch voraus! Hier sausen die Pinguine über zwei Wellenrutschen.",
+		"way": [Vector3(0.4, 0, 3.8), Vector3(-0.3, 0, 7.6), Vector3(0.2, 0, 11.0)], "stop": 4.6,
+		"air": Color("6a98c0"), "lamps": [[Vector3(-1.4, 3.8, 4.4), Color("fff0d8"), 2.4, 8.5], [Vector3(1.6, 3.8, 10.0), Color("d8ecff"), 2.4, 8.5]],
+		"act": [["pin_slide", Vector3(-3.35, 1.72, 1.6), Vector3(8, 0, 0), 1.05, "throw", {"to": Vector3(-3.35, 0.22, 12.4), "h": -0.18, "s": 0.24}], ["pin_slide", Vector3(-3.35, 1.72, 1.6), Vector3(8, 0, 0), 1.0, "throw", {"to": Vector3(-3.35, 0.22, 12.4), "h": -0.18, "s": 0.24, "ph": 0.5}],
+			["pin_slide", Vector3(3.35, 1.72, 12.6), Vector3(8, 180, 0), 1.05, "throw", {"to": Vector3(3.35, 0.22, 1.8), "h": -0.18, "s": 0.22, "ph": 0.25}], ["pin_slide", Vector3(3.35, 1.72, 12.6), Vector3(8, 180, 0), 1.0, "throw", {"to": Vector3(3.35, 0.22, 1.8), "h": -0.18, "s": 0.22, "ph": 0.75}],
+			["pin_b", Vector3(2.1, 0, 8.2), Vector3(0, 215, 0), 1.2, "hop", {"a": 0.2, "s": 2.6, "r": 5.0, "snd": "yay"}], ["pin_a", Vector3(-2.0, 0, 11.4), Vector3(0, 150, 0), 1.2, "bow", {"r": 5.0, "snd": "hello"}]],
+		"peek": [Vector3(4.2, 2.2, 5.0), Vector3(-4.2, 2.6, 8.4), Vector3(1.9, 1.0, 4.0), Vector3(-1.9, 0.9, 8.0), Vector3(4.0, 3.6, 8.6)]},
 }
 
 

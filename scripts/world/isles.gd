@@ -32,12 +32,12 @@ const MISSIONS := {
 		{"k": "guests", "need": 200, "reward": 15000, "text": "Hab 200 Besucher auf einmal auf der Insel", "tip": "Das letzte Ziel in der Wüste!"},
 	],
 	"snow": [
-		{"k": "build", "id": "bob", "need": 1, "reward": 4000, "text": "Baue den Eisbob", "tip": "Brrr! Hier ist immer Winter. Der Eisbob wartet bei den Schienen."},
-		{"k": "food", "need": 5, "reward": 4000, "text": "Hab 5 Buden mit etwas zu essen", "tip": "Kälte macht hungrig! Pommes, Pizza, Brezeln und Donuts wärmen."},
-		{"k": "hotels", "need": 1, "reward": 5000, "text": "Baue eine warme Unterkunft", "tip": "In der Kälte freuen sich alle über ein Bett."},
-		{"k": "ridekinds", "need": 7, "reward": 6000, "text": "Hab 7 verschiedene Fahrgeschäfte", "tip": "Danach tanzen die Eisschollen!"},
-		{"k": "build", "id": "floe", "need": 1, "reward": 7000, "text": "Baue die Tanzenden Schollen", "tip": "Der Eisbär ist da! Du findest ihn bei „Rundherum“."},
-		{"k": "clean", "need": 60, "reward": 7000, "text": "Lass 60 Schneehaufen wegfegen", "tip": "Mehr Putzis schaffen es schneller. Du kannst auch selbst helfen."},
+		{"k": "build", "id": "bob", "need": 1, "reward": 4000, "text": "Baue den Eisbob", "tip": "Brrr! Hier ist immer Winter. Der Eisbob wartet bei den Schienen, und die Huskys scharren schon mit den Pfoten!"},
+		{"k": "food", "need": 5, "reward": 4000, "text": "Hab 5 Buden mit etwas zu essen", "tip": "Kälte macht hungrig! Eine Waffel und eine heiße Suppe tun jetzt gut. Und Walter Walross hat seine Angeln ausgepackt."},
+		{"k": "hotels", "need": 1, "reward": 5000, "text": "Baue eine warme Unterkunft", "tip": "Ein Iglu, eine Hütte oder ein Eisschloss? Du kannst jetzt auch den Schlittschuhreigen bauen."},
+		{"k": "ridekinds", "need": 7, "reward": 6000, "text": "Hab 7 verschiedene Fahrgeschäfte", "tip": "Neu für dich: Opa Eisbär mit seiner Schaukel und der Schneemannturm. Danach tanzen die Eisschollen!"},
+		{"k": "build", "id": "floe", "need": 1, "reward": 7000, "text": "Baue die Tanzenden Schollen", "tip": "Der Eisbär ist da! Du findest ihn bei „Rundherum“. Und der Skilift schwebt jetzt über die Gipfel."},
+		{"k": "clean", "need": 60, "reward": 7000, "text": "Lass 60 Schneehaufen wegfegen", "tip": "Mehr Putzis schaffen es schneller. Schau mal: Das Nordlicht ist aufgegangen, und im Iglu brennt Licht!"},
 		{"k": "levels", "need": 2, "reward": 12000, "text": "Bring 2 Gebäude auf Mega", "tip": "Mega-Bahnen leuchten im Schnee besonders schön."},
 		{"k": "guests", "need": 205, "reward": 20000, "text": "Hab 205 Besucher auf einmal auf der Insel", "tip": "Das letzte Ziel im Schnee!"},
 	],
@@ -74,7 +74,8 @@ static func need(what: String) -> float:
 
 ## Warum darf das hier nicht stehen? "" heißt erlaubt.
 ## Welche Bahnen der Heimatinsel es in einem Land auch gibt. Fehlt ein Land hier, sind (noch) alle erlaubt.
-const HERE := {"desert": ["coaster", "ferris", "carousel", "cups", "bumper", "train", "slide", "fun", "stage", "puppet"]}
+const HERE := {"desert": ["coaster", "ferris", "carousel", "cups", "bumper", "train", "slide", "fun", "stage", "puppet"],
+	"snow": ["coaster", "ferris", "carousel", "cups", "bumper", "train", "slide", "fun", "stage", "puppet"]}
 
 
 static var old := false             ## ein geteilter Park von früher wird aufgebaut: seine Bahnen dürfen bleiben
