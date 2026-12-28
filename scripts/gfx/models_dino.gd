@@ -571,7 +571,11 @@ static func _lavaboat(o: Dictionary) -> void:
 		if r.p.duplicate().size() > 0 and _near(r, at, 1.15):
 			continue
 		W.rock(k, d * 1.72 + Vector3(0, 4.55, 0), Vector3(0.44, 0.34, 0.40), i, Color("6d6070"), false)
-	ModelsWildDino._smoke(k, Vector3(0.9, 4.9, -0.7), 0.42, 7)
+	for e: Array in [[0.95, 5.05, 0.50], [1.45, 5.50, 0.60], [0.90, 5.85, 0.62], [1.55, 6.25, 0.55], [1.10, 6.70, 0.46], [1.55, 7.05, 0.32]]:      # Rauchwolke
+		var from := k.v.size()
+		k.paint(Color.WHITE, 0.05).push(Vector3(e[0], e[1], -0.7 - 0.1 * float(e[2]))).sph(Vector3(1.15, 0.92, 1.05) * float(e[2]), 13, 8).pop()
+		for i in range(from, k.v.size()):
+			k.c[i] = Color("b89aa6").lerp(Color("ffeee0"), clampf(k.n[i].y * 0.5 + 0.55, 0.0, 1.0)).lerp(W.LAVA, 0.6 * smoothstep(5.6, 4.7, k.v[i].y) * clampf(0.3 - k.n[i].y, 0.0, 1.0))
 	for i in 6:                                        # Lavatropfen in der Luft
 		var a := i * 1.05
 		k.paint(W.GLOW, 0.4, 1.2).push(Vector3(1.1 + cos(a) * 0.45, 5.0 + 0.32 * (i % 3), -0.6 + sin(a) * 0.4)).ball(0.13, 7).pop()

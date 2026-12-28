@@ -453,6 +453,8 @@ static func _service(o: Dictionary) -> void:
 	K.longneck_head(k, Vector3.ZERO, TEAL)
 	k.pop()
 	k.paint(TEAL, 0.3).rod(Vector3(0, 2.02, -0.05), Vector3(0, 2.40, -0.05), 0.12, 10)
+	k.paint(WOOD2, 0.12).rod(Vector3(0.62, 2.02, -0.04), Vector3(0.62, 2.30, -0.04), 0.055, 7)
+	k.paint(RUST, 0.3).push(Vector3(0.62, 2.47, -0.06), Vector3(90, 0, 0)).cyl(0.29, 0.07, 0.02, 20).pop()
 	k.paint(Color.WHITE, 0.6, 0.3).push(Vector3(0.62, 2.40, 0.02)).rbox(Vector3(0.09, 0.24, 0.04), 0.02, 1).pop().push(Vector3(0.62, 2.60, 0.02)).ball(0.055, 10).pop()
 	o["shop_info"] = k
 	k = MeshKit.new()                      # Fußabdruck-Kübel mit Farn
