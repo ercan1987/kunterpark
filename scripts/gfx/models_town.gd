@@ -139,6 +139,7 @@ static func _crew(o: Dictionary) -> void:
 	# Winki, der Parkwächter
 	k = MeshKit.new()
 	M._body(k)
+	ModelsFolk.under(k, Color("c98a4a"))
 	k.part = Vector2(5, 6)
 	k.paint(M.BLUE, 0.4).push(Vector3(0, 0.9, 0)).lathe([Vector2(0.27, 0), Vector2(0.27, 0.08), Vector2(0.34, 0.2), Vector2(0.3, 0.26), Vector2(0, 0.28)], 18).pop()
 	k.paint(M.DARK, 0.6).push(Vector3(0, 0.92, 0.23), Vector3(14, 0, 0)).sph(Vector3(0.18, 0.025, 0.13), 12, 6).pop()

@@ -25,7 +25,7 @@ static func add(o: Dictionary) -> void:
 	_info(o)
 	_street(o)
 	var far := MeshKit.new()
-	body_far(far)
+	ModelsFolk.game_body(far, false, 0.28, true)
 	o["guest_simple"] = far
 	# Hüte gehören zum Kopf und behalten ihre eigenen Farben
 	for n: String in o:
@@ -462,36 +462,24 @@ static func seller(stand: MeshKit, hat: Color) -> void:
 	k.push(Vector3(0, 0.9, -0.28), Vector3.ZERO, Vector3.ONE * 1.12)
 	k.paint(hat.lerp(CREAM, 0.15), 0.15).lathe([Vector2(0, -0.12), Vector2(0.20, -0.12), Vector2(0.205, 0.08), Vector2(0.17, 0.24), Vector2(0.09, 0.30), Vector2(0, 0.31)], 14)
 	k.paint(CREAM, 0.15).push(Vector3(0, 0.05, 0.125)).sph(Vector3(0.14, 0.17, 0.085), 8, 5).pop()
-	var skin := Color("c98f63") if M.land == "desert" else Color("f0b48c")
+	var kind := int((hat.r * 7.0 + hat.g * 13.0 + hat.b * 5.0) * 7.0) % 3     # jede Bude hat ihren eigenen Verkäufer
+	var skin: Color = [Color("e9ab7c"), Color("c98f63"), Color("a86f48")][kind % 3] if M.land == "desert" else [Color("ffd2ae"), Color("f6bd92"), Color("b98058")][kind % 3]
+	k.lit(0.85)
 	for s: float in [-1.0, 1.0]:
 		k.paint(hat.lerp(CREAM, 0.15), 0.15).tube([Vector3(s * 0.17, 0.2, 0), Vector3(s * 0.26, 0.06, 0.10)], [0.075, 0.06], 7)
 		k.paint(skin, 0.2).tube([Vector3(s * 0.26, 0.06, 0.10), Vector3(s * 0.17, 0.0, 0.27)], [0.05, 0.055], 7)
-	k.push(Vector3(0, 0.50, 0))
-	k.paint(skin, 0.2).sph(Vector3(0.235, 0.22, 0.215), 14, 9)
-	for s: float in [-1.0, 1.0]:
-		k.paint(skin, 0.2).push(Vector3(s * 0.23, -0.01, 0)).ball(0.045, 6).pop()
-		k.push(Vector3(s * 0.1, -0.06, 0.11)).ball(0.1, 8).pop()
-		k.paint(Color("ffffff"), 0.2, -0.01).push(Vector3(s * 0.085, 0.03, 0.186)).sph(Vector3(0.05, 0.062, 0.028), 9, 6).pop()
-		k.paint(Color("4a2f22"), 0.7, -0.01).push(Vector3(s * 0.082, 0.026, 0.205)).sph(Vector3(0.030, 0.039, 0.016), 8, 6).pop()
-		k.paint(Color("ffffff"), 0.2, 0.6).push(Vector3(s * 0.082 + 0.012, 0.044, 0.219)).ball(0.011, 5).pop()
-		k.paint(Color("6b4630"), 0.1).tube([Vector3(s * 0.04, 0.112, 0.196), Vector3(s * 0.085, 0.127, 0.188), Vector3(s * 0.135, 0.105, 0.168)], 0.012, 5)
-		k.paint(Color("ef8f7c"), 0.1).push(Vector3(s * 0.135, -0.055, 0.186)).sph(Vector3(0.035, 0.022, 0.018), 7, 5).pop()
-	k.paint(skin.darkened(0.06), 0.25).push(Vector3(0, -0.02, 0.215)).ball(0.032, 8).pop()
-	# offenes Lachen
-	k.paint(Color("8a2f35"), 0.2).push(Vector3(0, -0.082, 0.196)).sph(Vector3(0.062, 0.036, 0.022), 9, 5).pop()
-	k.paint(Color("ffffff"), 0.3).push(Vector3(0, -0.066, 0.205)).sph(Vector3(0.046, 0.013, 0.016), 7, 4).pop()
-	# Haare und Mütze
-	k.paint(Color("6b4630"), 0.1).push(Vector3(0, 0.05, -0.045)).sph(Vector3(0.247, 0.20, 0.215), 14, 9).pop()
+	k.push(Vector3(0, 0.235, 0))
+	ModelsFolk.bust(k, skin, [Color("d39a55"), Color("7a4f35"), Color("453230")][kind % 3] if M.land != "desert" else Color("453230"), [7, 8, 2][(kind + 1) % 3])
+	k.pop()
+	k.push(Vector3(0, 0.55, 0))
 	if M.land == "desert":
-		DressDesert.turban(k, hat, 0.245)
-		k.pop()
-		k.pop()
-		return
-	k.paint(CREAM, 0.15).push(Vector3(0, 0.13, 0)).cyl(0.205, 0.09, 0.025, 16).pop()
-	for i in 7:
-		var a := TAU * i / 7
-		k.push(Vector3(cos(a) * 0.12, 0.27, sin(a) * 0.12)).ball(0.105, 7).pop()
-	k.paint(hat, 0.2).push(Vector3(0, 0.165, 0)).torus(0.205, 0.022, 14, 4).pop()
+		DressDesert.turban(k, hat, 0.300)
+	else:
+		k.paint(CREAM, 0.15).push(Vector3(0, 0.13, 0)).cyl(0.262, 0.10, 0.025, 18).pop()
+		for i in 8:
+			var a := TAU * i / 8
+			k.push(Vector3(cos(a) * 0.15, 0.29, sin(a) * 0.15)).ball(0.125, 8).pop()
+		k.paint(hat, 0.2).push(Vector3(0, 0.165, 0)).torus(0.262, 0.024, 18, 5).pop()
 	k.pop()
 	k.pop()
 
@@ -632,145 +620,6 @@ static func _street(o: Dictionary) -> void:
 	o["deco_flowers"] = k
 
 
-# --- Figuren -------------------------------------------------------------------------
-# part.y: 0 Shirt, 1 Haut, 2 Hose, 3 dunkel, 4 weiß, 5 Wangen, 6 Vertexfarbe, 7 Mund, 8 Iris, 9 Zunge, 10 Kragen, 11 Wade, 12 Schuh
-# UV.x = 0.9 heißt: gehört zum Auge und blinzelt mit. UV.y im Mund: 1 = Unterlippe, geht beim Lachen auf.
-
-static func _face_z(x: float, y: float) -> float:
-	var h := 0.226 * sqrt(maxf(0.0, 1.0 - pow(x / 0.246, 2) - pow((y - 0.82) / 0.232, 2)))
-	var q := 0.0101 - pow(absf(x) - 0.098, 2) - pow(y - 0.765, 2)
-	return maxf(h, 0.118 + sqrt(maxf(0.0, q)))
-
-
+## Figuren: siehe ModelsFolk
 static func body(k: MeshKit, mascot := false) -> void:
-	k.gloss = 0.25
-	for s in 2:
-		var sg := -1.0 + s * 2.0
-		var x := sg * 0.10
-		k.part = Vector2(1 + s, 2)
-		k.push(Vector3(x, 0, 0)).tube([Vector3(0, 0.36, 0), Vector3(0, 0.215, 0)], [0.105, 0.102], 7, false).pop()
-		k.part = Vector2(1 + s, 11)
-		k.push(Vector3(x, 0, 0)).tube([Vector3(0, 0.235, 0), Vector3(0, 0.16, 0), Vector3(0, 0.08, 0)], [0.078, 0.072, 0.062], 6, false).pop()
-		k.part = Vector2(1 + s, 12)
-		k.push(Vector3(x, 0.055, 0.03)).sph(Vector3(0.082, 0.062, 0.128), 8, 5).pop()
-		k.part = Vector2(1 + s, 4)
-		k.push(Vector3(x, 0.0, 0.03), Vector3.ZERO, Vector3(1, 1, 1.52)).cyl(0.084, 0.032, 0.0, 8).pop()
-	k.part = Vector2(0, 0)
-	k.push(Vector3.ZERO, Vector3.ZERO, Vector3(1, 1, 0.84))
-	k.lathe([Vector2(0, 0.33), Vector2(0.205, 0.325), Vector2(0.212, 0.35), Vector2(0.200, 0.45), Vector2(0.182, 0.56), Vector2(0.135, 0.635), Vector2(0.07, 0.665)], 12)
-	k.part = Vector2(0, 2)
-	k.push(Vector3(0, 0.335, 0)).sph(Vector3(0.196, 0.09, 0.196), 10, 4).pop()
-	k.part = Vector2(0, 10)
-	k.push(Vector3(0, 0.655, 0)).torus(0.088, 0.024, 10, 4).pop()
-	k.pop()
-	for s in 2:
-		var sg := -1.0 + s * 2.0
-		k.part = Vector2(3 + s, 0)
-		k.tube([Vector3(sg * 0.155, 0.575, 0), Vector3(sg * 0.20, 0.53, 0.0), Vector3(sg * 0.245, 0.465, 0.0)], [0.07, 0.074, 0.076], 7, false)
-		k.part = Vector2(3 + s, 1 if not mascot else 0)
-		k.tube([Vector3(sg * 0.235, 0.475, 0), Vector3(sg * 0.275, 0.385, 0.012)], [0.046, 0.042], 5, false)
-		k.push(Vector3(sg * 0.288, 0.345, 0.018)).sph(Vector3(0.05, 0.06, 0.05), 7, 4).pop()
-		k.push(Vector3(sg * 0.262, 0.355, 0.056)).sph(Vector3.ONE * 0.024, 5, 3).pop()
-	k.part = Vector2(5, 1 if not mascot else 0)
-	k.push(Vector3(0, 0.82, 0)).sph(Vector3(0.246, 0.232, 0.226), 16, 11).pop()
-	for s: float in [-1.0, 1.0]:
-		k.push(Vector3(s * 0.098, 0.765, 0.118)).sph(Vector3.ONE * 0.1005, 9, 6).pop()
-	if not mascot:
-		k.push(Vector3(0, 0.63, 0)).cyl(0.07, 0.08, 0.0, 6).pop()
-		k.push(Vector3(0, 0.79, 0.226)).sph(Vector3(0.034, 0.030, 0.030), 7, 4).pop()
-		for s: float in [-1.0, 1.0]:
-			k.push(Vector3(s * 0.244, 0.81, -0.005)).sph(Vector3(0.03, 0.052, 0.042), 6, 4).pop()
-	for s: float in [-1.0, 1.0]:
-		k.gloss = 0.9
-		k.part = Vector2(5, 4)
-		k.push(Vector3(s * 0.092, 0.852, 0.183), Vector3(0, s * 14, 0)).sph(Vector3(0.056, 0.069, 0.034), 10, 6).pop()
-		k.part = Vector2(5, 8)
-		k.push(Vector3(s * 0.086, 0.848, 0.206), Vector3(0, s * 12, 0)).sph(Vector3(0.037, 0.047, 0.018), 8, 5).pop()
-		k.part = Vector2(5, 3)
-		k.push(Vector3(s * 0.085, 0.848, 0.214), Vector3(0, s * 12, 0)).sph(Vector3(0.022, 0.030, 0.014), 7, 4).pop()
-		k.part = Vector2(5, 4)
-		k.push(Vector3(s * 0.085 + 0.014, 0.870, 0.226)).sph(Vector3.ONE * 0.0125, 5, 3).pop()
-		k.gloss = 0.25
-		k.part = Vector2(5, 5)
-		k.push(Vector3(s * 0.142, 0.778, 0.196), Vector3(0, s * 32, 0)).sph(Vector3(0.036, 0.022, 0.012), 6, 4).pop()
-	# Mund
-	k.part = Vector2(5, 7)
-	k.gloss = 0.25
-	var first := k.v.size()
-	var cols := 9
-	for row in 3:
-		for i in cols:
-			var u := float(i) / (cols - 1) * 2.0 - 1.0
-			var x := u * 0.070
-			var y := 0.744 - row * 0.5 * 0.013 * (1.0 - u * u)
-			k.glow = row * 0.5 * (1.0 - u * u)
-			k._vert(Vector3(x, y, _face_z(x, y) + 0.006), Vector3(0, 0, 1))
-	k._grid(first, cols, 3)
-	k.glow = 0.0
-
-
-## Dieselbe Figur für die Ferne: ein Viertel der Dreiecke, Augen und Mund bleiben erkennbar.
-static func body_far(k: MeshKit) -> void:
-	for s in 2:
-		var sg := -1.0 + s * 2.0
-		k.part = Vector2(1 + s, 2)
-		k.push(Vector3(sg * 0.10, 0, 0)).tube([Vector3(0, 0.36, 0), Vector3(0, 0.21, 0)], [0.105, 0.10], 5, false).pop()
-		k.part = Vector2(1 + s, 11)
-		k.push(Vector3(sg * 0.10, 0, 0)).tube([Vector3(0, 0.22, 0), Vector3(0, 0.08, 0)], [0.076, 0.064], 5, false).pop()
-		k.part = Vector2(1 + s, 12)
-		k.push(Vector3(sg * 0.10, 0.052, 0.03)).sph(Vector3(0.084, 0.062, 0.128), 6, 4).pop()
-		k.part = Vector2(3 + s, 0)
-		k.tube([Vector3(sg * 0.155, 0.575, 0), Vector3(sg * 0.245, 0.465, 0.0)], [0.07, 0.074], 5, false)
-		k.part = Vector2(3 + s, 1)
-		k.tube([Vector3(sg * 0.235, 0.475, 0), Vector3(sg * 0.288, 0.335, 0.016)], [0.046, 0.05], 4, false)
-	k.part = Vector2(0, 0)
-	k.push(Vector3.ZERO, Vector3.ZERO, Vector3(1, 1, 0.84)).lathe([Vector2(0.205, 0.325), Vector2(0.200, 0.45), Vector2(0.182, 0.56), Vector2(0.07, 0.665)], 9).pop()
-	k.part = Vector2(5, 1)
-	k.push(Vector3(0, 0.815, 0)).sph(Vector3(0.246, 0.236, 0.228), 11, 8).pop()
-	k.push(Vector3(0, 0.79, 0.226)).sph(Vector3(0.034, 0.030, 0.030), 5, 3).pop()
-	for s: float in [-1.0, 1.0]:
-		k.gloss = 0.9
-		k.part = Vector2(5, 4)
-		k.push(Vector3(s * 0.092, 0.852, 0.186)).sph(Vector3(0.056, 0.069, 0.034), 6, 5).pop()
-		k.part = Vector2(5, 8)
-		k.push(Vector3(s * 0.086, 0.848, 0.208)).sph(Vector3(0.036, 0.046, 0.018), 6, 4).pop()
-		k.gloss = 0.25
-	k.part = Vector2(5, 7)
-	k.push(Vector3(0, 0.735, 0.212)).sph(Vector3(0.052, 0.014, 0.014), 6, 3).pop()
-
-
-static func _lock(k: MeshKit, a: Vector3, b: Vector3, c: Vector3, r: float) -> void:
-	k.tube([a, a.lerp(b, 0.55), b, b.lerp(c, 0.6), c], [r * 0.7, r, r * 0.92, r * 0.6, r * 0.12], 5, false)
-
-
-## Vier Frisuren aus dicken Strähnen, dazu Augenbrauen in Haarfarbe.
-static func hair(k: MeshKit, h: int) -> void:
-	k.part = Vector2(5, 0)
-	for s: float in [-1.0, 1.0]:
-		k.tube([Vector3(s * 0.050, 0.958, 0.196), Vector3(s * 0.098, 0.962, 0.186), Vector3(s * 0.148, 0.934, 0.166)], [0.008, 0.012, 0.006], 4, false)
-	k.push(Vector3(0, 0.868, -0.036)).sph(Vector3(0.262, 0.212, 0.226), 13, 7).pop()
-	match h:
-		0:
-			for i in 7:
-				var u := (i - 3) / 3.0
-				_lock(k, Vector3(u * 0.10, 1.045, 0.02), Vector3(u * 0.19 + 0.03, 1.03 - absf(u) * 0.05, 0.17 - absf(u) * 0.06), Vector3(u * 0.23 + 0.05, 0.955 - absf(u) * 0.05, 0.215 - absf(u) * 0.09), 0.062)
-			for i in 4:
-				var a := -0.9 + i * 0.6
-				_lock(k, Vector3(sin(a) * 0.08, 1.05, -0.05), Vector3(sin(a) * 0.12, 1.12, -0.03), Vector3(sin(a) * 0.16 + 0.04, 1.135, 0.06), 0.05)
-		1:
-			k.push(Vector3(0, 0.79, -0.075)).sph(Vector3(0.272, 0.25, 0.19), 11, 6).pop()
-			for s: float in [-1.0, 1.0]:
-				_lock(k, Vector3(s * 0.04, 1.06, 0.02), Vector3(s * 0.23, 0.96, 0.10), Vector3(s * 0.262, 0.70, 0.07), 0.072)
-				_lock(k, Vector3(s * 0.02, 1.055, 0.03), Vector3(s * 0.13, 1.02, 0.17), Vector3(s * 0.22, 0.90, 0.145), 0.064)
-			for i in 7:
-				var a := PI + (i - 3) * 0.42
-				_lock(k, Vector3(sin(a) * 0.20, 0.82, cos(a) * 0.20), Vector3(sin(a) * 0.25, 0.68, cos(a) * 0.23), Vector3(sin(a) * 0.29, 0.585, cos(a) * 0.27), 0.066)
-		2:
-			for s: float in [-1.0, 1.0]:
-				k.push(Vector3(s * 0.275, 0.955, -0.05)).sph(Vector3.ONE * 0.05, 7, 4).pop()
-				_lock(k, Vector3(s * 0.27, 0.97, -0.05), Vector3(s * 0.38, 0.93, -0.04), Vector3(s * 0.37, 0.68, 0.0), 0.095)
-				_lock(k, Vector3(s * 0.02, 1.055, 0.03), Vector3(s * 0.13, 1.03, 0.17), Vector3(s * 0.235, 0.92, 0.12), 0.064)
-		3:
-			k.push(Vector3(0, 0.945, -0.005)).sph(Vector3(0.268, 0.172, 0.248), 16, 8).pop()
-			k.push(Vector3(0, 0.968, 0.225), Vector3(4, 0, 0)).sph(Vector3(0.18, 0.024, 0.15), 10, 4).pop()
-			k.push(Vector3(0, 1.11, 0)).sph(Vector3.ONE * 0.035, 6, 4).pop()
+	ModelsFolk.game_body(k, mascot)

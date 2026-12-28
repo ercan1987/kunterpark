@@ -23,6 +23,7 @@ static func add(o: Dictionary) -> void:
 static func _watch(o: Dictionary) -> void:
 	var k := MeshKit.new()
 	F.body(k)
+	ModelsFolk.under(k, Color("4a3123"))
 	var navy := Color("574a94")
 	var gold := Color("f3b73f")
 	k.part = HEAD

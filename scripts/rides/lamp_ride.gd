@@ -13,6 +13,7 @@ func _build() -> void:
 	nods = true
 	cam_off = Vector3(0, 1.26, -0.50)
 	cam_tilt = -0.36
+	snap = Vector3(0.25, 2.1, 3.1)
 	part("genie_base")
 	_smoke_ = Node3D.new()
 	_smoke_.position = AXIS + Vector3(0, 1.62, 0)

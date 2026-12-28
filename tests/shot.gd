@@ -4149,3 +4149,33 @@ func landregeln() -> void:
 	var c: Building = pk.place("cocoa", Vector2i(18, 22), 0, true); main.hud.show_building(c); await shot("lr_info", 6)
 	print("Karte ", Catalog.menu("cocoa"))
 	Saves.erase(3)
+
+func puppen() -> void:
+	# free puppen: neue Figuren im Park, aus der Nähe, an der Bude, im Sitzen, von oben
+	seed(4); Look.mode = "test"; Look.level = 3; main.hud.apply_quality()
+	main.park.season.fix = "summer"; main.park.season.update(true)
+	sim(60); Game.day = 0.36; main.world._update_day(); main.hud.root.visible = false
+	if main.meadow: main.meadow.all_now()
+	var pk: Park = main.park; main.set_process(false); main.rig.set_process(false); main.rig.cam.projection = Camera3D.PROJECTION_PERSPECTIVE
+	var l: Array = pk.crowd.list.filter(func(g): return g.state == Guest.WALK or g.state == Guest.ARRIVE)
+	var c := Vector3(-10.6, 0, 20.6)
+	for i in 9:
+		var g: Guest = l[i]; g.pos = c + Vector3(i * 0.80, 0, 0.3 * (i % 2)); g.yaw = 0.15; g.pose = [0, 1, 9, 6, 4, 0, 0, 27, 0][i]; g.held = "ice" if i in [3, 7] else ""; g.size = 3
+		g.hidden = false; g.happy = 85; g.hair_type = i % 7; g.hat = [-1, -1, -1, -1, -1, -1, -1, 5, 13][i]; g.scale = 1.12 if i in [1, 5, 6] else 0.86; g.hair = Guest.HAIRS[i % 7] if i not in [5, 6] else Guest.GREY[i % 3]; g.fam = null
+	var see := func(n: String, p: Vector3, off: Vector3, fov := 35.0) -> void:
+		main.rig.cam.fov = fov; main.rig.cam.global_position = p + off; main.rig.cam.look_at(p); pk.crowd.draw(); await shot(n, 4)
+	await see.call("pu_a", c + Vector3(3.2, 0.62, 0), Vector3(0.0, 0.35, 6.4), 32.0)
+	await see.call("pu_b", c + Vector3(1.4, 0.75, 0), Vector3(0.3, 0.2, 2.6), 36.0)
+	await see.call("pu_c", c + Vector3(4.8, 0.75, 0), Vector3(-0.3, 0.2, 2.6), 36.0)
+	var n := 0
+	for id in ["ice", "burger", "cups", "coaster", "carousel"]:
+		var bs := pk.buildings.filter(func(b): return b.id == id); if bs.is_empty(): print("fehlt ", id); continue
+		var b: Building = bs[0]
+		if b is Ride:
+			var s: Array = pk.crowd.list.filter(func(g): return g.state == Guest.RIDE and g.ride == b)
+			print(id, " Gäste ", s.size()); if s.is_empty(): continue
+			var x: Transform3D = b.seat_transform(s[0].seat); await see.call("pu_%d" % n, x.origin + Vector3.UP * 0.55, x.basis.z.normalized() * 2.6 + x.basis.x.normalized() * 1.3 + Vector3.UP * 0.6, 42.0)
+		else: await see.call("pu_%d" % n, b.position + Vector3.UP * 1.25, b.basis * Vector3(0.5, 0.25, 3.0), 36.0)
+		n += 1
+	await see.call("pu_oben", Vector3(0, 0, 24), Vector3(0, 17, 20), 40.0)
+	await see.call("pu_desk", Vector3(1.5, 0.8, 41), Vector3(4, 1.4, 6), 36.0)

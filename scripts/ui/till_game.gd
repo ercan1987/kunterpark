@@ -219,17 +219,20 @@ func _draw_person(m: Vector2) -> void:
 	var y := -absf(sin(_t * 7.0)) * 10.0 if glad else sin(_t * 2.0) * 2.0
 	m.y += y
 	_oval(m + Vector2(0, 118), Vector2(78, 60), _face.shirt)
-	draw_circle(m, 70, _face.skin, true, -1.0, true)
 	var hair: Color = _face.hair
-	draw_arc(m + Vector2(0, -8), 60, PI * 1.05, PI * 1.95, 30, hair, 28.0, true)
 	if _face.style == 1:
-		for s: float in [-1.0, 1.0]:
-			draw_circle(m + Vector2(s * 74, 6), 22, hair, true, -1.0, true)
+		_box(Rect2(m + Vector2(-86, -66), Vector2(172, 150)), hair, 44)
 	elif _face.style == 2:
-		draw_circle(m + Vector2(0, -78), 24, hair, true, -1.0, true)
+		draw_circle(m + Vector2(0, -80), 24, hair, true, -1.0, true)
+	_box(Rect2(m + Vector2(-76, -62), Vector2(152, 128)), _face.skin, 46)
+	_box(Rect2(m + Vector2(-80, -70), Vector2(160, 40)), hair, 20)
 	for s: float in [-1.0, 1.0]:
-		_oval(m + Vector2(s * 25, 2), Vector2(8, 10 if fmod(_t, 3.4) > 0.12 else 1.5), UiKit.INK)
-		_oval(m + Vector2(s * 42, 24), Vector2(11, 7), Color(1.0, 0.45, 0.45, 0.35))
+		if _face.style != 1:
+			_box(Rect2(m + Vector2(s * 73 - 9, -58), Vector2(18, 52)), hair, 9)
+		_oval(m + Vector2(s * 34, 4), Vector2(9, 14 if fmod(_t, 3.4) > 0.12 else 1.5), UiKit.INK)
+		if fmod(_t, 3.4) > 0.12:
+			draw_circle(m + Vector2(s * 34 + 3, -2), 3.2, Color.WHITE, true, -1.0, true)
+		_oval(m + Vector2(s * 53, 28), Vector2(12, 8), Color(1.0, 0.45, 0.45, 0.40))
 	if glad:
 		draw_arc(m + Vector2(0, 20), 22, 0.1, PI - 0.1, 20, UiKit.INK, 7.0, true)
 	elif sad:

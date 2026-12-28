@@ -11,6 +11,8 @@ const BOYS := ["Ben", "Emil", "Yusuf", "Oskar", "Leo", "Can", "Paul", "Mats", "J
 const SHIRTS := [Color("ff6b6b"), Color("ffc93c"), Color("4fc3f7"), Color("7ed957"), Color("b388ff"), Color("ff8ac5"), Color("ff9f45"), Color("37d3c0"), Color("ffffff"), Color("5b8def")]
 const HAIRS := [Color("4a3123"), Color("2b2430"), Color("e8b04a"), Color("b5562e"), Color("8a5a3a"), Color("f2d38b"), Color("6b4a86")]
 
+const GREY := [Color("e4dfe0"), Color("c9c4c8"), Color("a39d9f")]
+
 const SKINS := [0.0, 0.2, 0.45, 0.7, 1.0]
 
 
@@ -26,7 +28,7 @@ static func pack(l: Dictionary) -> Array:
 
 static func unpack(a: Array) -> Dictionary:
 	var c := int(a[4]) / 6
-	return {"shirt": int(a[0]) % 10, "pattern": int(a[0]) / 10 % 4, "hair": int(a[1]) % 7, "eyes": int(a[1]) / 7 % 3, "style": int(a[2]) % 4, "skin": int(a[3]) % 5,
+	return {"shirt": int(a[0]) % 10, "pattern": int(a[0]) / 10 % 4, "hair": int(a[1]) % 7, "eyes": int(a[1]) / 7 % 3, "style": int(a[2]) % 6, "skin": int(a[3]) % 5,
 		"pants": int(a[4]) % 6, "short": c % 2, "shoes": c / 2 % 3}
 
 
@@ -34,7 +36,7 @@ static func unpack(a: Array) -> Dictionary:
 func put_on(l: Dictionary) -> void:
 	shirt = SHIRTS[posmod(int(l.shirt), SHIRTS.size())]
 	hair = HAIRS[posmod(int(l.hair), HAIRS.size())]
-	hair_type = posmod(int(l.style), 4)
+	hair_type = posmod(int(l.style), 6)
 	skin = SKINS[posmod(int(l.skin), 5)]
 	pants = posmod(int(l.pants), 6) / 6.0
 	cut = cut_of(l)
@@ -138,13 +140,16 @@ func setup(p: Park, c: Crowd) -> void:
 	pace = randf_range(1.7, 2.35)
 	shirt = SHIRTS.pick_random()
 	hair = HAIRS.pick_random()
-	hair_type = randi() % 4
+	hair_type = [0, 0, 1, 1, 2, 2, 3, 4].pick_random() if kid else [0, 0, 0, 1, 1, 3, 4, 5].pick_random()
+	if not kid and randf() < 0.18:       # Oma oder Opa
+		hair_type = 5 + randi() % 2
+		hair = GREY.pick_random()
 	if hair_type == 3:
 		hair = SHIRTS.pick_random()
+	phase = randf()
 	name = (GIRLS if girl() else BOYS).pick_random()
 	skin = pow(randf(), 1.5)
 	pants = randf()
-	phase = randf()
 	brave = randf()
 	money = randi_range(80, 170) + int(park.desk.fair() * 3.0)
 	purse = randf_range(0.92, 1.75)
@@ -1141,7 +1146,7 @@ func _leave_shop() -> void:
 
 ## Mädchen und Frauen tragen lange Haare oder Zöpfe, Jungen und Männer kurze Haare oder Kappe.
 func girl() -> bool:
-	return hair_type in [1, 2]
+	return hair_type in [1, 2, 5] or hair_type == 4 and phase < 0.5
 
 
 ## Tür links ist für Mädchen, rechts für Jungen.

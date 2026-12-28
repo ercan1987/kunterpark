@@ -15,12 +15,13 @@ func _init() -> void:
 		if not (name in ["deco_tree", "world_tree", "deco_pine", "world_pine", "isle_jtree"] or name.begins_with("world_cloud") or name.begins_with("pal_") or name.begins_with("cap_") or name.begins_with("held_") or name.begins_with("toss_") or name.begins_with("litter_") or name.begins_with("hat")):
 			k.bake_ao(1.2 if k.v.size() > 1500 else 0.7, not name.begins_with("carousel_s") or name == "carousel_base")
 		total += k.idx.size() / 3
+		if name == "guest_simple" or name.begins_with("guest_hairfar"):
+			ResourceSaver.save(MeshKit.simpler(k.commit().surface_get_arrays(0), 0.52), "res://assets/meshes/%s.res" % name)
+			continue
 		var err := ResourceSaver.save(k.commit_lods() if not (name.begins_with("guest") or name.begins_with("held_") or name.begins_with("hat") or name in ModelsTale.FIGURES.map(func(f: String) -> String: return "tale_" + f)) else k.commit(true), "res://assets/meshes/%s.res" % name)
 		if err != OK:
 			push_error("%s: %s" % [name, err])
 		print("%-20s %6d Dreiecke" % [name, k.idx.size() / 3])
-	if all.has("guest_body"):
-		ResourceSaver.save(MeshKit.simpler((load("res://assets/meshes/guest_body.res") as ArrayMesh).surface_get_arrays(0), 0.51), "res://assets/meshes/guest_simple.res")
 	for l in 4:
 		ResourceSaver.save(Island.build_island(l), "res://assets/meshes/island%d.res" % l)
 	print("gesamt %d Dreiecke in %d ms" % [total, Time.get_ticks_msec() - t])

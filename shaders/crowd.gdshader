@@ -27,11 +27,12 @@ varying float bitten;
 uniform vec3 shirt : source_color = vec3(1.0);
 
 // Gelenke der Figur: Hüfte, Schulter, Hals und Augenhöhe
-uniform float hip = 0.34;
-uniform float sho = 0.56;
-uniform float shx = 0.17;
-uniform float nek = 0.62;
-uniform float eyey = 0.848;
+uniform float hip = 0.283;
+uniform float sho = 0.531;
+uniform float shx = 0.169;
+uniform float nek = 0.590;
+uniform float eyey = 0.845;
+uniform float mow = 0.0543;                    // halbe Breite des Mundes
 
 mat3 rx(float a) { float c = cos(a); float s = sin(a); return mat3(vec3(1, 0, 0), vec3(0, c, s), vec3(0, -s, c)); }
 mat3 ry(float a) { float c = cos(a); float s = sin(a); return mat3(vec3(c, 0, -s), vec3(0, 1, 0), vec3(s, 0, c)); }
@@ -53,7 +54,7 @@ void vertex() {
 	if (cust.z > 3.9 && cust.w > 0.01) {
 		// angebissen: alles über der Bisskante wird auf die Kante gedrückt, mit kleinen Zahnbögen
 		mat3 h = rx(1.35);
-		vec3 o = vec3(0.0, sho, 0.0) + h * vec3(0.27, -0.03, 0.25);
+		vec3 o = vec3(0.0, sho, 0.0) + h * vec3(0.27, -0.048, 0.25);
 		vec3 q = transpose(h) * (p - o);
 		float d = dot(q, eat_dir);
 		float edge = mix(eat_hi, eat_lo, cust.w) + 0.012 * sin((q.x + q.z) * 95.0);
@@ -76,9 +77,9 @@ void vertex() {
 			float m = cry ? -1.0 : laugh ? 1.0 : (st == 11.0 || st == 12.0) ? -0.6 : mood < 0.5 ? -0.75 : mood < 1.5 ? 0.45 : 0.9;
 			float chat = smoothstep(0.35, 0.9, sin(gtime * 0.9 + cust.x * 50.0)) * (0.5 + 0.5 * sin(gtime * 7.0 + cust.x * 9.0));
 			float open = st == 24.0 ? 0.0 : st == 25.0 ? abs(sin(gtime * 9.0)) * 0.55 + abs(sin(gtime * 5.3)) * 0.4 : laugh ? 1.0 : cry ? 0.55 : st == 9.0 ? 0.7 : mood > 1.5 ? 0.45 + chat * 0.35 : chat * 0.3;
-			float u = p.x / 0.070;
+			float u = p.x / mow;
 			p.x *= 1.0 - open * 0.14;
-			p.y += (u * u - 0.35) * mix(0.020, 0.013, open) * m - UV.y * open * 0.058;
+			p.y += (u * u - 0.35) * mix(0.018, 0.011, open) * m - UV.y * open * 0.052;
 			p.z -= UV.y * open * 0.010;
 			tone = open;
 		}
@@ -116,19 +117,19 @@ void vertex() {
 		hop = abs(b) * 0.07;
 		if (part == 1.0 || part == 2.0) { piv = vec3(0.0, hip, 0.0); r = rz(b * 0.35); }
 		if (part == 3.0 || part == 4.0) { piv = vec3(sign(p.x) * shx, sho, 0.0); r = rx(-1.6 + sin(t * 0.9 + sd * 1.57) * 1.2) * rz(sd * 0.4); }
-		if (part == 0.0 || part == 5.0) { piv = vec3(0.0, 0.3, 0.0); r = rz(-b * 0.22); }
+		if (part == 0.0 || part == 5.0) { piv = vec3(0.0, hip, 0.0); r = rz(-b * 0.22); }
 	} else if (st == 9.0) {
 		if (part == 4.0) { piv = vec3(shx, sho, 0.0); r = rz(2.5 + sin(t * 1.3) * 0.45); }
 		if (part == 5.0) { piv = vec3(0.0, nek, 0.0); r = rz(sin(t * 0.6) * 0.1); }
 	} else if (st == 10.0) {
 		if (part == 4.0) { piv = vec3(0.0, sho, 0.0); r = rx(-1.45 + sin(t * 0.6) * 0.12); }
-		if (part == 0.0 || part == 5.0) { piv = vec3(0.0, 0.3, 0.0); r = rx(0.1); }
+		if (part == 0.0 || part == 5.0) { piv = vec3(0.0, hip, 0.0); r = rx(0.1); }
 	} else if (st == 11.0 || st == 12.0) {
 		float go = st == 12.0 ? 1.0 : 0.0;
 		hop = abs(sin(t * 1.5)) * 0.05;
 		if (part == 1.0 || part == 2.0) { piv = vec3(0.0, hip, 0.0); r = rx(sin(t * 1.5) * 0.42 * sd * go) * rz(sd * -0.2 + sin(t * 1.5) * 0.1 * (1.0 - go)); }
 		if (part == 3.0 || part == 4.0) { piv = vec3(sign(p.x) * shx, sho, 0.0); r = rx(-0.55) * rz(sd * -0.62); }
-		if (part == 0.0 || part == 5.0) { piv = vec3(0.0, 0.3, 0.0); r = rx(0.16) * rz(sin(t * 1.5) * 0.1); }
+		if (part == 0.0 || part == 5.0) { piv = vec3(0.0, hip, 0.0); r = rx(0.16) * rz(sin(t * 1.5) * 0.1); }
 	} else if (st == 13.0) {
 		if (part != 1.0 && part != 2.0) {
 			vec3 b = vec3(0.0, hip, 0.0);
@@ -159,12 +160,12 @@ void vertex() {
 			if (cust.z > 3.9) {
 				if (drink > 0.5) {      // Becher kippen
 					mat3 h = rx(1.35);
-					vec3 o = vec3(0.0, sho, 0.0) + h * vec3(0.27, -0.03, 0.25);
+					vec3 o = vec3(0.0, sho, 0.0) + h * vec3(0.27, -0.048, 0.25);
 					p = o + h * (rx(-0.95 * up) * (transpose(h) * (p - o)));
 				}
 				p.y -= far;
 			} else {
-				p.y = sho + (p.y - sho) * (1.0 + far / 0.27);
+				p.y = sho + (p.y - sho) * (1.0 + far / 0.26);
 			}
 			piv = vec3(shx * up, sho, 0.0);
 			r = ry(-0.74 * up) * rx(-1.35 - up * mix(0.26, 0.16, drink) + chew * 0.05);
@@ -207,11 +208,12 @@ void vertex() {
 		if (part == 5.0) { piv = vec3(0.0, nek, 0.0); r = rz(sin(t * 0.5) * 0.07); }
 	} else if (st == 5.0) {
 		if (part == 4.0) { piv = vec3(shx, sho, 0.0); r = rx(-0.5 + sin(t) * 0.4); }
-		if (part == 0.0 || part == 5.0 || part == 3.0) { piv = vec3(0.0, 0.3, 0.0); r = rz(sin(t) * 0.08); }
+		if (part == 0.0 || part == 5.0 || part == 3.0) { piv = vec3(0.0, hip, 0.0); r = rz(sin(t) * 0.08); }
 	} else {
 		if (part == 5.0) { piv = vec3(0.0, nek, 0.0); r = rz(sin(t * 0.22) * 0.09); }
 		if (part == 3.0 || part == 4.0) { piv = vec3(0.0, sho, 0.0); r = rx(sin(t * 0.2) * 0.08); }
 	}
+	if (st == 2.0 || st == 3.0 || st == 29.0 || st == 32.0) { hop += 0.34 - hip; }   // Sitze sind für 0.34 hohe Beine gebaut
 	VERTEX = r * (p - piv) + piv + vec3(0.0, hop, 0.0);
 	NORMAL = r * NORMAL;
 	vec3 wn = normalize((MODEL_MATRIX * vec4(NORMAL, 0.0)).xyz);
@@ -257,7 +259,7 @@ void fragment() {
 				else if (k < 0.28) { a = mix(a, b, step(0.5, fract(lp.y * 11.0))); }
 				else if (k < 0.45) { a = mix(a, b, step(0.51, lp.y) * step(body_part, 0.5)); }
 				else if (k < 0.62 && body_part < 0.5) { vec2 q = fract(lp.xy * 13.0) - 0.5; a = mix(a, b, 1.0 - smoothstep(0.20, 0.26, length(q))); }
-			} else { a = mix(vec3(dot(a, vec3(0.3, 0.55, 0.15))), a, 0.74) * 0.86 + vec3(0.10, 0.080, 0.075); }
+			} else { a = mix(vec3(dot(a, vec3(0.3, 0.55, 0.15))), a, 0.74) * 0.80 + vec3(0.165, 0.135, 0.135); }
 		}
 		else if (m == 1.0 && cust.z < 2.0) { a = skin; }
 		else if (m == 2.0 || m == 11.0) {
@@ -267,13 +269,17 @@ void fragment() {
 		}
 		else if (m == 12.0) { float q = cut > -0.5 ? mod(floor(cut / 8.0), 3.0) * 0.4 : h1(id + 5.0); a = q < 0.3 ? vec3(0.86, 0.42, 0.38) : q < 0.6 ? vec3(0.36, 0.50, 0.66) : vec3(0.93, 0.78, 0.46); }
 		else if (m == 3.0) { a = vec3(0.12, 0.09, 0.12); }
+		else if (m == 9.0) {   // Knopfauge, bei der eigenen Figur in der gewählten Farbe getönt
+			float q = cut > -0.5 ? floor(cut / 24.0) : -1.0;
+			a = q < 0.0 ? vec3(0.12, 0.09, 0.12) : q < 0.5 ? vec3(0.30, 0.16, 0.10) : q < 1.5 ? vec3(0.12, 0.30, 0.50) : vec3(0.15, 0.38, 0.20);
+		}
 		else if (m == 4.0) { a = vec3(1.0, 0.99, 0.96); }
 		else if (m == 5.0) { a = mix(skin, vec3(0.96, 0.48, 0.45), 0.55); }
 		else if (m == 8.0) { float q = cut > -0.5 ? floor(cut / 24.0) * 0.4 : h1(id + 8.0); a = q < 0.5 ? vec3(0.42, 0.25, 0.16) : q < 0.75 ? vec3(0.27, 0.47, 0.62) : vec3(0.36, 0.50, 0.30); }
-		else if (m == 6.0) { a = mix(vec3(dot(a, vec3(0.3, 0.55, 0.15))), a, 0.72) * vec3(0.96, 0.94, 0.91); }
+		else if (m == 6.0 || m == 13.0) { a = mix(vec3(dot(a, vec3(0.3, 0.55, 0.15))), a, 0.72) * vec3(0.96, 0.94, 0.91); }
 		else if (m == 7.0) {
 			a = vec3(0.48, 0.17, 0.19);
-			if (tone > 0.25) { a = (UV.y < 0.27 && UV.y > 0.02 && abs(lp.x) < 0.042) ? vec3(1.0, 0.98, 0.94) : UV.y > 0.66 ? vec3(0.92, 0.48, 0.47) : vec3(0.42, 0.13, 0.17); }
+			if (tone > 0.25) { a = (UV.y < 0.27 && UV.y > 0.02 && abs(lp.x) < mow * 0.6) ? vec3(1.0, 0.98, 0.94) : UV.y > 0.66 ? vec3(0.92, 0.48, 0.47) : vec3(0.42, 0.13, 0.17); }
 		}
 	}
 	a = pow(a, vec3(2.2));
@@ -285,7 +291,7 @@ void fragment() {
 	EMISSION = a * (rim * 0.3 + night * 0.16);
 	{
 		ROUGHNESS = 0.8;
-		SPECULAR = (m == 8.0 || m == 3.0) ? 0.6 : 0.15;
+		SPECULAR = (m == 9.0 || m == 3.0) ? 0.6 : 0.15;
 		ALBEDO *= 1.62;
 		EMISSION = a * hemi * (1.0 - night * 0.6) + a * vec3(1.0, 0.86, 0.66) * rim * 0.45 + a * night * 0.16;
 		if (m == 1.0) { EMISSION += a * vec3(0.10, 0.03, 0.01); }   // Haut leuchtet warm
