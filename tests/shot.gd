@@ -11,7 +11,7 @@ func _ready() -> void:
 	var trip := Meet.role in ["platz", "gast"]
 	if not stufe2.is_empty(): (load("res://scripts/main.gd") as GDScript).set("next", stufe2); trip = true
 	elif a[0] == "look": (load("res://scripts/main.gd") as GDScript).set("next", {"look": {"isle": a[2], "size": int(a[3]), "seed": 4711}})
-	elif not trip: (load("res://scripts/main.gd") as GDScript).set("next", {} if a[0] == "menu" else {"mode": "story" if a[0] == "story" else "free", "demo": a[0] == "demo", "diff": OS.get_environment("DIFF") if OS.get_environment("DIFF") != "" else "normal"})
+	elif not trip: (load("res://scripts/main.gd") as GDScript).set("next", {} if a[0] == "menu" else {"mode": "story" if a[0] == "story" else "free", "demo": a[0] == "demo", "isle": OS.get_environment("LAND") if OS.get_environment("LAND") != "" else "home", "diff": OS.get_environment("DIFF") if OS.get_environment("DIFF") != "" else "normal"})
 	Look.mode = "test"; Look.level = int(OS.get_environment("STUFE")) if OS.get_environment("STUFE") != "" else 3
 	add_child(main)
 	Look.mode = "test"; Look.level = int(OS.get_environment("STUFE")) if OS.get_environment("STUFE") != "" else 3; main.hud.apply_quality()
@@ -4077,3 +4077,39 @@ func ruf() -> void:
 	for e: String in ["say", "ads", "come"]:
 		if main.hud._pages == null: main.hud._pages = ParkBook.new(main.hud)
 		main.hud._pages.part = e; main.hud.open_park_book("buzz"); await shot("ruf_" + e, 14)
+
+func neubahn() -> void:
+	# free neubahn <id…>: jede Bahn von außen (U: Anteile der Fahrt, L: Stufen) und aus der Mitfahrt. Beispiel: LAND=desert
+	main.hud.root.visible = false; main.hud._enter_walk(); await get_tree().process_frame
+	var pk: Park = main.park
+	var us := Array((OS.get_environment("U") if OS.get_environment("U") != "" else "0.0,0.3,0.55").split(",")).map(func(x): return float(x))
+	var ls := Array((OS.get_environment("L") if OS.get_environment("L") != "" else "1,3").split(",")).map(func(x): return int(x))
+	for id in OS.get_cmdline_user_args().slice(2):
+		for l in ls:
+			for b in pk.buildings.duplicate(): pk.remove(b, false)
+			pk.crowd.list = [] as Array[Guest]
+			road(8, 22, 31, 23)
+			var d := Catalog.item(id)
+			var r: Ride = pk.place(id, Vector2i(20 - d.w / 2, 22 - d.d), 0, true)
+			for i in range(2, l + 1): r.set_level(i)
+			for i in r.riders.size():
+				var g: Guest = pk.crowd.spawn(); r.riders[i] = g; g.board(r, i)
+			RenderingServer.render_loop_enabled = false
+			r._start(); r.state = Ride.RUN; r.run_t = 0.0
+			var n := 0
+			for u: float in us:
+				while r.run_t < u * r.duration:
+					r.run_t += H; Game.gtime += H; r._run(H)
+				for i in 8: pk.crowd.tick(0.0001)
+				RenderingServer.render_loop_enabled = true
+				var c := r.position + Vector3(0, d.h * 0.42, 0)
+				main.rig.cam.fov = 40; main.rig.set_process(false)
+				main.rig.cam.global_position = c + Vector3(6.5 + d.w * 0.35, d.h * 0.55 + 2.0, 12.0 + d.w * 0.9); main.rig.cam.look_at(c)
+				pk.crowd.draw(); await shot("nb_%s_%d_%d" % [id, l, n], 3)
+				var st: Transform3D = r.seat_transform(mini(1, r.seats.size() - 1))
+				main.rig.cam.fov = 70
+				main.rig.cam.global_transform = Transform3D(st.basis.rotated(st.basis.x, r.cam_tilt), st * r.cam_off).looking_at(st * r.cam_off + (st.basis.rotated(st.basis.x, -r.cam_tilt) * Vector3(0, 0, 1)) * 5.0)
+				await shot("nb_%s_%d_%d_i" % [id, l, n], 2)
+				RenderingServer.render_loop_enabled = false
+				n += 1
+	RenderingServer.render_loop_enabled = true
