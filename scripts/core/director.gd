@@ -139,7 +139,7 @@ func _new_day() -> void:
 ## Wetter, das zur Jahreszeit passt.
 func _sky() -> String:
 	if Game.isle != "home":
-		return {"desert": "heat", "snow": "snow", "jungle": ["rain", "heat"].pick_random(), "cloud": "heat", "deep": "mess"}[Game.isle]
+		return {"desert": "heat", "snow": "snow", "jungle": ["rain", "heat"].pick_random(), "cloud": "heat", "deep": "mess", "dino": ["heat", "mess"].pick_random()}[Game.isle]
 	return {"spring": ["rain", "rain", "heat"], "summer": ["heat", "heat", "rain"], "autumn": ["rain"], "winter": ["snow"]}[park.season.now].pick_random()
 
 

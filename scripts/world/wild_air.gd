@@ -6,11 +6,12 @@ extends Node3D
 const FLY := {
 	"jungle": [["parrot", 12, 1.5, 1, 9.0, 0.55, 26.0, 13.0, 0.10], ["butterfly", 34, 1.0, 1, 11.0, 0.40, 0.0, 1.8, 0.0]],
 	"desert": [["vulture", 5, 1.7, 1, 1.2, 0.10, 20.0, 30.0, 0.06]],
+	"dino": [["ptero", 11, 2.1, 1, 3.4, 0.42, 30.0, 17.0, 0.055]],
 	"cloud": [["swan", 8, 1.7, 1, 3.2, 0.35, 34.0, 20.0, 0.05], ["starlet", 40, 1.0, 1, 2.0, 0.0, 0.0, 1.8, 0.0]],
 }
 ## Nebel: [Farbe, Stärke, Anzahl, Breite, Höhe, Lage y, Weg]; Strahlen: [Farbe, Anzahl]
-const MIST := {"jungle": [Color("e6f5da"), 0.46, 34, 46.0, 9.0, 3.0, 34.0], "snow": [Color("f4faff"), 0.42, 30, 60.0, 11.0, 4.0, 70.0], "desert": [Color("f6d9a0"), 0.34, 26, 70.0, 7.0, 2.0, 80.0], "cloud": [Color("fff2fb"), 0.42, 34, 60.0, 12.0, 0.0, 30.0], "deep": [Color("8fd8ea"), 0.22, 20, 60.0, 14.0, 4.0, 30.0]}
-const RAYS := {"jungle": [Color("fff0b4"), 15], "cloud": [Color("fff0d8"), 10]}
+const MIST := {"jungle": [Color("e6f5da"), 0.46, 34, 46.0, 9.0, 3.0, 34.0], "snow": [Color("f4faff"), 0.42, 30, 60.0, 11.0, 4.0, 70.0], "desert": [Color("f6d9a0"), 0.34, 26, 70.0, 7.0, 2.0, 80.0], "cloud": [Color("fff2fb"), 0.42, 34, 60.0, 12.0, 0.0, 30.0], "deep": [Color("8fd8ea"), 0.22, 20, 60.0, 14.0, 4.0, 30.0], "dino": [Color("ffd9b0"), 0.40, 30, 52.0, 10.0, 3.0, 50.0]}
+const RAYS := {"dino": [Color("ffd79a"), 9], "jungle": [Color("fff0b4"), 15], "cloud": [Color("fff0d8"), 10]}
 
 var _fly: Array = []
 var _mist: MultiMeshInstance3D

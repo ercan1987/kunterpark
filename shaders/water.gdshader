@@ -71,6 +71,13 @@ void fragment() {
 		col = mix(vec3(0.62, 0.68, 0.97), vec3(1.0, 0.90, 0.97), smoothstep(0.32, 0.66, cl));
 		col = mix(col, vec3(1.0, 0.78, 0.86), smoothstep(0.55, 0.8, noise(p * 0.018 + 4.0)) * 0.5);
 	}
+	if (biome == 6) {   // warme Lagune: am Ufer Mineralringe wie an einer heißen Quelle, weiter draußen türkisgrün
+		vec3 sea = mix(vec3(0.36, 0.80, 0.70), vec3(0.10, 0.48, 0.56), smoothstep(6.0, 60.0, e));
+		vec3 rim = mix(vec3(0.92, 0.48, 0.20), vec3(0.98, 0.80, 0.36), smoothstep(-3.0, 2.0, e));
+		rim = mix(rim, vec3(0.56, 0.86, 0.60), smoothstep(2.0, 6.0, e));
+		col = mix(rim, sea, smoothstep(4.0, 11.0, e)) + smoothstep(0.98, 1.12, w) * 0.10 * smoothstep(260.0, 60.0, length(p));
+		col = mix(col, vec3(1.0, 0.96, 0.84), foam * 0.45);
+	}
 	if (biome == 5) {   // unter Wasser gibt es keine Wasserfläche: Der Grund fällt ab und wird blau
 		col = mix(vec3(0.60, 0.76, 0.74), vec3(0.24, 0.55, 0.72), smoothstep(-6.0, 34.0, e));
 		col = mix(col, vec3(0.13, 0.38, 0.62), smoothstep(30.0, 120.0, e));
@@ -78,7 +85,7 @@ void fragment() {
 	}
 	ALBEDO = pow(col, vec3(2.2));
 	EMISSION = pow(col, vec3(2.2)) * 0.12 * (1.0 - night);
-	ROUGHNESS = biome >= 4 ? 1.0 : mix(0.25, 1.0, dry);
-	SPECULAR = biome >= 4 ? 0.0 : 0.5 * (1.0 - dry);
+	ROUGHNESS = biome == 4 || biome == 5 ? 1.0 : mix(0.25, 1.0, dry);
+	SPECULAR = biome == 4 || biome == 5 ? 0.0 : 0.5 * (1.0 - dry);
 	NORMAL = normalize((VIEW_MATRIX * vec4(normalize(vec3((noise(p * 1.1 + t) - 0.5) * 0.16, 1.0, (noise(p * 1.1 - t + 5.0) - 0.5) * 0.16)), 0.0)).xyz);
 }

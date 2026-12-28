@@ -44,6 +44,11 @@ void sky() {
 		vec3 au = mix(vec3(0.20, 1.0, 0.62), vec3(0.62, 0.36, 1.0), clamp(h * 1.6 - 0.15 + 0.3 * sin(q.x * 2.0), 0.0, 1.0));
 		c += au * band * curt * smoothstep(0.03, 0.22, h) * mix(0.20, 0.95, night);
 	}
+	if (biome == 6) {   // Vulkanluft: aprikosenfarbene Schleier, Glutschein im Norden
+		float hz = puff(EYEDIR.xz / (h + 0.24) * 0.5 + 9.0);
+		c = mix(c, mix(horizon, vec3(1.0, 0.80, 0.56), 0.5), (0.25 + 0.55 * hz) * smoothstep(0.65, 0.02, h) * (1.0 - night * 0.75));
+		c += vec3(1.0, 0.34, 0.10) * pow(max(0.0, -EYEDIR.z), 5.0) * smoothstep(0.42, 0.0, h) * mix(0.16, 0.42, night);
+	}
 	if (biome == 3) {   // feuchter Dunst, der zum Horizont hin golden wird
 		float hz = puff(EYEDIR.xz / (h + 0.30) * 0.6 + 3.0);
 		c = mix(c, mix(horizon, vec3(1.0, 0.98, 0.84), 0.4), (0.30 + 0.5 * hz) * smoothstep(0.75, 0.05, h) * (1.0 - night * 0.75));

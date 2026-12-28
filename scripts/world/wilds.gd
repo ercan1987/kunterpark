@@ -17,11 +17,13 @@ const INNER := {
 		["crystal", 7, 1, 0.7, 1.2, 0.2, false], ["shroom", 9, 1, 0.55, 1.0, 0.25, false], ["flosslow", 16, 1, 0.6, 1.2, 0.2, false], ["bell", 14, 0, 0.6, 1.0, 0.3, false], ["starbloom", 26, 0, 0.6, 1.1, 0.0, false]],
 	"deep": [["vent", 1, 3, 0.45, 0.65, 0.3, true], ["clam", 1, 2, 0.6, 0.9, 0.0, false], ["kelplow", 44, 1, 0.7, 1.7, 0.6, false], ["table", 5, 1, 0.7, 1.2, 0.3, false], ["garden0", 7, 1, 0.7, 1.3, 0.2, false], ["garden1", 7, 1, 0.7, 1.3, 0.2, false], ["garden2", 7, 1, 0.7, 1.3, 0.2, false],
 		["fan", 6, 1, 0.7, 1.2, 0.3, false], ["tubes", 7, 1, 0.7, 1.2, 0.2, false], ["brain", 8, 1, 0.6, 1.2, 0.2, false], ["anemone", 7, 1, 0.6, 1.05, 0.2, false]],
+	"dino": [["basalt", 2, 2, 0.8, 1.2, 0.0, true], ["horsetail", 5, 2, 0.6, 0.95, 0.3, true], ["treefern", 5, 2, 0.75, 1.1, 0.3, true], ["cycad", 11, 1, 0.65, 1.1, 0.3, true], ["spring", 2, 2, 0.75, 1.3, 0.0, false], ["nest", 1, 2, 0.8, 1.05, 0.0, false], ["skull", 1, 1, 0.7, 1.0, 0.0, false], ["bones", 2, 1, 0.7, 1.1, 0.0, false],
+		["track", 3, 2, 0.8, 1.2, 0.0, false], ["crack", 2, 1, 0.8, 1.3, 0.0, false], ["rock", 7, 1, 0.5, 1.0, 0.0, false], ["bloom", 16, 0, 0.6, 1.05, 0.35, false], ["fern", 120, 0, 0.6, 1.35, 0.25, false]],
 	"snow": [["icebig", 1, 3, 0.45, 0.7, 0.0, true], ["pond", 2, 2, 0.8, 1.15, 0.0, false], ["fir1", 2, 3, 0.45, 0.62, 0.3, true], ["man", 1, 2, 0.6, 0.75, 0.0, true], ["rock", 3, 1, 0.6, 1.0, 0.0, false], ["ice", 7, 1, 0.7, 1.3, 0.2, false],
 		["firlow", 14, 1, 0.7, 1.35, 0.3, false], ["drift0", 40, 1, 0.8, 1.7, 0.0, false], ["drift1", 34, 1, 0.8, 1.6, 0.0, false], ["bump", 60, 0, 0.6, 1.2, 0.0, false]],
 }
 ## Saum: [am Weg, am Haus], je Feldkante ein Stück
-const HEM := {"jungle": ["edge", "edge"], "snow": ["berm", "berm"], "desert": ["berm", "berm"], "cloud": ["edge", "edge"], "deep": ["edge", "edge"]}
+const HEM := {"jungle": ["edge", "edge"], "snow": ["berm", "berm"], "desert": ["berm", "berm"], "cloud": ["edge", "edge"], "deep": ["edge", "edge"], "dino": ["edge", "edge"]}
 ## außen: [Modell, Anzahl auf der kleinsten Insel, kleinste und größte Größe, Abstand zum Zaun ab, bis, Abstand zueinander, tief im Boden]
 const OUTER := {
 	"jungle": [["giant0", 30, 0.75, 1.15, 7.0, 40.0, 6.0, 0.2], ["giant1", 26, 0.75, 1.1, 9.0, 40.0, 6.0, 0.2], ["mid", 90, 0.8, 1.4, 3.5, 40.0, 3.0, 0.1], ["palm", 60, 0.7, 1.15, 2.5, 40.0, 2.6, 0.1], ["bamboo", 26, 0.8, 1.3, 2.5, 30.0, 2.4, 0.0],
@@ -32,6 +34,8 @@ const OUTER := {
 		["crystal", 34, 0.9, 2.4, 1.4, 34.0, 1.4, 0.0], ["shroom", 40, 0.9, 1.9, 1.3, 30.0, 1.4, 0.0], ["flosslow", 70, 0.9, 1.8, 1.1, 34.0, 1.2, 0.0], ["bell", 50, 0.8, 1.4, 1.0, 26.0, 0.9, 0.0], ["starbloom", 80, 0.8, 1.5, 1.0, 30.0, 0.8, 0.0]],
 	"deep": [["kelp0", 80, 0.7, 1.2, 4.0, 40.0, 2.4, 0.2], ["kelp1", 80, 0.7, 1.25, 3.0, 40.0, 2.2, 0.2], ["vent", 10, 1.0, 1.8, 6.0, 34.0, 5.0, 0.2], ["table", 34, 1.2, 2.6, 1.8, 34.0, 2.4, 0.1], ["garden0", 30, 1.0, 2.2, 1.4, 36.0, 2.0, 0.1], ["garden1", 30, 1.0, 2.2, 1.4, 36.0, 2.0, 0.1], ["garden2", 30, 1.0, 2.2, 1.4, 36.0, 2.0, 0.1],
 		["fan", 30, 1.0, 2.4, 1.4, 34.0, 1.6, 0.0], ["tubes", 34, 1.0, 2.2, 1.4, 34.0, 1.5, 0.0], ["brain", 34, 1.0, 2.4, 1.4, 34.0, 1.8, 0.0], ["anemone", 24, 0.9, 1.7, 1.4, 26.0, 1.4, 0.0], ["kelplow", 260, 0.9, 2.2, 1.0, 40.0, 0.8, 0.0]],
+	"dino": [["arau0", 30, 0.75, 1.2, 6.0, 40.0, 6.0, 0.2], ["arau1", 22, 0.7, 1.1, 9.0, 40.0, 6.5, 0.2], ["tailbig", 46, 0.6, 1.15, 3.0, 38.0, 3.4, 0.1], ["treefern", 90, 0.8, 1.6, 2.0, 38.0, 2.4, 0.1], ["cycad", 110, 0.8, 1.7, 1.4, 38.0, 1.8, 0.1], ["basaltbig", 12, 0.6, 1.2, 5.0, 36.0, 6.0, 0.3], ["basalt", 24, 1.0, 2.0, 2.0, 36.0, 3.0, 0.1],
+		["spring", 16, 1.0, 2.4, 2.5, 26.0, 4.0, 0.0], ["nest", 7, 1.1, 1.7, 2.0, 14.0, 4.0, 0.0], ["crack", 16, 1.0, 2.0, 1.5, 30.0, 2.0, 0.0], ["rock", 60, 0.8, 2.2, 1.2, 38.0, 1.8, 0.1], ["bloom", 60, 0.9, 1.6, 1.0, 20.0, 0.9, 0.0], ["fern", 330, 0.9, 2.0, 0.9, 38.0, 0.8, 0.0]],
 	"snow": [["fir0", 95, 0.75, 1.3, 4.0, 40.0, 3.8, 0.1], ["fir1", 85, 0.7, 1.25, 2.8, 40.0, 3.2, 0.1], ["icebig", 16, 0.7, 1.5, 4.0, 38.0, 4.0, 0.2], ["rock", 26, 0.9, 2.2, 1.8, 40.0, 2.4, 0.1], ["ice", 40, 0.9, 2.2, 1.4, 40.0, 1.5, 0.0], ["firlow", 90, 0.8, 1.7, 1.4, 38.0, 1.4, 0.0],
 		["drift0", 190, 1.2, 3.2, 1.2, 42.0, 2.0, 0.1], ["drift1", 150, 1.2, 3.0, 1.2, 42.0, 2.0, 0.1], ["bump", 120, 0.9, 2.0, 0.8, 30.0, 1.2, 0.0]],
 }
@@ -41,6 +45,7 @@ const SHOW := {
 	"desert": [["cliff", 0, 0.5, 26.0, 0.0, 1.0], ["oasis", -1, 0.34, 9.5, 90.0, 1.15], ["sphinx", 1, 0.40, 9.0, -90.0, 0.95], ["ribs", 1, 0.78, 7.0, 20.0, 0.95], ["obelisk", -1, 0.62, 3.6, 0.0, 1.0], ["obelisk", -1, 0.70, 3.6, 0.0, 1.0], ["arch", -1, 0.90, 9.0, 70.0, 1.0], ["camels", -1, 0.48, 4.0, 100.0, 1.0], ["arch", 0, 0.12, 8.0, 15.0, 0.95], ["camels", 1, 0.58, 4.0, -80.0, 0.95]],
 	"cloud": [["cliff", 0, 0.5, 26.0, 0.0, 1.0], ["moon", 1, 0.40, 9.0, -60.0, 1.15], ["arch", -1, 0.40, 8.0, 80.0, 1.0], ["arch", 1, 0.80, 8.0, 95.0, 0.8], ["moon", -1, 0.82, 9.0, 40.0, 0.7]],
 	"deep": [["cliff", 0, 0.5, 26.0, 0.0, 1.0], ["ship", -1, 0.36, 8.0, 15.0, 1.25], ["arch", 1, 0.42, 8.0, -85.0, 1.25], ["statue", 1, 0.76, 7.0, 0.0, 1.0], ["statue", -1, 0.76, 7.0, 30.0, 0.9], ["clam", -1, 0.60, 3.6, 90.0, 1.4], ["arch", 0, 0.12, 8.0, 20.0, 1.0], ["clam", 1, 0.60, 3.6, -90.0, 1.2]],
+	"dino": [["cliff", 0, 0.5, 27.0, 0.0, 1.0], ["bronto", -1, 0.34, 9.0, 100.0, 1.0], ["rex", 1, 0.40, 6.0, -90.0, 1.0], ["family", 1, 0.60, 4.5, -80.0, 1.1], ["ribs", -1, 0.72, 8.5, 12.0, 0.9], ["terrace", 1, 0.80, 8.0, -90.0, 0.95], ["terrace", 0, 0.13, 8.0, 10.0, 1.0], ["bronto", 0, 0.86, 11.0, -30.0, 0.85], ["family", -1, 0.54, 4.5, 90.0, 0.9]],
 	"snow": [["cliff", 0, 0.5, 27.0, 0.0, 1.0], ["arch", -1, 0.36, 7.0, 80.0, 1.25], ["igloo", 1, 0.44, 6.5, -80.0, 1.05], ["igloo", 1, 0.58, 8.0, -110.0, 0.8], ["penguins", 1, 0.50, 3.0, -90.0, 0.9], ["bear", -1, 0.62, 4.0, 100.0, 1.0], ["man", -1, 0.80, 3.6, 80.0, 1.3], ["man", 1, 0.88, 4.0, -70.0, 1.1], ["penguins", 0, 0.28, 4.5, 10.0, 0.95], ["bear", 0, 0.74, 5.0, -20.0, 1.1]],
 }
 ## Ferne: [Modell, Anzahl, Abstand vom Rand ab, bis, kleinste und größte Größe, auch im Süden?]
@@ -49,9 +54,10 @@ const RING := {
 	"desert": [["dune", 26, 2.0, 60.0, 0.9, 1.7, true], ["butte0", 9, 40.0, 130.0, 0.8, 1.4, true], ["butte1", 8, 40.0, 140.0, 0.8, 1.4, true], ["arch", 7, 18.0, 60.0, 2.0, 3.6, false]],
 	"cloud": [["tower0", 12, 40.0, 130.0, 0.8, 1.4, true], ["tower1", 13, 34.0, 120.0, 0.8, 1.4, true], ["heap1", 40, 3.0, 50.0, 1.5, 4.0, false], ["floater0", 7, 20.0, 70.0, 0.9, 1.6, true], ["floater1", 9, 12.0, 80.0, 0.9, 1.7, true], ["arch", 6, 24.0, 80.0, 2.0, 3.4, false]],
 	"deep": [["reef0", 10, 8.0, 60.0, 0.7, 1.3, false], ["reef1", 9, 8.0, 70.0, 0.7, 1.2, false], ["mount", 18, 40.0, 110.0, 0.9, 1.6, true], ["kelp0", 60, 2.0, 40.0, 1.0, 1.7, false]],
+	"dino": [["mesa", 15, 40.0, 130.0, 0.8, 1.5, true], ["volcano0", 5, 62.0, 130.0, 0.8, 1.2, true], ["volcano1", 5, 60.0, 140.0, 0.8, 1.2, true], ["wader", 6, 14.0, 46.0, 0.8, 1.3, false], ["arau1", 24, 4.0, 40.0, 1.0, 1.6, false]],
 	"snow": [["peak0", 12, 62.0, 120.0, 0.7, 1.15, true], ["peak1", 13, 60.0, 150.0, 0.7, 1.2, true], ["berg0", 14, 12.0, 60.0, 0.6, 1.5, false], ["berg1", 12, 10.0, 60.0, 0.6, 1.4, false], ["floe", 46, 2.0, 40.0, 0.6, 1.6, false]],
 }
-const SWAY := ["palm", "palmlow", "treefern", "banana", "fern", "monstera", "bush", "bloom0", "bloom1", "bamboo", "edge", "mid", "kelp0", "kelp1", "kelplow", "fan", "grass", "bell", "starbloom", "anemone"]
+const SWAY := ["palm", "palmlow", "treefern", "banana", "fern", "monstera", "bush", "bloom0", "bloom1", "bamboo", "edge", "mid", "kelp0", "kelp1", "kelplow", "fan", "grass", "bell", "starbloom", "anemone", "cycad", "bloom"]
 
 var park: Park
 var land := ""
@@ -286,7 +292,7 @@ func _field(f: Vector2i) -> void:
 ## Wie breit steht es ungefähr? Halbmesser bei Größe 1
 func _girth(n: String) -> float:
 	return {"mid": 1.6, "palmlow": 1.0, "treefern": 1.2, "banana": 1.1, "log": 2.0, "rafflesia": 1.0, "saguaro": 1.3, "palm": 0.9, "hoodoo": 2.4, "ripple0": 1.7, "ripple1": 1.7, "stone": 1.1, "jar": 1.0, "pear": 0.9, "aloe": 0.8, "barrel": 0.9, "grass": 0.35, "bow": 5.0, "floss0": 2.4, "lolly": 1.2, "moonlamp": 1.2, "cane": 0.7, "heap0": 2.6, "crystal": 0.6, "shroom": 0.9, "flosslow": 0.9, "bell": 0.7,
-		"vent": 2.0, "clam": 1.6, "table": 1.3, "garden0": 1.1, "garden1": 1.1, "garden2": 1.1, "fan": 0.9, "tubes": 0.7, "brain": 1.0, "anemone": 0.7, "kelplow": 0.3, "drift0": 1.5, "drift1": 1.4, "bump": 0.8, "pond": 2.6, "icebig": 2.0, "fir1": 2.2, "man": 1.4, "rock": 1.4, "firlow": 0.9, "ice": 0.8, "bush": 0.9, "monstera": 0.75, "fern": 0.7}.get(n, 0.6)
+		"vent": 2.0, "clam": 1.6, "table": 1.3, "garden0": 1.1, "garden1": 1.1, "garden2": 1.1, "fan": 0.9, "tubes": 0.7, "brain": 1.0, "anemone": 0.7, "kelplow": 0.3, "drift0": 1.5, "drift1": 1.4, "bump": 0.8, "pond": 2.6, "icebig": 2.0, "fir1": 2.2, "man": 1.4, "rock": 1.4, "firlow": 0.9, "ice": 0.8, "bush": 0.9, "monstera": 0.75, "fern": 0.7, "basalt": 1.4, "horsetail": 1.0, "cycad": 1.0, "spring": 1.9, "nest": 1.1, "skull": 0.8, "bones": 0.9, "track": 1.4, "crack": 1.1, "bloom": 0.5}.get(n, 0.6)
 
 
 ## Je nach Grafikstufe weniger Pflanzen und kürzere Sicht.
@@ -294,7 +300,7 @@ func detail(q: int) -> void:
 	for r: Dictionary in _fields.values():
 		for n: String in r.nodes:
 			var mi: MultiMeshInstance3D = r.nodes[n]
-			var tall := n in ["mid", "palmlow", "treefern", "banana", "icebig", "fir1", "man", "berm", "saguaro", "palm", "hoodoo", "bow", "floss0", "lolly", "moonlamp", "cane", "vent"]
+			var tall := n in ["mid", "palmlow", "treefern", "banana", "icebig", "fir1", "man", "berm", "saguaro", "palm", "hoodoo", "bow", "floss0", "lolly", "moonlamp", "cane", "vent", "basalt", "horsetail", "cycad"]
 			mi.multimesh.visible_instance_count = -1 if q > 1 or tall else mi.multimesh.instance_count * [35, 55][q] / 100
 			mi.visibility_range_end = 0.0 if tall else [45.0, 70.0, 130.0, 210.0][q]
 			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if tall and q > 1 else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -425,11 +431,16 @@ func settle(l: int) -> void:
 
 ## Was sich an der großen Kulisse bewegt
 func _backdrop(at: Node3D) -> void:
-	if land in ["jungle", "snow", "cloud"]:
+	if land in ["jungle", "snow", "cloud", "dino"]:
 		var f := MeshInstance3D.new()
 		f.mesh = _mesh("fall")
 		var m := ShaderMaterial.new()
 		m.shader = preload("res://shaders/fall.gdshader")
+		if land == "dino":                     # zähe, glühende Lava
+			m.set_shader_parameter("low", Color("f04a10"))
+			m.set_shader_parameter("high", Color("ffd24a"))
+			m.set_shader_parameter("speed", 0.16)
+			m.set_shader_parameter("glows", 1.0)
 		f.material_override = m if land != "snow" else out_mat
 		f.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		at.add_child(f)

@@ -9,6 +9,7 @@ const MOOD := {
 	"desert": [Color("3f9ae0"), Color("ffdca0"), Color("ffe0a0"), 70.0, 380.0, 0.74],
 	"cloud": [Color("8d8cf0"), Color("ffcfe6"), Color("fff0e6"), 80.0, 420.0, 0.66],
 	"snow": [Color("3f8fe0"), Color("d6ecff"), Color("fff4e4"), 80.0, 430.0, 0.72],
+	"dino": [Color("4fa6b8"), Color("ffd2a0"), Color("ffe2ac"), 62.0, 330.0, 0.76],
 	"jungle": [Color("5cb8b4"), Color("dcebb4"), Color("ffeeb0"), 58.0, 290.0, 0.78],
 }
 const DEEP := [Color("7fdcec"), Color("3d9fcd"), Color("16407e"), Color("12305f")]      ## unter Wasser: oben und Ferne, am Tag und in der Nacht
@@ -280,7 +281,7 @@ func _scatter() -> void:
 		f.push_back(Transform3D(Basis(Vector3.UP, -PI * 0.5), Vector3(p.x - 1.25, 0, p.z)))
 		f.push_back(Transform3D(Basis(Vector3.UP, PI * 0.5), Vector3(-p.x + 1.25, 0, p.z)))
 	var look: Array = {"home": ["world_tree", "world_pine", "world_rock"], "desert": ["isle_cactus", "isle_palm", "isle_mesa"], "snow": ["world_pine", "isle_crystal", "world_rock"],
-		"jungle": ["isle_jtree", "isle_palm", "world_rock"], "cloud": ["isle_candy", "isle_puff", "isle_puff"], "deep": ["isle_reef", "isle_kelp", "isle_stone"]}[Game.isle]
+		"jungle": ["isle_jtree", "isle_palm", "world_rock"], "cloud": ["isle_candy", "isle_puff", "isle_puff"], "deep": ["isle_reef", "isle_kelp", "isle_stone"]}.get(Game.isle, ["", "", "world_rock"])
 	if Game.isle == "desert":
 		trees = trees.slice(0, trees.size() / 3)
 		pines = pines.slice(0, pines.size() / 4)

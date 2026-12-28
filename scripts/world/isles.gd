@@ -1,8 +1,8 @@
 class_name Isles
 extends RefCounted
-## Die sechs Länder: Aussehen, Regeln, Preise für die Überfahrt und die Aufgaben auf jeder Insel.
+## Die sieben Länder: Aussehen, Regeln, Preise für die Überfahrt und die Aufgaben auf jeder Insel.
 
-const LIST := ["home", "desert", "snow", "jungle", "cloud", "deep"]
+const LIST := ["home", "desert", "snow", "jungle", "cloud", "deep", "dino"]
 ## stars, cost: ab wann und für wie viel man dorthin darf. mess: was der Wind auf die Wege weht.
 ## need: so viel schneller wachsen Bedürfnisse.
 const T := {
@@ -18,9 +18,11 @@ const T := {
 		"rule": "Der Boden ist aus weichen Wolken. Hohe Bahnen machen hier viel mehr Spaß."},
 	"deep": {"name": "Unterwasserwelt", "icon": "fish", "stars": 52, "cost": 400000, "need": {"hunger": 1.45, "tired": 0.35}, "season": "spring", "nr": 5, "mess": "kelp",
 		"rule": "Alle tragen eine Luftblase um den Kopf und schweben: Das macht nicht müde, aber hungrig! Die Strömung spült Algen auf die Wege."},
+	"dino": {"name": "Dinoland", "icon": "dino", "stars": 60, "cost": 650000, "need": {"thirst": 1.3, "toilet": 1.25}, "season": "summer", "nr": 6, "mess": "ash",
+		"rule": "Hier leben echte Saurier! Der Vulkan pustet manchmal Asche auf die Wege, und wer sich so richtig gruselt, muss schneller aufs Klo."},
 }
 const STORM := {"sand": "Ein Sandsturm! Putzi muss die Wege freifegen.", "snow": "Es hat geschneit! Putzi muss die Wege freischaufeln.",
-	"vine": "Über Nacht sind Ranken über die Wege gewachsen!", "puff": "Kleine Wölkchen sind auf den Wegen gelandet!", "kelp": "Die Strömung hat Algen auf die Wege gespült!"}
+	"vine": "Über Nacht sind Ranken über die Wege gewachsen!", "puff": "Kleine Wölkchen sind auf den Wegen gelandet!", "kelp": "Die Strömung hat Algen auf die Wege gespült!", "ash": "Puff! Der Vulkan hat Asche auf die Wege gepustet!"}
 
 const MISSIONS := {
 	"desert": [
@@ -71,7 +73,17 @@ const MISSIONS := {
 		{"k": "build", "id": "subs", "need": 1, "reward": 22000, "text": "Baue die Tauchboot-Reise", "tip": "Du findest sie bei den Schienen. Und die Schildkröten kennen eine Strömung, die euch trägt."},
 		{"k": "clean", "need": 90, "reward": 25000, "text": "Lass 90 Algenhaufen wegfegen", "tip": "Mehr Putzis schaffen es schneller. Und stell dir vor: Auf dem Grund liegt ein versunkenes Schiff! Was wohl darin ist?"},
 		{"k": "world", "need": 5, "reward": 40000, "text": "Bring eine Themenwelt auf 5 Sterne", "tip": "Die Unterwasserstadt passt hier besonders gut hin."},
-		{"k": "guests", "need": 215, "reward": 80000, "text": "Hab 215 Besucher auf einmal unter Wasser", "tip": "Das allerletzte Ziel. Danach gehört dir das ganze Meer!"},
+		{"k": "guests", "need": 215, "reward": 80000, "text": "Hab 215 Besucher auf einmal unter Wasser", "tip": "Das letzte Ziel hier unten. Danach gehört dir das ganze Meer! Spürst du das? Da stampft etwas ganz Großes …"},
+	],
+	"dino": [
+		{"k": "build", "id": "trex", "need": 1, "reward": 20000, "text": "Baue den T-Rex-Express", "tip": "Roaaar! Keine Angst, der tut nichts, der will nur spielen. Bau die Bahn, die mitten durch sein Maul fährt! Und das Dino-Karussell ist auch schon da."},
+		{"k": "shopkinds", "need": 9, "reward": 20000, "text": "Hab 9 verschiedene Buden", "tip": "Dinos gucken macht hungrig und durstig! Neu für dich: der Flugsaurierflug und der Eiertanz. Hörst du es knacken?"},
+		{"k": "guests", "need": 140, "reward": 24000, "text": "Hab 140 Besucher auf einmal im Dinoland", "tip": "Sein Hals ist so lang wie ein Haus! Der Langhalslift hebt dich bis in die Baumkronen."},
+		{"k": "ridekinds", "need": 11, "reward": 26000, "text": "Hab 11 verschiedene Fahrgeschäfte", "tip": "Es zischt und blubbert! Die Geysirhüpfer sind da, und die Dreihörner wippen. Danach wird es richtig heiß."},
+		{"k": "build", "id": "lavaboat", "need": 1, "reward": 30000, "text": "Baue die Lavafahrt", "tip": "Du findest sie bei den Wasserbahnen. Die Boote sind aus Stein, da wird keiner nass! Und die Flitzer scharren schon mit den Krallen."},
+		{"k": "clean", "need": 110, "reward": 32000, "text": "Lass 110 Aschehaufen wegfegen", "tip": "Mehr Putzis schaffen es schneller. Und in der Knochenhöhle hat jemand geniest! Ob da noch einer wohnt?"},
+		{"k": "levels", "need": 7, "reward": 50000, "text": "Bring 7 Gebäude auf Mega", "tip": "Mega-Bahnen findet sogar der T-Rex riesig."},
+		{"k": "guests", "need": 220, "reward": 100000, "text": "Hab 220 Besucher auf einmal im Dinoland", "tip": "Das allerletzte Ziel. Danach bist du der König der Saurier!"},
 	],
 }
 
@@ -90,12 +102,13 @@ const HERE := {"desert": ["coaster", "ferris", "carousel", "cups", "bumper", "tr
 	"snow": ["coaster", "ferris", "carousel", "cups", "bumper", "train", "slide", "fun", "stage", "puppet"],
 	"jungle": ["coaster", "ferris", "carousel", "cups", "bumper", "train", "slide", "fun", "stage", "puppet", "flume", "raft"],
 	"cloud": ["coaster", "ferris", "cups", "bumper", "train", "slide", "fun", "stage", "puppet"],
-	"deep": ["coaster", "ferris", "cups", "bumper", "train", "slide", "fun", "stage", "puppet"]}
+	"deep": ["coaster", "ferris", "cups", "bumper", "train", "slide", "fun", "stage", "puppet"],
+	"dino": ["coaster", "ferris", "cups", "bumper", "train", "slide", "fun", "stage", "puppet"]}
 
 
 ## "auf der Wolkeninsel", aber "in der Unterwasserwelt"
 static func where(id: String) -> String:
-	return ("in der " if id == "deep" else "auf der ") + str(T[id].name)
+	return ({"deep": "in der ", "dino": "im "}.get(id, "auf der ") as String) + str(T[id].name)
 
 
 static var old := false             ## ein geteilter Park von früher wird aufgebaut: seine Bahnen dürfen bleiben
