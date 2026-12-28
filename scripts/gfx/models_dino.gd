@@ -416,7 +416,7 @@ static func _bronto(o: Dictionary) -> void:
 	for i in 6:
 		var a := TAU * (i + 0.5) / 6.0
 		k.tube([Vector3(0, -0.02, 0), Vector3(cos(a) * 0.55, -0.62, sin(a) * 0.55), Vector3(cos(a) * 1.10, -1.52, sin(a) * 1.10)], 0.030, 5)
-	k.paint(W.WOOD2, 0.12).push(Vector3(0, -0.62, 0)).torus(0.55, 0.045, 18, 5).pop().push(Vector3(0, -1.52, 0)).torus(1.12, 0.065, 28, 6).pop()
+	k.paint(W.WOOD2, 0.12).push(Vector3(0, -1.52, 0)).torus(1.12, 0.065, 28, 6).pop()
 	k.paint(W.HIDE2, 0.12).push(Vector3(0, -2.36, 0)).lathe([Vector2(0, 0), Vector2(0.62, 0.02), Vector2(0.98, 0.26), Vector2(1.12, 0.62), Vector2(1.04, 0.62), Vector2(0.90, 0.34), Vector2(0, 0.24)], 26).pop()
 	for i in 12:
 		var a := TAU * i / 12.0

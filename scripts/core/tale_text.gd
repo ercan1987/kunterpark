@@ -17,7 +17,7 @@ const CAST := {
 	"s1": ["pinguin", "du"], "s2": ["pinguin", "du"], "s3": ["pinguin", "du", "bommel"],
 	"j1": ["faultier", "du"], "j2": ["faultier", "du"], "j3": ["faultier", "du", "bommel"],
 	"c1": ["schaf", "du"], "c2": ["schaf", "du"], "c3": ["schaf", "du", "bommel"],
-	"u1": ["krake", "du"], "u2": ["krake", "du"], "u3": ["krake", "du", "bommel"],
+	"u1": ["krake", "du"], "u2": ["krake", "du"], "u3": ["krake", "du", "bommel"], "r1": ["rexi", "du"], "r2": ["rexi", "du"], "r3": ["rexi", "du", "bommel"],
 }
 
 const S := {
@@ -195,6 +195,25 @@ const S := {
 		["schaf", "Oh, schau! Das rosa Licht! Es kommt genau zu dir!", {"show": "shard3", "m": 2}],
 		["bommel", "Der rosa Splitter! Die Freundschaft! Das ist der wichtigste von allen.", {"m": 2, "p": 4}],
 		["schaf", "Weißt du, die Freundschaft war nie weg. Sie hat nur gewartet, bis jemand sie sucht.", {"m": 2, "opts": [["Wie bei Trudel und Gerti", "Genau. Grüß die beiden von mir!"], ["Gruppenkuscheln!", "Mähähä! Alle auf einmal!"]]}],
+	],
+	"r1": [
+		["rexi", "Achtung! Jetzt kommt ein ganz gefährliches Brüllen! Miep.", {"m": 1}],
+		["rexi", "Oh. Es ist schon wieder nur ein Miep. Ich bin Rumpel. Ich bin ein echter Saurier. Glaube ich.", {"p": 9, "m": 0, "opts": [["Ich hab mich echt erschreckt!", "Wirklich? Auch wenn nicht, sag bitte ja!"], ["Ein Miep ist doch süß!", "Süß? Ich wollte schrecklich sein! Na gut. Schrecklich süß."]]}],
+		["rexi", "Meine Mama brüllt so laut, dass die Kokosnüsse vom Baum fallen. Und Papa erst!", {"m": 2}],
+		["rexi", "Morgen ist das große Vulkanbrüllen. Da brüllt jeder einmal, und der Vulkan antwortet. Und ich mach Miep.", {"show": "horn", "m": 0}],
+		["rexi", "Bau du deinen Park! Ich übe so lange. Miep. Miep! Hm.", {"m": 1}],
+	],
+	"r2": [
+		["rexi", "Ich hab eine Idee! Es gibt Echosteine. Die machen alles lauter, was man hineinruft.", {"show": "find_echo", "m": 2, "p": 4}],
+		["rexi", "Der Vulkan hat fünf davon in deinen Park gepustet. Mit denen klappt es bestimmt!", {"m": 2}],
+		["rexi", "Und wenn sie lachen? Beim letzten Mal haben alle gelacht.", {"m": 0, "opts": [["Dann lachen wir einfach mit!", "Mitlachen? Das hab ich noch nie probiert."], ["Ich stehe neben dir", "Ganz nah? So nah, dass ich dein Bein festhalten kann?"]]}],
+	],
+	"r3": [
+		["rexi", "Fünf Echosteine! Jetzt steck ich sie alle ins Horn. Eins, zwei … ich trau mich nicht.", {"show": "horn", "p": 4, "m": 1}],
+		["bommel", "Weißt du was? Ich hab früher auch immer ganz leise gelacht. Bis einer mitgelacht hat!", {"p": 8, "m": 2}],
+		["rexi", "Na gut. Ich hol ganz, ganz tief Luft. Und dann … MIEP!", {"do": "roar", "p": 8, "m": 2}],
+		["rexi", "Hast du das gehört? Der Vulkan hat Miep gesagt! Er hat noch nie jemandem mit Miep geantwortet!", {"p": 4, "m": 2}],
+		["rexi", "Mama sagt, ein Brüllen hat jeder. Aber mein Miep, das hab nur ich.", {"m": 2, "opts": [["Das ist das beste Miep der Welt!", "Miep! Das heißt: Danke!"], ["Bringst du es mir bei?", "Klar! Mund auf, Augen zu, und an Pudding denken."]]}],
 	],
 	"u1": [
 		["krake", "Blubb! Huch! Hast du mich erschreckt. Jetzt ist meine ganze Tinte weg.", {"m": 1}],

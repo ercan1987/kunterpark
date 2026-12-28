@@ -6,7 +6,7 @@ extends RefCounted
 const F := preload("res://scripts/gfx/models_film.gd")
 const G := preload("res://scripts/gfx/models_grow.gd")
 
-const FIGURES := ["trudel", "gerti", "uhu", "fennek", "pinguin", "faultier", "schaf", "krake"]
+const FIGURES := ["trudel", "gerti", "uhu", "fennek", "pinguin", "faultier", "schaf", "krake", "rexi"]
 const HEAD := Vector2(5, 6)
 const TORSO := Vector2(0, 6)
 const LEFT := Vector2(3, 6)
@@ -34,6 +34,7 @@ static func add(o: Dictionary) -> void:
 	_faultier(o)
 	_schaf(o)
 	_krake(o)
+	_rexi(o)
 	_things(o)
 	_tower(o)
 
@@ -280,6 +281,37 @@ static func _schaf(o: Dictionary) -> void:
 	_muzzle(k, Color("fbe5d4"), Color("e58f94"))
 
 
+## Rumpel: T-Rex-Kind mit riesigem Kopf, winzigen Ärmchen, Schwanz und einer Eierschale als Mütze
+static func _rexi(o: Dictionary) -> void:
+	var k := _fig(o, "rexi", true)
+	var c := Color("a2d98e")
+	var pale := Color("fff0c8")
+	k.part = TORSO
+	_e(k, Vector3(0, 0.40, 0.0), Vector3(0.215, 0.215, 0.195), c, Vector3.ZERO, 14)
+	_e(k, Vector3(0, 0.41, 0.055), Vector3(0.165, 0.185, 0.155), pale, Vector3.ZERO, 13)
+	_tail(k, [Vector3(0, 0.36, -0.10), Vector3(0, 0.22, -0.32), Vector3(0.03, 0.15, -0.52), Vector3(0.09, 0.19, -0.68)], [0.155, 0.115, 0.065, 0.015], c)
+	for i in 4:                                # Zacken
+		k.paint(Color("f3a13a"), 0.3).push([Vector3(0, 0.60, -0.15), Vector3(0, 0.47, -0.22), Vector3(0, 0.335, -0.33), Vector3(0.015, 0.235, -0.46)][i], Vector3(-50 - i * 9, 0, 0)).lathe([Vector2(0.050 - 0.006 * i, -0.02), Vector2(0, 0.10 - 0.012 * i)], 7).pop()
+	k.paint(Color("e8604a"), 0.2).push(Vector3(0, 0.632, 0.01), Vector3(6, 0, 0)).torus(0.125, 0.034, 16, 6).pop()          # Halstuch
+	k.push(Vector3(0, 0.6, 0.15), Vector3(188, 0, 0)).lathe([Vector2(0.075, 0), Vector2(0, 0.14)], 8).pop()
+	for s: float in [-1.0, 1.0]:
+		k.part = Vector2(1.0 if s < 0.0 else 2.0, 6)
+		_e(k, Vector3(s * 0.115, 0.055, 0.05), Vector3(0.105, 0.06, 0.145), c, Vector3.ZERO, 10)
+		for i in 3:
+			_e(k, Vector3(s * 0.115 + (i - 1) * 0.055, 0.035, 0.185), Vector3(0.026, 0.026, 0.034), Color("fff6dc"), Vector3.ZERO, 6)
+	k.part = HEAD
+	_e(k, Vector3(0, 0.79, 0.165), Vector3(0.205, 0.105, 0.155), c.lightened(0.10), Vector3.ZERO, 14)          # breite Schnauze
+	for s: float in [-1.0, 1.0]:
+		_e(k, Vector3(s * 0.070, 0.855, 0.285), Vector3(0.020, 0.016, 0.014), Color("4d6b30"), Vector3.ZERO, 6)
+		k.paint(Color.WHITE, 0.5).push(Vector3(s * 0.115, 0.752, 0.262), Vector3(180, 0, 0)).lathe([Vector2(0.022, 0), Vector2(0, 0.045)], 6).pop()
+	for e: Array in [[-0.17, 1.02, -0.10, 0.034], [0.19, 0.98, -0.07, 0.028], [0.12, 1.10, -0.13, 0.026]]:
+		_e(k, Vector3(e[0], e[1], e[2]), Vector3.ONE * float(e[3]), c.darkened(0.16), Vector3.ZERO, 7)
+	k.push(Vector3(0.05, 1.075, -0.045), Vector3(-10, 0, -13), Vector3.ONE * 0.80)          # Eierschale
+	DinoKit.half_egg(k, Vector3(0, 0.215, 0), 0.265, 0.235, Color("fff8e6"), Color("e8604a"), true, 7)
+	k.pop()
+	_brows(k, Color("5f8f3c"))
+
+
 ## Olli: großer weicher Kopf, sechs Arme als Rock, zwei zum Winken. Rote Fliege, Matrosenmütze.
 static func _krake(o: Dictionary) -> void:
 	var k := _fig(o, "krake", true)
@@ -382,6 +414,24 @@ static func _things(o: Dictionary) -> void:
 	k.paint(Color("d8574f"), 0.3).push(Vector3(0, -0.02, 0.03)).prism(MeshKit.heart(0.07), 0.02).pop()
 	k.pop()
 	o["tale_letter"] = k
+	k = MeshKit.new()                      # Echostein: rund, mit leuchtender Spirale
+	DinoKit.boulder(k, Vector3(0, 0.17, 0), Vector3(0.20, 0.17, 0.15), Color("8f8290"), 2.0, Color(0, 0, 0, 0), 14)
+	var spiral := []
+	for i in 26:
+		var t := i / 25.0
+		spiral.push_back(Vector3(cos(t * TAU * 2.2) * (0.015 + 0.105 * t), 0.18 + sin(t * TAU * 2.2) * (0.015 + 0.095 * t), 0.150 - 0.035 * t * t))
+	k.paint(Color("ffb63a"), 0.6, 1.1).tube(spiral, 0.017, 6)
+	o["tale_find_echo"] = k
+	k = MeshKit.new()                      # das Urhorn: riesige Muschelspirale auf zwei Knochen
+	DinoKit.bone(k, Vector3(-0.34, 0.03, 0.10), Vector3(-0.12, 0.50, 0.0), 0.045)
+	DinoKit.bone(k, Vector3(-0.34, 0.03, -0.14), Vector3(-0.12, 0.50, 0.0), 0.045)
+	DinoKit.bone(k, Vector3(0.22, 0.03, 0.12), Vector3(0.10, 0.52, 0.0), 0.045)
+	k.paint(Color("f6dcae"), 0.45).tube([Vector3(-0.62, 0.86, 0), Vector3(-0.44, 0.66, 0), Vector3(-0.14, 0.58, 0), Vector3(0.16, 0.66, 0), Vector3(0.40, 0.86, 0)], [0.035, 0.060, 0.095, 0.140, 0.200], 16)
+	k.paint(Color("e2a35c"), 0.4)
+	for e: Array in [[-0.44, 0.66, 0.068, -30.0], [-0.14, 0.58, 0.103, 2.0], [0.16, 0.66, 0.148, 30.0]]:
+		k.push(Vector3(e[0], e[1], 0), Vector3(0, 0, float(e[3]) - 90.0)).torus(float(e[2]), 0.018, 16, 5).pop()
+	k.push(Vector3(0.40, 0.86, 0), Vector3(0, 0, -48)).paint(Color("fff0cc"), 0.45).lathe([Vector2(0.19, -0.02), Vector2(0.24, 0.10), Vector2(0.34, 0.20), Vector2(0.30, 0.20), Vector2(0.19, 0.10), Vector2(0, 0.02)], 20).pop()
+	o["tale_horn"] = k
 	k = MeshKit.new()                      # Singperle auf kleiner Muschel
 	for half: float in [0.0, 1.0]:           # unten flach, oben aufgeklappt
 		k.push(Vector3(0, 0.06, -0.10), Vector3(-6 - half * 66, 0, 0))

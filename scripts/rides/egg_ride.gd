@@ -62,7 +62,7 @@ func _place(dt: float) -> void:
 		var wob := sin(u * 60.0) * smoothstep(0.30, 0.38, u) * smoothstep(0.55, 0.47, u) * pw
 		_tips[i].rotation = Vector3(0, 0, wob * _by(0.055, 0.065, 0.075))
 		var open := lerpf(1.0, smoothstep(0.52, 0.60, u) + smoothstep(0.20, 0.08, u), pw)
-		_lids[i].rotation.x = -lerpf(0.10, 0.66, clampf(open, 0.0, 1.0))
+		_lids[i].rotation.x = -lerpf(0.22, 0.72, clampf(open, 0.0, 1.0))
 
 
 func _run(dt: float) -> void:

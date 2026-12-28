@@ -79,7 +79,7 @@ const MISSIONS := {
 		{"k": "build", "id": "trex", "need": 1, "reward": 20000, "text": "Baue den T-Rex-Express", "tip": "Roaaar! Keine Angst, der tut nichts, der will nur spielen. Bau die Bahn, die mitten durch sein Maul fährt! Und das Dino-Karussell ist auch schon da."},
 		{"k": "shopkinds", "need": 9, "reward": 20000, "text": "Hab 9 verschiedene Buden", "tip": "Dinos gucken macht hungrig und durstig! Neu für dich: der Flugsaurierflug und der Eiertanz. Hörst du es knacken?"},
 		{"k": "guests", "need": 140, "reward": 24000, "text": "Hab 140 Besucher auf einmal im Dinoland", "tip": "Sein Hals ist so lang wie ein Haus! Der Langhalslift hebt dich bis in die Baumkronen."},
-		{"k": "ridekinds", "need": 11, "reward": 26000, "text": "Hab 11 verschiedene Fahrgeschäfte", "tip": "Es zischt und blubbert! Die Geysirhüpfer sind da, und die Dreihörner wippen. Danach wird es richtig heiß."},
+		{"k": "ridekinds", "need": 11, "reward": 26000, "text": "Hab 11 verschiedene Fahrgeschäfte", "tip": "Es zischt und blubbert! Bei den Geysiren wird gehüpft, und das Dreihorn schaukelt schon. Danach wird es richtig heiß."},
 		{"k": "build", "id": "lavaboat", "need": 1, "reward": 30000, "text": "Baue die Lavafahrt", "tip": "Du findest sie bei den Wasserbahnen. Die Boote sind aus Stein, da wird keiner nass! Und die Flitzer scharren schon mit den Krallen."},
 		{"k": "clean", "need": 110, "reward": 32000, "text": "Lass 110 Aschehaufen wegfegen", "tip": "Mehr Putzis schaffen es schneller. Und in der Knochenhöhle hat jemand geniest! Ob da noch einer wohnt?"},
 		{"k": "levels", "need": 7, "reward": 50000, "text": "Bring 7 Gebäude auf Mega", "tip": "Mega-Bahnen findet sogar der T-Rex riesig."},

@@ -320,7 +320,7 @@ func set_sign(text: String) -> void:
 	for l in _signs:
 		l.text = text.to_upper()
 		var w := l.font.get_string_size(l.text, HORIZONTAL_ALIGNMENT_LEFT, -1, 150).x * 0.0063
-		l.pixel_size = 0.0063 * minf(1.0, 5.4 / maxf(w, 0.1))
+		l.pixel_size = 0.0063 * minf(1.0, float({"dino": 4.2}.get(Game.isle, 5.4)) / maxf(w, 0.1))      # im Dinoland schauen rechts und links Köpfe ins Schild
 
 
 func _props() -> void:

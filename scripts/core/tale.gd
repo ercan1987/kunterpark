@@ -12,7 +12,7 @@ extends RefCounted
 const WHO := {
 	"trudel": ["Tante Trudel", "heart", Color("8f6aa6"), 1.0], "gerti": ["Gräfin Glitzer", "crown", Color("d2608f"), 1.25], "uhu": ["Professor Uhu", "idea", Color("8d6446"), 0.75],
 	"bommel": ["Bommel", "talk", Color("e0713a"), 1.6], "fennek": ["Fridolin", "desert", Color("c98a3f"), 1.45], "pinguin": ["Pia", "snowland", Color("4a62a0"), 1.7],
-	"faultier": ["Fiete", "forest", Color("8a6f52"), 0.6], "schaf": ["Wilma", "cloud", Color("5f9cc4"), 1.35], "krake": ["Olli", "fish", Color("8a5fc0"), 1.2], "du": ["Du", "smile", Color("57a35a"), 1.3], "all": ["Alle", "people", Color("57a35a"), 1.3],
+	"faultier": ["Fiete", "forest", Color("8a6f52"), 0.6], "schaf": ["Wilma", "cloud", Color("5f9cc4"), 1.35], "krake": ["Olli", "fish", Color("8a5fc0"), 1.2], "rexi": ["Rumpel", "dino", Color("5f9a3c"), 1.55], "du": ["Du", "smile", Color("57a35a"), 1.3], "all": ["Alle", "people", Color("57a35a"), 1.3],
 }
 const CHAPTERS := [
 	["Das rostige Tor", "Tante Trudel schenkt dir eine Insel mit einem Geheimnis."],
@@ -27,6 +27,7 @@ const CHAPTERS := [
 	["Rosa wie die Freundschaft", "Wilma auf der Wolkeninsel vermisst ihre Lämmchen."],
 	["Das große Lachfest", "Vier Splitter, zwei Freundinnen und ein kleiner Bommel."],
 	["Das Lied der Singmuschel", "Olli hat acht Arme und trotzdem alles fallen gelassen."],
+	["Das kleinste Brüllen der Welt", "Rumpel will brüllen wie ein T-Rex. Heraus kommt nur ein Miep."],
 ]
 ## ch Kapitel, at so viele Aufgaben müssen auf der Insel geschafft sein, who wartet am Tor,
 ## task danach zu tun: hunt = suchen, crowd = viele fröhliche Gäste auf einmal
@@ -69,6 +70,11 @@ const BEATS := {
 		{"id": "u1", "ch": 11, "at": 0, "who": "krake"},
 		{"id": "u2", "ch": 11, "at": 3, "who": "krake", "task": {"k": "hunt", "thing": "pearl", "n": 5, "name": "Singperlen", "icon": "gem"}},
 		{"id": "u3", "ch": 11, "at": 3, "who": "krake"},
+	],
+	"dino": [
+		{"id": "r1", "ch": 12, "at": 0, "who": "rexi"},
+		{"id": "r2", "ch": 12, "at": 3, "who": "rexi", "task": {"k": "hunt", "thing": "echo", "n": 5, "name": "Echosteine", "icon": "volcano"}},
+		{"id": "r3", "ch": 12, "at": 3, "who": "rexi"},
 	],
 }
 const SHARD_ISLES := ["desert", "snow", "jungle", "cloud"]
