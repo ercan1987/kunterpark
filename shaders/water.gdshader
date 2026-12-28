@@ -10,6 +10,7 @@ float noise(vec2 p) {
 }
 uniform vec3 isle = vec3(21.0, 17.0, -6.0);
 uniform int biome = 0;
+#include "res://shaders/deep.gdshaderinc"
 float edge(vec2 p) {
 	vec2 v = p - vec2(0.0, isle.z);
 	float a = atan(v.y, v.x);
@@ -23,8 +24,8 @@ void fragment() {
 	float t = gtime * 0.5;
 	float e = -edge(p) + (noise(p * 0.3 + t * 0.3) - 0.5) * 2.0;
 	vec3 shallow = vec3(0.42, 0.90, 0.90);
-	vec3 deep = vec3(0.16, 0.62, 0.90);
-	vec3 col = mix(shallow, deep, smoothstep(-2.0, 24.0, e));
+	vec3 deepc = vec3(0.16, 0.62, 0.90);
+	vec3 col = mix(shallow, deepc, smoothstep(-2.0, 24.0, e));
 	col = mix(col, vec3(0.12, 0.50, 0.84), smoothstep(40.0, 160.0, e));
 	float w = noise(p * 0.35 + vec2(t, t * 0.6)) + noise(p * 0.8 - vec2(t * 0.8, t * 0.3)) * 0.5;
 	col += smoothstep(0.98, 1.12, w) * 0.14 * smoothstep(260.0, 60.0, length(p));
@@ -42,9 +43,14 @@ void fragment() {
 		float cl = noise(p * 0.05 + t * 0.03) * 0.5 + noise(p * 0.16 - t * 0.05) * 0.32 + noise(p * 0.5 + t * 0.06) * 0.18;
 		col = mix(vec3(0.66, 0.76, 0.98), vec3(1.0, 0.95, 0.98), smoothstep(0.3, 0.68, cl));
 	}
+	if (biome == 5) {   // unter Wasser gibt es keine Wasserfläche: Der Grund fällt ab und wird blau
+		col = mix(vec3(0.60, 0.76, 0.74), vec3(0.24, 0.55, 0.72), smoothstep(-6.0, 34.0, e));
+		col = mix(col, vec3(0.13, 0.38, 0.62), smoothstep(30.0, 120.0, e));
+		col += (noise(p * 0.2) - 0.5) * 0.06 + vec3(0.10, 0.16, 0.15) * caustic(p, gtime * 0.45) * smoothstep(110.0, 30.0, e);
+	}
 	ALBEDO = pow(col, vec3(2.2));
 	EMISSION = pow(col, vec3(2.2)) * 0.12 * (1.0 - night);
-	ROUGHNESS = biome == 4 ? 1.0 : 0.25;
-	SPECULAR = biome == 4 ? 0.0 : 0.5;
+	ROUGHNESS = biome >= 4 ? 1.0 : 0.25;
+	SPECULAR = biome >= 4 ? 0.0 : 0.5;
 	NORMAL = normalize((VIEW_MATRIX * vec4(normalize(vec3((noise(p * 1.1 + t) - 0.5) * 0.16, 1.0, (noise(p * 1.1 - t + 5.0) - 0.5) * 0.16)), 0.0)).xyz);
 }

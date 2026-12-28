@@ -1,12 +1,12 @@
 class_name MapUi
 extends RefCounted
-## Weltkarte: fünf Inseln, Überfahrt, Ankunft.
+## Weltkarte: sechs Länder, Überfahrt, Ankunft.
 
 signal sail
 
-const SPOT := {"home": Vector2(0.14, 0.74), "desert": Vector2(0.36, 0.36), "snow": Vector2(0.55, 0.78), "jungle": Vector2(0.72, 0.32), "cloud": Vector2(0.88, 0.7)}
-const TALL := {"home": Vector2(0.24, 0.88), "desert": Vector2(0.7, 0.74), "snow": Vector2(0.28, 0.54), "jungle": Vector2(0.72, 0.35), "cloud": Vector2(0.32, 0.14)}
-const INK := {"home": Color("8fdc6a"), "desert": Color("f6cf82"), "snow": Color("e9f5ff"), "jungle": Color("4fb562"), "cloud": Color("f3dcff")}
+const SPOT := {"home": Vector2(0.10, 0.74), "desert": Vector2(0.27, 0.36), "snow": Vector2(0.43, 0.78), "jungle": Vector2(0.59, 0.32), "cloud": Vector2(0.75, 0.74), "deep": Vector2(0.90, 0.36)}
+const TALL := {"home": Vector2(0.24, 0.86), "desert": Vector2(0.7, 0.75), "snow": Vector2(0.28, 0.58), "jungle": Vector2(0.72, 0.43), "cloud": Vector2(0.28, 0.27), "deep": Vector2(0.74, 0.14)}
+const INK := {"home": Color("8fdc6a"), "desert": Color("f6cf82"), "snow": Color("e9f5ff"), "jungle": Color("4fb562"), "cloud": Color("f3dcff"), "deep": Color("4f9fd6")}
 
 var hud: Hud
 var _pick := ""
@@ -120,7 +120,7 @@ func _detail(v: VBoxContainer) -> void:
 	if _pick == Game.isle:
 		b.add_child(UiKit.label("Hier bist du gerade.", 21, UiKit.SOFT))
 	elif done >= 0:
-		b.add_child(UiKit.button("Hinfahren", "boat", UiKit.GREEN, _go, Vector2(260, 64), 24))
+		b.add_child(UiKit.button("Abtauchen" if _pick == "deep" else "Hinfahren", "boat", UiKit.GREEN, _go, Vector2(260, 64), 24))
 	elif Game.stars < int(t.stars) and not Game.free_mode():
 		b.add_child(UiKit.icon("lock", 34))
 		b.add_child(UiKit.label("Ab %d Sternen (du hast %d)" % [t.stars, Game.stars], 21, UiKit.SOFT))

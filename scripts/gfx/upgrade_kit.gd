@@ -63,6 +63,20 @@ static func garden(w: float, d: float, lvl: int, small: bool, open := false) -> 
 					elif i % 3 == 1 and lvl > 2:
 						DressCloud.star(k, p + Vector3(0, h * 0.9 + 0.22, 0), 0.12, DressCloud.GOLD, 0.0 if side < 2 else 90.0, 0.7)
 					continue
+				if Catalog.land == "deep":    # Unterwasser: Sandkante mit Muscheln, Korallen, Seesternen und Leuchtperlen
+					var yaw: float = [0.0, 180.0, 90.0, -90.0][side]
+					var hue: Color = DressDeep.REEF[(i / 2 + side) % 6]
+					if i % 4 == 0:
+						DressDeep.coral(k, p + Vector3(0, 0.03, 0), h * 2.2, hue, i + side * 3, 3)
+					elif i % 4 == 2:
+						if lvl > 2:
+							DressDeep.pearl(k, p + Vector3(0, 0.22, 0), 0.17, DressDeep.PEARL, 0.9)
+							k.paint(hue, 0.4).push(p + Vector3(0, 0.05, 0)).lathe([Vector2(0.17, 0), Vector2(0.20, 0.08), Vector2(0.10, 0.10), Vector2(0, 0.10)], 9).pop()
+						else:
+							DressDeep.starfish(k, p + Vector3(0, 0.22, 0), 0.19, hue, Vector3(-14, yaw, 10))
+					else:
+						DressDeep.shell(k, p + Vector3(0, 0.05, 0), 0.22 + 0.04 * (lvl - 2), hue, Vector3(-10, yaw, 0), 0.30, DressDeep.PEARL, 5)
+					continue
 				if Catalog.land == "jungle":  # Dschungel: Bambushecke, dazwischen Blattbüschel und Blüten
 					if i % 3 == 0:
 						for q in 5:
@@ -92,7 +106,7 @@ static func garden(w: float, d: float, lvl: int, small: bool, open := false) -> 
 					var ln: float = (e[0] as Vector3).distance_to(e[1])
 					k.paint(Color("dba873"), 0.08).push(mid + Vector3(0, 0.16, 0)).rbox(Vector3(ln, 0.34, 0.34) if side < 2 else Vector3(0.34, 0.34, ln), 0.06, 1).pop()
 				continue
-			if Catalog.land in ["snow", "jungle", "cloud"]:
+			if Catalog.land in ["snow", "jungle", "cloud", "deep"]:
 				continue
 			# Randsteine
 			var st := int(len_ / 0.55)
@@ -133,6 +147,11 @@ static func _garland(k: MeshKit, a: Vector3, b: Vector3, sag: float) -> void:
 static func _pot(k: MeshKit, p: Vector3, s: float, tall: bool) -> void:
 	k.push(p, Vector3.ZERO, Vector3.ONE * s)
 	k.paint(Color("cf9560") if Catalog.land == "desert" else ModelsFilm.CREAM, 0.2).lathe([Vector2(0, 0), Vector2(0.13, 0), Vector2(0.19, 0.24), Vector2(0.21, 0.24), Vector2(0.21, 0.30), Vector2(0.17, 0.30), Vector2(0, 0.27)], 12)
+	if Catalog.land == "deep":                    # Koralle und Leuchtperle statt Buchsbaum
+		DressDeep.coral(k, Vector3(0, 0.27, 0), 0.85 if tall else 0.55, DressDeep.PINK if tall else DressDeep.CORAL, 2.0, 4)
+		DressDeep.pearl(k, Vector3(0.10, 0.34, 0.12), 0.07, DressDeep.PEARL, 0.8)
+		k.pop()
+		return
 	k.paint(ModelsFilm.PINE, 0.05).push(Vector3(0, 0.44, 0)).sph(Vector3(0.21, 0.2, 0.21), 9, 6).pop()
 	if tall:
 		k.paint(ModelsFilm.TIMBER, 0.1).rod(Vector3(0, 0.5, 0), Vector3(0, 0.86, 0), 0.03, 5)
@@ -153,6 +172,15 @@ static func arch(lvl: int) -> Mesh:
 		for s: float in [-1.0, 1.0]:
 			k.paint(F.CREAM, 0.25).push(Vector3(s * hw, 0, 0)).lathe([Vector2(0.22, 0), Vector2(0.22, 0.16), Vector2(0.13, 0.26), Vector2(0.11, y - 0.12), Vector2(0.17, y), Vector2(0, y)], 12).pop()
 			k.paint(F.GOLD, 0.8).push(Vector3(s * hw, y + 0.12, 0)).ball(0.13 if lvl == 2 else 0.17, 12).pop()
+			if Catalog.land == "deep":            # Muscheln und Perlen statt Efeu
+				for i in 7:
+					var a := i * 2.4
+					var p := Vector3(s * hw + cos(a) * 0.13, 0.42 + i * 0.26, sin(a) * 0.13)
+					if i % 2:
+						DressDeep.pearl(k, p, 0.085, DressDeep.PEARL, 0.7)
+					else:
+						DressDeep.starfish(k, p, 0.17, DressDeep.REEF[i % 6], Vector3(0, rad_to_deg(PI * 0.5 - a), 12))
+				continue
 			for i in 9:
 				var a := i * 2.4
 				k.paint(F.PINE.lightened(0.05 * (i % 3)), 0.05).push(Vector3(s * hw + cos(a) * 0.12, 0.35 + i * 0.2, sin(a) * 0.12)).ball(0.10, 6).pop()

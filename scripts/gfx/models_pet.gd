@@ -189,3 +189,14 @@ static func _hats(o: Dictionary) -> void:
 		k.paint(Color("fffaf2"), 0.05).push(Vector3(cos(a) * r, 1.06 - r * 0.45, sin(a) * r - 0.02)).ball(0.13, 9).pop()
 	_ears(k, Color("4b4458"), Color("ffc4d8"), 0.09, 0.31, 0.88, false)
 	o["hat20"] = k
+	k = MeshKit.new()                                        # 21 Nixenhaar mit Muschelkrone
+	cap.call(k, DressDeep.PINK)
+	for i in 9:
+		var a := lerpf(-2.0, 2.0, i / 8.0)
+		var d := Vector3(sin(a), 0, -cos(a))
+		k.paint(DressDeep.PINK.lerp(DressDeep.LILA, 0.5 * (i % 2)), 0.35).tube([Vector3(0, 1.10, -0.02) + d * 0.10, Vector3(0, 0.98, 0) + d * 0.28, Vector3(0, 0.74, 0) + d * 0.35, Vector3(0, 0.50, 0) + d * 0.33 + Vector3(0.03 * (1 if i % 2 else -1), 0, 0), Vector3(0, 0.34 + 0.06 * (i % 2), 0) + d * 0.40], [0.06, 0.09, 0.09, 0.075, 0.012], 7)
+	DressDeep.shell(k, Vector3(0, 1.10, 0.20), 0.17, DressDeep.SUNNY, Vector3(-16, 0, 0), 0.26, DressDeep.PEARL, 7)
+	for s: float in [-1.0, 1.0]:
+		DressDeep.starfish(k, Vector3(s * 0.21, 1.06, 0.17), 0.085, DressDeep.CORAL, Vector3(-12, s * 34, 0))
+		DressDeep.pearl(k, Vector3(s * 0.115, 1.09, 0.225), 0.035)
+	o["hat21"] = k

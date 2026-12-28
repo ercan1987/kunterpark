@@ -773,7 +773,7 @@ func _pick_card(id: String) -> void:
 		Sfx.ui("error")
 		return
 	if not Game.is_unlocked(id) and d.has("isle"):
-		toast("%s findest du auf der %s. Schau auf die Weltkarte!" % [d.name, Isles.T[d.isle].name], Isles.T[d.isle].icon)
+		toast("%s findest du %s. Schau auf die Weltkarte!" % [d.name, Isles.where(d.isle)], Isles.T[d.isle].icon)
 		Sfx.ui("error")
 		return
 	if not Game.is_unlocked(id) and d.has("tale"):

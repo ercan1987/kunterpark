@@ -2,6 +2,7 @@ shader_type spatial;
 render_mode diffuse_lambert_wrap, specular_disabled;
 // Wiese, Strand und Wege. Die Wege kommen aus einer kleinen Karte (1 Pixel = 1 Kachel).
 #include "res://shaders/meadow.gdshaderinc"
+#include "res://shaders/deep.gdshaderinc"
 global uniform float night;
 global uniform float gtime;
 global uniform float spring;
@@ -88,7 +89,7 @@ float noise(vec2 p) {
 	return mix(mix(hash(i), hash(i + vec2(1, 0)), f.x), mix(hash(i + vec2(0, 1)), hash(i + vec2(1, 1)), f.x), f.y);
 }
 uniform vec3 isle = vec3(21.0, 17.0, -6.0);
-uniform int biome = 0;   // 1 Wüste, 2 Schnee, 3 Dschungel, 4 Wolken
+uniform int biome = 0;   // 1 Wüste, 2 Schnee, 3 Dschungel, 4 Wolken, 5 Meeresgrund
 float edge(vec2 p) {
 	vec2 v = p - vec2(0.0, isle.z);
 	float a = atan(v.y, v.x);
@@ -157,6 +158,14 @@ void fragment() {
 		col = mix(col, vec3(0.80, 0.77, 0.96), smoothstep(0.55, 0.9, noise(p * 0.07 + 60.0)) * 0.55);
 		if (h < 0.012) { col = mix(col, vec3(1.0, 0.85, 0.35), smoothstep(0.09, 0.05, d)); }
 	}
+	if (biome == 5) {   // Meeresgrund: heller Sand mit Rippeln, Seegras und rosa Korallensand
+		float wave = sin(p.x * 1.1 + p.y * 2.9 + n1 * 8.0) * 0.5 + 0.5;
+		col = mix(vec3(0.74, 0.69, 0.55), vec3(0.88, 0.80, 0.64), wave * 0.35 + n2 * 0.65);
+		col = mix(col, vec3(0.90, 0.66, 0.68), smoothstep(0.62, 0.86, noise(p * 0.09 + 70.0)) * 0.50);
+		col = mix(col, vec3(0.45, 0.74, 0.62), smoothstep(0.56, 0.74, weeds(p) + (n2 - 0.5) * 0.12) * 0.62);
+		col = mix(col, vec3(0.45, 0.74, 0.82), 0.34) + (n3 - 0.5) * 0.03;
+		if (h > 0.955) { col = mix(col, h > 0.975 ? vec3(1.0, 0.70, 0.64) : vec3(1.0, 0.97, 0.90), smoothstep(0.12, 0.08, d)); }
+	}
 	vec3 snc = mix(vec3(0.70, 0.78, 0.89), vec3(0.82, 0.87, 0.93), smoothstep(0.2, 0.8, n1 * 0.5 + n2 * 0.5)) + (n3 - 0.5) * 0.025;
 	// Hügel oben heller
 	if (biome == 0) { col = mix(col, vec3(0.80, 0.84, 0.50), clamp(wp.y * 0.06, 0.0, 0.45)); }
@@ -167,7 +176,7 @@ void fragment() {
 	float sand = smoothstep(9.0, 6.5, e + n2 * 2.5 - max(wp.y, 0.0) * 2.0);
 	vec3 sc = mix(vec3(0.94, 0.86, 0.68), vec3(0.89, 0.79, 0.60), n2) + (n3 - 0.5) * 0.03;
 	sc = mix(sc, vec3(0.80, 0.68, 0.48), smoothstep(-0.55, -0.95, wp.y));
-	if (biome == 4) { sc = col; }
+	if (biome >= 4) { sc = col; }
 	sc = mix(sc, vec3(0.93, 0.93, 0.95), snow * 0.45 * smoothstep(0.3, 0.7, n2 + clamp(wp.y, -0.3, 0.3)));
 	col = mix(col, snc, snow * 0.96);
 	col = mix(col, sc, sand);
@@ -345,6 +354,9 @@ void fragment() {
 		if (biome == 4) {   // Regenbogenbrett
 			vec3 bn = hh < 0.25 ? vec3(1.0, 0.80, 0.88) : hh < 0.5 ? vec3(0.80, 0.88, 1.0) : hh < 0.75 ? vec3(1.0, 0.94, 0.75) : vec3(0.82, 0.96, 0.86);
 			pav = mix(vec3(0.66, 0.62, 0.80), bn * 0.92, stone);
+		} else if (biome == 5) {   // Muschelmosaik
+			vec3 bn = hh < 0.22 ? vec3(0.66, 0.88, 0.90) : hh < 0.40 ? vec3(1.0, 0.80, 0.76) : hh < 0.52 ? vec3(0.86, 0.79, 0.97) : hh < 0.60 ? vec3(1.0, 0.89, 0.64) : vec3(0.98, 0.94, 0.88);
+			pav = mix(vec3(0.60, 0.68, 0.74), bn * (0.94 + 0.08 * n2), stone);
 		} else if (biome == 1) { pav = mix(vec3(0.72, 0.50, 0.34), mix(vec3(0.90, 0.77, 0.61), vec3(0.83, 0.67, 0.52), hh), stone); }
 		else if (biome == 3) { pav = mix(vec3(0.38, 0.47, 0.32), mix(mix(vec3(0.70, 0.68, 0.56), vec3(0.80, 0.77, 0.63), hh), vec3(0.50, 0.60, 0.40), smoothstep(0.58, 0.8, n2)), stone); }
 		pav = mix(pav, snc, snow * (0.16 + 0.6 * smoothstep(0.62, 0.8, n2)));
@@ -407,9 +419,12 @@ void fragment() {
 		col = mix(col, vec3(1.0), line * 0.42 * grid);
 	}
 	ALBEDO = pow(col, vec3(2.2));
-	{ ALBEDO *= cloud_sun(p, gtime); }
+	{ ALBEDO *= biome == 5 ? 1.0 : cloud_sun(p, gtime); }
+	float net = 0.0;
+	if (biome == 5) { net = caustic(p, gtime * 0.45) * smoothstep(150.0, 40.0, distance(CAMERA_POSITION_WORLD, wp)); ALBEDO *= vec3(0.92, 1.0, 1.04); }
 	// warmer Lichtschein von Laternen, Buden und Bahnen
 	EMISSION = ALBEDO * vec3(1.0, 0.72, 0.42) * pl.g * night * 1.5 + pow(neon, vec3(2.2)) * (0.35 + night);
 	{ EMISSION += ALBEDO * vec3(0.50, 0.58, 0.70) * (1.0 - night * 0.75); rough = 0.6; ALBEDO *= 1.6; }
+	EMISSION += vec3(0.62, 0.92, 0.90) * net * 0.60 * (1.0 - night * 0.75);
 	ROUGHNESS = rough;
 }

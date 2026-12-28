@@ -1447,7 +1447,7 @@ func fern() -> void:
 
 func karte() -> void:
 	Game.mode = "story"; Game.mission = 30; Game.stars = 30; Game.money = 42000
-	main.hud.map.open(); await shot("k_1", 5); main.hud.map.open("desert"); await shot("k_2", 5); main.hud.map.open("cloud"); await shot("k_3", 5)
+	main.hud.map.open(); await shot("k_1", 5); main.hud.map.open("desert"); await shot("k_2", 5); main.hud.map.open("deep"); await shot("k_3", 5)
 	Saves.use(3); print("Reise ", Game.travel("desert"), " Geld ", Game.money); await _reload(); await shot("k_4", 6)
 	print("jetzt ", Game.isle, " Aufgabe ", Game.missions()[Game.mission].text, " Geld ", Game.money, " wartet ", Game.away.keys(), " Post ", Game.away.home.income, " Kamele frei ", Game.is_unlocked("caravan"), " Teppich ", Game.is_unlocked("carpet"), " Bob ", Game.is_unlocked("bob"))
 	main.hud.saves.close(); main.hud.open_tray("ride"); await shot("k_5", 4)
@@ -1457,11 +1457,11 @@ func karte() -> void:
 func inselspiel() -> void:
 	# der Roboter spielt auf einer fernen Insel: inselspiel desert 8
 	var a := OS.get_cmdline_user_args(); H = 0.1; Saves.use(3); seed(4)
-	Game.mode = "story"; Game.mission = 30; Game.stars = {"desert": 22, "snow": 30, "jungle": 38, "cloud": 46}[a[2]]; Game.money = 400000
+	Game.mode = "story"; Game.mission = 30; Game.stars = {"desert": 22, "snow": 30, "jungle": 38, "cloud": 46, "deep": 54}[a[2]]; Game.money = 400000
 	print("Reise ", Game.travel(a[2])); await _reload(); main.hud.saves.close()
 	for id in ["snacks", "rides", "wins", "photos", "trash", "bumps", "cashed", "inventions", "parades", "lost_kids", "starred", "hunts", "trained"]: Game.stats[id] = 99
 	Game.mission_done.connect(func(t, r): print("  geschafft: ", t, " +", r, " Tag ", main.park.director.day_no, " Sterne ", Game.stars))
-	Game.say.connect(func(t): if "sturm" in t or "geschneit" in t or "Ranken" in t or "Wölkchen" in t: print("  ", t, " Haufen ", main.park.litter_count()))
+	Game.say.connect(func(t): if "sturm" in t or "geschneit" in t or "Ranken" in t or "Wölkchen" in t or "Algen" in t: print("  ", t, " Haufen ", main.park.litter_count()))
 	for r in [[10, 13, 30, 14], [10, 15, 11, 28], [29, 15, 30, 28], [12, 27, 14, 28], [25, 27, 28, 28], [19, 15, 20, 28], [19, 7, 20, 12], [4, 7, 35, 8]]:
 		for y in range(r[1], r[3] + 1): for x in range(r[0], r[2] + 1):
 			var b: Building = main.park.building_at(Vector2i(x, y))
@@ -4119,6 +4119,7 @@ func landschau() -> void:
 	for c in main.hud.get_children(): if c is CanvasItem: c.visible = false
 	main.rig.set_process(false); main.set_process(false)
 	var pk: Park = main.park; sim(40)
+	if OS.get_environment("TAG") != "": Game.day = float(OS.get_environment("TAG")); main.world._update_day()
 	print("Bahnen ", pk.buildings.filter(func(b): return b is Ride).map(func(b): return b.id))
 	var see := func(n: String, p: Vector3, off: Vector3, fov := 40.0) -> void:
 		main.rig.cam.fov = fov; main.rig.cam.global_position = p + off; main.rig.cam.look_at(p); pk.crowd.draw(); await shot(n, 4)

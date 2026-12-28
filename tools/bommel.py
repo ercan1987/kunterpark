@@ -37,7 +37,7 @@ def lines():
                 L += re.findall(r'\["bommel", ' + STR, row)
                 if '"opts"' in row: L += re.findall(r'\["(?:[^"\\]|\\.)*", ' + STR + r'\]', row.split('"opts"')[1])
     grab('core/director.gd', r'return "((?:Upsi|Das Geld)[^"]*)"'); grab('world/isles.gd', r'"(Ein Sandsturm![^"]*)"'); grab('world/isles.gd', r'"(Es hat geschneit![^"]*)"')
-    grab('world/isles.gd', r'"(Über Nacht[^"]*)"'); grab('world/isles.gd', r'"(Kleine Wölkchen[^"]*)"')
+    grab('world/isles.gd', r'"(Über Nacht[^"]*)"'); grab('world/isles.gd', r'"(Kleine Wölkchen[^"]*)"'); grab('world/isles.gd', r'"(Die Strömung[^"]*)"')
     town = open(HERE + '/scripts/world/outside.gd', encoding='utf-8').read()
     for k in ('park', 'bus', 'harbor', 'hangar', 'station'):
         for n in re.findall(STR, re.search(r'"%s": \{"stars": \d+, "names": \[(.*?)\]' % k, town)[1]): L.append(f'Die Leute vom Bau „{n}“ finden nicht zum Tor!')

@@ -11,6 +11,7 @@ var _grass: Mesh
 var _bloom: Mesh
 var _soft: StandardMaterial3D
 var _todo: Array[Vector2i] = []
+var sea := false             ## Unterwasserwelt: Seegras in Flecken, dazwischen Korallen, Muscheln und Seesterne
 var puffy := false           ## Wolkenland: Bauschen statt Gras
 
 
@@ -18,6 +19,7 @@ func setup(p: Park) -> void:
 	park = p
 	_mat.shader = preload("res://shaders/blade.gdshader")
 	puffy = Game.isle == "cloud"
+	sea = Game.isle == "deep"
 	_grass = _make_puff() if puffy else _make_grass()
 	_bloom = _make_bloom()
 	park.changed.connect(refresh)
@@ -206,6 +208,13 @@ func _field(f: Vector2i) -> void:
 					q *= 0.98 / maxf(0.1, maxf(absf(q.x), absf(q.z)))
 				var w := m + q
 				# in Flecken: mal kurz, mal hoch
+				if sea:                      # wie weeds() in deep.gdshaderinc
+					var s := sin(w.x * 0.17 + sin(w.z * 0.13) * 1.5) * cos(w.z * 0.15 + 1.0) * 0.5 + 0.5
+					if s > 0.60 and rng.randf() < (s - 0.52) * 2.6:
+						put.call(w, 1.0 + s * 1.3)
+					if kind == 0 and rng.randf() < 0.011:
+						bl.push_back(Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3.ONE * rng.randf_range(0.75, 1.5)), w))
+					continue
 				var n := sin(w.x * 0.55 + sin(w.z * 0.4) * 1.5) * cos(w.z * 0.5 + 1.0) * 0.5 + 0.5
 				if rng.randf() < 0.30 + n * 0.75:
 					put.call(w, 0.62 + n * 0.55)
@@ -214,7 +223,7 @@ func _field(f: Vector2i) -> void:
 			# am Wegrand und an Sockeln steht es dichter
 			for d: Vector2i in Park.DIRS:
 				var o := _kind(c + d)
-				if o == 1 or o == 2 and Park.inside(c + d):
+				if not sea and (o == 1 or o == 2 and Park.inside(c + d)):
 					for i in 7:
 						var t := rng.randf_range(-0.98, 0.98)
 						var off := Vector3(d.x, 0, d.y) * rng.randf_range(0.84, 0.99) + Vector3(d.y, 0, d.x) * t
@@ -224,6 +233,9 @@ func _field(f: Vector2i) -> void:
 	var e: Dictionary = _fields.get(f, {})
 	if e.is_empty():
 		e = {"grass": _mmi(_grass), "bloom": _mmi(_bloom)}
+		if sea:
+			(e.bloom as MultiMeshInstance3D).multimesh.mesh = Catalog.mesh("deep_" + ["sprig", "shell", "star", "sprig"][absi(hash(f)) % 4])
+			(e.bloom as MultiMeshInstance3D).material_override = park.world.toy
 		_fields[f] = e
 	e.sig = sig
 	gl.shuffle()              # damit die halbe Menge gleichmäßig verteilt ist

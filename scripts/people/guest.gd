@@ -262,7 +262,7 @@ func tick(dt: float) -> void:
 	thirst = minf(100.0, thirst + dt * 0.33 * need * (2.0 if w == "heat" and not park.research.has("weather") else 1.0) * Isles.need("thirst"))
 	toilet = minf(100.0, toilet + dt * 0.125 * Isles.need("toilet"))
 	if state in [WALK, LEAVE, TICKET, QUEUE, LINE]:
-		tired = minf(100.0, tired + dt * (0.34 if state == WALK else 0.14) * need * (1.25 if w == "heat" else 1.0))
+		tired = minf(100.0, tired + dt * (0.34 if state == WALK else 0.14) * need * Isles.need("tired") * (1.25 if w == "heat" else 1.0))
 	elif state == RIDE:
 		tired = maxf(0.0, tired - dt * 0.35)
 	_noises(dt)

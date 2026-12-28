@@ -7,6 +7,7 @@ global uniform float gtime;
 global uniform float spring;
 global uniform float autumn;
 global uniform float snow;
+global uniform float deep;
 varying vec3 tint;
 varying vec2 root;
 void vertex() {
@@ -17,9 +18,11 @@ void vertex() {
 	g = mix(g, mix(vec3(0.66, 0.60, 0.34), vec3(0.82, 0.70, 0.42), n), autumn);
 	g = mix(g, mix(g, vec3(0.72, 0.80, 0.50), 0.45), spring);
 	g = mix(g, vec3(0.70, 0.74, 0.70), snow * 0.7);
+	if (deep > 0.5) { g = mix(vec3(0.30, 0.62, 0.50), vec3(0.48, 0.78, 0.60), n); }
 	float h = UV.y;                       // 0 unten, 1 oben
 	float gust = sin(gtime * 1.3 + root.x * 0.25 + root.y * 0.18) * 0.6 + sin(gtime * 2.7 + root.x * 0.9) * 0.25;
 	vec3 w = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+	gust *= 1.0 + 1.6 * deep;
 	w.x += (gust + 0.35) * 0.075 * h * h;
 	w.z += gust * 0.04 * h * h;
 	// in der Ferne sinken die Halme in den Boden
