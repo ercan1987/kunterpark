@@ -52,7 +52,7 @@ func menu(bs: VBoxContainer) -> void:
 		bs.add_child(UiKit.button("Weiter: " + str(last.name), "play", UiKit.GREEN, func() -> void: hud.wants_load.emit(), Vector2(440, h), 28))
 	bs.add_child(UiKit.button("Abenteuer", "trophy", UiKit.PINK, _pick_level, Vector2(440, h), 30, "Mit Bommels Aufgaben Sterne sammeln"))
 	bs.add_child(UiKit.button("Freies Bauen", "palette", UiKit.BLUE, func() -> void: _name_it({"mode": "free", "demo": false}), Vector2(440, h), 30, "Alles frei, Geld ohne Ende"))
-	bs.add_child(UiKit.button("Fertiger Park", "gift", UiKit.ORANGE, func() -> void: _name_it({"mode": "free", "demo": true}), Vector2(440, h), 30, "Gleich losspielen in einem Park, der schon steht"))
+	bs.add_child(UiKit.button("Fertiger Park", "gift", UiKit.ORANGE, func() -> void: hud.wants_new.emit({"look": ParkMaker.roll()}), Vector2(440, h), 30, "Land und Größe wählen, dann wird dein Park gewürfelt"))
 	var r := UiKit.row(10)
 	r.alignment = BoxContainer.ALIGNMENT_CENTER
 	bs.add_child(r)
