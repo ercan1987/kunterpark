@@ -605,10 +605,47 @@ func _scroll_tray(d: int) -> void:
 	tw.tween_property(_tray_scroll, "scroll_horizontal", _tray_scroll.scroll_horizontal + d * int(_tray_scroll.size.x * 0.8), 0.3).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 
 
+## Wie viele davon stehen schon im Park oder vor dem Tor?
+func built(id: String) -> int:
+	if Outside.T.has(id) and not Outside.PAINT.has(id):
+		return park.outside.sites.values().filter(func(s: Outside.Site) -> bool: return s.kind == id).size()
+	return park.count(id)
+
+
+## Häkchen mit Anzahl oben rechts auf der Karte. Ohne Häkchen: noch nicht gebaut.
+func tick(b: Button, id: String) -> void:
+	var n := built(id)
+	if b.has_meta("tick"):
+		var old: Control = b.get_meta("tick")
+		if int(old.get_meta("n")) == n:
+			return
+		old.queue_free()
+		b.remove_meta("tick")
+	if n == 0:
+		return
+	var t := UiKit.panel(UiKit.PAPER, 14, 4)
+	t.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	t.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+	t.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	t.offset_right = -6
+	t.offset_left = -6
+	t.offset_top = 5
+	var r := UiKit.row(3)
+	r.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	r.add_child(UiKit.icon("ok", 20))
+	r.add_child(UiKit.label(str(n), 18, UiKit.INK, UiKit.bold))
+	t.add_child(r)
+	t.set_meta("n", n)
+	b.add_child(t)
+	b.set_meta("tick", t)
+
+
 func _refresh_cards() -> void:
 	if not _tray.visible:
 		return
 	for b in _tray_box.get_children():
+		if b.has_meta("id"):
+			tick(b as Button, b.get_meta("id"))
 		if b.has_meta("price"):
 			(b.get_meta("price") as Label).add_theme_color_override("font_color", UiKit.INK if Game.can_pay(b.get_meta("cost")) else Color("e2455a"))
 
@@ -671,6 +708,7 @@ func _card(id: String) -> Control:
 		tl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		tl.add_child(UiKit.label("Trend!", 15, Color.WHITE, UiKit.bold))
 		b.add_child(tl)
+	tick(b, id)
 	b.pressed.connect(func() -> void:
 		if _tray_scroll.get_meta("dragging", false):
 			return

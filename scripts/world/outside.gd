@@ -15,6 +15,7 @@ const ENTRY := Vector2i(29, 5)     ## hier kommt die Brücke an
 const ROAD := 68.0                 ## Mitte der Brücke
 const FAR := 178.0                 ## Tunnel am Festland
 const SHORE := 8                   ## Hafen, Hangar und Bahnhof stehen in den letzten zwei Reihen
+const DRY := 4.5                   ## so weit muss alles vom Wasser weg sein
 const LANE := 0.95                 ## Abstand der Fahrspur von der Mitte
 enum { GRASS, PATH, STREET }
 const PAINT := {"street": STREET, "walk": PATH, "clear": GRASS}
@@ -132,7 +133,7 @@ func setup(p: Park) -> void:
 		for x in W:
 			if fixed(Vector2i(x, y)):
 				ground[y * W + x] = PATH
-	_img = Image.create(W, H, false, Image.FORMAT_RG8)
+	_img = Image.create(W, H, false, Image.FORMAT_RGBA8)
 	_tex = ImageTexture.create_from_image(_img)
 	world.ground_mat.set_shader_parameter("fore", _tex)
 	world.prop("out_tunnel", Vector3(FAR, 0, ROAD))
@@ -162,18 +163,19 @@ static func plaza(c: Vector2i) -> bool:
 	return c.y < 2 and c.x >= 13 and c.x <= 16
 
 
-## Abstand zum Wasser, auf jeder Inselgröße gleich gerechnet.
-static func dry(c: Vector2i) -> float:
+## Abstand zum Wasser. Gerechnet wird mit der jetzigen Insel und allen größeren, damit beim Wachsen nichts nass wird.
+## every: auch mit den kleineren, für alles, was am Ufer steht.
+static func dry(c: Vector2i, every := false) -> float:
 	if _dry.is_empty():
-		_dry.resize(W * H)
+		_dry.resize(W * H * 4)
 		for y in H:
 			for x in W:
 				var e := INF
-				for l in 4:
-					var q := center(Vector2i(x, y))
+				var q := center(Vector2i(x, y))
+				for l: int in [3, 2, 1, 0]:
 					e = minf(e, Island.edge(q.x, q.z, Island.shape(l)))
-				_dry[y * W + x] = e
-	return _dry[c.y * W + c.x] if on(c) else -9.0
+					_dry[(l * H + y) * W + x] = e
+	return _dry[((0 if every else Park.land) * H + c.y) * W + c.x] if on(c) else -9.0
 
 
 static func shore(kind: String) -> bool:
@@ -210,7 +212,7 @@ func fits(kind: String, c: Vector2i, r: int, skip: Site = null) -> bool:
 	for y in z.y:
 		for x in z.x:
 			var q := c + Vector2i(x, y)
-			if not on(q) or fixed(q) or at(q) != GRASS or dry(q) < (4.5 if shore(kind) else 5.5):
+			if not on(q) or fixed(q) or at(q) != GRASS or (dry(q, true) < 4.5 if shore(kind) else dry(q) < DRY):
 				return false
 			var o := site_at(q)
 			if o and o != skip:
@@ -219,11 +221,25 @@ func fits(kind: String, c: Vector2i, r: int, skip: Site = null) -> bool:
 
 
 func can_paint(c: Vector2i, what: int) -> bool:
-	if not on(c) or plaza(c) or site_at(c) != null or dry(c) < 5.5 or c == ENTRY:
+	if not on(c) or plaza(c) or site_at(c) != null or dry(c) < DRY or c == ENTRY:
 		return false
 	if what == GRASS and fixed(c):
 		return at(c) == STREET       # Straße über der Allee darf wieder weg
 	return at(c) != what
+
+
+## Warum geht es hier nicht? Leer, wenn schon alles so ist, wie man es malt.
+func why_paint(c: Vector2i, what: int) -> String:
+	var s := site_at(c)
+	if not on(c):
+		return "So weit draußen kann man nichts mehr malen. Bleib auf den Feldern mit den weißen Linien!"
+	if s:
+		return "Hier steht schon etwas: %s. Versetze es zuerst." % T[s.kind].names[s.level - 1]
+	if plaza(c) or c == ENTRY:
+		return "Hier kommen alle Gäste an. Das bleibt so."
+	if dry(c) < DRY:
+		return "Hier ist es zu nah am Wasser."
+	return ""
 
 
 ## Straße, Gehweg oder Wiese auf ein Feld malen.
@@ -246,8 +262,7 @@ func _net() -> void:
 	for y in H:
 		for x in W:
 			var g := ground[y * W + x]
-			_img.set_pixel(x, y, Color(1.0 if g == STREET else 0.0, 1.0 if g == PATH else 0.0, 0))
-	_tex.update(_img)
+			_img.set_pixel(x, y, Color(1.0 if g == STREET else 0.0, 1.0 if g == PATH or g == STREET and DIRS.any(func(d: Vector2i) -> bool: return at(Vector2i(x, y) + d) == PATH) else 0.0, 0.0, 1.0 if dry(Vector2i(x, y)) >= DRY else 0.0))
 	rings.clear()
 	for y in range(1, H - 1):
 		for x in range(1, W - 1):
@@ -261,6 +276,18 @@ func _net() -> void:
 						round_ = false
 			if round_ and not rings.any(func(o: Vector2i) -> bool: return absi(o.x - m.x) < 3 and absi(o.y - m.y) < 3):
 				rings.push_back(m)
+	# Ecken und Seiten der Kreisel, an denen außen keine Straße liegt, bleiben rund
+	for m in rings:
+		var round_ := {}
+		for d: Vector2i in [Vector2i(1, 1), Vector2i(-1, 1), Vector2i(1, -1), Vector2i(-1, -1)]:
+			round_[d] = at(m + d + Vector2i(d.x, 0)) != STREET and at(m + d + Vector2i(0, d.y)) != STREET
+		for d: Vector2i in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
+			var side := Vector2i(d.y, d.x)
+			round_[d] = round_[d + side] and round_[d - side] and at(m + d * 2) != STREET and m + d * 2 != ENTRY + Vector2i(1, 0)
+		for d: Vector2i in round_:
+			if round_[d]:
+				_img.set_pixel(m.x + d.x, m.y + d.y, Color(1, _img.get_pixel(m.x + d.x, m.y + d.y).g, 1, 1 if dry(m + d) >= DRY else 0))
+	_tex.update(_img)
 	var mids := PackedVector2Array()
 	for i in 8:
 		mids.push_back(Vector2(center(rings[i]).x, center(rings[i]).z) if i < rings.size() else Vector2(-900, -900))
@@ -338,6 +365,77 @@ func _route(a: Vector2i, b: Vector2i, not_first := Vector2i(-9, -9)) -> Array[Ve
 		c = from[c]
 	r.push_front(a)
 	return r
+
+
+## Weg für den Bus, mit Fahrtrichtung am Anfang (din) und am Ende (dout). Gewendet wird im Kreisel oder um den Block,
+## sonst am Ende einer Sackgasse. Mitten auf der Straße nur, wenn es gar nicht anders geht.
+func _loop(a: Vector2i, din: Vector2i, b: Vector2i, dout: Vector2i) -> Array[Vector2i]:
+	var first := Vector4i(a.x, a.y, din.x, din.y)
+	var cost := {first: 0}
+	var from := {}
+	var todo := {0: [first]}
+	var goal := first
+	var least := 9999
+	var n := 0
+	while n < least and not todo.is_empty():
+		for k: Vector4i in todo.get(n, []):
+			if cost[k] < n:
+				continue
+			var c := Vector2i(k.x, k.y)
+			var h := Vector2i(k.z, k.w)
+			if c == b:
+				var all := n + (_turn_cost(c) if h == -dout and h != Vector2i.ZERO else 0)
+				if all < least:
+					least = all
+					goal = k
+			for d: Vector2i in DIRS:
+				var q := c + d
+				if not linked.has(q) or _wrong(c, q):
+					continue
+				var m := n + 1 + (_turn_cost(c) if d == -h else 0)
+				var t := Vector4i(q.x, q.y, d.x, d.y)
+				if m < int(cost.get(t, 9999)):
+					cost[t] = m
+					from[t] = k
+					if not todo.has(m):
+						todo[m] = []
+					todo[m].push_back(t)
+		todo.erase(n)
+		n += 1
+	var r: Array[Vector2i] = []
+	if least >= 9999:
+		return r
+	r.push_front(Vector2i(goal.x, goal.y))
+	while from.has(goal) and goal != first:
+		goal = from[goal]
+		r.push_front(Vector2i(goal.x, goal.y))
+	return r
+
+
+func _turn_cost(c: Vector2i) -> int:
+	return 6 if DIRS.filter(func(d: Vector2i) -> bool: return linked.has(c + d)).size() < 2 else 400
+
+
+## Hier hält der Bus: [Feld davor, Feld danach, Fahrtrichtung, Haltepunkt]. Die Tür ist immer auf der Seite der Haltestelle.
+func _halt(s: Site) -> Array:
+	var f := s.xf()
+	var a := field(f * Vector3(2, 0, 6))
+	var b := field(f * Vector3(-2, 0, 6))
+	if linked.has(a) and linked.has(b) and not _wrong(a, b):
+		return [a, b, b - a, f * Vector3(0, 0.1, 6.0 - LANE)]
+	var c := a if linked.has(a) else b
+	var one := f * Vector3(2.0 if c == a else -2.0, 0.1, 6.0 - LANE)
+	return [c, c, Vector2i(roundi(-f.basis.x.x), roundi(-f.basis.x.z)), one]
+
+
+func _bus_in(s: Site) -> Array:
+	var h := _halt(s)
+	return [Vector3(68, 0.14, ROAD - half() * 0.5), Vector3(61.5, 0.08, ROAD - LANE)] + _rounded(_lane(_loop(ENTRY, Vector2i.LEFT, h[0], h[2]), Vector2i.LEFT, h[2])) + [h[3]]
+
+
+func _bus_out(s: Site) -> Array:
+	var h := _halt(s)
+	return _rounded(_lane(_loop(h[1], h[2], ENTRY, Vector2i.RIGHT), h[2], Vector2i.RIGHT)) + [Vector3(61.5, 0.08, ROAD + LANE), Vector3(68, 0.14, ROAD + half() * 0.5), Vector3(FAR + 6.0, 0.14, ROAD + half() * 0.5)]
 
 
 ## Im Kreisel geht es nur linksherum.
@@ -1017,7 +1115,7 @@ func _roll(c: Dictionary, dt: float, long := 1.0) -> bool:
 		return true
 	node.position += d / maxf(far, 0.01) * c.v * dt
 	if far > 0.05:
-		node.rotation.y = lerp_angle(node.rotation.y, atan2(d.x, d.z) + float(c.get("turn", 0.0)), minf(1.0, dt * 7.0))
+		node.rotation.y = lerp_angle(node.rotation.y, atan2(d.x, d.z) + float(c.get("turn", 0.0)), minf(1.0, dt * (3.6 if c.has("turn") else 7.0)))
 	return false
 
 
@@ -1052,9 +1150,7 @@ func _bus(s: Site, dt: float) -> void:
 	if s.ride.is_empty():
 		s.t += dt * (1.0 + guards() * 0.35) * [1.0, 1.0, 1.15, 1.35][road]
 		if s.t > 24.0:
-			var way := _in_lane(_door(s))
-			way.push_back(s.xf() * Vector3(0, 0.1, 5.0))
-			s.ride = {"node": _mesh("travel_bus_car", Vector3(FAR + 4.0, 0.14, ROAD - half() * 0.5)), "path": way, "stage": "in", "t": 0.0, "turn": PI * 0.5}
+			s.ride = {"node": _mesh("travel_bus_car", Vector3(FAR + 4.0, 0.14, ROAD - half() * 0.5)), "path": _bus_in(s), "stage": "in", "t": 0.0, "turn": PI * 0.5}
 		return
 	var r := s.ride
 	var node: Node3D = r.node
@@ -1062,10 +1158,7 @@ func _bus(s: Site, dt: float) -> void:
 		r.t += dt
 		if r.t > 6.0:
 			r.stage = "out"
-			var c := _door(s)
-			var d: Vector3 = r.get("dir", Vector3.ZERO)
-			var back := Vector2i(-roundi(d.x), -roundi(d.z)) if absf(absf(d.x) + absf(d.z) - 1.0) < 0.2 else Vector2i.ZERO
-			r.path = _out_lane(c, c + back if back != Vector2i.ZERO else Vector2i(-9, -9))
+			r.path = _bus_out(s)
 		return
 	if _roll(r, dt, 2.6):
 		r.path.pop_front()

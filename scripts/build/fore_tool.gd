@@ -125,7 +125,7 @@ func _show() -> void:
 	var i := 0
 	for y in z.y:
 		for x in z.x:
-			_tile(i, cell + Vector2i(x, y), Color(0.45, 1.0, 0.55, 0.75) if ok else Color(1.0, 0.35, 0.35, 0.75))
+			_tile(i, cell + Vector2i(x, y), Color(0.45, 1.0, 0.55, 0.75) if ok else Color(1.0, 0.12, 0.16, 1.0))
 			i += 1
 	_tiles.visible_instance_count = i
 	_arrow.visible = kind in ["park", "bus"]
@@ -189,7 +189,7 @@ func draw(a: Vector2i, b: Vector2i) -> void:
 			continue
 		var can := out().can_paint(q, what)
 		cost += one if can else 0
-		_tile(i, q, Color(0.45, 1.0, 0.55, 0.75) if can else Color(1, 1, 1, 0.4) if out().at(q) == what else Color(1.0, 0.35, 0.35, 0.6))
+		_tile(i, q, Color(0.45, 1.0, 0.55, 0.75) if can else Color(1, 1, 1, 0.4) if out().at(q) == what else Color(1.0, 0.12, 0.16, 1.0))
 		i += 1
 	_tiles.visible_instance_count = i
 
@@ -203,12 +203,17 @@ func hide_line() -> void:
 func apply() -> bool:
 	var what: int = Outside.PAINT[kind]
 	var n := 0
+	var why_ := ""
 	for q in line:
 		if out().paint(q, what):
 			n += 1
+		elif why_ == "" and out().at(q) != what:
+			why_ = out().why_paint(q, what)
 	hide_line()
 	if n == 0:
 		Sfx.ui("error", 0.5)
+		if why_ != "":
+			Game.toast.emit(why_, "warn")
 		return false
 	if cost > 0:
 		Game.pay(cost)

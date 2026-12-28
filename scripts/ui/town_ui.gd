@@ -63,6 +63,7 @@ func card(kind: String) -> Button:
 		if Outside.PAINT.has(kind):
 			pr.text = pr.text + " je Feld" if t.cost[0] > 0 else "gratis"
 			pr.add_theme_font_size_override("font_size", 15)
+	hud.tick(b, kind)
 	b.pressed.connect(func() -> void:
 		Sfx.ui("click")
 		pick(kind))

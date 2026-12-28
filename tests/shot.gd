@@ -3624,6 +3624,81 @@ func vorschau_da() -> void:
 	print("übernommen gleich: Gebäude ", merk[0] == pk.buildings.map(func(b): return [b.id, b.origin, b.rot, b.level]), " Wege ", merk[1] == pk.path, " Insel ", Game.isle, " Land ", Park.land, " Gäste ", pk.crowd.list.size(), " Spielart ", Game.mode)
 	await shot("vs_%s_%s" % [a[2], a[3]], 12); main.rig.jump(Vector3(0, 0, 58), 0.3, 0.6, 60.0); await shot("vf_%s" % a[2], 8); main.hud.map.open(); await shot("vk_%s" % a[2], 6); main.hud.saves.close(); sim(60); print("nach 60 s Gäste ", pk.crowd.list.size(), " Laune ", snappedf(Game.happiness, 1), " Fahrten ", pk.buildings.filter(func(b): return b is Ride and b.visits > 0).size()); print("gespeichert ", Game.to_dict().park.b.size(), " ", Share.from_save(Game.to_dict()).length())
 
+func anzahl() -> void:
+	# demo: Wie viele stehen schon? Häkchen auf den Karten
+	var h = main.hud
+	for c in ["ride", "shop", "deco", "out", "staff", "hotel", "game"]:
+		if not Catalog.CATS.has(c) and c != "staff": print("fehlt ", c); continue
+		h.open_tray(c); await shot("an_" + c, 5)
+		print(c, " ", h._tray_box.get_children().filter(func(b): return b.has_meta("id")).map(func(b): return [b.get_meta("id"), h.built(b.get_meta("id"))]))
+
+func wueste() -> void:
+	# free: Kreisel mit Straßen direkt darüber und darunter, Zebrastreifen, auf Wüstenboden mit Raster
+	var o: Outside = main.park.outside; main.hud.root.visible = false; o.from_dict({"road": 2}); main.park.world.ground_mat.set_shader_parameter("biome", 1)
+	var form := ["..............................", "..................w...........", "...............XXXwXXXX.......", "...............XXXXXXXX.......", "................X.X...........", "................XXXXXXXXXXXXXX", "..........XXXXXXXXXXXXX..w....", "....................w....w....", "....................w.........", ".............................."]
+	for y in Outside.H: for x in Outside.W: o.ground[y * Outside.W + x] = {"X": Outside.STREET, "w": Outside.PATH, ".": Outside.GRASS}[form[y][x]]
+	for q in [Vector2i(18, 2), Vector2i(25, 5)]: o.ground[q.y * Outside.W + q.x] = Outside.STREET
+	o.ground[4 * Outside.W + 25] = Outside.PATH
+	for s in o.sites.values().duplicate(): o.tear_down(s)
+	main.tools.set_tool(BuildTools.LANE, "street"); o._net(); main.rig.jump(Vector3(20, 0, 66), 0.0, 1.1, 46.0); await shot("wu_1", 6); main.rig.jump(Vector3(8, 0, 64), 0.3, 0.8, 24.0); await shot("wu_2", 6)
+
+func busweg() -> void:
+	# free: wo wendet der Bus? Mehrere Straßenformen, Haltestelle oben und unten an der Straße
+	var o: Outside = main.park.outside; main.hud.root.visible = false; var n := 0
+	for form in [
+			["..............................", "..............................", "..............................", "..............................", ".............XXX..............", ".............X.XXXXXXXXXXXXXXX", ".............XXX..............", "..............................", "..............................", ".............................."],
+			["..............................", "..............................", "..............................", "..............................", "..............................", "..................XXXXXXXXXXXX", "..............................", "..............................", "..............................", ".............................."],
+			["..............................", "..............................", "..................XXX.........", "..................X.X.........", "..................XXX.........", ".............XXXXXXXXXXXXXXXXX", "..............................", "..............................", "..............................", ".............................."],
+			["..............................", "..............................", ".................XXXXXXXXX....", ".................X.......X....", ".................X.......X....", ".................XXXXXXXXXXXXX", "..............................", "..............................", "..............................", ".............................."],
+			["..............................", "..............................", "......................X.......", "......................X.......", "......................X.......", "......................XXXXXXXX", "..............................", "..............................", "..............................", ".............................."]]:
+		o.from_dict({"road": 2})
+		for y in Outside.H: for x in Outside.W: o.ground[y * Outside.W + x] = Outside.STREET if form[y][x] == "X" else Outside.GRASS
+		for s in o.sites.values().duplicate(): o.tear_down(s)
+		o._net()
+		for e in [[Vector2i(23, 3), 0], [Vector2i(22, 6), 2], [Vector2i(20, 2), 1]]:
+			if not o.fits("bus", e[0], e[1]): continue
+			var s: Outside.Site = o.build("bus", e[0], e[1], 1, true); o._net()
+			if s.lone: print("Form ", n, " ", e, " ohne Straße"); o.tear_down(s); o._net(); continue
+			var h: Array = o._halt(s)
+			var hin: Array = o._loop(Outside.ENTRY, Vector2i.LEFT, h[0], h[2]); var weg: Array = o._loop(h[1], h[2], Outside.ENTRY, Vector2i.RIGHT); var turns := []
+			for w in [[hin, Vector2i.LEFT, h[2]], [weg, h[2], Vector2i.RIGHT]]:
+				var last: Vector2i = w[1]
+				for i in w[0].size():
+					var nx: Vector2i = w[0][i + 1] - w[0][i] if i + 1 < w[0].size() else w[2]
+					if nx == -last: turns.push_back([w[0][i], "Sackgasse" if o._turn_cost(w[0][i]) < 9 else "MITTEN"])
+					last = nx
+			print("Form ", n, " Haltestelle ", e, " hin ", hin.size(), " weg ", weg.size(), " wendet ", turns)
+			for p in o._bus_in(s) + o._bus_out(s):
+				var m := MeshInstance3D.new(); m.mesh = SphereMesh.new(); m.position = p + Vector3.UP * 0.6; o.add_child(m); m.add_to_group("punkte"); m.scale = Vector3.ONE * 0.9
+			main.rig.jump(Vector3(32, 0, 66), 0.0, 1.3, 58.0); await shot("bw_%d%d" % [n, e[1]], 4)
+			for m in get_tree().get_nodes_in_group("punkte"): m.free()
+			o.tear_down(s); o._net()
+		n += 1
+	# und einmal wirklich fahren lassen
+	o.from_dict({"road": 2}); var s: Outside.Site = o.build("bus", Vector2i(23, 3), 0, 1, true); o._net(); var t := 0.0; var trips := 0; var had := false; var flip := 0; var spin := 0.0; var was := 0.0
+	while t < 400.0:
+		sim(0.05); t += 0.05
+		var on := s.ride.has("node")
+		if had and not on: trips += 1
+		if on:
+			var ry: float = s.ride.node.rotation.y
+			if had and s.ride.node.position.x < 66.0 and absf(angle_difference(was, ry)) / 0.05 > spin: spin = absf(angle_difference(was, ry)) / 0.05; print("dreht bei ", Outside.field(s.ride.node.position), s.ride.stage)
+			was = ry
+		had = on
+	print("Fahrten in 400 s ", trips, " schnellste Drehung ", snappedf(rad_to_deg(spin), 1), " Grad/s, gebracht ", o.brought)
+
+func strassen() -> void:
+	# free: viele Straßenformen malen und von oben ansehen
+	var o: Outside = main.park.outside; main.hud.root.visible = false; o.from_dict({"road": 2})
+	var n := 0
+	for form in [
+			["..............................", "........XXXXX...XXX...........", "...XXX..XXXXX...X.X..XXX......", "...X.X..XX.XX...XXX..X.X..X...", "...XXX..XXXXX....X...XXX..X...", "....X...XXXXX....X....X...X...", "....XXXXXXXXXXXXXXXXXXXXXXXXXX", "....X.....X...........X..XX...", "..XXXX....XXX...XX.X..X..XX...", ".............................."],
+			["..............................", ".XXX...XXXX..XXX..............", ".X.X...X..X..X.XXXX...........", ".XXX...X..X..XXX..X..XXX......", "..X....XXXX...X...X..X.X......", "..XXXXXX..XXXXXXXXXXXXXXXXXXXX", ".XXX...XXX....X......XXX......", ".X.X...X.X..X.X.X.....X.......", ".XXX...XXX..XXXXX....XXX......", "..X......X...................."],
+			["..............................", "................XXX...........", "................XXX...........", "................X.X...........", "................XXXXXXXXXXXXX.", "...............XXXX.XXXXXXXXXX", "................XXX...........", "................XXX...........", "..............................", ".............................."]]:
+		for y in Outside.H: for x in Outside.W: o.ground[y * Outside.W + x] = Outside.STREET if form[y][x] == "X" else Outside.GRASS
+		for s in o.sites.values().duplicate(): o.tear_down(s) if o.has_method("tear_down") else null
+		o._net(); print("Kreisel ", o.rings); main.rig.jump(Vector3(0, 0, 66), 0.0, 1.45, 92.0); await shot("st_%d" % n, 6); main.rig.jump(Vector3(o.center(o.rings[0]).x + 4 if not o.rings.is_empty() else 0, 0, o.center(o.rings[0]).z), 0.0, 1.45, 30.0); await shot("sn_%d" % n, 6); n += 1
+
 func rennbude() -> void:
 	# Die neuen Buden im Park, Gäste spielen daran, Renntiere laufen
 	main.hud.root.visible = false; var pk: Park = main.park; sim(60)
@@ -3788,3 +3863,23 @@ func wolken() -> void:
 	for e in [[Vector3(0, 0, 0), 62.0, 0.9], [Vector3(-6, 0, -4), 26.0, 0.75], [Vector3(4, 0, 6), 14.0, 0.45], [Vector3(-10, 0, -10), 40.0, 1.35]]:
 		var d: float = e[1]; c.global_transform = Transform3D(Basis.IDENTITY, e[0] + Vector3(0, sin(e[2]) * d, cos(e[2]) * d)).looking_at(e[0], Vector3.UP); await shot("wo_%d" % i, 4); i += 1
 	Saves.erase(3)
+
+func trocken() -> void:
+	# free: welche Felder sind auf welcher Insel bebaubar, und sagt das Spiel, warum nicht?
+	var o: Outside = main.park.outside; main.hud.root.visible = false
+	Game.toast.connect(func(t, _k): print("Hinweis: ", t))
+	for land in 4:
+		Park.set_land(land); main.park.world.set_land(land); o.from_dict({"road": 1})
+		for y in [8, 9]:
+			var l := ""
+			for x in Outside.W: l += "%5.1f" % Outside.dry(Vector2i(x, y))
+			print("L", land, " Z", y, l)
+		main.tools.set_tool(BuildTools.LANE, "walk")
+		main.tools.fore.draw(Vector2i(24, 9), Vector2i(29, 9)); print("Kosten ", main.tools.fore.cost, " ", main.tools.fore.line.map(func(q): return o.can_paint(q, 1)))
+		main.rig.jump(Vector3(48, 0, 76), 0.0, 0.95, 42.0); await shot("tr_%d" % land, 6)
+		if land == 3: o.paint(Vector2i(0, 9), 1); o.paint(Vector2i(1, 9), 1); o.paint(Vector2i(13, 9), 1); o.paint(Vector2i(12, 9), 1)
+		main.tools.fore.apply(); await shot("tw_%d" % land, 4)
+		for q in [Vector2i(29, 9), Vector2i(14, 0), Vector2i(29, 5), Vector2i(31, 4)]:
+			main.tools.fore.draw(q, q); main.tools.fore.apply()
+		main.tools.set_tool(BuildTools.NONE)
+	o._net(); main.rig.jump(Vector3(-30, 0, 80), 0.0, 1.2, 60.0); await shot("tr_w", 6); main.rig.jump(Vector3(50, 0, 80), 0.0, 1.2, 40.0); await shot("tr_e", 6)
