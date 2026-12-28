@@ -84,7 +84,7 @@ func _go(i: int) -> void:
 	_next.text = s.get("next", "")
 	_panel.offset_top = 150.0 if hud.root.size.x < 1000.0 else 82.0
 	_fit_panel.call_deferred()
-	Game.speak(s.text)
+	Game.bommel(s.text)
 	if i > 0:
 		Sfx.ui("page")
 	if s.has("look"):

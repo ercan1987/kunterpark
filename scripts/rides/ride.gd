@@ -29,6 +29,7 @@ var fun := 50.0
 var thrill := 0.5
 var duration := 15.0
 var _cool := 0.0
+var _clocks: Array[float] = []    ## Uhren für die eigenen Geräusche, siehe RideSounds
 var _first := 0.0
 var _slots: Array[Vector3] = []
 var _smoke: CPUParticles3D
@@ -38,6 +39,7 @@ func setup(p: Park, item: String, o: Vector2i, r: int) -> void:
 	super(p, item, o, r)
 	fun = def.fun
 	thrill = def.thrill
+	_clocks = RideSounds.clocks(id if id != "" else str(def.get("id", "")))
 	duration = def.run
 	riders.resize(seats.size())
 	var hw: float = def.w - 0.45
@@ -131,6 +133,7 @@ func tick(dt: float) -> void:
 			_voices(dt)
 			if _finished():
 				state = UNLOAD
+				Sfx.at("done", global_position, 0.35)
 				timer = 0.0
 				arms_up = false
 		UNLOAD:
@@ -157,6 +160,7 @@ func tick(dt: float) -> void:
 func _voices(dt: float) -> void:
 	if id == "carousel":
 		Sfx.tune(global_position)
+	RideSounds.run(id, _clocks, dt, global_position + Vector3.UP * 1.5)
 	if rider_count() == 0:
 		return
 	var p := global_position + Vector3.UP * minf(4.0, float(def.h) * 0.5)
@@ -308,7 +312,7 @@ func _loading() -> void:
 		if id == "carousel":
 			Sfx.tune_start(global_position)
 		else:
-			Sfx.at("bell", global_position, 0.4)
+			Sfx.at("go_" + id, global_position, 0.55)
 			if park.crowd.player and Park.pos_of(gate()).distance_to(park.crowd.player.pos) < 16.0:
 				Fx.hint(park, Park.pos_of(gate()) + Vector3.UP * 2.3, "Los geht’s!", "ride")
 

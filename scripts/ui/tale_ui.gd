@@ -398,7 +398,11 @@ func _speak(who: String, text: String, ask: bool) -> void:
 	_text.visible_ratio = 0.0
 	_next.visible = false
 	_opts.visible = false
-	Game.speak(text, w[3])
+	if who == "bommel":
+		Game.bommel(text)
+	else:
+		Sfx.hush()
+		Game.speak(text, w[3])
 	if _tw:
 		_tw.kill()
 	_tw = _text.create_tween()

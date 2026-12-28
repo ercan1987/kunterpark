@@ -1235,6 +1235,8 @@ func _serve(dt: float) -> void:
 					Sfx.at("pour", s.global_position, 0.6)
 				elif s.def.need == "treat":
 					Sfx.at("paper", s.global_position, 0.6)
+				if RideSounds.SHOP.has(s.id):
+					Sfx.at(RideSounds.SHOP[s.id], s.global_position, 0.5)
 				var th := thing_of(s)
 				if th != "":
 					crowd.toss(th, s.counter(), hand_pos(), 0.45, 0.45)

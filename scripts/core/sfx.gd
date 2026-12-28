@@ -15,6 +15,13 @@ const TAKES := {
 	"grass": 4, "cash": 1, "drawer": 1, "printer": 1, "key": 3, "click": 3, "pop": 2, "place": 3, "error": 1, "page": 2, "swish": 2,
 	"whistle": 3, "star": 3, "fixed": 2, "fanfare": 2, "sweep": 3, "boo": 2, "hello": 1, "pups": 3,
 	"birds": 5, "sea": 3, "crickets": 2, "crowd": 3, "rain": 3,
+	# zweite Lieferung (tools/sounds2.py); die Erkennungsmelodien heißen go_ und Bahn und haben je eine Fassung
+	"creak": 5, "slosh": 4, "paddle": 2, "stream": 3, "plunge": 3, "bubble": 5, "buzz": 4, "motor": 4, "brakes": 2, "steam": 4, "toot": 4, "burner": 3,
+	"fire": 3, "washer": 4, "propeller": 3, "bikebell": 5, "clink": 5, "ice": 4, "gulls": 2, "evil": 4, "clocktick": 3, "crow": 3, "robo": 1, "beeps": 5,
+	"rattle": 4, "laughs": 5, "gasp": 3, "snap": 3, "can": 4, "sip": 3, "sizzle": 3, "cutlery": 2, "velcro": 3, "typing": 3, "keys": 2, "cow": 3,
+	"sheep": 3, "pig": 3, "hen": 3, "duck": 1, "wind": 4, "jungle": 4, "cicada": 3, "churchbell": 2, "snowstep": 5, "sandstep": 5, "skate": 1,
+	"alarm": 2, "done": 5, "sparkle": 3, "tada": 3, "drumroll": 1, "uh": 2, "disco": 1, "boing": 4, "slideup": 3, "slidedown": 3, "troet": 3,
+	"whalecall": 2, "womp": 1,
 }
 ## So viele Sekunden bleibt ein Ton danach mindestens still.
 const WAIT := {
@@ -22,12 +29,14 @@ const WAIT := {
 	"clack": 0.5, "break": 3.0, "bell": 9.0, "horn": 20.0, "bus": 8.0, "coin": 2.2, "paper": 2.0, "camera": 4.0, "door": 1.0, "bin": 2.0,
 	"bump": 1.4, "boom": 0.35, "step": 0.2, "grass": 0.2, "boo": 8.0, "sweep": 1.2, "pop": 1.5, "place": 1.5, "fixed": 3.0, "cash": 6.0, "drawer": 4.0, "printer": 6.0,
 	"sneeze": 6.0, "eat": 2.0, "pour": 2.5, "snore": 3.5, "cry": 3.5, "sigh": 5.0, "tap": 3.0, "knock": 4.0, "bark": 2.5, "meow": 2.5, "croak": 5.0, "rooster": 60.0,
+	"wind": 9.0, "jungle": 9.0, "gulls": 14.0, "stream": 5.0, "fire": 5.0, "motor": 3.0, "washer": 3.2, "propeller": 3.0, "steam": 2.6, "disco": 6.0, "evil": 7.0, "laughs": 7.0, "toot": 7.0, "whalecall": 7.0,
+	"cow": 9.0, "sheep": 9.0, "pig": 8.0, "hen": 8.0, "duck": 5.0, "crow": 10.0, "clocktick": 9.0, "churchbell": 60.0, "robo": 8.0, "troet": 4.5, "slideup": 5.0, "slidedown": 4.0, "sizzle": 4.0, "typing": 4.0, "can": 2.0,
 	"honk": 6.0, "car": 5.0, "plane": 12.0, "saw": 2.2, "drill": 2.4, "chime": 9.0, "zip": 1.0, "whoosh": 1.8, "robot": 3.0, "whistle": 5.0,
 }
 ## Stimmen lassen sich gegenseitig kurz ausreden, sonst redet alles durcheinander.
 const VOICES := ["giggle", "cheer", "whee", "ooh", "clap", "sick", "yay", "cry", "sigh", "sneeze"]
 ## Wie weit ein Ton im Vergleich zu normalen Tönen trägt.
-const FAR := {"whistle": 1.2, "whee": 1.25, "cheer": 1.2, "horn": 1.8, "boom": 5.0, "break": 1.4, "bell": 1.1, "step": 0.6, "coin": 0.6, "paper": 0.6, "door": 0.7, "pop": 0.6, "eat": 0.55, "sigh": 0.6, "snore": 0.6, "sneeze": 0.7, "pour": 0.65, "tap": 0.6, "zip": 0.5, "knock": 0.8, "flush": 0.75, "plane": 2.6, "car": 1.6, "honk": 1.6, "rooster": 1.6, "applause": 1.2}
+const FAR := {"whistle": 1.2, "whee": 1.25, "cheer": 1.2, "horn": 1.8, "boom": 5.0, "break": 1.4, "bell": 1.1, "step": 0.6, "coin": 0.6, "paper": 0.6, "door": 0.7, "pop": 0.6, "eat": 0.55, "sigh": 0.6, "snore": 0.6, "sneeze": 0.7, "pour": 0.65, "tap": 0.6, "zip": 0.5, "knock": 0.8, "flush": 0.75, "plane": 2.6, "car": 1.6, "honk": 1.6, "rooster": 1.6, "applause": 1.2, "toot": 1.4, "whalecall": 1.2, "evil": 1.1, "can": 0.6, "sip": 0.5, "sizzle": 0.6, "clink": 0.7, "typing": 0.6, "propeller": 1.3, "churchbell": 4.0}
 const CFG := "user://ton.cfg"
 const LEVELS := [0.0, 0.35, 0.65, 1.0]
 
@@ -57,11 +66,20 @@ var _amb := {}                     ## Name -> {p, t, v}
 var _pause := 6.0
 var _song := 0
 var _started := false
+var talk := true                    ## Bommel spricht
+var _mouth := AudioStreamPlayer.new()
+var _words: Array[String] = []
+var _said := ""
+var _said_t := -99.0
+var _jingle_t := -9.0
+var _cut := RegEx.create_from_string("[^.!?…]+(?:[.!?…]+[“\"]?|$)")
+var _bad := RegEx.create_from_string("Oje|Oh nein|kaputt|müde|teuer|lang|Sturm|Achtung|Frechdachs|verlaufen|nötig|quietsch|finden nicht|Durst|Problem|schnell")
+const CALLS := {"good": ["Juhu!", "Hurra!", "Jippie!", "Wow!", "Super!", "Hihihi!", "Klasse!"], "bad": ["Oh nein!", "Oje, oje!", "Achtung!", "Uiuiui!", "Ach du liebe Zeit!"], "hey": ["Oh!", "Guck mal!", "Schau mal!", "Na so was!", "Huhu!"]}
 
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
-	for i in 18:
+	for i in 24:
 		_pool.push_back(_space(AudioStreamPlayer3D.new()))
 	for i in 6:
 		var p := AudioStreamPlayer.new()
@@ -71,10 +89,13 @@ func _ready() -> void:
 	if c.load(CFG) == OK:
 		music = clampi(int(c.get_value("ton", "musik", music)), 0, 3)
 		sound = clampi(int(c.get_value("ton", "sound", sound)), 0, 3)
+		talk = bool(c.get_value("ton", "bommel", talk))
 	add_child(_music)
 	_space(_tune)
 	_space(_roll)
-	for n: String in ["birds", "sea", "crickets", "crowd", "rain"]:
+	add_child(_mouth)
+	_mouth.finished.connect(_next_word)
+	for n: String in ["birds", "sea", "crickets", "crowd", "rain", "wind", "jungle", "cicada"]:
 		var p := AudioStreamPlayer.new()
 		p.volume_db = -60.0
 		add_child(p)
@@ -104,6 +125,7 @@ func remember() -> void:
 	var c := ConfigFile.new()
 	c.set_value("ton", "musik", music)
 	c.set_value("ton", "sound", sound)
+	c.set_value("ton", "bommel", talk)
 	c.save(CFG)
 
 
@@ -139,10 +161,57 @@ func set_sound(v: int) -> void:
 		_roll.stop()
 
 
+## Bommel spricht. Jeder feste Satz ist fertig aufgenommen (tools/bommel.py); für Sätze mit Namen oder Zahlen ruft er etwas Passendes.
+## Wahr, wenn er etwas sagt.
+func say(text: String) -> bool:
+	if not talk or sound == 0 or not _started:
+		return false
+	if text == _said and _now - _said_t < 25.0:
+		return true
+	_said = text
+	_said_t = _now
+	_words.clear()
+	var called := false
+	for m in _cut.search_all(text.replace("\n", " ")):
+		var s := m.get_string().strip_edges()
+		var f := "res://assets/voice/%s.ogg" % s.md5_text().left(12)
+		if ResourceLoader.exists(f):
+			_words.push_back(f)
+		elif not called and s.length() > 2:
+			called = true
+			var w: String = (CALLS.bad if _bad.search(text) else CALLS.good if text.contains("!") else CALLS.hey).pick_random()
+			_words.push_back("res://assets/voice/%s.ogg" % w.md5_text().left(12))
+	_mouth.stop()
+	_next_word()
+	return true
+
+
+func hush() -> void:
+	_words.clear()
+	_mouth.stop()
+
+
+func _next_word() -> void:
+	if _words.is_empty():
+		return
+	var f: String = _words.pop_front()
+	if not ResourceLoader.exists(f):
+		_next_word()
+		return
+	_mouth.stream = load(f)
+	_mouth.volume_db = linear_to_db(0.95 * LEVELS[sound])
+	_mouth.play()
+
+
+## Derselbe Anlass klingt nicht immer gleich.
+const MORE := {"fanfare": ["fanfare", "tada", "tada"], "star": ["star", "sparkle"], "error": ["error", "uh"], "pop": ["pop", "pop", "bubble"]}
+
+
 ## Bedienung: leise und immer in der Mitte.
 func ui(name: String, vol := 1.0) -> void:
 	if sound == 0:
 		return
+	name = (MORE[name] as Array).pick_random() if MORE.has(name) else name
 	var l: Array = _last.get("ui_" + name, [-9.0, 0.0])
 	if _now - float(l[0]) < (2.5 if name == "fanfare" else 0.07):
 		return
@@ -166,6 +235,10 @@ func at(name: String, pos: Vector3, vol := 1.0, far := 0.0) -> void:
 	var other: bool = l.size() > 2 and (l[2] as Vector3).distance_to(pos) > 5.0
 	if gone < float(WAIT.get(name, 1.0)) * (0.4 if other or v > float(l[1]) * 2.5 else 1.0):
 		return
+	if name.begins_with("go_") or name == "done":        # Melodien der Bahnen: immer nur eine zur Zeit
+		if _now - _jingle_t < 4.5:
+			return
+		_jingle_t = _now
 	if name in VOICES:
 		if _now - _voice_t < 0.55:
 			return
@@ -227,6 +300,8 @@ func _free_flat() -> AudioStreamPlayer:
 
 ## Fassungen wie Karten ziehen: erst alle einmal, nie zweimal dieselbe hintereinander.
 func _take(name: String) -> AudioStream:
+	if name == "grass":
+		name = {"snow": "snowstep", "desert": "sandstep"}.get(Game.isle, name)
 	var n: int = TAKES.get(name, 1)
 	var bag: Array = _bag.get(name, [])
 	if bag.is_empty():
@@ -310,6 +385,25 @@ func _process(dt: float) -> void:
 	_tune_v = 0.0
 	_songs(dt)
 	_nature(dt, run)
+	_around(dt, run)
+
+
+## Was in der Nähe steht, macht ab und zu Geräusche: Brunnen, Mühle, Backofen, Bett.
+const LIVES := {"fountain": ["stream", 0.4], "pond": ["duck", 0.45], "mill": ["creak", 0.4], "windmill": ["creak", 0.4], "pizza": ["fire", 0.3], "pretzel": ["fire", 0.25], "burger": ["sizzle", 0.35], "fries": ["sizzle", 0.35],
+	"popcorn": ["rattle", 0.3], "drink": ["clink", 0.35], "plush": ["boing", 0.25], "hotel_tent": ["fire", 0.4], "hotel_shroom": ["clocktick", 0.3], "hotel_castle": ["churchbell", 0.35], "lab": ["bubble", 0.45], "atm": ["typing", 0.3],
+	"game_ducks": ["duck", 0.4], "game_strong": ["hammer", 0.3], "game_wheel": ["clack", 0.35], "game_claw": ["beeps", 0.3], "dino": ["cow", 0.3], "snowman": ["bikebell", 0.25], "campfire": ["fire", 0.5]}
+var _near_t := 2.0
+
+func _around(dt: float, run: bool) -> void:
+	_near_t -= dt
+	if _near_t > 0.0 or not run or Game.park == null:
+		return
+	_near_t = randf_range(0.7, 1.9)
+	for i in 6:
+		var b: Building = Game.park.buildings.pick_random() if not Game.park.buildings.is_empty() else null
+		if b and LIVES.has(b.id) and b.works <= 0.0 and b.position.distance_to(listener) < hear():
+			at(LIVES[b.id][0], b.position, LIVES[b.id][1])
+			return
 
 
 ## Gleitet auf die Lautstärke. auto: schaltet den Ton ganz ab, wenn er nicht gebraucht wird.
@@ -330,7 +424,7 @@ func _songs(dt: float) -> void:
 		return
 	if _music.playing:
 		# am Karussell macht die Parkmusik Platz
-		_music.volume_db = lerpf(_music.volume_db, _music_db() - (24.0 if _tune.playing and db_to_linear(_tune.volume_db) > 0.05 else 0.0), minf(1.0, dt * 2.0))
+		_music.volume_db = lerpf(_music.volume_db, _music_db() - (9.0 if _mouth.playing else 0.0) - (24.0 if _tune.playing and db_to_linear(_tune.volume_db) > 0.05 else 0.0), minf(1.0, dt * 2.0))
 		return
 	_pause -= dt
 	if _pause > 0.0:
@@ -357,8 +451,11 @@ func _nature(dt: float, run: bool) -> void:
 	else:
 		coast = 0.5
 	var want := {
-		"birds": 0.0 if dark or raining else lerpf(0.22, 0.3, far),
-		"crickets": 0.3 if dark and not raining else 0.0,
+		"birds": 0.0 if dark or raining else lerpf(0.22, 0.3, far) * float({"desert": 0.25, "snow": 0.4, "jungle": 0.5, "cloud": 0.0}.get(Game.isle, 1.0)),
+		"crickets": 0.3 * float({"snow": 0.0, "cloud": 0.0}.get(Game.isle, 1.0)) if dark and not raining else 0.0,
+		"wind": float({"desert": 0.34, "snow": 0.4, "cloud": 0.36}.get(Game.isle, 0.06)) * lerpf(0.7, 1.0, far),
+		"jungle": 0.42 if Game.isle == "jungle" and not raining else 0.0,
+		"cicada": 0.2 if Game.isle in ["desert", "jungle"] and not raining else 0.0,
 		"sea": 0.5 * coast,
 		"crowd": 0.55 * clampf(people / 28.0, 0.0, 1.0) * lerpf(1.0, 0.45, far),
 		"rain": 0.42 if raining else 0.0,
@@ -372,7 +469,7 @@ func _nature(dt: float, run: bool) -> void:
 			continue
 		a.t -= dt * (1.0 if v > 0.02 else 0.0)
 		if a.t <= 0.0:
-			a.t = {"birds": randf_range(7.0, 24.0), "sea": randf_range(2.0, 9.0), "crickets": randf_range(5.0, 14.0), "crowd": randf_range(3.0, 10.0), "rain": 0.05}[n]
+			a.t = {"birds": randf_range(7.0, 24.0), "sea": randf_range(2.0, 9.0), "crickets": randf_range(5.0, 14.0), "crowd": randf_range(3.0, 10.0), "rain": 0.05, "wind": randf_range(3.0, 12.0), "jungle": randf_range(2.0, 8.0), "cicada": randf_range(8.0, 22.0)}[n]
 			p.stream = _take(n)
 			p.pitch_scale = randf_range(0.94, 1.06)
 			p.volume_db = linear_to_db(maxf(0.001, v))

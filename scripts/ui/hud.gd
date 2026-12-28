@@ -17,6 +17,7 @@ var _mood: Label
 var _mood_icon: TextureRect
 var _stars: Label
 var _speed: Button
+var _hello: Building               ## zuletzt begrüßte Bahn
 var _info_gone := -9               ## Bild, in dem die Infotafel zuletzt verschwand
 var _fulls: Array[Button] = []     ## Vollbildknöpfe: im Bau, zu Fuß und im Startmenü
 var _top: Control
@@ -817,7 +818,7 @@ func _grow_island() -> void:
 	Sfx.ui("fanfare")
 	park.crowd.cheer_all()
 	toast("Deine Insel ist gewachsen!", "island", 6.0)
-	Game.speak("Deine Insel ist gewachsen!")
+	Game.bommel("Deine Insel ist gewachsen!")
 	Game.save_game()
 
 
@@ -940,7 +941,7 @@ func say(text: String) -> void:
 	_bubble.visible = true
 	_bubble.reset_size()
 	UiKit.bounce.call_deferred(_bubble)
-	Game.speak(text)
+	Game.bommel(text)
 
 
 func _refresh_mission() -> void:
@@ -1081,6 +1082,9 @@ func show_building(b: Building) -> void:
 	if b == null:
 		return
 	close_tray()
+	if b is Ride and _hello != b:
+		Sfx.ui("go_" + b.id, 0.55)
+	_hello = b
 	b.mat.set_shader_parameter("flash", 0.35)
 	var tw := b.create_tween()
 	tw.tween_method(func(x: float) -> void: b.mat.set_shader_parameter("flash", x), 0.6, 0.0, 0.7)
@@ -1809,7 +1813,10 @@ func _guest_said(who: String, text: String) -> void:
 	_special.add_child(p)
 	_guest_ui["talk"] = p
 	UiKit.bounce.call_deferred(p)
-	Game.speak(text)
+	if who == "Bommel":
+		Game.bommel(text)
+	else:
+		Game.speak(text)
 	var tw := p.create_tween()
 	tw.tween_interval(3.2)
 	tw.tween_property(p, "modulate:a", 0.0, 0.4)
@@ -1974,7 +1981,7 @@ func _child_lost(f: Family) -> void:
 	_drop_lost()
 	Sfx.ui("hello")
 	var n := f.lost.name
-	Game.speak("Oh nein! %s hat sich verlaufen. Hilfst du suchen?" % n)
+	Game.bommel("Oh nein! %s hat sich verlaufen. Hilfst du suchen?" % n)
 	_lost_card = UiKit.button("%s hat sich verlaufen!" % n, "cry", UiKit.YELLOW, _show_lost, Vector2(330, 62), 20)
 	_lost_card.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
 	_lost_card.grow_horizontal = Control.GROW_DIRECTION_BOTH
@@ -2054,7 +2061,7 @@ func _invented(id: String) -> void:
 		v.add_child(l)
 	root.add_child(p)
 	UiKit.bounce.call_deferred(p)
-	Game.speak("Erfunden! " + Research.title(id))
+	Game.bommel("Erfunden! " + Research.title(id))
 	var tw := p.create_tween()
 	tw.tween_interval(3.4)
 	tw.tween_property(p, "modulate:a", 0.0, 0.5)
@@ -2696,11 +2703,18 @@ func open_settings() -> void:
 	v.add_child(t)
 	_loud(v, "Musik", "music", func() -> int: return Sfx.music, Sfx.set_music)
 	_loud(v, "Geräusche", "sound", func() -> int: return Sfx.sound, Sfx.set_sound)
-	_toggle(v, "Bommel liest vor", "talk", func() -> bool: return Game.voice, func(on: bool) -> void:
+	_toggle(v, "Bommel spricht", "talk", func() -> bool: return Sfx.talk, func(on: bool) -> void:
+		Sfx.talk = on
+		Sfx.remember()
+		if on:
+			Game.bommel("Hallo! Ich bin Bommel!")
+		else:
+			Sfx.hush())
+	_toggle(v, "Alle Texte vorlesen", "letter", func() -> bool: return Game.voice, func(on: bool) -> void:
 		Game.voice = on
 		Look.save()
 		if on:
-			Game.speak("Hallo! Ich bin Bommel!"))
+			Game.speak("Ab jetzt lese ich alles vor."))
 	_toggle(v, "Ruhiger Blick beim Mitfahren", "ride", func() -> bool: return Look.calm, func(on: bool) -> void:
 		Look.calm = on
 		Look.save())

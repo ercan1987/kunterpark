@@ -1,0 +1,71 @@
+class_name RideSounds
+extends RefCounted
+## Jede Bahn klingt nach sich selbst. Während der Fahrt kommen diese Töne in ungleichen Abständen, nichts läuft im Kreis.
+## [Ton, ungefähr alle … Sekunden, Lautstärke]
+
+const RUN := {
+	"carousel": [["chime", 14.0, 0.3], ["pig", 17.0, 0.35], ["hen", 19.0, 0.3], ["sheep", 21.0, 0.3]],
+	"whale": [["creak", 2.4, 0.5], ["slosh", 4.0, 0.5], ["whalecall", 9.0, 0.5]],
+	"ferris": [["creak", 6.0, 0.3], ["sparkle", 16.0, 0.3], ["wind", 20.0, 0.25]],
+	"frog": [["boing", 2.6, 0.55], ["croak", 6.0, 0.5], ["whoosh", 4.0, 0.4]],
+	"slide": [["slidedown", 5.0, 0.45], ["swish", 3.0, 0.4]],
+	"cups": [["clink", 2.6, 0.5], ["whoosh", 5.0, 0.3], ["cutlery", 8.0, 0.35]],
+	"bumper": [["troet", 6.0, 0.45], ["boing", 5.0, 0.4]],
+	"jelly": [["bubble", 1.6, 0.5], ["whoosh", 5.0, 0.35], ["slosh", 9.0, 0.3]],
+	"ghost": [["evil", 9.0, 0.55], ["crow", 13.0, 0.45], ["clocktick", 11.0, 0.4], ["creak", 6.0, 0.5]],
+	"balloons": [["burner", 4.0, 0.5], ["wind", 15.0, 0.25]],
+	"train": [["steam", 3.4, 0.5], ["toot", 9.0, 0.5], ["cow", 23.0, 0.3]],
+	"bus": [["motor", 3.6, 0.5], ["troet", 7.0, 0.45], ["brakes", 10.0, 0.4], ["boing", 9.0, 0.35]],
+	"sled": [["bikebell", 4.0, 0.35], ["ice", 2.0, 0.45], ["swish", 4.0, 0.35]],
+	"giraffe": [["slideup", 9.0, 0.35], ["creak", 6.0, 0.35], ["slidedown", 11.0, 0.35]],
+	"bees": [["buzz", 2.8, 0.6]],
+	"splash": [["plunge", 3.4, 0.55], ["slosh", 4.0, 0.45], ["gulls", 19.0, 0.35], ["boom", 21.0, 0.2]],
+	"fun": [["laughs", 9.0, 0.5], ["boing", 5.0, 0.45], ["slidedown", 9.0, 0.35], ["troet", 11.0, 0.35]],
+	"octo": [["bubble", 3.0, 0.45], ["whoosh", 3.0, 0.4], ["slosh", 6.0, 0.4]],
+	"mouse": [["clack", 1.4, 0.4], ["slideup", 10.0, 0.3], ["creak", 7.0, 0.35]],
+	"caravan": [["cow", 9.0, 0.4], ["sandstep", 1.6, 0.4], ["bikebell", 11.0, 0.25]],
+	"carpet": [["whoosh", 2.8, 0.45], ["wind", 14.0, 0.3], ["sparkle", 12.0, 0.3]],
+	"bob": [["ice", 1.6, 0.5], ["whoosh", 3.0, 0.45]],
+	"floe": [["ice", 2.6, 0.45], ["slosh", 4.0, 0.45], ["bubble", 6.0, 0.35]],
+	"zip": [["zip", 3.0, 0.5], ["whoosh", 4.0, 0.4], ["jungle", 20.0, 0.35]],
+	"lily": [["croak", 5.0, 0.5], ["plunge", 6.0, 0.35], ["boing", 6.0, 0.35]],
+	"comet": [["sparkle", 6.0, 0.4], ["whoosh", 2.6, 0.45]],
+	"dream": [["chime", 7.0, 0.4], ["sparkle", 9.0, 0.35], ["wind", 14.0, 0.3]],
+	"rollpizza": [["skate", 5.0, 0.4], ["rattle", 4.0, 0.35], ["boing", 8.0, 0.35]],
+	"cycle": [["bikebell", 3.6, 0.45], ["clack", 2.4, 0.3]],
+	"flume": [["stream", 7.0, 0.45], ["plunge", 7.0, 0.6], ["knock", 6.0, 0.3]],
+	"washer": [["washer", 3.8, 0.55], ["bubble", 3.4, 0.4], ["slosh", 5.0, 0.4]],
+	"disco": [["disco", 6.5, 0.45], ["snap", 5.0, 0.35], ["ice", 7.0, 0.3]],
+	"raft": [["stream", 5.5, 0.55], ["plunge", 4.6, 0.5], ["paddle", 5.0, 0.45]],
+	"space": [["beeps", 4.0, 0.4], ["robo", 11.0, 0.35], ["whoosh", 4.0, 0.4]],
+	"panda": [["creak", 3.0, 0.5], ["whoosh", 4.0, 0.35]],
+	"prop": [["propeller", 3.4, 0.5], ["whoosh", 4.0, 0.4]],
+	"volcano": [["fire", 5.5, 0.5], ["burner", 6.0, 0.45], ["boom", 9.0, 0.25]],
+	"puppet": [["laughs", 11.0, 0.35], ["boing", 10.0, 0.35], ["slideup", 13.0, 0.3], ["gasp", 14.0, 0.35]],
+	"river": [["paddle", 3.0, 0.45], ["stream", 8.0, 0.4]],
+	"mono": [["chime", 20.0, 0.25]],
+	"coaster": [],
+}
+## Was an der Bude beim Verkaufen zu hören ist.
+const SHOP := {
+	"fries": "sizzle", "burger": "sizzle", "pizza": "fire", "pretzel": "fire", "donut": "paper", "popcorn": "rattle", "fruit": "swish", "floss": "swish", "ice": "bikebell",
+	"drink": "can", "slush": "sip", "cocoa": "pour", "balloon": "slideup", "hat": "swish", "shirt": "velcro", "paint": "sparkle", "plush": "boing", "info": "page", "umbrella": "swish",
+	"firstaid": "velcro", "atm": "typing",
+}
+
+
+## Beim Anlegen der Bahn je Ton eine Uhr, damit nicht alle zugleich loslegen.
+static func clocks(id: String) -> Array[float]:
+	var a: Array[float] = []
+	for e: Array in RUN.get(id, []):
+		a.push_back(randf_range(0.2, float(e[1])))
+	return a
+
+
+static func run(id: String, t: Array[float], dt: float, p: Vector3) -> void:
+	var l: Array = RUN.get(id, [])
+	for i in mini(t.size(), l.size()):
+		t[i] -= dt
+		if t[i] <= 0.0:
+			t[i] = float(l[i][1]) * randf_range(0.7, 1.45)
+			Sfx.at(l[i][0], p, float(l[i][2]))
