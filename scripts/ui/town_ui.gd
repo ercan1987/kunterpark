@@ -12,6 +12,8 @@ func _init(h: Hud) -> void:
 
 
 func thumb(kind: String, level: int) -> Texture2D:
+	if Outside.T[kind].has("pic") or Outside.PAINT.has(kind):
+		return load("res://assets/thumbs/%s.png" % Outside.T[kind].get("pic", "fore_" + kind))
 	return load("res://assets/thumbs/out_%s%d.png" % [kind, clampi(level, 1, 3)])
 
 
@@ -20,7 +22,7 @@ func card(kind: String) -> Button:
 	o = hud.park.outside
 	var t: Dictionary = Outside.T[kind]
 	var why := o.why_not(kind)
-	var lock: bool = not Game.free_mode() and Game.stars < int(t.stars) or not Outside.side_ok(t.side)
+	var lock: bool = not Game.free_mode() and Game.stars < int(t.stars) or not Outside.side_ok(kind)
 	var b := Button.new()
 	b.custom_minimum_size = Vector2(150, 172)
 	b.set_meta("id", kind)
@@ -50,7 +52,7 @@ func card(kind: String) -> Button:
 	elif kind == "road" and (o.road > 0 or o.road_works > 0.0):
 		r.add_child(UiKit.icon("ok", 22))
 		r.add_child(UiKit.label("Fertig" if o.road_works <= 0.0 else "Baustelle", 18, UiKit.INK, UiKit.bold))
-	elif why != "" and kind in ["bus", "park"] and o.road == 0:
+	elif why != "" and kind in ["bus", "park", "street"] and o.road == 0:
 		r.add_child(UiKit.label("braucht Straße", 16, UiKit.SOFT, UiKit.bold))
 	else:
 		r.add_child(UiKit.icon("coin", 22))
@@ -58,6 +60,9 @@ func card(kind: String) -> Button:
 		r.add_child(pr)
 		b.set_meta("price", pr)
 		b.set_meta("cost", int(t.cost[0]))
+		if Outside.PAINT.has(kind):
+			pr.text = pr.text + " je Feld" if t.cost[0] > 0 else "gratis"
+			pr.add_theme_font_size_override("font_size", 15)
 	b.pressed.connect(func() -> void:
 		Sfx.ui("click")
 		pick(kind))
@@ -85,14 +90,27 @@ func pick(kind: String) -> void:
 		Sfx.ui("place")
 		show_site("road")
 		return
-	_look("R2" if Outside.T[kind].side == "R" else "L2", 54.0)
+	if Outside.PAINT.has(kind):
+		_go(Vector3(22, 0, 62), 58.0)
+		hud.tools.set_tool(BuildTools.LANE, kind)
+		return
+	var f := o.suggest(kind)
+	if f.is_empty():
+		hud.toast("Dafür ist kein Platz mehr frei.", "info")
+		return
+	hud.tools.fore.moving = null
 	hud.tools.set_tool(BuildTools.SITE, kind)
+	_go(Outside.frame(kind, f.cell, f.rot).origin, 50.0)
 
 
 func _look(plot: String, dist: float) -> void:
+	_go(Vector3(54, 0, Outside.ROAD) if plot == "road" else o.spot(plot), dist)
+
+
+func _go(p: Vector3, dist: float) -> void:
 	hud.rig.follow = null
 	hud.rig.follow_helper = null
-	hud.rig.focus = Vector3(24, 0, 55) if plot == "road" else Outside.at(plot)
+	hud.rig.focus = p
 	hud.rig.dist = dist
 	hud.rig.pitch = 0.62
 	hud.rig.yaw = 0.0
@@ -111,7 +129,7 @@ func show_site(plot: String) -> void:
 	var kind := "road" if road else s.kind
 	var t: Dictionary = Outside.T[kind]
 	var level := maxi(1, o.road) if road else s.level
-	if hud.rig.dist > 70.0 or Vector2(hud.rig.focus.x - (24.0 if road else Outside.at(plot).x), hud.rig.focus.z - 50.0).length() > 16.0:
+	if hud.rig.dist > 70.0 or Vector2(hud.rig.focus.x - (54.0 if road else o.spot(plot).x), hud.rig.focus.z - (Outside.ROAD if road else o.spot(plot).z)).length() > 16.0 and not (road and o.road_works <= 0.0):
 		_look(plot, 42.0)
 	var v := hud._new_info()
 	var head := UiKit.row(10)
@@ -142,7 +160,7 @@ func show_site(plot: String) -> void:
 				o.road_works = maxf(0.05, o.road_works - 1.5)
 			else:
 				s.works = maxf(0.05, s.works - 1.5)
-			var at := Vector3(24, 0, 56) if road else Outside.at(plot)
+			var at: Vector3 = Vector3(62, 0, Outside.ROAD) if road else o.spot(plot)
 			Sfx.own(["hammer", "saw", "drill"].pick_random(), hud.rig.focus, 0.8)
 			Fx.burst(hud.park, at + Vector3(randf_range(-3, 3), 1.2, 2), "sparks"), Vector2(286, 66), 24)
 		v.add_child(hud.hammer_btn)
@@ -159,7 +177,7 @@ func show_site(plot: String) -> void:
 	info.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	info.custom_minimum_size.x = 286
 	v.add_child(info)
-	if level < 3:
+	if level < 3 and not t.has("deco"):
 		var cost: int = t.cost[level]
 		v.add_child(UiKit.button("Ausbauen  %s" % UiKit.num(cost), "level", UiKit.YELLOW if level == 1 else UiKit.PINK, func() -> void:
 			if not Game.can_pay(cost):
@@ -187,7 +205,10 @@ func show_site(plot: String) -> void:
 				show_site(plot), Vector2(286, 52), 19))
 	if kind in ["park", "bus"] and hud.park.staff.count("guard") == 0 and Game.is_unlocked("guard"):
 		v.add_child(UiKit.button("Winki einstellen", "staff", UiKit.PAPER, hud.team.open_hire.bind("guard"), Vector2(286, 48), 18, "Mit Winki geht alles schneller"))
-	if not road:
+	if road:
+		v.add_child(UiKit.button("Straßen malen", "path", UiKit.BLUE, func() -> void: hud.tools.set_tool(BuildTools.LANE, "street"), Vector2(286, 52), 19))
+	else:
+		v.add_child(UiKit.button("Versetzen", "rotate", UiKit.BLUE, func() -> void: hud.tools.move_site(s), Vector2(286, 48), 18, "Kostet nichts"))
 		v.add_child(UiKit.button("Abreißen +%s" % UiKit.num(int(t.cost[0]) / 2), "", UiKit.PAPER, func() -> void:
 			hud._dialog("%s abreißen?" % name_, "trash", "Ja, weg damit", func() -> void:
 				if o.sites.get(plot) == s:
@@ -205,6 +226,12 @@ func show_site(plot: String) -> void:
 
 
 func status(s: Outside.Site) -> String:
+	if s.deco():
+		return "lockt Besucher an"
+	if s.lone:
+		return "Vor der Einfahrt fehlt eine Straße!"
+	if s.kind == "bus":
+		return "gerade da" if s.ride.get("stage", "") == "stop" else "unterwegs"
 	if s.kind == "park":
 		return "%d von %d Plätzen belegt" % [s.slots.size() - s.slots.count(null), s.slots.size()]
 	return "gerade da" if s.t > 6.0 and s.t < 13.5 else "unterwegs"

@@ -109,7 +109,7 @@ static func _f(v: Variant, lo: float, hi: float) -> float:
 
 ## Neue Angaben. Nichts davon wird ungeprüft übernommen.
 func hear(m: Dictionary) -> void:
-	_dest = Park.clamp_pos(Vector3(_f(m.get("x"), -150, 150), 0, _f(m.get("z"), -150, 150)))
+	_dest = Park.clamp_free(Vector3(_f(m.get("x"), -150, 150), 0, _f(m.get("z"), -150, 150)))
 	_dest.y = _f(m.get("y"), 0, 3)
 	var v: Array = m.v if m.get("v") is Array and m.v.size() == 2 else [0, 0]
 	_v = Vector3(_f(v[0], -6, 6), 0, _f(v[1], -6, 6))
@@ -170,7 +170,7 @@ func tick(dt: float) -> void:
 	if state != RIDE:
 		state = FREE
 		var goal_ := _dest + _v * minf(_age, 1.6)
-		goal_ = Park.clamp_pos(goal_) + Vector3.UP * _dest.y
+		goal_ = Park.clamp_free(goal_) + Vector3.UP * _dest.y
 		pos = pos.lerp(goal_, minf(1.0, dt * 7.0))
 		var fast := Vector2(goal_.x - pos.x, goal_.z - pos.z).length() > 0.25 or _v.length() > 0.2 and _age < 1.6
 		pose = 1 if fast and _pose in [0, 1] else _pose if _pose != 1 else 0

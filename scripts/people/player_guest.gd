@@ -25,6 +25,7 @@ var _off := Vector3.INF            ## dorthin gleitet man, wenn man über einem 
 var _bench: Building
 var _hammer := {}
 var _told := false
+var outdoors := false            ## vor dem Tor
 
 
 func setup(p: Park, c: Crowd) -> void:
@@ -145,14 +146,15 @@ func _free(dt: float) -> void:
 				pos = Vector3(n.x, pos.y, n.z)
 			elif scoot:
 				_roll -= a * minf(1.0, dt * 9.0)
-	cell = Park.cell_of(pos).clamp(Park.area.position, Park.area.end - Vector2i.ONE)
+	outdoors = Outside.beyond(pos)
+	cell = Park.GATE_CELLS[0 if pos.x < 0.0 else 1] if outdoors else Park.cell_of(pos).clamp(Park.area.position, Park.area.end - Vector2i.ONE)
 	_fall(dt)
 
 
 ## Schwerkraft, Trampolin und Ballons.
 func _fall(dt: float) -> void:
-	var b := park.building_at(cell)
-	var g := _ground(b)
+	var b := null if outdoors else park.building_at(cell)
+	var g := Outside.floor_at(pos) if outdoors else _ground(b)
 	if float_t > 0.0:
 		float_t -= dt
 		vy = 0.0
@@ -243,6 +245,8 @@ func stop_toys() -> void:
 
 
 func _walkable(p: Vector3) -> bool:
+	if p.z > 39.3:
+		return park.outside.passable(p)
 	if not Park.inside(Park.cell_of(p)) or Park.clamp_pos(p, 0.5) != p:
 		return false
 	var b := park.building_at(Park.cell_of(p))
@@ -420,9 +424,20 @@ func actions() -> Array:
 		return o
 	if not state in [FREE, SIT, EMOTE]:
 		return o
-	if cell.y >= 38 and absi(cell.x * 2 - 39) <= 3:
+	if cell.y >= 38 and absi(cell.x * 2 - 39) <= 3 and pos.z < 47.0:
 		o.push_back({"text": "An der Kasse helfen", "icon": "ticket", "do": func() -> void: cashier.emit()})
 		o.push_back({"text": "Nach Hause gehen", "icon": "home", "do": func() -> void: go_home.emit()})
+	var site: Outside.Site = park.outside.nearby(pos) if outdoors else null
+	if site:
+		match site.kind:
+			"fountain": o.push_back({"text": "Im Brunnen planschen", "icon": "wish", "do": func() -> void:
+				do_emote(5, 1.0)
+				Fx.burst(park, site.pos() + Vector3.UP * 1.4, "splash", 0.8)
+				Sfx.own("splash", site.pos(), 0.5)
+				feel(4.0)})
+			"statue", "letters": o.push_back({"text": "Davor posieren", "icon": "photo", "do": func() -> void:
+				do_emote(13, 1.6)
+				feel(3.0)})
 	if park.tale and park.tale.waiting and park.tale.waiting.position.distance_to(pos) < 2.6:
 		o.push_front({"text": "Mit %s reden" % Tale.WHO[park.tale.waiting.who][0], "icon": "talk", "do": func() -> void: tale.emit()})
 	for b in park.buildings:

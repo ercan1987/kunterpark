@@ -1,7 +1,7 @@
 class_name Island
 extends RefCounted
 ## Form der Insel: ein weiches Rechteck, das mit jeder Stufe wächst. Der Strand im Süden bleibt,
-## wo er ist. edge() steht genauso in ground.gdshader und water.gdshader.
+## wo er ist (Platz für den Vorplatz, siehe Outside). edge() steht genauso in ground.gdshader und water.gdshader.
 
 const R := 55.0
 const GROW: Array[int] = [0, 4, 10, 16]          ## so viele Kacheln kommen je Stufe links und rechts dazu, nach Norden doppelt
@@ -10,7 +10,7 @@ const GROW: Array[int] = [0, 4, 10, 16]          ## so viele Kacheln kommen je S
 ## (halbe Breite, halbe Tiefe, Mitte in z), jeweils ohne die runde Ecke R
 static func shape(land: int) -> Vector3:
 	var g := GROW[land] * 2.0
-	var south := 66.0
+	var south := 98.0
 	var north := -40.0 - g * 2.0 - 38.0
 	return Vector3(40.0 + g + 36.0 - R, (south - north) * 0.5 - R, (south + north) * 0.5)
 

@@ -163,7 +163,7 @@ func bot() -> void:
 	if pk.outside.road > 0 and Game.money > 6000:
 		for q in pk.outside.sites.values(): if q.kind == "park" and not q.gate: pk.outside.add_gate(q)
 		for k in ["park", "bus", "harbor", "hangar", "station"]:
-			if pk.outside.why_not(k) == "" and not pk.outside.sites.values().any(func(s): return s.kind == k): pk.outside.build(k, pk.outside.free_plots(k)[0]); return
+			if pk.outside.why_not(k) == "" and not pk.outside.sites.values().any(func(s): return s.kind == k): pk.outside.put(k, 1, false); return
 	if pk.staff.list.size() > 3 and pk.count("crew") == 0 and Game.money > 4000 and spot("crew"): return
 	if OS.get_environment("BEREICH") == "1" and randf() < 0.1: pk.staff.share_out()
 	if Game.mission >= 23: Game.stats["gifts"] = 9
@@ -1614,7 +1614,7 @@ func flaeche() -> void:
 	h.team.open_hire("cleaner"); await shot(t + "_bewerber", 6); h.saves.close()
 	h.team.open_list(); await shot(t + "_team", 6); h.saves.close()
 	h.team.show_helper(pk.staff.list[0]); await shot(t + "_person", 8)
-	h.town.show_site("R2"); await shot(t + "_parkhaus", 8)
+	h.town.show_site(pk.outside.sites.values().filter(func(q): return q.kind == "park")[0].plot); await shot(t + "_parkhaus", 8)
 	for b in pk.buildings: if b.id == "ferris": h.show_building(b); main.rig.focus = b.position; main.rig.dist = 40.0
 	await shot(t + "_bahn", 8); h._more = true; h.show_building(h._info_b); await shot(t + "_mehr", 8)
 	h._upgrade(h._info_b) if h._info_b.level < 3 else null; sim(4); await shot(t + "_umbau", 8); h._more = false; h.show_building(null)
@@ -1675,11 +1675,11 @@ func nahtor() -> void:
 	main.rig.jump(cr.position, cr.rotation.y + 0.3, 0.5, 13.0); await shot("n_pause", 6)
 	main.rig.jump(Vector3(20, 0, 51), 0.25, 0.42, 26.0); await shot("n_park", 6)
 	main.rig.jump(Vector3(10, 0, 50), -0.3, 0.4, 22.0); o.sites.R1.t = 7.2; sim(2.5); await shot("n_bus", 6)
-	main.rig.jump(Vector3(-15, 0, 58), 0.2, 0.42, 34.0); for k in ["L1", "L2", "L3"]: o.sites[k].t = 6.5
+	main.rig.jump(Vector3(-15, 0, 58), 0.2, 0.42, 34.0); for q in o.sites.values(): q.t = 6.5
 	sim(3.0); await shot("n_meer", 6)
 	main.rig.jump(Vector3(0, 0, 46), 0.0, 0.5, 60.0); sim(4.0); await shot("n_alles", 6)
 	Game.day = 0.74; await shot("n_nacht", 10)
-	print("Stufe 3: "); for k in o.sites: o.sites[k].level = 3; o._dress(o.sites[k])
+	print("Stufe 3: "); for q in o.sites.values(): if not q.deco(): q.level = 3; o._dress(q)
 	o.road = 3; o._dress_road(); Game.day = 0.25; sim(8.0); main.rig.jump(Vector3(0, 0, 52), 0.0, 0.55, 66.0); await shot("n_mega", 10)
 
 func last() -> void:
@@ -3212,34 +3212,91 @@ func pflaster() -> void:
 	main.hud.play.refresh(); await shot("pf_1", 5)
 
 func draussen() -> void:
-	# Von oben: Vorplatz mit allen Bauten, Raster 2 m, dazu begehbare Punkte
+	# Von oben: Vorplatz mit allen Bauten, dazu begehbare Punkte
 	main.hud.root.visible = false
-	var o: Outside = main.park.world.outside
+	var o: Outside = main.park.outside
 	for k in o.sites.keys(): o.tear_down(o.sites[k])
-	o.road = clampi(int(OS.get_cmdline_user_args()[2]) if OS.get_cmdline_user_args().size() > 2 else 3, 1, 3); o._dress_road()
+	o.road = clampi(int(OS.get_cmdline_user_args()[2]) if OS.get_cmdline_user_args().size() > 2 else 3, 1, 3); o._starter(); o._dress_road()
 	var lv: int = o.road
-	for e in [["R1", "park"], ["R2", "bus"], ["R3", "park"], ["R4", "bus"], ["L1", "harbor"], ["L2", "hangar"], ["L3", "station"], ["L4", "harbor"]]: o.build(e[1], e[0], lv, true)
-	main.world.ferry_t = 8.0; sim(20)
-	var c := Camera3D.new(); add_child(c); c.projection = Camera3D.PROJECTION_ORTHOGONAL; c.size = 48.0; c.far = 200; c.make_current()
+	for k in ["park", "park", "bus", "harbor", "hangar", "station", "letters", "fountain", "statue", "trees", "flags", "lights"]: o.put(k, lv if not Outside.T[k].has("deco") else 1)
+	for q in o.sites.values(): if q.kind == "park": q.gate = true; o._dress(q)
+	main.world.ferry_t = 8.0; sim(60)
+	print("Bauten ", o.sites.values().map(func(q): return [q.kind, q.cell, q.rot, q.lone]), " Autos ", o.cars.size())
+	var c := Camera3D.new(); add_child(c); c.projection = Camera3D.PROJECTION_ORTHOGONAL; c.size = 72.0; c.far = 200; c.make_current()
 	main.rig.set_process(false)
-	for s in [-1, 1]:
-		var im := ImmediateMesh.new(); var mi := MeshInstance3D.new(); mi.mesh = im; add_child(mi)
-		var m := StandardMaterial3D.new(); m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; m.albedo_color = Color.RED; m.no_depth_test = true; mi.material_override = m
-		var g := PlayerGuest.new(); g.park = main.park; g.crowd = main.park.crowd
-		im.surface_begin(Mesh.PRIMITIVE_LINES)
-		if g.has_method("out"):
-			for x in range(-100, 100):
-				for z in range(78, 146):
-					var p := Vector3(x * 0.5, 0, z * 0.5); g.pos = p
-					if g._walkable(p):
-						im.surface_add_vertex(p + Vector3(-0.12, 6, 0)); im.surface_add_vertex(p + Vector3(0.12, 6, 0))
-		else:
-			for x in range(-50, 51, 2): im.surface_add_vertex(Vector3(x, 6, 38)); im.surface_add_vertex(Vector3(x, 6, 74))
-			for z in range(38, 76, 2): im.surface_add_vertex(Vector3(-50, 6, z)); im.surface_add_vertex(Vector3(50, 6, z))
-		im.surface_end()
-		c.global_transform = Transform3D(Basis.IDENTITY, Vector3(s * 24, 60, 56)).looking_at(Vector3(s * 24, 0, 55.999), Vector3.FORWARD)
-		await shot("dr_%d" % s, 6)
-		mi.queue_free()
+	c.global_transform = Transform3D(Basis.IDENTITY, Vector3(6, 80, 72)).looking_at(Vector3(6, 0, 71.999), Vector3.FORWARD); await shot("dr_oben", 6)
+	var im := ImmediateMesh.new(); var mi := MeshInstance3D.new(); mi.mesh = im; add_child(mi)
+	var m := StandardMaterial3D.new(); m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; m.albedo_color = Color.RED; m.no_depth_test = true; mi.material_override = m
+	var g := PlayerGuest.new(); g.park = main.park; g.crowd = main.park.crowd
+	im.surface_begin(Mesh.PRIMITIVE_LINES)
+	for x in range(-124, 125):
+		for z in range(76, 212):
+			var p := Vector3(x * 0.5, 0, z * 0.5); g.pos = p
+			if g._walkable(p):
+				im.surface_add_vertex(p + Vector3(-0.12, 6, 0)); im.surface_add_vertex(p + Vector3(0.12, 6, 0))
+	im.surface_end(); await shot("dr_wege", 6); mi.queue_free()
+	c.projection = Camera3D.PROJECTION_PERSPECTIVE; c.fov = 45; c.far = 900
+	for e in [["dr_gesamt", Vector3(10, 46, 128), Vector3(8, 0, 60)], ["dr_kreisel", Vector3(8, 9, 82), Vector3(24, 0, 62)], ["dr_tor", Vector3(-9, 6, 66), Vector3(2, 2, 42)], ["dr_bruecke", Vector3(48, 10, 84), Vector3(110, 0, 66)], ["dr_ufer", Vector3(2, 14, 112), Vector3(-26, 0, 78)]]:
+		c.global_transform = Transform3D(Basis.IDENTITY, e[1]).looking_at(e[2], Vector3.UP); await shot(e[0], 6)
+
+func vorplatz() -> void:
+	# Beispielpark von vorn, Baumenü, Bau-Geist, Straße malen, Karte, Versetzen, zu Fuß hinaus
+	var o: Outside = main.park.outside; var h: Hud = main.hud; sim(40)
+	main.rig.jump(Vector3(10, 0, 62), 0.0, 0.62, 62.0); await shot("vo_0", 8)
+	h.open_tray("out"); await shot("vo_1", 6); h._groups.out = "deco"; h.open_tray("out"); await shot("vo_2", 6); h._groups.out = "way"
+	h.town.pick("park"); await shot("vo_3", 12); main.tools.set_tool(0)
+	h.town.pick("street"); main.tools.fore.draw(Vector2i(18, 7), Vector2i(24, 9)); await shot("vo_4", 10)
+	print("Kosten ", main.tools.fore.cost, " gemalt ", main.tools.fore.apply(), " verbunden ", o.linked.size()); main.tools.set_tool(0)
+	var q = o.sites.values().filter(func(x): return x.kind == "park")[0]
+	h.town.show_site(q.plot); await shot("vo_5", 12)
+	main.tools.move_site(q); main.tools.fore.hover(Vector3(-30, 0, 60)); await shot("vo_6", 10); main.tools.confirm(); print("versetzt ", q.cell, " ohne Straße ", q.lone); await shot("vo_7", 10)
+	h.show_building(null)
+	var p: PlayerGuest = await _spieler()
+	p.pos = Vector3(0, 0, 38); p.move = Vector2(0, 0); var ways = [[Vector2(0, -1), 90], [Vector2(1, 0), 60], [Vector2(0, -1), 160]]
+	p.cam_yaw = 0.0
+	for w in ways:
+		p.move = w[0]
+		for i in w[1]: p.tick(0.05)
+		print("zu Fuß ", p.pos, " ", p.actions().map(func(x): return x.text))
+	p.move = Vector2.ZERO; await shot("vo_8", 20)
+	p.pos = Vector3(0, 0, 100); p.tick(0.05); await shot("vo_9", 20)
+
+func vorsichern() -> void:
+	# Speichern und Laden, Park-Code, alter Spielstand mit festen Plätzen
+	var o: Outside = main.park.outside; var d := JSON.parse_string(JSON.stringify(o.to_dict())) as Dictionary
+	var neu := func(x: Dictionary) -> Outside:
+		var p2 := Park.new(); p2.world = main.world; var q := Outside.new(); q.park = main.park; q.world = main.world; main.park.add_child(q); q.setup(main.park); q.from_dict(x); return q
+	var a: Outside = neu.call(d); var e := a.to_dict()
+	print("gleich nach Laden: ", JSON.stringify(e.map) == JSON.stringify(d.map), " ", a.sites.size(), "/", o.sites.size(), " Karte ", d.map.length(), " Zeichen")
+	var code: String = Share.from_save({"name": "T", "isle": "home", "park": main.park.to_dict()})
+	var got := Share.read(code); print("Code ", code.length(), " vorn ", str(got.get("o", [])).left(260))
+	for q in main.get_tree().root.find_children("*", "Outside", true, false): pass
+	for q in o.sites.values(): if q.kind == "park": q.gate = true
+	var alt := {"road": 3, "plots": {"R1": {"k": "bus", "l": 2, "g": false}, "R2": {"k": "park", "l": 3, "g": true, "f": 7}, "R3": {"k": "park", "l": 1, "g": false}, "R4": {"k": "park", "l": 2, "g": false, "w": 12.0, "a": 40.0}, "L1": {"k": "harbor", "l": 3}, "L2": {"k": "hangar", "l": 1}, "L3": {"k": "station", "l": 2}, "L4": {"k": "harbor", "l": 1}}}
+	var b: Outside = neu.call(alt)
+	print("alt: ", b.sites.values().map(func(q): return [q.kind, q.level, q.cell, q.gate, q.fee, q.works, q.lone]))
+	var c: Outside = neu.call({"road": 0, "plots": {}}); print("leer: ", c.sites.size(), " Straße ", c.road)
+	c.build_road(true); print("erste Straße: ", c.linked.size(), " Felder, Kreisel ", c.rings)
+
+func verkehr() -> void:
+	# Fahren die Autos sauber? Stau, Durchfahren, Abstand; kommen alle Leute an und wieder heim?
+	var o: Outside = main.park.outside
+	print("alt geladen: ", o.sites.values().map(func(q): return [q.kind, q.cell, q.rot, q.lone, q.level]))
+	var hit := 0; var stuck := {}; var seen := {}; var on_grass := 0; var n := 0; var home := 0
+	for i in 6000:
+		sim(0.05)
+		for c in o.cars:
+			seen[c.id] = 1
+			if c.node == null: continue
+			n += 1
+			if c.get("wait", 0.0) > 5.9: stuck[c.id] = 1
+			var f := Outside.field(c.node.position)
+			if c.node.position.x < 60 and o.at(f) != Outside.STREET and o.site_at(f) != c.site: on_grass += 1
+			for d in o.cars:
+				if d != c and d.node and d.id > c.id and d.node.position.distance_to(c.node.position) < 1.0: hit += 1
+	print("Autos ", seen.size(), " fahrend gezählt ", n, " Überschneidungen ", hit, " steckengeblieben ", stuck.size(), " auf der Wiese ", on_grass, " gebracht ", o.brought, " Gäste ", main.park.crowd.list.size())
+	var far = main.park.crowd.list.filter(func(g): return g.pos.z > 46.0).size()
+	print("draußen unterwegs ", far, " Zustände ", main.park.crowd.list.filter(func(g): return g.pos.z > 46.0).map(func(g): return g.state))
 
 func buden18() -> void:
 	# Kaputte Bude ohne Verkäufer, Müll ins Maul, zwei Klotüren

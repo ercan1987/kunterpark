@@ -103,10 +103,18 @@ static func build(park: Park, d: Dictionary) -> void:
 			park.outside.migrate(str(e))
 	if d.get("o") is Array and (d.o as Array).size() > 0:
 		var plots := {}
+		var list := []
+		var new_: bool = (d.o as Array).size() > 1 and d.o[1] is String     # ab Runde 20: eigenes Raster vor dem Tor
+		for e: Variant in (d.o as Array).slice(2, 150) if new_ else []:
+			if e is Array and e.size() == 6 and Outside.T.has(str(e[0])):
+				list.push_back({"k": str(e[0]), "l": _n(e[1], 1, 3), "g": _n(e[2], 0, 1) == 1, "x": _n(e[3], 0, Outside.W), "y": _n(e[4], 0, Outside.H), "r": _n(e[5], 0, 3)})
 		for e: Variant in (d.o as Array).slice(1, 10):
 			if e is Array and e.size() == 4 and Outside.T.has(str(e[1])):
 				plots[str(e[0])] = {"k": str(e[1]), "l": _n(e[2], 1, 3), "g": _n(e[3], 0, 1) == 1}
-		park.outside.from_dict({"road": _n(d.o[0], 0, 3), "plots": plots})
+		var out := {"road": _n(d.o[0], 0, 3), "plots": plots, "list": list}
+		if new_:
+			out["map"] = str(d.o[1]).left(1200)
+		park.outside.from_dict(out)
 	var w: Array = d.w
 	for i in mini(w.size() / 3, 4000):
 		var y := _n(w[i * 3], 0, Park.N - 1)
@@ -176,10 +184,9 @@ static func _over_path(park: Park, id: String, o: Vector2i, r: int) -> bool:
 
 
 static func _out(d: Dictionary) -> Array:
-	var a: Array = [int(d.get("road", 0))]
-	for p: String in d.get("plots", {}):
-		var e: Dictionary = d.plots[p]
-		a.push_back([p, e.k, int(e.l), int(bool(e.g))])
+	var a: Array = [int(d.get("road", 0)), str(d.get("map", ""))]
+	for e: Dictionary in d.get("list", []):
+		a.push_back([e.k, int(e.l), int(bool(e.g)), int(e.x), int(e.y), int(e.r)])
 	return a
 
 

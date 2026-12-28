@@ -12,7 +12,10 @@ uniform sampler2D zones2 : filter_linear, repeat_disable, hint_default_transpare
 uniform sampler2D paths : filter_linear, repeat_disable;
 uniform float grid = 0.0;
 uniform vec4 area = vec4(0.0, 0.0, 40.0, 40.0);   // bebaubare Kacheln
-uniform vec2 side = vec2(0.0);   // Weg vor dem Zaun: so weit nach links (x) und rechts (y)
+uniform sampler2D fore : filter_linear, repeat_disable, hint_default_black;   // Vorplatz: Straße (r) und Gehweg (g), 1 Pixel = 4 m
+uniform float bridge = 0.0;      // halbe Breite der Brücke, 0 = keine Straße
+uniform float fore_grid = 0.0;
+uniform vec2 rings[8];           // Mitten der Kreisel
 varying vec3 wp;
 
 float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
@@ -207,10 +210,33 @@ void fragment() {
 	vec2 pl = texture(paths, uv).rg * inside;
 	float m = pl.r;
 	// Zubringer vom Steg zum Tor
-	float lane = smoothstep(3.0, 1.0, abs(p.x)) * step(39.4, p.y) * step(p.y, 60.0);
+	float lane = smoothstep(3.0, 1.0, abs(p.x)) * step(39.4, p.y) * step(p.y, 47.0);
 	m = max(m, lane);
-	float cross_ = smoothstep(1.6, 0.7, abs(p.y - 44.7)) * step(abs(p.x), p.x < 0.0 ? side.x : side.y);
-	m = max(m, cross_);
+	m = max(m, smoothstep(1.6, 0.7, abs(p.y - 44.9)) * smoothstep(9.0, 7.0, abs(p.x)));
+	// Vorplatz: eigenes Raster aus 4 m großen Feldern
+	vec2 fc = (p - vec2(-60.0, 46.0)) / 4.0;
+	vec4 fo = vec4(0.0);
+	if (p.y > 44.0 && p.y < 92.0 && abs(p.x) < 64.0) {
+		fo = texture(fore, fc / vec2(30.0, 10.0));
+		if (fc.x > 30.0 || fc.x < 0.0) { fo *= 0.0; }
+		if (fc.y > 10.0 && abs(p.x) > 5.0) { fo *= 0.0; }
+		if (p.y < 46.0) { fo.r = 0.0; }
+		m = max(m, fo.g * step(46.0, p.y));
+	}
+	bool ring = false;
+	for (int i = 0; i < 8; i++) {
+		vec2 rd = p - rings[i];
+		if (max(abs(rd.x), abs(rd.y)) < 6.0) {
+			float rl = length(rd);
+			ring = rl < 7.0;
+			float arm = max(abs(rd.x), abs(rd.y)) > 4.6 ? fo.r * step(min(abs(rd.x), abs(rd.y)), 2.6) : 0.0;
+			fo.r = max(clamp(0.5 + min(6.35 - rl, rl - 1.75) * 0.25, 0.0, 1.0), max(abs(rd.x), abs(rd.y)) > 5.2 ? arm : 0.0);
+		}
+	}
+	if (bridge > 0.0 && p.x > 57.0 && p.x < 63.5) {   // die Zufahrt wird zur Brücke hin breiter
+		float hw = mix(2.0, bridge, smoothstep(57.5, 62.0, p.x));
+		fo.r = max(fo.r, clamp(0.5 + (hw - abs(p.y - 68.0)) * 0.25, 0.0, 1.0));
+	}
 	float rough = 0.95;
 	float sky = 0.0;
 	if (biome == 4) {   // Blick durch die Wolken in den Himmel darunter
@@ -292,6 +318,43 @@ void fragment() {
 		col = mix(col, pav, smoothstep(0.61 - aa, 0.61 + aa, m));
 		}
 		rough = 0.8;
+	}
+	if (fo.r > 0.3) {   // Straße mit Bordstein, Mittellinie und Zebrastreifen
+		float aa = fwidth(fo.r) * 0.8 + 0.004;
+		vec3 tar = mix(vec3(0.50, 0.51, 0.60), vec3(0.56, 0.57, 0.65), n2) + (n3 - 0.5) * 0.03;
+		vec3 kb = mix(vec3(0.93, 0.90, 0.84), vec3(0.84, 0.80, 0.74), step(0.5, fract((p.x + p.y) * 0.5)));
+		ivec2 ci = ivec2(floor(fc));
+		vec2 ff = (fract(fc) - 0.5) * 4.0;
+		bool e_ = texelFetch(fore, clamp(ci + ivec2(1, 0), ivec2(0), ivec2(29, 9)), 0).r > 0.5 || ci.x >= 29;
+		bool w_ = ci.x > 0 && texelFetch(fore, ci - ivec2(1, 0), 0).r > 0.5;
+		bool s_ = ci.y < 9 && texelFetch(fore, ci + ivec2(0, 1), 0).r > 0.5;
+		bool n_ = ci.y > 0 && texelFetch(fore, ci - ivec2(0, 1), 0).r > 0.5;
+		vec4 ge = ci.x < 29 ? texelFetch(fore, ci + ivec2(1, 0), 0) : vec4(0.0);
+		vec4 gw = ci.x > 0 ? texelFetch(fore, ci - ivec2(1, 0), 0) : vec4(0.0);
+		vec4 gs = ci.y < 9 ? texelFetch(fore, ci + ivec2(0, 1), 0) : vec4(0.0);
+		vec4 gn = ci.y > 0 ? texelFetch(fore, ci - ivec2(0, 1), 0) : vec4(0.0);
+		int cnt = int(e_) + int(w_) + int(s_) + int(n_);
+		vec3 line = vec3(0.98, 0.95, 0.86);
+		if (gn.g > 0.5 && gs.g > 0.5) {
+			tar = mix(tar, line, step(fract(p.y / 0.9), 0.5) * step(abs(ff.x), 1.35));
+		} else if (gw.g > 0.5 && ge.g > 0.5) {
+			tar = mix(tar, line, step(fract(p.x / 0.9), 0.5) * step(abs(ff.y), 1.35));
+		} else if (cnt < 3 && !ring) {
+			float dash = 0.0;
+			if ((e_ && ff.x > 0.0) || (w_ && ff.x < 0.0)) { dash = max(dash, step(abs(ff.y), 0.075) * step(fract(p.x * 0.5), 0.5)); }
+			if ((s_ && ff.y > 0.0) || (n_ && ff.y < 0.0)) { dash = max(dash, step(abs(ff.x), 0.075) * step(fract(p.y * 0.5), 0.5)); }
+			tar = mix(tar, line, dash);
+		}
+		tar = mix(tar, snc, snow * 0.35 * smoothstep(0.55, 0.8, n2));
+		col = mix(col, col * 0.86, smoothstep(0.38, 0.5, fo.r));
+		col = mix(col, kb, smoothstep(0.5 - aa, 0.5 + aa, fo.r));
+		col = mix(col, tar, smoothstep(0.565 - aa, 0.565 + aa, fo.r));
+		rough = 0.85;
+	}
+	if (fore_grid > 0.01 && fc.x > 0.0 && fc.y > 0.0 && fc.x < 30.0 && fc.y < 10.0 && e > 5.0) {
+		vec2 gg = abs(fract(fc) - 0.5);
+		float w = fwidth(fc.x) * 1.2 + 0.008;
+		col = mix(col, vec3(1.0), smoothstep(0.5 - w, 0.5 - w * 0.4, max(gg.x, gg.y)) * 0.5 * fore_grid);
 	}
 	if (grid > 0.01 && t.x > area.x && t.y > area.y && t.x < area.z && t.y < area.w) {
 		vec2 gg = abs(fract(t) - 0.5);

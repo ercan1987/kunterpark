@@ -56,7 +56,7 @@ var _day_text: Label
 var _day_bar: ProgressBar
 var _day_icon: TextureRect
 var _day_panel: Control
-var _groups := {"shop": "food", "ride": "spin", "deco": "park"}   ## gewählte Untergruppe im Baumenü
+var _groups := {"shop": "food", "ride": "spin", "deco": "park", "out": "way"}   ## gewählte Untergruppe im Baumenü
 var _chips: HBoxContainer
 var _arrow_l: Button
 var _arrow_r: Button
@@ -537,7 +537,7 @@ func open_tray(c: String) -> void:
 		_tab_row.add_child(UiKit.button("", "trash", UiKit.PAPER, _on_cat.bind("trash"), Vector2(56, 52), 18, "Abreißen"))
 	_tray_close = UiKit.button("", "cancel", UiKit.PAPER, close_tray, Vector2(56, 52), 18, "Zu")
 	_tab_row.add_child(_tray_close)
-	var groups: Dictionary = {"shop": Catalog.GROUPS, "ride": Catalog.RIDE_GROUPS, "deco": Catalog.DECO_GROUPS}.get(c, {})
+	var groups: Dictionary = {"shop": Catalog.GROUPS, "ride": Catalog.RIDE_GROUPS, "deco": Catalog.DECO_GROUPS, "out": Outside.GROUPS}.get(c, {})
 	_chips.custom_minimum_size.y = 42   # die Zeile bleibt stehen, auch wenn es nichts zu wählen gibt
 	for g: String in groups:
 		if c == "deco" and Themes.T.has(g):
@@ -550,7 +550,8 @@ func open_tray(c: String) -> void:
 		_chips.add_child(chip)
 	if c == "out":
 		for k: String in Outside.T:
-			_tray_box.add_child(town.card(k))
+			if Outside.T[k].has("deco") == (_groups.out == "deco"):
+				_tray_box.add_child(town.card(k))
 	var ids := Catalog.ids(c) + (["cam"] + Catalog.ids("crew") + Catalog.ids("lab") if c == "staff" else [])
 	if not groups.is_empty():
 		ids = ids.filter(func(k: String) -> bool: return Catalog.item(k).get("group", "park") == _groups[c])
@@ -802,9 +803,19 @@ func _on_tool() -> void:
 			bar.add_child(_hint("Abreißen", "Tippe auf Deko, Buden oder Wege.", Catalog.icon("trash")))
 			bar.add_child(UiKit.button("Fertig", "ok", UiKit.GREEN, done, Vector2(140, 76)))
 		BuildTools.SITE:
-			bar.add_child(_hint(Outside.T[tools.item].names[0], "Tippe auf einen Platz mit dem grünen Plus.", town.thumb(tools.item, 1)))
+			bar.add_child(_hint(Outside.T[tools.item].names[0], "Schieb es zurecht, dann auf Bauen!" if Game.touch else "Klick zum Bauen, rechte Maustaste dreht.", town.thumb(tools.item, 1)))
+			bar.add_child(UiKit.button("Drehen", "rotate", UiKit.BLUE, tools.rotate_item, Vector2(150, 76)))
+			if Game.touch:
+				_bar_ok = UiKit.button("Bauen", "ok", UiKit.GREEN, tools.confirm, Vector2(150, 76))
+				bar.add_child(_bar_ok)
 			_bar_done = UiKit.button("Lieber nicht", "", UiKit.PINK, done, Vector2(150, 76))
 			bar.add_child(_bar_done)
+		BuildTools.LANE:
+			bar.add_child(_hint(Outside.T[tools.item].names[0], "Ziehe mit dem Finger über die Felder." if Game.touch else "Halte die Maus gedrückt und ziehe.", town.thumb(tools.item, 1)))
+			for e: Array in [["street", "Straße"], ["walk", "Gehweg"], ["clear", "Löschen"]]:
+				if Outside.side_ok(e[0]) and (e[0] != "street" or park.outside.road > 0):
+					bar.add_child(UiKit.button(e[1], "broom" if e[0] == "clear" else "path", UiKit.YELLOW if tools.item == e[0] else UiKit.PAPER, tools.set_tool.bind(BuildTools.LANE, e[0]), Vector2(140, 76)))
+			bar.add_child(UiKit.button("Fertig", "ok", UiKit.GREEN, done, Vector2(130, 76)))
 		BuildTools.TRACK:
 			bar.queue_free()
 			track.build(_action)

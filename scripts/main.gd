@@ -217,7 +217,7 @@ func demo_park() -> void:
 					r = k
 		if r >= 0:
 			put.call(e[0], e[1], e[2], r)
-	park.outside.from_dict({"road": 2, "plots": {"R1": {"k": "bus", "l": 2}, "R2": {"k": "park", "l": 3, "g": true}, "R3": {"k": "park", "l": 1}, "L1": {"k": "harbor", "l": 2}, "L2": {"k": "hangar", "l": 1}, "L3": {"k": "station", "l": 2}}})
+	_forecourt()
 	# so viele weitere Bahnen, wie noch an einen Weg passen
 	for id: String in ["flume", "raft", "mouse", "cycle", "fun", "octo", "bees", "giraffe", "volcano", "bus", "sled", "washer", "prop", "balloons", "panda", "disco", "space", "splash"]:
 		_squeeze(id)
@@ -265,6 +265,20 @@ func demo_park() -> void:
 	for i in 16:
 		var c: Vector2i = ways.pick_random()
 		park.add_litter(c, Park.pos_of(c) + Vector3(randf_range(-0.6, 0.6), 0.012, randf_range(-0.6, 0.6)), ["cup", "paper", "peel", "cup", "paper", "sick", "pee"][i % 7])
+
+
+## Vorplatz des Beispielparks: Zufahrt mit Kreisel, Parkplätze auf beiden Seiten, Bus, Hafen und Schmuck.
+func _forecourt() -> void:
+	var o := park.outside
+	o.from_dict({"road": 2})
+	for e: Array in [["bus", 20, 3, 0, 2], ["park", 22, 3, 0, 3], ["park", 24, 3, 0, 1], ["park", 22, 6, 2, 2], ["harbor", 11, 8, 0, 2], ["hangar", 8, 8, 0, 1], ["station", 5, 8, 0, 2],
+			["letters", 9, 1, 0, 1], ["fountain", 17, 0, 0, 1], ["statue", 12, 2, 0, 1], ["trees", 19, 1, 0, 1], ["trees", 11, 3, 0, 1], ["trees", 16, 7, 0, 1], ["trees", 20, 7, 0, 1], ["lights", 16, 3, 0, 1], ["lights", 13, 4, 0, 1], ["flags", 16, 4, 1, 1], ["flags", 16, 6, 1, 1], ["bed", 13, 3, 0, 1], ["bed", 13, 6, 0, 1], ["bed", 19, 2, 0, 1]]:
+		var c := Vector2i(e[1], e[2])
+		if o.fits(e[0], c, e[3]):
+			var s := o.build(e[0], c, e[3], e[4], true)
+			if s.kind == "park" and s.level > 1:
+				s.gate = true
+				o._dress(s)
 
 
 func _squeeze(id: String) -> bool:

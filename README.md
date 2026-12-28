@@ -75,7 +75,7 @@ Was zuletzt gebaut wurde, was geprüft ist und was noch fehlt, steht in [STAND.m
 | `scripts/world/isles.gd` | Die fünf Inseln |
 | `scripts/people/regulars.gd`, `rares.gd`, `pet.gd` | Stammgäste mit Post, seltene Besucher, Haustier |
 | `scripts/ui/saves_ui.gd`, `map_ui.gd`, `day_ui.gd`, `friends_ui.gd` | Fenster dazu |
-| `scripts/world/outside.gd`, `scripts/ui/town_ui.gd` | Alles vor dem Tor |
+| `scripts/world/outside.gd`, `scripts/build/fore_tool.gd`, `scripts/ui/town_ui.gd` | Alles vor dem Tor: Raster, Straßen, Verkehr, freies Bauen |
 | `scripts/people/staff.gd`, `scripts/world/crew_house.gd`, `scripts/ui/team_ui.gd` | Helfer, Pausenhaus, Bewerber |
 | `scripts/core/bank.gd` | Kredit |
 | `scripts/core/net.gd`, `meet.gd`, `platz.gd`, `gifts.gd`, `scripts/people/buddy.gd`, `scripts/ui/meet_ui.gd` | Freunde treffen und Geschenke |
