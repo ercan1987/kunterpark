@@ -1690,8 +1690,10 @@ func _start_mini(shop: Shop) -> void:
 	if _mini and is_instance_valid(_mini):
 		return
 	close_stall()
-	_mini = MiniGame.new()
-	_mini.setup(shop.id, park.director.level())
+	var g := StallGame.new()
+	_mini = g
+	g.setup(shop.id, park.director.level())
+	_wire_race(g)
 	root.add_child(_mini)
 	_mini.tree_exited.connect(func() -> void: _mini = null)
 	_mini.finished.connect(func(prize: Dictionary) -> void:
@@ -1703,6 +1705,85 @@ func _start_mini(shop: Shop) -> void:
 		await old.tree_exited
 		if rig.player and is_instance_valid(shop):
 			rig.player._play(shop))
+
+
+## Tierrennen mit Freunden: Einladung, Mitmacher, Start und Spielstand laufen über das Treffen.
+func _wire_race(g: StallGame) -> void:
+	if g.kind != "game_race":
+		return
+	g.race_call.connect(func() -> void: Net.send({"k": "rq"}))
+	g.race_say.connect(func(m: Dictionary) -> void: Net.send(m))
+
+
+var _invite: Control
+
+func hear_race(id: String, m: Dictionary) -> void:
+	var g := _mini as StallGame if _mini is StallGame else null
+	if g and g.kind != "game_race":
+		g = null
+	var who := str(Net.people[id].name) if Net.people.has(id) else "Ein Freund"
+	match str(m.get("k", "")):
+		"rq":
+			if g == null and rig.player:
+				_race_invite(id, who)
+		"rj":
+			if g and g.host == "" and g.lobby >= 0.0 and not g.peers.any(func(p: Dictionary) -> bool: return p.id == id) and g.peers.size() < 4:
+				g.peers.push_back({"id": id, "name": who.left(12)})
+				Sfx.ui("star")
+		"rg":
+			if g and g.host == id and g.phase == MiniGame.INTRO and m.get("p") is Array:
+				var l := []
+				for e: Variant in (m.p as Array).slice(0, 5):
+					if e is Array and e.size() == 2:
+						l.push_back({"id": str(e[0]).left(40), "name": str(e[1]).left(12)})
+				if l.any(func(q: Dictionary) -> bool: return q.id == Net.me):
+					g.start_with(l)
+		"rp":
+			if g:
+				g.peer_at(id, Share._n(m.get("n"), 0, StallGame.GOAL))
+		"rn":
+			if g and g.host == id and m.get("a") is Array and m.get("o") is Array and m.a.size() == m.o.size() and m.a.size() <= 5:
+				g.npcs_at(m.a.map(func(v: Variant) -> int: return Share._n(v, -1, StallGame.GOAL)), m.o)
+
+
+## Zwölf Sekunden lang kann man mitrennen.
+func _race_invite(id: String, who: String) -> void:
+	if _invite and is_instance_valid(_invite):
+		return
+	var p := UiKit.panel(UiKit.PAPER, 26, 14)
+	p.set_anchors_preset(Control.PRESET_CENTER_TOP)
+	p.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	p.offset_top = 150
+	root.add_child(p)
+	_invite = p
+	var r := UiKit.row(12)
+	p.add_child(r)
+	r.add_child(UiKit.pic(load("res://assets/thumbs/%s.png" % ModelsFair.RACERS.get(Game.isle, "race_horse")), 72))
+	r.add_child(UiKit.label("%s startet ein Tierrennen!" % who, 24, UiKit.INK, UiKit.bold))
+	r.add_child(UiKit.button("Mitrennen!", "ok", UiKit.GREEN, func() -> void:
+		p.queue_free()
+		if _mini and is_instance_valid(_mini):
+			return
+		var g := StallGame.new()
+		_mini = g
+		g.setup("game_race", park.director.level())
+		g.host = id
+		g.host_name = who.left(12)
+		g.lobby = 18.0
+		g._btns = []
+		_wire_race(g)
+		root.add_child(g)
+		g.tree_exited.connect(func() -> void: _mini = null)
+		g.finished.connect(func(prize: Dictionary) -> void:
+			if rig.player:
+				rig.player.won(prize))
+		g.again.connect(g.queue_free)
+		Net.send({"k": "rj", "to": id}), Vector2(190, 66), 22))
+	Sfx.ui("bell")
+	UiKit.bounce.call_deferred(p)
+	var tw := p.create_tween()
+	tw.tween_interval(11.0)
+	tw.tween_callback(p.queue_free)
 
 
 func start_guide(topic := "") -> void:
@@ -2232,8 +2313,8 @@ func open_book(tab: String) -> void:
 	tr.alignment = BoxContainer.ALIGNMENT_CENTER
 	v.add_child(tr)
 	var slim := root.size.x < 900.0
-	for e: Array in [["hero", "Held", "spark"], ["bag", "Rucksack", "backpack"], ["room", "Zimmer", "home"], ["stamps", "Stempel", "stamp"], ["photos", "Fotos", "album"], ["look", "Figur", "shirt"]]:
-		tr.add_child(UiKit.button("" if slim else e[1], e[2], UiKit.YELLOW if e[0] == tab else UiKit.PAPER, open_book.bind(e[0]), Vector2(62 if slim else 142, 56), 18, e[1]))
+	for e: Array in [["hero", "Held", "spark"], ["bag", "Rucksack", "backpack"], ["room", "Zimmer", "home"], ["stamps", "Stempel", "stamp"], ["pals", "Sammlung", "star"], ["wall", "Preise", "ticket"], ["photos", "Fotos", "album"], ["look", "Figur", "shirt"]]:
+		tr.add_child(UiKit.button("" if slim else e[1], e[2], UiKit.YELLOW if e[0] == tab else UiKit.PAPER, open_book.bind(e[0]), Vector2(minf(62.0, (root.size.x - 170.0) / 8.0) if slim else 116, 56), 15, e[1]))
 	tr.add_child(UiKit.button("", "cancel", UiKit.PAPER, func() -> void:
 		_book.queue_free()
 		_book = null, Vector2(56, 56)))
@@ -2241,6 +2322,8 @@ func open_book(tab: String) -> void:
 	close_stall()
 	match tab:
 		"hero": play.page(v)
+		"pals": PalPage.new(self).album(v)
+		"wall": PalPage.new(self).wall(v)
 		"bag": _bag_page(v)
 		"room": _room_page(v)
 		"stamps":

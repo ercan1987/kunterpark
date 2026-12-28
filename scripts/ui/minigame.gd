@@ -10,18 +10,22 @@ enum { INTRO, PLAY, STARS, DONE }
 
 const F := Vector2(900, 600)
 const RULES := {
-	"game_ducks": ["Bewege die Angel über eine Ente", "und tippe, um den Haken abzusenken.", "Goldene Enten sind flink, bringen aber 5 Punkte!"],
-	"game_cans": ["Zieh den Ball nach unten wie eine Schleuder.", "Das Fadenkreuz zeigt, wohin er fliegt.", "Triff unten in die Mitte, dann fällt alles um!"],
-	"game_wheel": ["Pack das Rad an und gib ihm Schwung.", "Je fester du drehst, desto länger läuft es.", "Jedes Feld bringt etwas!"],
-	"game_strong": ["Der Zeiger saust rauf und runter.", "Tippe, wenn er im grünen Feld ist!", "Du hast drei Schläge. Der beste zählt."],
+	"game_ducks": ["Bewege die Angel über eine Ente", "und tippe, um den Haken abzusenken.", "Goldene bringen 5 Punkte. Stachelenten kosten 4!"],
+	"game_cans": ["Zieh den Ball nach unten wie eine Schleuder.", "Das Fadenkreuz zeigt, wohin er fliegt.", "Graue Dosen sind schwer, die brauchen zwei Treffer."],
+	"game_wheel": ["Pack das Rad an und gib ihm Schwung.", "Je fester du drehst, desto länger läuft es.", "Eine goldene Kapsel ist auch dabei!"],
+	"game_strong": ["Der Zeiger saust rauf und runter.", "Tippe, wenn er im grünen Feld ist!", "Du hast drei Schläge. Alle drei zählen zusammen."],
 }
-const RULES_TOUCH := {"game_ducks": ["Zieh die Angel mit dem Finger über eine Ente", "und lass los, um den Haken abzusenken.", "Goldene Enten sind flink, bringen aber 5 Punkte!"]}
+const RULES_TOUCH := {"game_ducks": ["Zieh die Angel mit dem Finger über eine Ente", "und lass los, um den Haken abzusenken.", "Goldene bringen 5 Punkte. Stachelenten kosten 4!"]}
 const TIERS := [["lolly"], ["lolly", "duck", "balloon", "map"], ["duck", "pinwheel", "hat0", "camera", "hat1"], ["plush", "pokal", "hat2", "plush"]]
-const WHEEL := [["lolly", "4fc3f7"], ["duck", "ffe08a"], ["again", "ff8ac5"], ["pinwheel", "7ed957"], ["coins", "ffb36b"], ["hat1", "b388ff"], ["lolly", "ff6b6b"], ["plush", "ffd23f"]]
+## Glücksrad: 16 Felder. l Lose, c Kapsel, a nochmal, n leider nichts
+const WHEEL := [["l", 5], ["n", 0], ["c", 0], ["l", 10], ["n", 0], ["l", 5], ["a", 0], ["c", 1], ["n", 0], ["l", 10], ["c", 0], ["n", 0], ["l", 25], ["n", 0], ["l", 5], ["c", 2]]
+const HUES := {"l": ["ffe08a", "ffb36b"], "n": ["e6e2f0", "d6d0e6"], "c": ["7ed957", "6ac8ff"], "a": ["ff8ac5", "ff8ac5"]}
 const STRENGTH := ["Mäuschen", "Hase", "Fuchs", "Bär", "Löwe", "Superheld"]
 
 var kind := "game_ducks"
 var level := 1.0
+var lv := 1                    ## Stufe an dieser Bude, 1 bis 10 (siehe StallGame)
+var _streak := 0
 var phase := INTRO
 var _t := 0.0
 var _pt := 0.0                 ## Zeit in der aktuellen Phase
@@ -72,6 +76,7 @@ var _best := 0.0
 var _hit_t := 9.0
 var _last := 0.0
 var _zone := 0.8
+var _total := 0.0                ## alle Schläge zusammen
 
 
 func setup(k: String, l: float) -> void:
@@ -102,10 +107,11 @@ func _begin() -> void:
 			_ducks.clear()
 			for i in 11:
 				_ducks.push_back(_new_duck(i / 11.0))
+			_streak = 0
 			_caught.clear()
 			_catch = {}
 		"game_cans":
-			_balls = 5
+			_balls = 5 if lv < 3 else 4 if lv < 5 else 6
 			_round = 0
 			_stack()
 		"game_wheel":
@@ -114,6 +120,7 @@ func _begin() -> void:
 		"game_strong":
 			_tries = 3
 			_best = 0.0
+			_total = 0.0
 			_puck = 0.0
 			_puck_v = 0.0
 			_zone = randf_range(0.62, 0.86)
@@ -134,6 +141,16 @@ func _step_more(_dt: float) -> void:
 
 
 func _draw_more() -> void:
+	pass
+
+
+## Eigene Schlussseite. Wahr: schon gezeichnet.
+func _draw_reward() -> bool:
+	return false
+
+
+## Kleine Zeile unter der Anleitung.
+func _draw_intro() -> void:
 	pass
 
 
@@ -333,7 +350,9 @@ func _done(id: String) -> void:
 const POND := Vector2(400, 330)
 
 func _new_duck(at := -1.0) -> Dictionary:
-	var gold := randf() < 0.13
+	var gold := randf() < 0.10
+	if not gold and randf() < 0.14 + lv * 0.018:
+		return {"u": at if at >= 0.0 else randf(), "lane": randi() % 3, "v": randf_range(0.03, 0.05) * (0.85 + level * 0.15), "gold": false, "bad": true, "pts": -4, "in": 0.0}
 	return {"u": at if at >= 0.0 else randf(), "lane": randi() % 3, "v": (0.075 if gold else randf_range(0.03, 0.05)) * (0.85 + level * 0.15), "gold": gold, "pts": 5 if gold else [1, 1, 2, 2, 3].pick_random(), "in": 0.0}
 
 
@@ -360,7 +379,7 @@ func _step_ducks(dt: float) -> void:
 		_dip = minf(1.0, _dip + dt * 5.5)
 		if before < 0.75 and _dip >= 0.75:
 			var best := {}
-			var bd := 46.0
+			var bd := 40.0 - lv * 1.5
 			for d: Dictionary in _ducks:
 				var q := (_duck_pos(d) - Vector2(0, 26)).distance_to(_hook)
 				if q < bd and d["in"] > 0.5:
@@ -368,6 +387,7 @@ func _step_ducks(dt: float) -> void:
 					best = d
 			if best.is_empty():
 				Sfx.ui("splash", 0.5)
+				_streak = 0
 				_pop(_hook, "Platsch", Color("2b86c5"))
 			else:
 				_catch = best
@@ -378,8 +398,11 @@ func _step_ducks(dt: float) -> void:
 	else:
 		_dip = maxf(0.0, _dip - dt * 3.2)
 		if not _catch.is_empty() and _dip <= 0.0:
-			_score += _catch.pts
-			_pop(_hook + Vector2(0, -10), "+%d" % _catch.pts, Color("e8890c") if _catch.gold else UiKit.PINK)
+			var bad: bool = _catch.has("bad")
+			_streak = 0 if bad else _streak + 1
+			var n: int = _catch.pts if bad else int(_catch.pts) + mini(2, _streak / 3)
+			_score = maxi(0, _score + n)
+			_pop(_hook + Vector2(0, -10), "Autsch! -4" if bad else "+%d%s" % [n, "  Serie!" if _streak >= 3 else ""], Color("e2455a") if bad else Color("e8890c") if _catch.gold else UiKit.PINK)
 			if _catch.gold:
 				_party(_hook, 18)
 			_caught.push_back({"t": 0.0, "from": _hook, "gold": _catch.gold})
@@ -388,7 +411,7 @@ func _step_ducks(dt: float) -> void:
 	for c: Dictionary in _caught:
 		c.t = minf(1.0, c.t + dt * 1.8)
 	if _left <= 0.0 and _catch.is_empty():
-		var need := [8, 15, 23].map(func(n: int) -> int: return int(n * (0.85 + level * 0.15)))
+		var need := [22, 40, 60].map(func(n: int) -> int: return int(n * (1.0 + (lv - 1) * 0.05)))
 		_finish(int(_score >= need[0]) + int(_score >= need[1]) + int(_score >= need[2]), "%d Punkte geangelt!" % _score)
 
 
@@ -434,8 +457,12 @@ func _one_duck(p: Vector2, d: Dictionary, flip: bool, a: float) -> void:
 	var t := Catalog.icon("duck")
 	var s := 74.0
 	draw_set_transform_matrix(_base * Transform2D(0.0, Vector2(-1.0 if flip else 1.0, 1.0), 0.0, p))
-	draw_texture_rect(t, Rect2(-s * 0.5, -s * 0.5, s, s), false, Color(1.0, 0.8, 0.15, a) if d.gold else Color(1, 1, 1, a))
+	draw_texture_rect(t, Rect2(-s * 0.5, -s * 0.5, s, s), false, Color(1.0, 0.8, 0.15, a) if d.gold else Color(0.62, 0.35, 0.75, a) if d.has("bad") else Color(1, 1, 1, a))
 	draw_set_transform_matrix(_base)
+	if d.has("bad"):
+		for i in 5:
+			var q := p + Vector2(-22 + i * 11, -6 - 9 * sin(i * PI / 4.0))
+			draw_colored_polygon(PackedVector2Array([q + Vector2(-5, 3), q + Vector2(5, 3), q + Vector2(0, -13)]), Color(0.35, 0.16, 0.45, a))
 	draw_arc(p + Vector2(0, -32), 9, 0, TAU, 14, Color("ff5d6c"), 4.0, true)
 	if d.gold:
 		_pic("spark", p + Vector2(28, -24), 26)
@@ -458,11 +485,16 @@ func _stack() -> void:
 		rows = [4, 2, 1]
 	for r in rows.size():
 		for i in int(rows[r]):
-			_cans.push_back({"p": Vector2(450.0 + (i - (rows[r] - 1) * 0.5) * (CW + 6.0), TABLE_Y - CH * 0.5 - r * CH), "v": Vector2.ZERO, "a": 0.0, "w": 0.0, "down": false, "gone": false, "gold": _round == 1 and r == rows.size() - 1, "c": [Color("ff6b6b"), Color("ffc93c"), Color("4fc3f7"), Color("7ed957")][(r + i) % 4]})
+			_cans.push_back({"p": Vector2(450.0 + (i - (rows[r] - 1) * 0.5) * (CW + 6.0), TABLE_Y - CH * 0.5 - r * CH), "v": Vector2.ZERO, "a": 0.0, "w": 0.0, "down": false, "gone": false, "hard": 1 if lv >= 2 and r == 0 and (i % 3 == (_round + 1) % 3 or lv >= 7 and i % 3 == _round % 3) and lv + _round * 2 >= 3 else 0, "gold": _round == 1 and r == rows.size() - 1, "c": [Color("ff6b6b"), Color("ffc93c"), Color("4fc3f7"), Color("7ed957")][(r + i) % 4]})
+
+
+## Ab Stufe 3 fährt der Tisch hin und her.
+func _slide() -> float:
+	return 0.0 if lv < 3 else sin(_t * (0.9 + lv * 0.08)) * (30.0 + lv * 9.0)
 
 
 func _target() -> Vector2:
-	var sway := Vector2(sin(_t * 2.1), cos(_t * 2.9)) * (5.0 + level * 5.0)
+	var sway := Vector2(sin(_t * 2.1), cos(_t * 2.9)) * (9.0 + lv * 3.0)
 	return (Vector2(450, 372) + Vector2(-_pull.x * 1.75, -_pull.y * 1.45) + sway).clamp(Vector2(60, 90), Vector2(840, 430))
 
 
@@ -486,7 +518,7 @@ func _step_cans(dt: float) -> void:
 			c.a += c.w * dt
 			# umgefallene Dosen reißen Nachbarn mit
 			for o: Dictionary in _cans:
-				if not o.down and (o.p - c.p).length() < 56.0 and c.v.length() > 170.0:
+				if not o.down and (o.p - c.p).length() < 50.0 and c.v.length() > 330.0:
 					_topple(o, (o.p - c.p).normalized() * 180.0 + c.v * 0.3)
 			if c.p.y > 700.0:
 				c.gone = true
@@ -503,8 +535,8 @@ func _step_cans(dt: float) -> void:
 	if _ball.is_empty() and not _aiming:
 		_next_t += dt
 		if up == 0 and _next_t > 0.9:
-			if _round == 0:
-				_round = 1
+			if _round < (1 if lv < 5 else 2):
+				_round += 1
 				_stack()
 				_next_t = 0.0
 				Sfx.ui("star")
@@ -512,7 +544,7 @@ func _step_cans(dt: float) -> void:
 			else:
 				_finish(3, "Alle Dosen abgeräumt!")
 		elif _balls <= 0 and _next_t > 1.0:
-			_finish(int(_score >= 4) + int(_score >= 8) + int(_score >= 13), "%d Dosen umgeworfen!" % _score)
+			_finish(int(_score >= 7) + int(_score >= 11), "%d Dosen umgeworfen!" % _score)
 
 
 func _topple(c: Dictionary, v: Vector2) -> void:
@@ -529,10 +561,14 @@ func _impact(p: Vector2) -> void:
 	var any := false
 	for c: Dictionary in _cans:
 		if not c.down:
-			var d: Vector2 = c.p - p
-			if absf(d.x) < CW * 0.5 + 24.0 and absf(d.y) < CH * 0.5 + 22.0:
-				_topple(c, Vector2(d.x * 7.0, -130.0 - randf() * 120.0))
+			var d: Vector2 = c.p + Vector2(_slide(), 0) - p
+			if absf(d.x) < CW * 0.5 + 11.0 and absf(d.y) < CH * 0.5 + 8.0:
 				any = true
+				if c.hard > 0:           # schwere Dose: erst der zweite Treffer wirft sie um
+					c.hard -= 1
+					_pop(c.p, "Dong!", UiKit.SOFT)
+					continue
+				_topple(c, Vector2(d.x * 7.0, -130.0 - randf() * 120.0))
 	_shake = 1.0 if any else 0.25
 	Sfx.ui("bin" if any else "pop")
 	if any:
@@ -547,14 +583,14 @@ func _draw_cans() -> void:
 		draw_rect(Rect2(40 + i * 60 + 4, 96, 28, 350), Color(1, 1, 1, 0.16))
 	for i in 5:
 		_pic(["plush", "balloon", "duck", "crown", "gift"][i], Vector2(120 + i * 165, 142), 54, Color(1, 1, 1, 0.8))
-	_box(Rect2(210, TABLE_Y, 480, 30), Color("a5673a"), 10)
-	_box(Rect2(240, TABLE_Y + 28, 420, 50), Color("c98a55"), 8)
+	_box(Rect2(210 + _slide(), TABLE_Y, 480, 30), Color("a5673a"), 10)
+	_box(Rect2(240 + _slide(), TABLE_Y + 28, 420, 50), Color("c98a55"), 8)
 	for c: Dictionary in _cans:
 		if c.gone:
 			continue
-		draw_set_transform_matrix(_base * Transform2D(c.a, c.p))
+		draw_set_transform_matrix(_base * Transform2D(c.a, c.p + Vector2(0.0 if c.down else _slide(), 0)))
 		var r := Rect2(-CW * 0.5, -CH * 0.5, CW, CH)
-		_box(r, Color("ffd23f") if c.gold else c.c, 10)
+		_box(r, Color("ffd23f") if c.gold else Color("8d97b8") if c.hard > 0 else c.c, 10)
 		_box(Rect2(r.position, Vector2(CW, 11)), Color("dfe5f2"), 5)
 		_box(Rect2(r.position + Vector2(0, CH - 11), Vector2(CW, 11)), Color("c3cbdd"), 5)
 		draw_rect(Rect2(r.position + Vector2(8, 13), Vector2(8, CH - 26)), Color(1, 1, 1, 0.4))
@@ -582,7 +618,7 @@ func _draw_cans() -> void:
 		_pic("ball", home.lerp(_ball.to, f) - Vector2(0, sin(f * PI) * 70.0), lerpf(66, 36, f))
 	for i in _balls:
 		_pic("ball", Vector2(74 + i * 40, 552), 34)
-	_text(Vector2(790, 552), "%d / 13" % _score, 34)
+	_text(Vector2(790, 552), "%d Dosen" % _score, 30)
 
 
 # --- 3. Glücksrad ---------------------------------------------------------------------------
@@ -605,24 +641,19 @@ func _step_wheel(dt: float) -> void:
 			# die Stifte bremsen ein bisschen
 			_spin *= 0.985
 	if _spun and _spin == 0.0:
-		var i := posmod(int(floor(-_angle / (TAU / 8.0))), 8)
-		var id: String = WHEEL[i][0]
-		_party(_wheel_c() - Vector2(0, 150), 50)
-		if id == "again":
+		var i := posmod(int(floor(-_angle / (TAU / 16.0))), 16)
+		if WHEEL[i][0] == "a":
+			_party(_wheel_c() - Vector2(0, 150), 30)
 			_pop(_wheel_c(), "Nochmal drehen!", UiKit.PINK)
 			Sfx.ui("star")
 			_spun = false
 			return
-		phase = STARS
-		_stars = 3 if id == "plush" else 2
-		Sfx.ui("fanfare")
-		if id == "coins":
-			_msg = "20 Münzen Taschengeld!"
-			_prize = {"things": [], "money": 20, "win": true}
-			_done("")
-		else:
-			_msg = "Gewonnen: %s!" % Catalog.THINGS[id].name
-			_take(id)
+		_landed(WHEEL[i])
+
+
+## Das Rad steht. Was es dafür gibt, regelt StallGame.
+func _landed(_f: Array) -> void:
+	pass
 
 
 func _draw_wheel() -> void:
@@ -630,22 +661,21 @@ func _draw_wheel() -> void:
 	draw_line(m + Vector2(-70, 250), m, Color("a5673a"), 24.0, true)
 	draw_line(m + Vector2(70, 250), m, Color("a5673a"), 24.0, true)
 	draw_circle(m, 214, Color("e2455a"), true, -1.0, true)
-	for i in 8:
+	for i in 16:
 		var pts := PackedVector2Array([m])
-		for j in 13:
-			pts.push_back(m + Vector2.from_angle(_angle - PI * 0.5 + (i + j / 12.0) * TAU / 8.0) * 194.0)
-		draw_colored_polygon(pts, Color(WHEEL[i][1]))
-		var a := _angle - PI * 0.5 + (i + 0.5) * TAU / 8.0
-		var id: String = WHEEL[i][0]
-		draw_set_transform_matrix(_base * Transform2D(a + PI * 0.5, m + Vector2.from_angle(a) * 132.0))
-		if id == "again":
-			_pic("rotate", Vector2(0, -8), 58)
-			_text(Vector2(0, 34), "Nochmal", 18)
-		elif id == "coins":
-			_pic("coin", Vector2(0, -8), 58)
-			_text(Vector2(0, 34), "20", 24)
-		else:
-			draw_texture_rect(Catalog.thing_pic(id), Rect2(-42, -44, 84, 84), false)
+		for j in 9:
+			pts.push_back(m + Vector2.from_angle(_angle - PI * 0.5 + (i + j / 8.0) * TAU / 16.0) * 194.0)
+		var f: Array = WHEEL[i]
+		draw_colored_polygon(pts, Color(Pals.CAPS[f[1]][1]).lightened(0.35) if f[0] == "c" else Color(HUES[f[0]][i % 2]))
+		var a := _angle - PI * 0.5 + (i + 0.5) * TAU / 16.0
+		draw_set_transform_matrix(_base * Transform2D(a + PI * 0.5, m + Vector2.from_angle(a) * 148.0))
+		match f[0]:
+			"a": _pic("rotate", Vector2.ZERO, 40)
+			"c": _capsule(Vector2.ZERO, 19.0, f[1])
+			"l":
+				_pic("ticket", Vector2(0, -9), 34)
+				_text(Vector2(0, 18), str(f[1]), 22)
+			_: _text(Vector2.ZERO, "-", 30, UiKit.SOFT)
 		draw_set_transform_matrix(_base)
 	for i in 16:
 		var a := _angle - PI * 0.5 + i * TAU / 16.0
@@ -673,20 +703,23 @@ func _strike() -> void:
 		_last = 1.0
 	_puck_v = sqrt(2.0 * 1.9 * _last)
 	_best = maxf(_best, _last)
+	_total += _last
 	_shake = _last
 	Sfx.ui("hammer")
 
 
 func _zone_w() -> float:
-	return clampf(0.085 - level * 0.012, 0.05, 0.08)
+	return clampf(0.066 - lv * 0.004, 0.024, 0.07)
 
 
 func _step_strong(dt: float) -> void:
 	_hit_t += dt
 	if _puck_v == 0.0 and _puck == 0.0 and _tries > 0:
-		var w := 0.75 + (3 - _tries) * 0.22 + level * 0.1
+		var w := 0.85 + (3 - _tries) * 0.22 + lv * 0.07
 		_bar = pingpong(_pt * w, 1.0)
 		_bar = smoothstep(0.0, 1.0, _bar)
+		if lv >= 3:                # das grüne Feld wandert
+			_zone = clampf(_zone + sin(_t * (1.2 + lv * 0.12)) * dt * (0.10 + lv * 0.02), 0.2, 0.9)
 	if _puck_v != 0.0 or _puck > 0.0:
 		_puck += _puck_v * dt
 		_puck_v -= 1.9 * dt
@@ -702,9 +735,9 @@ func _step_strong(dt: float) -> void:
 			_puck_v = 0.0
 			_zone = randf_range(0.3, 0.88)
 			_pop(Vector2(300, 440), STRENGTH[mini(5, int(_last * 5.0))] + "!", UiKit.PINK)
-			if _tries <= 0 or _best >= 1.0:
-				_tries = 0
-				_finish(int(_best >= 0.5) + int(_best >= 0.78) + int(_best >= 1.0), "Stark wie ein %s!" % STRENGTH[mini(5, int(_best * 5.0))] if _best >= 0.2 else "Stark wie ein Mäuschen!")
+			if _tries <= 0:
+				_score = int(_total * 100.0)
+				_finish(int(_total >= 2.1) + int(_total >= 2.6) + int(_total >= 2.94), "Zusammen %d von 300 Punkten!" % _score)
 
 
 func _draw_strong() -> void:
@@ -747,6 +780,21 @@ func _draw_strong() -> void:
 # --- Zeichnen -----------------------------------------------------------------------------------
 
 var _base := Transform2D.IDENTITY
+
+## Kapsel, open 0 bis 1: der Deckel hebt sich.
+func _capsule(p: Vector2, r: float, tier: int, open := 0.0) -> void:
+	var c := Color(Pals.CAPS[tier][1])
+	var up := PackedVector2Array()
+	var low := PackedVector2Array()
+	for i in 17:
+		var a := PI * i / 16.0
+		up.push_back(p + Vector2(cos(a), -sin(a)) * r - Vector2(0, open * r * 1.8))
+		low.push_back(p + Vector2(cos(a), sin(a)) * r)
+	draw_colored_polygon(low, c)
+	draw_colored_polygon(up, c.lightened(0.62))
+	draw_line(p + Vector2(-r, 0), p + Vector2(r, 0), c.darkened(0.3), maxf(2.0, r * 0.12), true)
+	draw_circle(p + Vector2(-r * 0.35, -r * 0.42 - open * r * 1.8), r * 0.16, Color(1, 1, 1, 0.9), true, -1.0, true)
+
 
 func _box(r: Rect2, c: Color, rad := 26) -> void:
 	draw_style_box(UiKit.box(c, rad, 0, false), r)
@@ -796,7 +844,8 @@ func _draw() -> void:
 		_text(Vector2(450, 205), "So geht's", 38, UiKit.PINK)
 		var rules := _rules()
 		for i in rules.size():
-			_text(Vector2(450, 272 + i * 52), rules[i], 26)
+			_text(Vector2(450, 256 + i * (52 if rules.size() < 4 else 40)), rules[i], 26 if rules.size() < 4 else 24)
+		_draw_intro()
 	elif phase == STARS:
 		draw_rect(Rect2(6, 6, 888, 588), Color(1.0, 0.98, 0.93, 0.82))
 		_text(Vector2(450, 120), _msg, 40)
@@ -804,8 +853,10 @@ func _draw() -> void:
 			var on := i < _stars and _pt > 0.25 + i * 0.4
 			var s := 104.0 + 60.0 * maxf(0.0, 1.0 - (_pt - 0.25 - i * 0.4) * 4.0) if on else 96.0
 			_pic("star", Vector2(320 + i * 130, 220), s, Color.WHITE if on else Color(0.4, 0.35, 0.5, 0.2))
-		if not _btns.is_empty():
+		if not _btns.is_empty() and lv > 0 and not _choice.is_empty():
 			_text(Vector2(450, 304), "Such dir etwas aus!", 28, UiKit.SOFT)
+	elif phase == DONE and _draw_reward():
+		pass
 	elif phase == DONE:
 		draw_rect(Rect2(6, 6, 888, 588), Color(1.0, 0.98, 0.93, 0.88))
 		_text(Vector2(450, 120), _msg, 38)

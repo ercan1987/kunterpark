@@ -43,6 +43,7 @@ func _ready() -> void:
 		Game.park_name = Share.name_of(job.visit)
 		Game.wear(Saves.read().get("look"))
 		Game.hero = Hero.clean(Saves.read().get("hero", {}))
+		Game.pack_bags(Saves.read())
 		Game.stars = 99
 	else:
 		Game.isle = "home"
@@ -117,6 +118,8 @@ func _ready() -> void:
 
 
 func _restart(job: Dictionary) -> void:
+	if Game.mode == "visit" and _playing:
+		Game.save_game()
 	next = job
 	Sfx.start()
 	get_tree().reload_current_scene()
@@ -220,6 +223,8 @@ func demo_park() -> void:
 	_forecourt()
 	# so viele weitere Bahnen, wie noch an einen Weg passen
 	for id: String in ["flume", "raft", "mouse", "cycle", "fun", "octo", "bees", "giraffe", "volcano", "bus", "sled", "washer", "prop", "balloons", "panda", "disco", "space", "splash"]:
+		_squeeze(id)
+	for id: String in ["game_race", "game_claw", "game_whack", "game_rings"]:
 		_squeeze(id)
 	for id: String in ["hotel_shroom", "hotel_tent"]:
 		_squeeze(id)

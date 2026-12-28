@@ -13,7 +13,7 @@ var _notes: Array = []             ## {t, lane, hit}
 var _beat := 0.0
 var _playing := false
 var _combo := 0
-var _streak := 0
+var _streak_ := 0
 var _hits := 0
 var _glow := [0.0, 0.0, 0.0, 0.0]
 var _jump := 0.0
@@ -34,7 +34,7 @@ func _begin_more() -> void:
 	_beat = -LEAD
 	_playing = false
 	_combo = 0
-	_streak = 0
+	_streak_ = 0
 	_hits = 0
 
 
@@ -83,7 +83,7 @@ func tap(lane: int) -> void:
 	best.hit = 1
 	_hits += 1
 	_combo += 1
-	_streak = maxi(_streak, _combo)
+	_streak_ = maxi(_streak_, _combo)
 	_jump = 1.0
 	var close := absf(best.t - _beat) < 0.11
 	_score += 3 if close else 1

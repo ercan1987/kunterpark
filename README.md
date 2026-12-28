@@ -13,7 +13,7 @@ Ein 3D-Freizeitpark-Aufbauspiel für Kinder, gebaut mit Godot 4.8 (Compatibility
   - *Schienen:* Rasende Raupe und Panoramabahn (beide aus dem Baukasten), Käsemaus, Bummelbahn, Himmelsräder, Spukvilla
   - *Wasser:* Kanufahrt (aus dem Baukasten), Biberbahn, Strudel-Rafting, Piratenspritzer (selbst spritzen)
   - *Quatsch:* Riesenrutsche, Krabbenscooter (selbst lenken), Rollpizza, Waschtrommel, Verrückter Bus, Lachhaus
-- **22 Buden** (Essen, Trinken, Andenken, Service) und **4 Spielbuden**, dazu 20 allgemeine Deko-Teile und 24 für die Themenwelten. Alles lässt sich zu **Super** und **Mega** umbauen: Die Bahn selbst wächst, bekommt neue Bauteile, einen Garten und einen Torbogen.
+- **22 Buden** (Essen, Trinken, Andenken, Service) und **8 Spielbuden** mit zehn Stufen, Kapseln und 50 Sammelfiguren, dazu 20 allgemeine Deko-Teile und 24 für die Themenwelten. Alles lässt sich zu **Super** und **Mega** umbauen: Die Bahn selbst wächst, bekommt neue Bauteile, einen Garten und einen Torbogen.
 - **Ruhige Fahrten:** Alle Bahnen fahren gemütlich, jede Stufe ist nur ein wenig flotter. Die Mitfahr-Kamera sitzt im Wagen und zeigt genau in Fahrtrichtung, auch im Looping; wem das zu viel ist, der stellt „Ruhiger Blick beim Mitfahren“ ein. Der Umbau kostet das 2,5-Fache und dann das 6-Fache des Kaufpreises.
 - **Man sieht, was passiert:** Gäste stehen an der Theke an, zahlen, beißen ab, gehen durch die Klotür, werfen Müll ins Müllmonster, sitzen auf Bänken und fotografieren. Müll, Kotzflecken und Pfützen liegen sichtbar auf den Wegen, Putzi schrubbt sie weg. Kaputte und geschlossene Gebäude bekommen Absperrband, Schranke und Schild, Schraubi repariert mit Leiter und Funken.
 - **Geführter Einstieg:** Eine Hand zeigt in elf Schritten, wo man tippt. Lässt sich in den Einstellungen wiederholen.
@@ -102,7 +102,8 @@ Was zuletzt gebaut wurde, was geprüft ist und was noch fehlt, steht in [STAND.m
 | `scripts/gfx/upgrade_kit.gd` | Garten, Torbogen, Lichter und Schilder der Umbauten |
 | `scripts/gfx/models_grow.gd`, `models_film.gd` | Wie jede Bahn bei Super und Mega wächst; Bäume, Figuren und Möbel im neuen Look |
 | `scripts/world/meadow.gd` | Gras und Blumen auf der Wiese |
-| `scripts/ui/minigame.gd` | Die vier Spielbuden-Spiele |
+| `scripts/ui/minigame.gd`, `stall_game.gd` | Die acht Spielbuden-Spiele mit Stufen, Losen und Kapseln |
+| `scripts/core/pals.gd`, `pal_list.gd`, `scripts/ui/pal_page.gd` | Sammelfiguren, Album und Preiswand |
 | `scripts/ui/till_game.gd` | Selbst kassieren |
 | `scripts/ui/park_book.gd`, `chart.gd` | Parkbuch und Schaubilder |
 | `scripts/world/park.gd` | Bauraster, Wegfindung, Müll, Schönheit |

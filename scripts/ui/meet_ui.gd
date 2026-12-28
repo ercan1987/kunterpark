@@ -24,6 +24,7 @@ func _init(h: Hud) -> void:
 func setup(m: Meet) -> void:
 	meet = m
 	meet.changed.connect(refresh)
+	meet.race.connect(hud.hear_race)
 	meet.knock.connect(func(_id: String) -> void: Sfx.ui("bell"))
 	meet.co.changed.connect(_co_changed)
 	meet.co.wish.connect(func(_w: Dictionary) -> void:

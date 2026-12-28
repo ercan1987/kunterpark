@@ -46,6 +46,7 @@ var floats: Array = []         ## selbst zusammengestellte Parade
 var away := {}                 ## Inseln, die gerade warten: Insel -> {park, director, money, mission, income}
 
 var hero := {}                     ## Heldenpass des Besuchers, siehe Hero
+var fair := {}                 ## Lose, Sammelfiguren und Stufen an den Spielbuden, siehe Pals
 var tale := {}                     ## Stand der Geschichte, siehe Tale
 var helper := {}                   ## beim Mitbauen im Park eines Freundes: {money, free, ids}, siehe Together
 var park: Park
@@ -308,7 +309,7 @@ func to_dict() -> Dictionary:
 	return {
 		"v": 7, "name": park_name, "when": int(Time.get_unix_time_from_system()), "mode": mode, "money": money, "stars": stars, "mission": mission, "difficulty": difficulty,
 		"earned": earned, "stats": stats, "stamps": stamps, "pocket": pocket, "look": look, "bag": bag, "home": home,
-		"isle": isle, "away": away, "friends": friends, "friend_day": friend_day, "post": post, "album": album, "pet": pet, "floats": floats, "loan": loan, "tale": tale, "hero": hero,
+		"isle": isle, "away": away, "friends": friends, "friend_day": friend_day, "post": post, "album": album, "pet": pet, "floats": floats, "loan": loan, "tale": tale, "hero": hero, "fair": fair,
 		"director": park.director.to_dict(), "park": park.to_dict(),
 	}
 
@@ -332,7 +333,31 @@ func travel(to: String) -> bool:
 
 
 func save_game() -> bool:
-	return park != null and mode != "visit" and Saves.write(to_dict())
+	if mode == "visit":
+		return _bring_home()
+	return park != null and Saves.write(to_dict())
+
+
+## Als Besucher bei Freunden: Figuren, Lose und Rucksack gehören mir und kommen in meinen eigenen Spielstand.
+func _bring_home() -> bool:
+	var d := Saves.read()
+	if d.is_empty():
+		return false
+	d.fair = fair
+	d.bag = bag
+	d.home = home
+	return Saves.write(d)
+
+
+## Das Gegenstück beim Ankommen.
+func pack_bags(d: Dictionary) -> void:
+	fair = Pals.clean(d.get("fair", {}))
+	for k: String in d.get("bag", {}):
+		if Catalog.THINGS.has(k):
+			bag[k] = int(d.bag[k])
+	for k: String in d.get("home", {}):
+		if Catalog.THINGS.has(k):
+			home[k] = int(d.home[k])
 
 
 func reset(new_mode: String) -> void:
@@ -362,6 +387,7 @@ func reset(new_mode: String) -> void:
 	loan = {}
 	tale = {}
 	hero = {}
+	fair = {}
 	floats = []
 
 
@@ -411,6 +437,7 @@ func apply(d: Dictionary) -> void:
 	if not (loan.has("left") and loan.has("rate")):
 		loan = {}
 	hero = Hero.clean(d.get("hero", {}))
+	fair = Pals.clean(d.get("fair", {}))
 	tale = Tale.clean(d.get("tale", {}))
 	floats = d.get("floats", []).filter(func(k: String) -> bool: return Parade.WAGONS.has(k))
 	earned = int(d.get("earned", 0))

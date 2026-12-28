@@ -5,6 +5,7 @@ extends Node
 
 signal changed
 signal knock(id: String)
+signal race(id: String, m: Dictionary)      ## Tierrennen, siehe Hud.hear_race()
 
 const SLOT := 180                  ## so lange (s) liegen dieselben Sterne
 const STARS := 10
@@ -181,6 +182,9 @@ func _hear(id: String, m: Dictionary) -> void:
 				buddies[id] = b
 				changed.emit()
 			buddies[id].hear(m)
+		"rq", "rj", "rg", "rp", "rn":
+			if role != "wirt" or inside.has(id):
+				race.emit(id, m)
 		"five":
 			var pl := park.crowd.player
 			if pl and buddies.has(id):

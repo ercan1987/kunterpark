@@ -102,6 +102,7 @@ func _ready() -> void:
 	add_child(season)
 	play = Play.new(self)
 	add_child(play)
+	add_child(PalFriend.new(self))
 	director.weather_changed.connect(func(k: String) -> void: world.weather = k)
 	world.on_ferry = crowd.ferry_arrived
 	world.crowd = crowd
