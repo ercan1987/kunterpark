@@ -1,12 +1,24 @@
 class_name FunHouse
-extends Ride
+extends HouseRide
 ## Lachhaus: Hier wird gelaufen! Wackelplatten, Drehtonne, Zerrspiegel, Bällebad und Rutsche.
+
+## Wer selbst mitgeht, kommt durch die Zimmer der Innenwelt.
 
 const GAP := 1.6
 var _pose := PackedInt32Array()
 
 
+func kind() -> String:
+	return "fun"
+
+
+func gap() -> float:
+	return 2.0
+
+
 func _build() -> void:
+	cam_off = Vector3(0, 1.12, -0.3)
+	cam_tilt = -0.1
 	snap = Vector3.ZERO                    # innen ist es zu eng für ein Foto
 	part("fun_base")
 	for i in 10:
@@ -62,16 +74,33 @@ func _place(t: float) -> void:
 			s.rotation.y = lerp_angle(s.rotation.y, w[2], 0.25)
 
 
-func _start() -> void:
+func _plain_time() -> float:
 	var last := 0
 	for i in riders.size():
 		if riders[i] != null or i == player_seat:
 			last = i
-	duration = ModelsRides.FUN_TIME / 1.0 + _air() + last * GAP + 1.8
+	return ModelsRides.FUN_TIME / 1.0 + _air() + last * GAP + 1.8
 
 
-func _run(_dt: float) -> void:
+func _outside(_part: float, _dt: float) -> void:
 	_place(run_t)
+
+
+## Der Spieler geht allein voraus zur Tür, die anderen folgen in der Innenwelt vor und hinter ihm.
+func _way_in(part_: float) -> void:
+	_place((part_ - 1.0) * 1.5 + guest_of_honour() * GAP)
+
+
+func _way_out(part_: float) -> void:
+	_place(ModelsRides.FUN_TIME + _air() + part_ * 1.5 + guest_of_honour() * GAP)
+
+
+func _inside() -> void:
+	var me := guest_of_honour()
+	for i in seats.size():
+		var a := (me - i) * gap()
+		seats[i].global_transform = tour.place_at(a)
+		_pose[i] = 2 if tour.sits(a) else 1
 
 
 func _idle(_dt: float) -> void:

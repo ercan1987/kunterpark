@@ -49,6 +49,23 @@ func _ready() -> void:
 	set_land(0)
 	_props()
 	_update_day()
+	_indoors()
+
+
+var inside := {}                   ## {air, night}: Der Spieler ist in einem Haus mit Innenwelt
+
+## Drinnen gibt es weder Sonne noch Himmel, die Lampen im Zimmer machen das Licht.
+func _indoors() -> void:
+	var on := not inside.is_empty()
+	if on == sun.visible:
+		sun.visible = not on
+		env.background_mode = Environment.BG_COLOR if on else Environment.BG_SKY
+		env.background_color = Color("120a1c")
+	if on:
+		RenderingServer.global_shader_parameter_set("night", inside.night)
+		env.ambient_light_color = inside.air
+		env.ambient_light_energy = lerpf(0.55, 1.5, inside.night)
+		env.glow_intensity = 0.7 * float(inside.night)
 
 
 func _light() -> void:
@@ -312,6 +329,7 @@ func _process(dt: float) -> void:
 	_wet = move_toward(_wet, 1.0 if weather == "rain" else 0.0, dt * 0.5)
 	_hot = move_toward(_hot, 1.0 if weather == "heat" else 0.0, dt * 0.4)
 	_update_day()
+	_indoors()
 
 
 ## Fahrplan: 0-6 s Ankunft, 6-13 s am Steg, 13-19 s Abfahrt, bis 24 s weg.

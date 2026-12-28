@@ -23,6 +23,7 @@ var whirls := false                ## dreht sich um sich selbst: Der Blick folgt
 var nods := false                  ## steigt und sinkt gerade: Der Blick geht mit hoch und runter
 var drive := Vector2.ZERO          ## Eingabe des Spielers beim Mitfahren: x lenken, y vorwärts
 var steer := ""                    ## Hinweis, falls man hier etwas steuern kann
+var jumped := 0                    ## zählt hoch, wenn der Sitz an einen ganz anderen Ort springt
 var player_seat := -1              ## Sitz, auf dem der Spieler mitfährt
 var fun := 50.0
 var thrill := 0.5

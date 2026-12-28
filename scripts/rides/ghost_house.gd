@@ -1,6 +1,7 @@
 class_name GhostHouse
-extends Ride
+extends HouseRide
 ## Spukvilla: vier Wagen fahren zwei Runden durchs Haus, drinnen springen Gespenster auf.
+## Wer selbst mitfährt, fährt durch die Zimmer der Innenwelt.
 
 var _carts: Array[Node3D] = []
 var _spooks: Array[Node3D] = []
@@ -29,6 +30,7 @@ func _build() -> void:
 
 func _place() -> void:
 	for i in _carts.size():
+		_carts[i].visible = true
 		var t := _s + (1.5 - i) * 0.062
 		var p := ModelsMore.ghost_point(t)
 		var q := ModelsMore.ghost_point(t + 0.008) - ModelsMore.ghost_point(t - 0.008)
@@ -36,10 +38,31 @@ func _place() -> void:
 		_carts[i].rotation.y = atan2(q.x, q.z)
 
 
-func _run(dt: float) -> void:
+## Wo die Schiene im rechten Torbogen verschwindet und links wieder herauskommt
+const DOOR := 0.2
+
+func _way_in(part_: float) -> void:
+	_s = DOOR * smoothstep(0.0, 1.0, part_ * 0.8) / smoothstep(0.0, 1.0, 0.8)
+	_place()
+
+
+func _way_out(part_: float) -> void:
+	_s = 1.0 - DOOR * (1.0 - smoothstep(0.0, 1.0, 0.2 + part_ * 0.8)) / (1.0 - smoothstep(0.0, 1.0, 0.2))
+	_place()
+
+
+func _inside() -> void:
+	arms_up = false
+	var me := guest_of_honour() / 2
+	for i in _carts.size():
+		_carts[i].global_transform = tour.place_at((me - i) * gap())
+		_carts[i].visible = i == me or riders[i * 2] != null or riders[i * 2 + 1] != null      # leere Wagen versperren nur die Sicht
+
+
+func _outside(part_: float, dt: float) -> void:
 	pw = _ease(1.5)
 	var laps := 2.0
-	_s = laps * smoothstep(0.0, 1.0, run_t / duration) * 0.35 + laps * (run_t / duration) * 0.65
+	_s = laps * smoothstep(0.0, 1.0, part_) * 0.35 + laps * part_ * 0.65
 	_place()
 	var inside := false
 	for i in _spooks.size():

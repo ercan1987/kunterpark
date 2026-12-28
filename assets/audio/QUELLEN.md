@@ -4,6 +4,8 @@ Erzeugt von `tools/sounds.py`. Alle Aufnahmen sind gemeinfrei (CC0), geschnitten
 
 Die Musik (`music_*`) und die kurzen Belohnungstöne (`star`, `fixed`, `fanfare`) sind eigene Melodien, gespielt mit Instrumenten aus **FluidR3 GM** (Frank Wen), aufbereitet von [midi-js-soundfonts](https://github.com/gleitz/midi-js-soundfonts), Lizenz [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/us/).
 
+Die Pupskissen (`pups_*`) sind selbst erzeugt.
+
 | Aufnahme | Von | Quelle |
 |---|---|---|
 | TRAIN PASSING SLOWLY | _CAZAPROD_ | https://freesound.org/s/393780/ |

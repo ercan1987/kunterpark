@@ -46,6 +46,8 @@ static func encode(mark: String, o: Dictionary) -> String:
 ## Ein Gebäude in Kurzform: [Art, x, y, Drehung, Stufe, Farbe, Name, Strecke], hinten weggelassen, was normal ist.
 static func one(e: Dictionary, kind: Variant) -> Array:
 	var pts: Array = (e.get("pts", []) as Array).map(func(q: Array) -> Array: return [snappedf(q[0], 0.1), snappedf(q[1], 0.1), snappedf(q[2], 0.1), int(bool(q[3]))])
+	if e.has("rooms"):                 # Zimmer von Spukvilla und Lachhaus stehen am Platz der Strecke
+		pts = e.rooms
 	var more := [int(e.get("l", 1)), int(round(float(e.get("h", 0.0)) * 100.0)), str(e.get("n", "")), pts]
 	var plain := [1, 0, "", []]
 	while not more.is_empty() and more.back() == plain[more.size() - 1]:
@@ -163,6 +165,8 @@ static func put(park: Park, id: String, e: Array) -> Building:
 	if e.size() > 7 and e[7] is Array and b is Coaster:
 		_track(b as Coaster, e[7])
 		(b as Coaster).rebuild()
+	if e.size() > 7 and b is HouseRide:
+		(b as HouseRide).set_rooms(HouseRooms.clean((b as HouseRide).kind(), e[7]))
 	var l := _n(e[4], 1, Catalog.MAX_LEVEL) if e.size() > 4 else 1
 	if l > 1:
 		b.set_level(l)

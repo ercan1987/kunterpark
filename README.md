@@ -103,6 +103,7 @@ Was zuletzt gebaut wurde, was geprüft ist und was noch fehlt, steht in [STAND.m
 | `scripts/gfx/models_grow.gd`, `models_film.gd` | Wie jede Bahn bei Super und Mega wächst; Bäume, Figuren und Möbel im neuen Look |
 | `scripts/world/meadow.gd` | Gras und Blumen auf der Wiese |
 | `scripts/ui/minigame.gd`, `stall_game.gd` | Die acht Spielbuden-Spiele mit Stufen, Losen und Kapseln |
+| `scripts/rides/house_rooms.gd`, `house_tour.gd`, `scripts/ui/rooms_ui.gd` | Zimmer von Spukvilla und Lachhaus: Daten, Fahrt, Aussuchen |
 | `scripts/core/pals.gd`, `pal_list.gd`, `scripts/ui/pal_page.gd` | Sammelfiguren, Album und Preiswand |
 | `scripts/ui/till_game.gd` | Selbst kassieren |
 | `scripts/ui/park_book.gd`, `chart.gd` | Parkbuch und Schaubilder |
