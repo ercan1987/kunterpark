@@ -475,6 +475,7 @@ func buy_land() -> bool:
 	Game.pay(LAND_COST[land + 1])
 	set_land(land + 1)
 	world.grow_land(land)
+	outside._net()
 	paths_changed()
 	return true
 

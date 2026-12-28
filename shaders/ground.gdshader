@@ -18,6 +18,70 @@ uniform float fore_grid = 0.0;
 uniform vec2 rings[8];           // Mitten der Kreisel
 varying vec3 wp;
 
+// Straßen auf dem Vorplatz. Alles rechnet mit einem Abstand in Metern: innen auf dem Asphalt positiv, draußen negativ.
+// b im Bild: Eckfeld eines Kreisels, das rund bleibt, weil außen keine Straße anliegt.
+bool tarmac(ivec2 c) {
+	if (c.x >= 30) { return bridge > 0.0 && c.y == 5; }
+	if (c.x < 0 || c.y < 0 || c.y > 9) { return false; }
+	vec4 t = texelFetch(fore, c, 0);
+	return t.r > 0.5 && t.b < 0.5;
+}
+
+float road_dist(vec2 fc) {
+	ivec2 c0 = ivec2(floor(fc));
+	int bits = 0;
+	int near = 0;
+	for (int y = 0; y < 5; y++) {
+		for (int x = 0; x < 5; x++) {
+			if (tarmac(c0 + ivec2(x - 2, y - 2))) {
+				bits |= 1 << (y * 5 + x);
+				if (x > 0 && x < 4 && y > 0 && y < 4) { near++; }
+			}
+		}
+	}
+	if (near == 0) { return -2.0; }
+	if (near == 9) { return 2.0; }
+	bool here = (bits & (1 << 12)) != 0;
+	float d = here ? 2.0 : -2.0;
+	vec2 pc = (fract(fc) - 0.5) * 4.0;
+	for (int y = 1; y < 4; y++) {
+		for (int x = 1; x < 4; x++) {
+			int i = y * 5 + x;
+			bool on = (bits & (1 << i)) != 0;
+			if (on == here && i != 12) { continue; }
+			vec2 q = pc - vec2(float(x - 2), float(y - 2)) * 4.0;
+			bool e = (bits & (1 << (i + 1))) != 0;
+			bool w = (bits & (1 << (i - 1))) != 0;
+			bool s = (bits & (1 << (i + 5))) != 0;
+			bool n = (bits & (1 << (i - 5))) != 0;
+			if (on) {          // Straßenfeld: freie Ecken außen rund
+				float v = i == 12 ? 2.0 : -length(max(abs(q) - 2.0, 0.0));
+				for (int k = 0; k < 4; k++) {
+					vec2 g = vec2(k % 2 == 0 ? 1.0 : -1.0, k < 2 ? 1.0 : -1.0);
+					bool ax = g.x > 0.0 ? e : w;
+					bool ay = g.y > 0.0 ? s : n;
+					if (ax || ay) { continue; }
+					bool bx = g.x > 0.0 ? w : e;
+					bool by = g.y > 0.0 ? n : s;
+					float r = bx && by ? 2.3 : 1.7;
+					vec2 u = q * g - (2.0 - r);
+					if (u.x > 0.0 && u.y > 0.0) { v = min(v, r - length(u)); }
+				}
+				d = here ? min(d, v) : max(d, v);
+			} else {           // Wiesenfeld: zwischen zwei Straßen weich ausgerundet
+				bool ax = q.x > 0.0 ? e : w;
+				bool ay = q.y > 0.0 ? s : n;
+				float r = ax && ay ? 1.6 : 0.0;
+				vec2 u = abs(q) - 2.0 + r;
+				float v = min(max(u.x, u.y), 0.0) + length(max(u, 0.0)) - r;
+				if (i != 12) { d = min(d, v); }
+				else if (r > 0.0 && u.x > 0.0 && u.y > 0.0) { d = max(d, v); }
+			}
+		}
+	}
+	return d;
+}
+
 float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 float noise(vec2 p) {
 	vec2 i = floor(p); vec2 f = fract(p); f = f * f * (3.0 - 2.0 * f);
@@ -218,23 +282,31 @@ void fragment() {
 	vec4 fo = vec4(0.0);
 	if (p.y > 44.0 && p.y < 92.0 && abs(p.x) < 64.0) {
 		fo = texture(fore, fc / vec2(30.0, 10.0));
-		if (fc.x > 30.0 || fc.x < 0.0) { fo *= 0.0; }
-		if (fc.y > 10.0 && abs(p.x) > 5.0) { fo *= 0.0; }
+		// Auch am Rand des Rasters läuft der Gehweg rund aus, statt abgeschnitten zu sein
+		fo *= clamp(30.5 - fc.x, 0.0, 1.0) * clamp(fc.x + 0.5, 0.0, 1.0);
+		if (abs(p.x) > 5.0) { fo *= mix(1.0, clamp(10.5 - fc.y, 0.0, 1.0), smoothstep(4.0, 6.0, abs(p.x))); }
 		if (p.y < 46.0) { fo.r = 0.0; }
 		m = max(m, fo.g * step(46.0, p.y));
 	}
 	bool ring = false;
-	for (int i = 0; i < 8; i++) {
-		vec2 rd = p - rings[i];
-		if (max(abs(rd.x), abs(rd.y)) < 6.0) {
-			float rl = length(rd);
-			ring = rl < 7.0;
-			float arm = max(abs(rd.x), abs(rd.y)) > 4.6 ? fo.r * step(min(abs(rd.x), abs(rd.y)), 2.6) : 0.0;
-			fo.r = max(clamp(0.5 + min(6.35 - rl, rl - 1.75) * 0.25, 0.0, 1.0), max(abs(rd.x), abs(rd.y)) > 5.2 ? arm : 0.0);
+	if (p.y > 46.0 && p.y < 86.0 && abs(p.x) < 60.0) {
+		float rd = road_dist(fc);
+		for (int i = 0; i < 8; i++) {
+			vec2 o = p - rings[i];
+			if (max(abs(o.x), abs(o.y)) < 8.5) {
+				float rl = length(o);
+				ring = ring || rl < 7.0;
+				// Kreis und Zufahrten gehen weich ineinander über
+				float c = 6.0 - rl;
+				float h = max(1.2 - abs(rd - c), 0.0) / 1.2;
+				rd = max(rd, c) + h * h * 0.3;
+				if (rl < 3.4) { rd = rl - 1.8; }
+			}
 		}
+		fo.r = clamp(0.5 + rd * 0.25, 0.0, 1.0);
 	}
 	if (bridge > 0.0 && p.x > 57.0 && p.x < 63.5) {   // die Zufahrt wird zur Brücke hin breiter
-		float hw = mix(2.0, bridge, smoothstep(57.5, 62.0, p.x));
+		float hw = mix(2.0, bridge, smoothstep(bridge > 2.0 ? 57.5 : 60.0, 62.0, p.x));
 		fo.r = max(fo.r, clamp(0.5 + (hw - abs(p.y - 68.0)) * 0.25, 0.0, 1.0));
 	}
 	float rough = 0.95;
@@ -329,17 +401,17 @@ void fragment() {
 		bool w_ = ci.x > 0 && texelFetch(fore, ci - ivec2(1, 0), 0).r > 0.5;
 		bool s_ = ci.y < 9 && texelFetch(fore, ci + ivec2(0, 1), 0).r > 0.5;
 		bool n_ = ci.y > 0 && texelFetch(fore, ci - ivec2(0, 1), 0).r > 0.5;
-		vec4 ge = ci.x < 29 ? texelFetch(fore, ci + ivec2(1, 0), 0) : vec4(0.0);
-		vec4 gw = ci.x > 0 ? texelFetch(fore, ci - ivec2(1, 0), 0) : vec4(0.0);
-		vec4 gs = ci.y < 9 ? texelFetch(fore, ci + ivec2(0, 1), 0) : vec4(0.0);
-		vec4 gn = ci.y > 0 ? texelFetch(fore, ci - ivec2(0, 1), 0) : vec4(0.0);
+		vec4 ge = ci.x < 29 ? texelFetch(fore, ci + ivec2(1, 0), 0) : vec4(0.0); ge.g *= 1.0 - step(0.5, ge.r);
+		vec4 gw = ci.x > 0 ? texelFetch(fore, ci - ivec2(1, 0), 0) : vec4(0.0); gw.g *= 1.0 - step(0.5, gw.r);
+		vec4 gs = ci.y < 9 ? texelFetch(fore, ci + ivec2(0, 1), 0) : vec4(0.0); gs.g *= 1.0 - step(0.5, gs.r);
+		vec4 gn = ci.y > 0 ? texelFetch(fore, ci - ivec2(0, 1), 0) : vec4(0.0); gn.g *= 1.0 - step(0.5, gn.r);
 		int cnt = int(e_) + int(w_) + int(s_) + int(n_);
 		vec3 line = vec3(0.98, 0.95, 0.86);
 		if (gn.g > 0.5 && gs.g > 0.5) {
 			tar = mix(tar, line, step(fract(p.y / 0.9), 0.5) * step(abs(ff.x), 1.35));
 		} else if (gw.g > 0.5 && ge.g > 0.5) {
 			tar = mix(tar, line, step(fract(p.x / 0.9), 0.5) * step(abs(ff.y), 1.35));
-		} else if (cnt < 3 && !ring) {
+		} else if (cnt < 3 && !ring && !(e_ && s_ && tarmac(ci + ivec2(1, 1))) && !(s_ && w_ && tarmac(ci + ivec2(-1, 1))) && !(w_ && n_ && tarmac(ci + ivec2(-1, -1))) && !(n_ && e_ && tarmac(ci + ivec2(1, -1)))) {
 			float dash = 0.0;
 			if ((e_ && ff.x > 0.0) || (w_ && ff.x < 0.0)) { dash = max(dash, step(abs(ff.y), 0.075) * step(fract(p.x * 0.5), 0.5)); }
 			if ((s_ && ff.y > 0.0) || (n_ && ff.y < 0.0)) { dash = max(dash, step(abs(ff.x), 0.075) * step(fract(p.y * 0.5), 0.5)); }
@@ -351,7 +423,7 @@ void fragment() {
 		col = mix(col, tar, smoothstep(0.565 - aa, 0.565 + aa, fo.r));
 		rough = 0.85;
 	}
-	if (fore_grid > 0.01 && fc.x > 0.0 && fc.y > 0.0 && fc.x < 30.0 && fc.y < 10.0 && e > 5.0) {
+	if (fore_grid > 0.01 && fc.x > 0.0 && fc.y > 0.0 && fc.x < 30.0 && fc.y < 10.0 && texelFetch(fore, ivec2(fc), 0).a > 0.5) {
 		vec2 gg = abs(fract(fc) - 0.5);
 		float w = fwidth(fc.x) * 1.2 + 0.008;
 		col = mix(col, vec3(1.0), smoothstep(0.5 - w, 0.5 - w * 0.4, max(gg.x, gg.y)) * 0.5 * fore_grid);
