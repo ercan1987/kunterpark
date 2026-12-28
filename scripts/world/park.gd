@@ -51,6 +51,7 @@ var _deco_mm := {}
 var _litter_mm := {}
 var _glow := PackedFloat32Array()
 var _deco_dirty := true
+var _aside := {}                  ## Deko, die einer Strecke gerade Platz macht
 var _litter_dirty := true
 var _glow_dirty := true
 var _mission_t := 0.0
@@ -181,6 +182,24 @@ func _path_raw(c: Vector2i, on: bool) -> void:
 ## Urwaldpflanzen dürfen überbaut werden, sie werden dabei gerodet.
 static func wild(b: Building) -> bool:
 	return b != null and Game.isle == "jungle" and b.id in ["palm", "tree", "fern", "bamboo", "bloom"]
+
+
+## Kleine Deko auf einem Feld (Bäume, Büsche, Blumen, Laternen …) steht einer Achterbahn nie im Weg: Sie geht von selbst zur Seite.
+static func gives_way(b: Building) -> bool:
+	return b != null and b.def.cat == "deco" and b.size == Vector2i.ONE and not b.on_way and not b is Landmark and not b.def.has("fixed")
+
+
+## Beim Ziehen einer Strecke: Was im Weg wäre, ist so lange unsichtbar.
+func make_way(list: Dictionary) -> void:
+	if list.is_empty() and _aside.is_empty():
+		return
+	for b: Variant in _aside:
+		if is_instance_valid(b) and not list.has(b):
+			(b as Building).visible = true
+	for b: Building in list:
+		b.visible = false
+	_aside = list.duplicate()
+	_deco_dirty = true
 
 
 func clear_wild(c: Vector2i) -> void:
@@ -325,7 +344,7 @@ func can_place(id: String, o: Vector2i, rot: int) -> String:
 		# links und rechts kommt die Strecke ganz niedrig aus dem Bahnhof
 		for side: float in [-1.0, 1.0]:
 			var c := cell_of(Building.center_of(o, s) + Basis(Vector3.UP, rot * PI * 0.5) * Vector3(side * (d.w + 1.0), 0, CoasterTrack.STATION_Z))
-			if not inside(c) or is_path(c) or building_at(c) != null:
+			if not inside(c) or is_path(c) or building_at(c) != null and not gives_way(building_at(c)):
 				return "Links und rechts braucht die Bahn freie Wiese!"
 	return ""
 
@@ -497,11 +516,28 @@ func _add_beauty(b: Building, f: float) -> void:
 				beauty[ix(c)] += v / (1.0 + maxf(absf(x), absf(y)))
 
 
-func update_low(co: Coaster) -> void:
+## Fertige Strecke anmelden. Kleine Deko, durch die sie fährt, verschwindet endgültig, selbst Gekauftes wird voll erstattet.
+func update_low(co: Coaster, pay := false) -> void:
 	for c: Vector2i in low.keys():
 		if low[c] == co:
 			low.erase(c)
+	make_way({})
+	if world.wilds:
+		world.wilds.follow()
 	if co.finished_track:
+		var n := 0
+		var back := 0
+		for b: Variant in co.track.soft:
+			if is_instance_valid(b) and b in buildings:
+				if pay and not wild(b):
+					n += 1
+					back += int((b as Building).def.cost)
+				remove(b, false)
+		co.track.soft.clear()
+		if n > 0:
+			Game.earn(back)
+			Game.earned -= back
+			Game.toast.emit("%s Platz gemacht. Du bekommst %d Münzen zurück." % ["Eine Deko hat" if n == 1 else "%d Dekos haben" % n, back], "forest")
 		var own := co.cells()
 		for c: Vector2i in co.track.low_cells():
 			if not own.has(c):
@@ -799,7 +835,7 @@ func _light_map() -> void:
 func _draw_deco() -> void:
 	var by := {}
 	for b in buildings:
-		if b.def.cat == "deco" and not b is Landmark:
+		if b.def.cat == "deco" and not b is Landmark and not _aside.has(b):
 			if not by.has(b.id):
 				by[b.id] = []
 			by[b.id].push_back(b.transform)

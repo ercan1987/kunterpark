@@ -1457,7 +1457,7 @@ func karte() -> void:
 func inselspiel() -> void:
 	# der Roboter spielt auf einer fernen Insel: inselspiel desert 8
 	var a := OS.get_cmdline_user_args(); H = 0.1; Saves.use(3); seed(4)
-	Game.mode = "story"; Game.mission = 30; Game.stars = {"desert": 22, "snow": 30, "jungle": 38, "cloud": 46, "deep": 54, "dino": 62}[a[2]]; Game.money = 400000
+	Game.mode = "story"; Game.mission = 30; Game.stars = {"desert": 22, "snow": 30, "jungle": 38, "cloud": 46, "deep": 54, "dino": 62}[a[2]]; Game.money = 900000
 	print("Reise ", Game.travel(a[2])); await _reload(); main.hud.saves.close()
 	for id in ["snacks", "rides", "wins", "photos", "trash", "bumps", "cashed", "inventions", "parades", "lost_kids", "starred", "hunts", "trained"]: Game.stats[id] = 99
 	Game.mission_done.connect(func(t, r): print("  geschafft: ", t, " +", r, " Tag ", main.park.director.day_no, " Sterne ", Game.stars))
@@ -4256,3 +4256,37 @@ func landkapitel() -> void:
 	await erzaehlt(); print("nach 1: ", Tale.at(l), " ", main.hud.tale.line_now()); Game.mission = 3; await erzaehlt()
 	print("fertig ", Tale.at(l), " Kapitel ", range(Tale.CHAPTERS.size()).map(func(i): return Tale.state(i)), " Geld ", Game.money, " ", main.hud.tale.line_now())
 	var t0 := str(Game.tale); Game.save_game(); await _reload(); print("nach Laden gleich ", t0 == str(Game.tale)); Saves.erase(3)
+
+
+func bahnwald() -> void:
+	# free bahnwald: LAND. Strecke mitten durch Bäume und Büsche ziehen, abbrechen, noch einmal, fertig. Bilder bw_0 vorher, 1 beim Ziehen, 2 fertig, 3 Nähe
+	main.hud.root.visible = false; main.rig.set_process(false); var pk: Park = main.park; Game.money = 200000
+	for b in pk.buildings.duplicate(): pk.remove(b, false)
+	var co: Coaster = pk.place("coaster", Vector2i(18, 24), 0, true); var n := 0
+	for i in 160:
+		var c := Vector2i(6 + (i * 7) % 28, 6 + (i * 11) % 17)
+		var id: String = ["tree", "pine", "hedge", "flowers", "lamp"][i % 5]
+		if pk.can_place(id, c, 0) == "": pk.place(id, c, 0, true); n += 1
+	var w: Wilds = main.world.wilds
+	if w: w.refresh(); w.all_now()
+	var zahl := func() -> int: return 0 if w == null else w._fields.values().reduce(func(s, f): return s + f.nodes.values().reduce(func(t, m): return t + m.multimesh.instance_count, 0), 0)
+	var cam: Camera3D = main.rig.cam; cam.projection = Camera3D.PROJECTION_PERSPECTIVE; cam.fov = 45
+	cam.global_position = Vector3(6, 34, 34); cam.look_at(Vector3(0, 0, -8)); pk._draw_deco(); await shot("bw_0", 4); print("Deko ", n, " Pflanzen ", zahl.call())
+	for runde in 2:
+		var m0 := Game.money; var vor := pk.buildings.size()
+		main.tools.edit_track(co); co.points = [Vector3(14, 2, 2), Vector3(17, 2, -8), Vector3(9, 2, -17), Vector3(-4, 5, -19), Vector3(-14, 2, -13), Vector3(-15, 2, -3)].map(func(p): return {"p": p, "loop": false}) if runde == 0 else co.points; co.rebuild(); print("im Weg ", co.track.bad_count, " weicht ", co.track.soft.size())
+		await ruhe(60)
+		pk._draw_deco(); await shot("bw_1", 4); print("beim Ziehen Pflanzen ", zahl.call(), " unsichtbar ", pk._aside.size())
+		if runde == 0:
+			var p := co.points.duplicate(true); main.tools.cancel_track(); await ruhe(60)
+			print("abgebrochen: Bauten gleich ", vor == pk.buildings.size(), " unsichtbar ", pk._aside.size(), " Pflanzen ", zahl.call()); co.points = p
+		else:
+			main.tools.finish_track(); await ruhe(90)
+			print("fertig ", co.finished_track, " Bauten ", vor, " > ", pk.buildings.size(), " Geld ", m0, " > ", Game.money, " Pflanzen ", zahl.call())
+	pk._draw_deco(); await shot("bw_2", 4)
+	var t := co.track.at(co.track.length * 0.4); cam.global_position = t.origin + Vector3.UP * 1.2; cam.look_at(cam.global_position + t.basis.z); await shot("bw_3", 4)
+
+func ruhe(n: int) -> void:
+	RenderingServer.render_loop_enabled = false
+	for i in n: await get_tree().process_frame
+	RenderingServer.render_loop_enabled = true

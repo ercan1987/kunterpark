@@ -115,22 +115,64 @@ var _map := PackedByteArray()
 var _row := ROWS
 
 func refresh() -> void:
-	_track.clear()
-	for b in park.buildings:
-		if b is Coaster and (b as Coaster).finished_track:
-			for q: Vector3 in (b as Coaster).track.pos:
-				if q.y < 10.0:
-					_track[Park.cell_of(q)] = true
+	_track = _tracks()
 	if _map.is_empty():
 		_map.resize(WIDE * ROWS)
 	_row = maxi(0, Park.area.position.y - M - TOP)
+
+
+## Kacheln, die Strecken freihalten: 1 hoch darüber (nichts Großes), 2 niedrig (gar nichts). Auch schon, während man zieht.
+func _tracks() -> Dictionary:
+	var o := {}
+	for b in park.buildings:
+		if b is Coaster and (b as Coaster).track and ((b as Coaster).finished_track or (b as Coaster).editing):
+			var t := (b as Coaster).track
+			for i in range(0, t.pos.size(), 2):
+				var q := t.pos[i]
+				if q.y < 11.0:
+					for d: Vector3 in [Vector3.ZERO, Vector3(1.3, 0, 0), Vector3(-1.3, 0, 0), Vector3(0, 0, 1.3), Vector3(0, 0, -1.3)]:
+						var c := Park.cell_of(q + d)
+						o[c] = maxi(int(o.get(c, 0)), 2 if q.y < 3.4 else 1)
+	return o
+
+
+## Beim Bauen folgt die Landschaft der Strecke sofort, ohne alles neu zu lesen.
+var _late := 0.0
+var _pull := false
+
+func follow() -> void:
+	_pull = true
+
+
+func _follow() -> void:
+	var was := _track
+	_track = _tracks()
+	if _row < ROWS or _map.is_empty():
+		return
+	var some := false
+	for d: Dictionary in [was, _track]:
+		for c: Vector2i in d:
+			if was.get(c, 0) != _track.get(c, 0):
+				var x := c.x - LEFT
+				var y := c.y - TOP
+				if x >= 0 and x < WIDE and y >= 0 and y < ROWS:
+					_map[y * WIDE + x] = _byte(c)
+					some = true
+	if some:
+		_changed()
+
+
+func _byte(c: Vector2i) -> int:
+	var k := _kind(c)
+	var t: int = _track.get(c, 0)
+	return 3 if t == 2 and k == 0 else k + (8 if t > 0 else 0)
 
 
 func _scan() -> void:
 	var y := _row + TOP
 	for x in WIDE:
 		var c := Vector2i(x + LEFT, y)
-		_map[_row * WIDE + x] = _kind(c) + (8 if _track.has(c) else 0)
+		_map[_row * WIDE + x] = _byte(c)
 	_row += 1
 	if _row == ROWS:
 		_changed()
@@ -163,11 +205,18 @@ func all_now() -> void:
 
 
 func _process(dt: float) -> void:
+	_late -= dt
+	if _pull and _late <= 0.0:
+		_pull = false
+		_late = 0.2
+		_follow()
 	if _row < ROWS:
 		for i in mini(3, ROWS - _row):
 			_scan()
 	elif not _todo.is_empty():
-		_field(_todo.pop_front())
+		for i in (3 if _building else 1):
+			if not _todo.is_empty():
+				_field(_todo.pop_front())
 	_crouch = move_toward(_crouch, 1.0 if _building else 0.0, dt * 3.0)
 	RenderingServer.global_shader_parameter_set("crouch", _crouch)
 

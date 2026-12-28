@@ -19,6 +19,7 @@ var lift := PackedByteArray()
 var bad := PackedByteArray()
 var length := 0.0
 var bad_count := 0
+var soft := {}                 ## Bäume und andere kleine Deko, die dieser Strecke Platz machen
 var loose := false             ## im Baukasten: der Rückweg ist noch nicht gelegt und bleibt grau
 var max_h := 0.0
 var max_v := 0.0
@@ -209,6 +210,7 @@ func _bank(cnt: int) -> void:
 ## Prüft, ob etwas im Weg steht. Liefert die Zahl der Problemstellen.
 func check(park: Park, own: Building) -> int:
 	bad_count = 0
+	soft.clear()
 	var own_cells := {}
 	for c in own.cells():
 		own_cells[c] = true
@@ -225,7 +227,10 @@ func check(park: Park, own: Building) -> int:
 			b = true
 		elif not own_cells.has(c):
 			var o := park.building_at(c)
-			if o != null:
+			if o != null and Park.gives_way(o):
+				if p.y < float(o.def.h) + 0.7:
+					soft[o] = true
+			elif o != null:
 				b = p.y < float(o.def.h) + 0.7
 			elif p.y < CLEAR and park.is_path(c):
 				b = true
@@ -233,6 +238,14 @@ func check(park: Park, own: Building) -> int:
 				b = true
 		elif p.y < 5.6 and i < cnt - 3:
 			b = c != Park.cell_of(pos[0]) and c != Park.cell_of(pos[station])
+		if not b and i % 2 == 0:                       # auch neben dem Wagen darf kein Ast hängen
+			var side := Vector3(tan_[i].z, 0, -tan_[i].x).normalized() * 0.85
+			for g: float in [-1.0, 1.0]:
+				var n := Park.cell_of(p + side * g)
+				if n != c and Park.inside(n) and not own_cells.has(n):
+					var o := park.building_at(n)
+					if o != null and Park.gives_way(o) and p.y < float(o.def.h) + 0.4:
+						soft[o] = true
 		if b:
 			bad[i] = 1
 			bad_count += 1
@@ -444,7 +457,7 @@ func pillars(park: Park, own: Building) -> Array:
 		var ok := in_loop[i] == 0 and up[i].y > 0.45 and p.y > 0.9
 		if ok:
 			var c := Park.cell_of(p)
-			if not Park.inside(c) or park.is_path(c) or park.building_at(c) != null:
+			if not Park.inside(c) or park.is_path(c) or park.building_at(c) != null and not Park.gives_way(park.building_at(c)):
 				ok = false
 			else:
 				for j in cnt:
