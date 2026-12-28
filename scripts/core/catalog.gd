@@ -421,13 +421,29 @@ const LOCAL := {
 		"hotel_shroom": {"name": "Lehmhaus-Pension", "text": "Kühle Zimmer unter runden Kuppeln. 14 Betten."},
 		"hotel_castle": {"name": "Wüstenpalast", "text": "Schlafen wie in Tausendundeiner Nacht. 30 Betten."},
 	},
+	"snow": {
+		"cocoa": {"text": "Warmer Kakao mit Marshmallows. Hier will ihn jeder!"},
+		"slush": {"name": "Beerenpunsch", "text": "Heiß, süß und voller Beeren. Wärmt bis in die Zehen.", "hot": false, "rain": true},
+		"donut": {"name": "Waffelbude", "text": "Warme Waffeln mit Sahne und Beeren."},
+		"fruit": {"name": "Suppenküche", "text": "Heiße Gemüsesuppe. Gesund, davon wird keinem schlecht."},
+		"carousel": {"name": "Rentierkarussell"},
+		"cups": {"name": "Kakaobecher"},
+		"bumper": {"name": "Pinguinscooter"},
+		"slide": {"name": "Eisrutsche"},
+		"flowers": {"name": "Winterbeet"},
+		"bin": {"name": "Müll-Yeti"},
+		"hotel_tent": {"name": "Igludorf", "text": "Vier Iglus rund ums Lagerfeuer. 6 Betten."},
+		"hotel_shroom": {"name": "Berghütte", "text": "Kuschelige Zimmer mit Kamin. 14 Betten."},
+		"hotel_castle": {"name": "Eisschloss", "text": "Schlafen wie die Schneekönigin. 30 Betten."},
+	},
 }
 static var _local := {}
 
 
 ## Speisekarte mit den Namen des Landes
 static func menu(id: String) -> Array:
-	var names: Array = {"desert": {"cocoa": ["Kleines Teeglas", "Großer Minztee", "Teekanne"], "slush": ["Kleine Dattelmilch", "Große Dattelmilch", "Dattelmilch XXL"]}}.get(land, {}).get(id, [])
+	var names: Array = {"desert": {"cocoa": ["Kleines Teeglas", "Großer Minztee", "Teekanne"], "slush": ["Kleine Dattelmilch", "Große Dattelmilch", "Dattelmilch XXL"]},
+		"snow": {"slush": ["Kleiner Beerenpunsch", "Großer Beerenpunsch", "Punschkrug"], "donut": ["Waffelherz", "Beerenwaffel", "Waffelturm"], "fruit": ["Tasse Suppe", "Teller Suppe", "Suppentopf"]}}.get(land, {}).get(id, [])
 	if names.is_empty():
 		return MENU[id]
 	return range(MENU[id].size()).map(func(i: int) -> Array: return [names[i]] + (MENU[id][i] as Array).slice(1))

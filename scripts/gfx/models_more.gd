@@ -538,8 +538,9 @@ static func _bear(k: MeshKit, c: Color) -> void:
 # --- Spielbuden --------------------------------------------------------------------
 
 static func _booth(k: MeshKit, c1: Color, c2: Color) -> void:
-	if M.land == "desert":
-		return DressDesert.booth(k, c1, c2)
+	if M.land != "":
+		M.dress().booth(k, c1, c2)
+		return
 	k.paint(M.STONE.lerp(M.CREAM, 0.6), 0.2).push(Vector3(0, 0.05, 0)).rbox(Vector3(5.9, 0.1, 3.9), 0.05).pop()
 	k.paint(c1, 0.4).push(Vector3(0, 1.4, -1.7)).rbox(Vector3(5.4, 2.6, 0.2), 0.08).pop()
 	for s: float in [-1.0, 1.0]:

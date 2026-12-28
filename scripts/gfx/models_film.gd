@@ -168,8 +168,8 @@ static func _trees(o: Dictionary) -> void:
 # --- Eingang: Holzsteg und Seil, der Bogen kommt erst mit dem Umbau --------------------
 
 static func queue(k: MeshKit, w: int, d: int, c1: Color, c2: Color) -> void:
-	if M.land == "desert":
-		DressDesert.queue(k, w, d, c1, c2)
+	if M.land != "":
+		M.dress().queue(k, w, d, c1, c2)
 		return
 	var hw := w * 1.0
 	var zf := d * 1.0
@@ -428,8 +428,8 @@ static func _slat(k: MeshKit, c: Vector3, s: Vector3) -> void:
 
 ## Tresen aus Holzlatten mit farbigen Feldern, Blumenkasten und Steinsockel.
 static func counter(k: MeshKit, c1: Color, c2: Color) -> void:
-	if M.land == "desert":
-		DressDesert.counter(k, c1, c2)
+	if M.land != "":
+		M.dress().counter(k, c1, c2)
 		return
 	var a := c1.lerp(CREAM, 0.22)
 	k.paint(Color("d9cbb4"), 0.1).push(Vector3(0, 0.05, 0)).rbox(Vector3(1.92, 0.1, 1.92), 0.04).pop()
@@ -472,8 +472,8 @@ static func seller(stand: MeshKit, hat: Color) -> void:
 	ModelsFolk.bust(k, skin, [Color("d39a55"), Color("7a4f35"), Color("453230")][kind % 3] if M.land != "desert" else Color("453230"), [7, 8, 2][(kind + 1) % 3])
 	k.pop()
 	k.push(Vector3(0, 0.55, 0))
-	if M.land == "desert":
-		DressDesert.turban(k, hat, 0.300)
+	if M.land != "":
+		M.dress().cap(k, hat, 0.300)
 	else:
 		k.paint(CREAM, 0.15).push(Vector3(0, 0.13, 0)).cyl(0.262, 0.10, 0.025, 18).pop()
 		for i in 8:
@@ -486,8 +486,8 @@ static func seller(stand: MeshKit, hat: Color) -> void:
 
 ## Stoffdach, das zwischen den Stangen durchhängt, mit runder Borte.
 static func awning(k: MeshKit, y: float, c1: Color, c2: Color) -> void:
-	if M.land == "desert":
-		DressDesert.awning(k, y, c1, c2)
+	if M.land != "":
+		M.dress().awning(k, y, c1, c2)
 		return
 	c1 = c1.lerp(CREAM, 0.20)
 	c2 = CREAM
