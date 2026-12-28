@@ -3510,7 +3510,8 @@ func hausfahrt() -> void:
 			# je Zimmer zwei Bilder: kurz hinter der Tür und vor der Szene
 			var z := r.tour._z - r.tour.room * 14.0; var id: String = r.rooms[r.tour.room]; var st: float = HouseRooms.LIST[id].stop
 			var q := r.tour.room * 2 + (0 if z < (st if st > 0.0 else 7.0) - 0.1 else 1)
-			if q != last and z > 1.2: last = q; n += 1; if n in [2, 4]: print("Lichter ", get_tree().root.find_children("*", "Light3D", true, false).filter(func(l): return l.is_visible_in_tree()).map(func(l): return [l.get_class(), l.light_energy, l.shadow_enabled]))
+			if h.root.visible == false: r.tour._sign.visible = false
+			if q != last and z > 1.9: last = q; n += 1; if n in [2, 4]: print("Lichter ", get_tree().root.find_children("*", "Light3D", true, false).filter(func(l): return l.is_visible_in_tree()).map(func(l): return [l.get_class(), l.light_energy, l.shadow_enabled]))
 			if q == last and not FileAccess.file_exists("/tmp/s/hr_%s_%d.png" % [id, q % 2]): await shot("hr_%s_%d" % [id, q % 2], 3)
 func fenster() -> void:
 	# demo: alle Fenster aufmachen und messen, ob etwas über den Bildschirm hinausragt. fenster [bild]
@@ -3564,6 +3565,32 @@ func schalter() -> void:
 				var e := InputEventMouseButton.new(); e.button_index = MOUSE_BUTTON_LEFT; e.pressed = down; e.position = at; e.global_position = at; get_viewport().push_input(e, false); await get_tree().process_frame; await get_tree().process_frame
 			print("%-28s %-12s -> %-12s gedrückt %s Farbe %s" % [row, step, q.text, q.is_pressed() or q.get_draw_mode() in [BaseButton.DRAW_PRESSED, BaseButton.DRAW_HOVER_PRESSED], (q.get_theme_stylebox("normal") as StyleBoxFlat).bg_color.to_html(false)])
 	await shot("sw_1", 6)
+
+func zimmer() -> void:
+	# free: Zimmer aussuchen, bezahlen, speichern, teilen; dann als Besucher mitfahren und Geister antippen. zimmer <ghost|fun>
+	var k := OS.get_cmdline_user_args()[2]; var pk: Park = main.park; var h: Hud = main.hud; if h._guide: h._guide.queue_free(); h._guide = null
+	h._close_day(); Game.mode = "story"; Game.money = 90000; Game.stars = 40; h._show_game(true)
+	var o := Vector2i(17, 28); for y in range(24, 34): for x in range(10, 26): if pk.can_place(k, Vector2i(x, y), 0) == "" and pk.is_path(Building.gate_of(Catalog.item(k), Vector2i(x, y), 0)): o = Vector2i(x, y)
+	var r: HouseRide = pk.place(k, o, 0, true)
+	for i in 3: pk.set_path(r.gate() + Vector2i(0, i), true) if pk.has_method("set_path") else null
+	h.show_building(r); await shot("zi_0", 8); h.show_building(null)
+	h.rooms.open(r); await shot("zi_1", 6); h.rooms.open(r, 0, "add"); await shot("zi_2", 6)
+	var m0 := Game.money; h.rooms._take(r, HouseRooms.of(k)[4]); print("Zimmer ", r.rooms, " bezahlt ", m0 - Game.money); h.rooms.open(r, 1, "swap"); m0 = Game.money; h.rooms._take(r, HouseRooms.of(k)[8]); print("getauscht ", r.rooms, " bezahlt ", m0 - Game.money); h.saves.close()
+	var d := r.to_dict(); var l := r.rooms.duplicate(); r.rooms = []; r.from_dict(d); print("Spielstand gleich ", r.rooms == l)
+	var c := Share.one(d, 0); print("Code ", c); var alt := Share.put(pk, k, [0, 8, 8, 0] + c.slice(4)); print("geteilt gleich ", alt != null and (alt as HouseRide).rooms == l, " kaputt ", HouseRooms.clean(k, [99, "x", -3, null]) == HouseRooms.START[k])
+	if alt: pk.remove(alt)
+	var p: PlayerGuest = await _spieler(); p.pos = Park.pos_of(r.gate()); p.cell = r.gate()
+	for g in pk.crowd.list.slice(0, 5): if not g.is_player: g.goal = r; g.cell = r.gate(); g.pos = Park.pos_of(r.gate()); g.ticket = "band"
+	r.queue.push_back(p); p.ride = r; r.queue.pop_back(); r.riders[2] = p; p.board(r, 2)
+	var t := 0.0; while r.state != Ride.RUN and t < 60.0: sim(0.25); t += 0.25
+	print("fährt ", r.state == Ride.RUN, " Mitfahrer ", r.rider_count(), " Dauer ", snappedf(r.duration / Ride.CALM[0], 0.1)); var n := 0; var pics := 0; var play: Play = pk.play
+	while r.state == Ride.RUN and t < 400.0:
+		sim(0.1); t += 0.1; await get_tree().process_frame
+		if r.tour and play._stars.size() > 0:
+			var s: Dictionary = play._stars[0]
+			if s.t > 0.8 and randf() < 0.05: play._tap(get_viewport().get_camera_3d().unproject_position(s.n.global_position)); n += 1
+		if int(t / 9.0) > pics: pics = int(t / 9.0); await shot("zf_%02d" % pics, 1)
+	print("getippt ", n, " Punkte ", play._caught, " von ", play._seen, " Sonne ", pk.world.sun.visible, " drinnen ", pk.world.inside, " Tour weg ", r.tour == null, " Ort ", p.pos); sim(2.0); await shot("zi_9", 10)
 
 func rennbude() -> void:
 	# Die neuen Buden im Park, Gäste spielen daran, Renntiere laufen

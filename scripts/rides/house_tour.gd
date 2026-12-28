@@ -20,6 +20,7 @@ var _rooms := {}                   ## Nummer -> {n, acts, i}
 var _doors: Array = []
 var _cart := OmniLight3D.new()
 var _dark := ColorRect.new()
+var _sign: Label                   ## Name des Zimmers, blendet beim Hereinkommen kurz auf
 var _t := 0.0
 var _s := 0.0
 var _z := 0.0
@@ -128,7 +129,7 @@ func _ready() -> void:
 	back.position = end.position
 	back.rotation.y = PI
 	_cart.light_color = Color("ffd9a8") if fun == 0 else Color("fff4e4")
-	_cart.light_energy = 1.5 if fun == 0 else 0.45
+	_cart.light_energy = 2.0 if fun == 0 else 0.45
 	_cart.omni_range = 7.0
 	_cart.omni_attenuation = 0.9
 	add_child(_cart)
@@ -138,6 +139,14 @@ func _ready() -> void:
 	_dark.color = Color(0.04, 0.02, 0.07, 1.0)
 	_dark.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_dark.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_sign = UiKit.label("", 34, Color.WHITE, UiKit.bold)
+	_sign.set_anchors_preset(Control.PRESET_CENTER_TOP)
+	_sign.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	_sign.offset_top = 96
+	_sign.add_theme_color_override("font_outline_color", Color(0.14, 0.08, 0.25, 0.8))
+	_sign.add_theme_constant_override("outline_size", 12)
+	_sign.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	c.add_child(_sign)
 	c.add_child(_dark)
 	_go(0.0)
 
@@ -173,7 +182,7 @@ func _open_room(i: int) -> void:
 		var o := OmniLight3D.new()
 		o.position = l[0]
 		o.light_color = l[1]
-		o.light_energy = l[2] * (1.0 if kind == "ghost" else 0.42)
+		o.light_energy = l[2] * (1.35 if kind == "ghost" else 0.6)
 		o.omni_range = l[3]
 		o.omni_attenuation = 0.8
 		n.add_child(o)
@@ -230,13 +239,18 @@ func _go(dt: float) -> void:
 	var p := _point(_s)
 	_z = p.z
 	room = clampi(int(floorf(_z / HouseRooms.LEN)), 0, ids.size() - 1)
-	for i in range(maxi(0, room - 1), mini(ids.size(), room + 2)):
+	# das übernächste Zimmer muss stehen, bevor die nächste Tür aufgeht, sonst sieht man ins Leere
+	var far := room + (3 if _z - room * HouseRooms.LEN > HouseRooms.LEN - 6.5 else 2)
+	for i in range(maxi(0, room - 1), mini(ids.size(), far)):
 		if not _rooms.has(i) and (i != room - 1 or _z - i * HouseRooms.LEN < HouseRooms.LEN + 4.0):
 			_open_room(i)
 	for i: int in _rooms.keys():
 		if i < room - 1 or i == room - 1 and _z - room * HouseRooms.LEN > 5.0:
 			_close_room(i)
 	_dark.color.a = maxf(1.0 - smoothstep(0.0, 0.9, _t), smoothstep(time - 0.9, time - 0.1, _t))
+	var deep := _z - room * HouseRooms.LEN
+	_sign.text = name_at()
+	_sign.modulate.a = smoothstep(0.2, 1.0, deep) * (1.0 - smoothstep(3.6, 4.8, deep))
 	_cart.position = p + Vector3(0, 2.0, 0.6)
 	for d in _doors:
 		var near: bool = d.z - _z < 5.6
@@ -247,7 +261,7 @@ func _go(dt: float) -> void:
 			d["snd"] = true
 			Sfx.at("door", global_position + Vector3(0, 1.5, d.z), 0.8)
 	var r: Dictionary = HouseRooms.LIST[ids[room]]
-	Game.park.world.inside = {"air": r.air, "night": 1.0 if kind == "ghost" else 0.42}
+	Game.park.world.inside = {"air": r.air, "night": 1.0 if kind == "ghost" else 0.3}
 	if r.get("music", false):
 		_play_tune(dt)
 	var cam := get_viewport().get_camera_3d()

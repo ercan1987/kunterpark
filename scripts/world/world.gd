@@ -64,7 +64,7 @@ func _indoors() -> void:
 	if on:
 		RenderingServer.global_shader_parameter_set("night", inside.night)
 		env.ambient_light_color = inside.air
-		env.ambient_light_energy = lerpf(0.4, 0.85, inside.night)
+		env.ambient_light_energy = lerpf(0.55, 1.5, inside.night)
 		env.glow_intensity = 0.7 * float(inside.night)
 
 

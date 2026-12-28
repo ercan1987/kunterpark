@@ -798,6 +798,9 @@ func _ride_fun(dt: float) -> void:
 	if not _snapped and r.run_t > minf(r.duration * 0.42, 7.5):
 		_snapped = true
 		_take_snap(r)
+	if r is HouseRide:
+		_peekers(r as HouseRide)
+		return
 	_star_t -= dt
 	if _star_t <= 0.0 and r.duration - r.run_t > 3.0:
 		_star_t = randf_range(1.5, 2.2)
@@ -824,6 +827,23 @@ func _ride_fun(dt: float) -> void:
 			_stars.erase(s)
 	if ui:
 		ui.edge(_stars, cam)
+
+
+## In Spukvilla und Lachhaus fängt man keine Sterne, sondern die Kleinen, die sich in den Zimmern verstecken.
+func _peekers(r: HouseRide) -> void:
+	if r.tour:
+		for e: Dictionary in r.tour.fresh:
+			_seen += 3 if e.gold else 1
+			_stars.push_back(e)
+			if _stars.size() == 1 and _seen <= 3 and int(Game.stats.get("house", 0)) < 3 and ui:
+				ui.pop("Tipp die kleinen Geister an!" if r.kind() == "ghost" else "Tipp die frechen Nasen an!", "star")
+				Game.count_stat("house")
+		r.tour.fresh.clear()
+	for s in _stars.duplicate():
+		if s.get("gone", false) or not is_instance_valid(s.n):
+			_stars.erase(s)
+	if ui:
+		ui.edge([], null)
 
 
 const STAR_LIFE := 6.5
@@ -883,6 +903,10 @@ func _star_mat() -> StandardMaterial3D:
 
 func _catch(s: Dictionary) -> void:
 	_stars.erase(s)
+	if s.has("tour") and _ride is HouseRide and (_ride as HouseRide).tour:
+		(_ride as HouseRide).tour.caught(s)
+		Fx.burst(park, (s.n as Node3D).global_position, "stars")
+		Sfx.at("giggle", (s.n as Node3D).global_position, 0.7)
 	(s.n as Node3D).queue_free()
 	_caught += 3 if s.gold else 1
 	Sfx.tone(mini(_caught, 15), 0.6)
@@ -904,6 +928,8 @@ func _tap(at: Vector2) -> void:
 	var h := get_viewport().get_visible_rect().size.y
 	var bd := INF
 	for s in _stars:
+		if not is_instance_valid(s.n) or float(s.t) < 0.25 and s.has("tour"):
+			continue
 		var q := (s.n as Node3D).global_position
 		if cam.is_position_behind(q):
 			continue
@@ -919,7 +945,8 @@ func _tap(at: Vector2) -> void:
 
 func _drop_stars() -> void:
 	for s in _stars:
-		(s.n as Node3D).queue_free()
+		if is_instance_valid(s.n):
+			(s.n as Node3D).queue_free()
 	_stars.clear()
 	_seat_was = Vector3.INF
 	_way = Vector3.ZERO

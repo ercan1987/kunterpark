@@ -30,6 +30,7 @@ func _build() -> void:
 
 func _place() -> void:
 	for i in _carts.size():
+		_carts[i].visible = true
 		var t := _s + (1.5 - i) * 0.062
 		var p := ModelsMore.ghost_point(t)
 		var q := ModelsMore.ghost_point(t + 0.008) - ModelsMore.ghost_point(t - 0.008)
@@ -55,6 +56,7 @@ func _inside() -> void:
 	var me := guest_of_honour() / 2
 	for i in _carts.size():
 		_carts[i].global_transform = tour.place_at((me - i) * gap())
+		_carts[i].visible = i == me or riders[i * 2] != null or riders[i * 2 + 1] != null      # leere Wagen versperren nur die Sicht
 
 
 func _outside(part_: float, dt: float) -> void:
