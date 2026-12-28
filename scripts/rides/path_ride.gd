@@ -24,6 +24,12 @@ const KINDS := {
 		"seats": [[-0.2, 0.36, 0.32], [0.2, 0.36, 0.32], [-0.2, 0.36, -0.42], [0.2, 0.36, -0.42]]},
 	"bob": {"n": 3, "mesh": ["bob_car0", "bob_car1", "bob_car2"], "len": 2.3, "at": 2.6, "half": 0.6, "gap": 4.2, "laps": 1, "lift": 1.8, "cruise": 2.9, "pull": 6.0, "relax": 0.6,
 		"seats": [[0, 0.4, 0.2], [0, 0.4, -0.44]]},
+	"husky": {"n": 4, "mesh": ["husky_sled0", "husky_sled1", "husky_sled2"], "len": 3.25, "at": 5.2, "half": 0.7, "gap": 0.0, "laps": 2, "lift": 1.6, "cruise": 2.1, "pull": 1.6, "relax": 0.9,
+		"seats": [[-0.18, 0.36, 0.0], [0.18, 0.36, 0.0], [-0.18, 0.36, -0.60], [0.18, 0.36, -0.60]]},
+	"skate": {"n": 5, "mesh": ["skate_swan0", "skate_swan1", "skate_swan2"], "len": 0.0, "at": 0.0, "half": 0.42, "gap": 0.0, "laps": 2, "lift": 1.6, "cruise": 1.75, "pull": 0.0, "relax": 0.8,
+		"seats": [[-0.20, 0.42, -0.04], [0.20, 0.42, -0.04]]},
+	"skilift": {"n": 7, "mesh": ["skilift_car0", "skilift_car1", "skilift_car2"], "len": 0.0, "at": 0.0, "half": 0.6, "gap": 0.0, "laps": 1, "lift": 1.35, "cruise": 1.35, "pull": 0.0, "relax": 0.8,
+		"seats": [[-0.25, -1.72, -0.08], [0.25, -1.72, -0.08]]},
 	"zip": {"n": 4, "mesh": ["zip_car0", "zip_car1", "zip_car2"], "len": 1.75, "at": 2.6, "half": 0.95, "gap": 3.4, "laps": 1, "lift": 1.7, "cruise": 2.3, "pull": 3.0, "relax": 0.7,
 		"seats": [[-0.25, -1.62, -0.08], [0.25, -1.62, -0.08]]},
 	"comet": {"n": 4, "mesh": ["comet_car0", "comet_car1", "comet_car2"], "len": 2.1, "at": 3.2, "half": 0.4, "gap": 3.4, "laps": 1, "lift": 1.8, "cruise": 2.6, "pull": 5.0, "relax": 0.6,
@@ -39,9 +45,11 @@ var _s := PackedFloat32Array()     ## gefahrene Strecke je Wagen
 var _v := PackedFloat32Array()
 var _down: Array[bool] = []
 var _jets: Array[CPUParticles3D] = []
+var _pals: Array[Node3D] = []      ## Huskys vor dem Schlitten, Pinguine hinter dem Schwan
 var _goal := 0.0
 var _hit := 0.0
 var hits := 0
+var _roll := 0.0
 var _go := 0.0                     ## 0..1, blendet Flüge und Wellen ein
 
 
@@ -55,6 +63,8 @@ func _build() -> void:
 		cam_tilt = -0.16
 	if id == "zip":
 		cam_off = Vector3(0, 0.98, -0.34)
+	if id == "skilift":
+		cam_off = Vector3(0, 1.02, 0.24)       # vor den Mützen der Nachbarn und dem Bügel
 	if id == "train":
 		cam_off = Vector3(0, 1.5, -0.62)
 	snap = {"train": Vector3(2.1, 1.7, 1.7), "raft": Vector3(0.2, 2.2, 1.7)}.get(id, snap)
@@ -78,6 +88,14 @@ func _build() -> void:
 		elif not (id == "train" and i == 0):
 			for p: Array in _c.seats:
 				seat(body, Vector3(p[0], p[1], p[2]))
+	if id in ["husky", "skate"]:
+		for i: int in _c.n:
+			for x: float in ([-0.24, 0.24] if id == "husky" else [0.0]):
+				var a := Node3D.new()
+				a.position = Vector3(x, 0.0, 1.62 if id == "husky" else -0.92)
+				_spin[i].add_child(a)
+				part("husky_dog%d" % ((i * 2 + int(x > 0.0)) % 3) if id == "husky" else "skate_pin%d" % (i % 3), a)
+				_pals.push_back(a)
 	match id:
 		"cycle": steer = "Vorwärts drücken: schneller treten!"
 		"splash":
@@ -108,11 +126,25 @@ func _place() -> void:
 		if id == "caravan":
 			_cars[i].position.y += absf(sin((_s[0] + i * 0.7) * 2.6)) * 0.06
 			_cars[i].basis = _cars[i].basis * Basis(Vector3.BACK, sin((_s[0] + i * 0.7) * 2.6) * 0.03)
-		elif id == "zip":
+		elif id == "skate":
+			_cars[i].basis = _cars[i].basis * Basis(Vector3.BACK, clampf(_path.turn(s) * 0.35, -0.10, 0.10) * _roll)
+		elif id in ["zip", "skilift"]:
 			# der Sitz hängt immer senkrecht unter dem Seil und schwingt leicht
 			_cars[i].basis = Basis(Vector3.UP, atan2(f.x, f.z)) * Basis(Vector3.RIGHT, sin(_s[i] * 0.8) * 0.03)
 		if id == "splash":
 			_cars[i].position.y += sin(Game.gtime * 2.0 + i * 1.6) * 0.04
+
+
+	_roll = clampf(_v[0] / 1.2, 0.0, 1.0)
+	for i in _pals.size():
+		if id == "husky":                      # Galopp: vorn und hinten im Wechsel hoch
+			var u := _s[0] * 3.4 + i * 1.9
+			_pals[i].position.y = absf(sin(u)) * 0.11 * _roll
+			_pals[i].rotation.x = cos(u) * 0.16 * _roll
+		else:                                  # Schlittschuhschritt: links, rechts
+			var u := _s[0] * 1.5 + i * 2.2
+			_pals[i].position.x = sin(u) * 0.10 * _roll
+			_pals[i].rotation = Vector3(0.10 * _roll, sin(u) * 0.22 * _roll, -cos(u) * 0.14 * _roll)
 
 
 ## Wie hoch ein Wagen auf Stufe 2 und 3 über der normalen Bahn ist.

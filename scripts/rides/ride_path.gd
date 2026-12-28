@@ -44,6 +44,16 @@ static func _points(id: String) -> Array:
 			return [Vector3(0, 0.6, 3.1), Vector3(3.4, 0.6, 3.1), Vector3(5.6, 0.8, 2.4), Vector3(6.2, 1.6, 0.4), Vector3(6.1, 3.2, -2.0), Vector3(5.2, 4.6, -4.4), Vector3(2.8, 5.0, -5.3), Vector3(0, 4.95, -5.3), Vector3(-2.8, 4.75, -5.2), Vector3(-4.9, 4.4, -4.1), Vector3(-5.0, 4.0, -2.2), Vector3(-3.4, 3.65, -1.1), Vector3(-1.3, 3.3, -0.85), Vector3(0.7, 2.95, -1.0), Vector3(1.4, 2.65, -2.1), Vector3(0.6, 2.35, -3.1), Vector3(-0.8, 2.05, -3.1), Vector3(-1.6, 1.8, -2.0), Vector3(-1.9, 1.5, -0.5), Vector3(-3.0, 1.15, 0.6), Vector3(-4.7, 0.85, 0.9), Vector3(-6.0, 0.7, 1.5), Vector3(-6.0, 0.62, 2.6), Vector3(-4.7, 0.6, 3.1), Vector3(-2.4, 0.6, 3.1)]
 		"oasis":
 			return [Vector3(0, 0.45, 3.1), Vector3(3.2, 0.45, 3.1), Vector3(5.3, 0.45, 2.5), Vector3(6.0, 0.45, 0.6), Vector3(6.0, 0.45, -2.0), Vector3(5.5, 0.6, -4.2), Vector3(3.8, 1.1, -5.2), Vector3(1.4, 1.75, -5.3), Vector3(-1.0, 2.25, -5.3), Vector3(-3.4, 2.4, -5.2), Vector3(-5.2, 2.35, -4.4), Vector3(-6.0, 2.2, -2.6), Vector3(-6.05, 1.5, -1.0), Vector3(-6.0, 0.6, 0.5), Vector3(-5.8, 0.42, 1.7), Vector3(-4.8, 0.45, 2.9), Vector3(-2.6, 0.45, 3.1)]
+		"husky":
+			return [Vector3(0, 0.22, 1.8), Vector3(3.0, 0.22, 1.8), Vector3(5.0, 0.28, 1.2), Vector3(5.7, 0.55, -0.6), Vector3(5.3, 0.95, -2.6), Vector3(3.8, 1.25, -3.75), Vector3(1.9, 1.15, -3.7), Vector3(0.5, 0.85, -2.6), Vector3(-0.6, 0.6, -1.5), Vector3(-2.0, 0.6, -1.15), Vector3(-3.1, 0.85, -2.1), Vector3(-4.1, 1.1, -3.4), Vector3(-5.4, 0.9, -3.2), Vector3(-5.9, 0.5, -1.4), Vector3(-5.6, 0.25, 0.6), Vector3(-4.4, 0.22, 1.65), Vector3(-2.2, 0.22, 1.8)]
+		"skate":
+			var o := []
+			for i in 20:
+				var a := TAU * i / 20.0 + PI * 0.25
+				o.push_back(Vector3(4.55 * signf(sin(a)) * pow(absf(sin(a)), 0.9), 0.17, -1.0 + 2.55 * sin(a * 2.0)))
+			return o
+		"skilift":
+			return [Vector3(0, 2.45, 3), Vector3(3.4, 2.45, 3), Vector3(5.5, 2.7, 2.2), Vector3(6.1, 3.5, 0.0), Vector3(6.0, 4.7, -2.6), Vector3(4.7, 5.9, -4.6), Vector3(2.0, 6.7, -5.3), Vector3(-1.0, 6.9, -5.3), Vector3(-3.6, 6.5, -5.2), Vector3(-5.5, 5.5, -4.2), Vector3(-6.1, 4.3, -1.8), Vector3(-5.9, 3.1, 0.8), Vector3(-4.9, 2.55, 2.5), Vector3(-2.6, 2.45, 3)]
 		"zip":
 			return [Vector3(0, 2.3, 3), Vector3(3.2, 2.35, 3), Vector3(5.5, 2.7, 2.2), Vector3(6.0, 3.4, 0.0), Vector3(5.8, 4.3, -2.6), Vector3(4.2, 4.9, -4.6), Vector3(1.4, 4.9, -5.0), Vector3(-1.4, 4.6, -4.6), Vector3(-3.6, 4.4, -4.9), Vector3(-5.5, 4.2, -3.8), Vector3(-6.0, 3.7, -1.4), Vector3(-5.8, 3.0, 1.0), Vector3(-4.8, 2.5, 2.7), Vector3(-2.6, 2.3, 3)]
 		"bob":

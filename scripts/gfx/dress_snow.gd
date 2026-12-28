@@ -495,10 +495,11 @@ static func igloo(k: MeshKit, p: Vector3, r: float, rows := 5, squash := 1.0) ->
 		var a1 := deg_to_rad(90.0 * (i + 1) / rows)
 		var n := maxi(6, int(14.0 * cos(a0)))
 		k.push(Vector3.ZERO, Vector3(0, i * 180.0 / n, 0))
-		k.lathe([Vector2(cos(a0) * r, sin(a0) * r * squash), Vector2(cos((a0 + a1) * 0.5) * r * 1.02, sin((a0 + a1) * 0.5) * r * 1.02 * squash), Vector2(cos(a1) * r, sin(a1) * r * squash)], n, [SNOW, ICE2.lerp(SNOW, 0.45)])
+		k.gloss = 0.84
+		k.lathe([Vector2(cos(a0) * r, sin(a0) * r * squash), Vector2(cos((a0 + a1) * 0.5) * r * 1.02, sin((a0 + a1) * 0.5) * r * 1.02 * squash), Vector2(cos(a1) * r, sin(a1) * r * squash)], n, [SNOW, ICE2.lerp(SNOW, 0.15)])
 		k.pop()
 		if i > 0:
-			k.paint(ICE.lerp(SNOW, 0.35), 0.4).push(Vector3(0, sin(a0) * r * squash, 0)).torus(cos(a0) * r, r * 0.014, 24, 4).pop()
+			k.paint(ICE.lerp(SKYE, 0.12), 0.84).push(Vector3(0, sin(a0) * r * squash, 0)).torus(cos(a0) * r, r * 0.014, 24, 4).pop()
 	k.pop()
 
 
@@ -1011,6 +1012,9 @@ static func _frosty(o: Dictionary) -> void:
 		for i in k.c.size():
 			var c := k.c[i]
 			if id == "game_race" and k.v[i].y < 5.2 and absf(k.v[i].x) < 4.6 or id == "game_claw" and k.v[i].y > 1.36 and k.v[i].y < 3.5:
+				continue
+			if id == "bumper_base" and c.h > 0.55 and c.h < 0.80 and c.v < 0.75 and k.v[i].y < 0.4:      # Fahrfläche aus Eis
+				k.c[i] = Color(ICE.lerp(SKYE, 0.25), c.a)
 				continue
 			if c.s < 0.16 or c.v < 0.22:
 				continue

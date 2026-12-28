@@ -48,6 +48,14 @@ static func garden(w: float, d: float, lvl: int, small: bool, open := false) -> 
 				var p: Vector3 = [Vector3(t, 0, hd), Vector3(t, 0, -hd), Vector3(hw, 0, t), Vector3(-hw, 0, t)][side]
 				var r := rng.randf()
 				var h := 0.20 + r * 0.10 + 0.08 * (lvl - 2)
+				if Catalog.land == "snow":    # Schnee: Eisblöcke, dazwischen Tännchen, Beeren und Lämpchen
+					if i % 3 == 0:
+						k.paint(F.PINE.darkened(0.12), 0.05).push(p + Vector3(0, 0.02, 0)).lathe([Vector2(0.21, 0), Vector2(0.10, h * 1.3), Vector2(0, h * 2.6)], 7).pop()
+						k.paint(Color("f5faff"), 0.1).push(p + Vector3(0, h * 1.35, 0)).lathe([Vector2(0.125, 0), Vector2(0, h * 1.32)], 7).pop()
+					else:
+						k.paint([Color("a4d8ef"), Color("d3effa")][i % 2], 0.92, 0.05).push(p + Vector3(0, 0.13, 0), Vector3(0, 12 * sin(i * 2.0), 0)).rbox(Vector3(0.36, 0.26, 0.30), 0.06, 1).pop()
+						k.paint([Color("ffd86b"), Color("ff8a7a"), Color("8fd8ff")][i % 3], 0.6, 1.3).push(p + Vector3(0, 0.31, 0)).sph(Vector3(0.055, 0.07, 0.055), 6, 4).pop()
+					continue
 				if dry:                       # Wüste: Lehmmäuerchen, darauf abwechselnd Kaktus, Blüte und Kachel
 					if i % 2 == 0:
 						k.paint(Color("6da564").lightened(0.10 * r), 0.1).push(p + Vector3(0, 0.30 + h * 0.6, 0)).sph(Vector3(0.17, h * 0.85, 0.17), 7, 5).pop()
@@ -66,6 +74,8 @@ static func garden(w: float, d: float, lvl: int, small: bool, open := false) -> 
 					var mid: Vector3 = (e[0] + e[1]) * 0.5
 					var ln: float = (e[0] as Vector3).distance_to(e[1])
 					k.paint(Color("dba873"), 0.08).push(mid + Vector3(0, 0.16, 0)).rbox(Vector3(ln, 0.34, 0.34) if side < 2 else Vector3(0.34, 0.34, ln), 0.06, 1).pop()
+				continue
+			if Catalog.land == "snow":
 				continue
 			# Randsteine
 			var st := int(len_ / 0.55)

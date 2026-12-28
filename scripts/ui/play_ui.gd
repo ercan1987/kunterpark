@@ -459,7 +459,7 @@ func ride_card(r: Ride, got: int, of: int, st: int, snap: Image) -> void:
 		while files.size() >= 18:
 			DirAccess.remove_absolute(Hud.PHOTOS + "/" + files.pop_front())
 		snap.save_jpg("%s/%d.jpg" % [Hud.PHOTOS, int(Time.get_unix_time_from_system() * 10.0)], 0.85)
-	card(r.def.name, "%d von %d %s" % [got, of, "Punkten: Geister entdeckt!" if r.id == "ghost" else "Punkten: Füchse entdeckt!" if r.id == "fennek" else "Punkten: Nasen gestupst!" if r.id == "fun" else "Sternen gefangen"], "ride", st, tex)
+	card(r.def.name, "%d von %d %s" % [got, of, "Punkten: Geister entdeckt!" if r.id == "ghost" else "Punkten: Füchse entdeckt!" if r.id == "fennek" else "Punkten: Pinguine entdeckt!" if r.id == "iglu" else "Punkten: Nasen gestupst!" if r.id == "fun" else "Sternen gefangen"], "ride", st, tex)
 
 
 func flash() -> void:
