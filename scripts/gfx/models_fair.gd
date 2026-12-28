@@ -20,16 +20,16 @@ static func add(o: Dictionary) -> void:
 static func _race(o: Dictionary) -> void:
 	var k := MeshKit.new()
 	k.paint(M.STONE.lerp(M.CREAM, 0.6), 0.2).push(Vector3(0, 0.05, 0)).rbox(Vector3(9.9, 0.1, 5.9), 0.05).pop()
-	k.paint(M.TEAL, 0.35).push(Vector3(0, 2.2, -2.65)).rbox(Vector3(9.3, 4.2, 0.2), 0.08).pop()
+	k.paint(Color("cdeaff"), 0.3, 0.12).push(Vector3(0, 2.78, -2.65)).rbox(Vector3(9.3, 5.36, 0.2), 0.08).pop()
 	for i in 5:
-		var y := 1.42 + i * 0.62
+		var y := 1.42 + i * 0.8
 		k.paint([Color("dcb277"), Color("e6c08a")][i % 2], 0.15).push(Vector3(0, y - 0.06, -2.2)).rbox(Vector3(9.0, 0.1, 0.72), 0.03, 1).pop()
 		k.paint(M.WHITE, 0.3).push(Vector3(0, y + 0.05, -1.86)).rbox(Vector3(9.0, 0.12, 0.05), 0.02, 1).pop()
 		k.paint([M.RED, M.SUN, M.LEAF, M.SKY, M.LILAC][i], 0.5, 0.1).push(Vector3(-4.35, y + 0.22, -1.85)).rbox(Vector3(0.4, 0.4, 0.1), 0.06, 2).pop()
 		for q in 4:
-			k.paint(M.DARK if q % 2 else M.WHITE, 0.4).push(Vector3(4.05, y + 0.06 + 0.13 * q, -2.52)).rbox(Vector3(0.14, 0.13, 0.04), 0.01, 1).pop()
+			k.paint(M.DARK if q % 2 else M.WHITE, 0.4).push(Vector3(4.05, y + 0.06 + 0.17 * q, -2.52)).rbox(Vector3(0.14, 0.17, 0.04), 0.01, 1).pop()
 	for s: float in [-1.0, 1.0]:
-		k.paint(M.CORAL, 0.4).push(Vector3(s * 4.75, 2.3, -0.9)).rbox(Vector3(0.24, 4.4, 3.4), 0.08).pop()
+		k.paint(M.CORAL, 0.4).push(Vector3(s * 4.75, 2.88, -1.2)).rbox(Vector3(0.24, 5.56, 2.8), 0.08).pop()
 	# fünf Rampen mit Löchern
 	for i in 5:
 		var x := -3.4 + i * 1.7
@@ -41,15 +41,15 @@ static func _race(o: Dictionary) -> void:
 		k.paint(M.WHITE, 0.6).push(Vector3(x + 0.4, 1.0, 1.7)).ball(0.11, 10).pop()
 	for i in 19:
 		var x := -4.72 + i * 0.525
-		k.paint(M.CORAL if i % 2 else M.WHITE, 0.35).push(Vector3(x, 4.75, -1.2), Vector3(9, 0, 0)).rbox(Vector3(0.53, 0.1, 3.4), 0.03, 1).pop()
-		k.push(Vector3(x, 4.33, 0.5)).sph(Vector3(0.262, 0.25, 0.05), 12, 6).pop()
+		k.paint(M.CORAL if i % 2 else M.WHITE, 0.35).push(Vector3(x, 5.91, -1.2), Vector3(9, 0, 0)).rbox(Vector3(0.53, 0.1, 3.4), 0.03, 1).pop()
+		k.push(Vector3(x, 5.49, 0.5)).sph(Vector3(0.262, 0.25, 0.05), 12, 6).pop()
 	for i in 14:
-		k.paint([M.BULB, Color("ffb3d4"), Color("b5ecff")][i % 3], 0.6, 1.1).push(Vector3(-4.5 + i * 0.69, 4.68, 0.55)).ball(0.09, 8).pop()
+		k.paint([M.BULB, Color("ffb3d4"), Color("b5ecff")][i % 3], 0.6, 1.1).push(Vector3(-4.5 + i * 0.69, 5.84, 0.55)).ball(0.09, 8).pop()
 	# Pokal auf dem Dach
-	k.paint(M.GOLD, 0.8, 0.2).push(Vector3(0, 4.85, -0.9), Vector3.ZERO, Vector3.ONE * 1.5).lathe([Vector2(0.36, 0), Vector2(0.34, 0.1), Vector2(0.1, 0.2), Vector2(0.1, 0.4), Vector2(0.4, 0.62), Vector2(0.5, 1.15), Vector2(0.42, 1.15), Vector2(0, 0.7)], 22).pop()
+	k.paint(M.GOLD, 0.8, 0.2).push(Vector3(0, 6.01, -0.9), Vector3.ZERO, Vector3.ONE * 1.5).lathe([Vector2(0.36, 0), Vector2(0.34, 0.1), Vector2(0.1, 0.2), Vector2(0.1, 0.4), Vector2(0.4, 0.62), Vector2(0.5, 1.15), Vector2(0.42, 1.15), Vector2(0, 0.7)], 22).pop()
 	for s: float in [-1.0, 1.0]:
-		k.push(Vector3(s * 0.82, 6.2, -0.9), Vector3(90, 0, 0)).torus(0.26, 0.06, 16, 7).pop()
-	k.paint(M.CORAL, 0.6, 0.2).push(Vector3(0, 6.15, -0.14)).prism(MeshKit.star(5, 0.3, 0.14), 0.08).pop()
+		k.push(Vector3(s * 0.82, 7.36, -0.9), Vector3(90, 0, 0)).torus(0.26, 0.06, 16, 7).pop()
+	k.paint(M.CORAL, 0.6, 0.2).push(Vector3(0, 7.31, -0.14)).prism(MeshKit.star(5, 0.3, 0.14), 0.08).pop()
 	o["game_race"] = k
 
 

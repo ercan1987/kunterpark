@@ -333,7 +333,31 @@ func travel(to: String) -> bool:
 
 
 func save_game() -> bool:
-	return park != null and mode != "visit" and Saves.write(to_dict())
+	if mode == "visit":
+		return _bring_home()
+	return park != null and Saves.write(to_dict())
+
+
+## Als Besucher bei Freunden: Figuren, Lose und Rucksack gehören mir und kommen in meinen eigenen Spielstand.
+func _bring_home() -> bool:
+	var d := Saves.read()
+	if d.is_empty():
+		return false
+	d.fair = fair
+	d.bag = bag
+	d.home = home
+	return Saves.write(d)
+
+
+## Das Gegenstück beim Ankommen.
+func pack_bags(d: Dictionary) -> void:
+	fair = Pals.clean(d.get("fair", {}))
+	for k: String in d.get("bag", {}):
+		if Catalog.THINGS.has(k):
+			bag[k] = int(d.bag[k])
+	for k: String in d.get("home", {}):
+		if Catalog.THINGS.has(k):
+			home[k] = int(d.home[k])
 
 
 func reset(new_mode: String) -> void:

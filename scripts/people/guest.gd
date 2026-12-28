@@ -1277,7 +1277,8 @@ func _playing(dt: float) -> void:
 	var k := fmod(t, 1.25)
 	var strong := s.id == "game_strong"
 	pose = 5 if strong and k > 0.4 else (10 if k > 0.55 and k < 1.0 else 0)
-	if step < 4 and t > step * 1.25 - 0.45:
+	var long := 9.0 if s.id == "game_race" else 4.1
+	if step < (8 if long > 5.0 else 4) and t > step * 1.25 - 0.45:
 		step += 1
 		var goalp := s.global_transform * Vector3(s.spots()[place].x * 0.7 + randf_range(-0.35, 0.35), randf_range(0.7, 1.5), -0.6)
 		match s.id:
@@ -1286,7 +1287,7 @@ func _playing(dt: float) -> void:
 			"game_race", "game_rings": crowd.toss("ball", hand_pos(), goalp, 0.4, 0.2)
 		Sfx.at({"game_cans": "bin", "game_ducks": "splash", "game_race": "pop", "game_rings": "clank", "game_claw": "key"}.get(s.id, "hammer"), pos, 0.35)
 		s._bounce = 0.5
-	if t > 4.1:
+	if t > long:
 		var stood := s.global_transform * Vector3(0, 1.3, 0.2)
 		var before := plush
 		_buy()

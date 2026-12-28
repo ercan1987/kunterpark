@@ -3325,6 +3325,192 @@ func maus(p: Vector2, down) -> void:
 		var e := InputEventMouseButton.new(); e.button_index = MOUSE_BUTTON_LEFT; e.pressed = down; e.position = p; Input.parse_input_event(e)
 	await get_tree().process_frame
 
+func roboter(m: StallGame, noise: float, react: float, pics := "") -> Array:
+	# spielt eine Runde. noise: Zielfehler in Punkten, react: Reaktionszeit
+	var dt := 1.0 / 60.0; var t := 0.0; var wait := 0.6; var snap := 0
+	m._begin()
+	while m.phase == MiniGame.PLAY and t < 140.0:
+		t += dt; wait -= dt
+		var n := func() -> Vector2: return Vector2(randfn(0, noise), randfn(0, noise))
+		match m.kind:
+			"game_ducks":
+				if not m._dipping and m._catch.is_empty():
+					var best = null; var bd := 1e9
+					for d in m._ducks:
+						if d.has("bad"): continue
+						var q: Vector2 = m._duck_pos(d) - Vector2(0, 26); var w: float = q.distance_to(m._hook) - d.pts * 25.0
+						if w < bd: bd = w; best = d
+					if best == null: m.step(dt); continue
+					var d2: Dictionary = best.duplicate(); d2.u = fposmod(d2.u + d2.v * 0.22 * [1.0, -1.25, 1.7][d2.lane], 1.0)
+					m._mouse = m._duck_pos(d2) - Vector2(0, 26)
+					if wait <= 0.0 and m._hook.distance_to(m._mouse) < 9.0 + noise: m._mouse += n.call(); m._dip_now(); wait = 0.55 + react
+			"game_cans", "game_rings":
+				if wait <= 0.0:
+					var goal := Vector2.ZERO
+					if m.kind == "game_cans":
+						if m._ball.is_empty() and m._balls > 0:
+							var l = m._cans.filter(func(c): return not c.down); if l.is_empty(): m.step(dt); continue
+							l.sort_custom(func(x, y): return x.p.y > y.p.y); goal = l[0].p + Vector2(m._slide(), 0); m._throw(goal + n.call() + Vector2(sin(m._t * 2.1), cos(m._t * 2.9)) * (4.0 + m.lv * 1.5)); wait = 1.0 + react
+					elif m._ring.is_empty() and m._rings > 0:
+						var l = m._bottles.filter(func(b): return not b.on); l.sort_custom(func(x, y): return x.p > y.p); goal = m._bottle_pos(l[0]) - Vector2(0, 46)
+						m._rings -= 1; m._ring = {"to": goal + n.call() + Vector2(sin(m._t * 2.3), cos(m._t * 3.1)) * 6.0, "t": 0.0}; wait = 1.0 + react
+			"game_strong":
+				if wait <= 0.0 and m._puck == 0.0 and absf(m._bar - m._zone) < 0.03 + noise * 0.004: m._strike(); wait = 1.0
+			"game_race":
+				if wait <= 0.0 and m._count <= 0.0 and m._cool <= 0.0:
+					var p = m._pits().pick_random()[0] if noise > 14.0 else m._pits()[9 + randi() % 2][0]
+					var to: Vector2 = p + n.call(); m._flick = Vector2((to.x - 450.0) / 1.15, (to.y - 556.0) / 0.98); m._roll_ball(); wait = 0.45 + react
+			"game_whack":
+				if wait <= 0.0:
+					for i in 9:
+						var h = m._holes[i]
+						if h.k != "" and h.k != "bommel" and h.bonk <= 0.0 and h.t > react:
+							m._whack(m._hole(i) - Vector2(0, 30) + n.call()); wait = 0.16 + react * 0.4; break
+			"game_claw":
+				if m._cs == "move" and m._tries > 0:
+					var l = m._pile.filter(func(c): return c.row >= 1); l.sort_custom(func(x, y): return x.c > y.c); m._mouse = l[0].p + Vector2(sin(float(m._tries) * 2.4 + float(m._pile.size())) * noise * 0.75, 0)
+					if wait <= 0.0 and absf(m._cx - m._mouse.x) < 3.0 + noise * 0.6 and absf(m._swing) < 0.02 + noise * 0.003: m._drop_claw(); wait = 1.0
+			"game_wheel":
+				if not m._spun and wait <= 0.0: m._spin = randf_range(7, 15); m._spun = true
+		m.step(dt)
+		if pics != "" and snap < 2 and t > [5.0, 9.0][snap]:
+			m.set_process(false); m.queue_redraw(); await shot("%s_%d" % [pics, snap], 2); snap += 1
+	return [m._stars, m._score, snappedf(t, 0.1), m.lose, m.caps.duplicate()]
+
+func greifertest() -> void:
+	# Woran liegt es beim Greifer? Fehler in x beim Zupacken je Können
+	for lv in [1, 8]:
+		for sk in [["gut", 7.0], ["schwach", 26.0]]:
+			var dx := []; var got := [0, 0, 0]; var held := [0, 0, 0]; var leer := 0
+			for r in 40:
+				Pals.data().lv["game_claw"] = [lv, 0]; var m := StallGame.new(); m.setup("game_claw", 1.0); m._begin(); var t := 0.0; var was := ""
+				var aim := {}
+				while m.phase == MiniGame.PLAY and t < 90.0:
+					t += 1.0 / 60.0
+					if m._cs == "move" and m._tries > 0:
+						var l = m._pile.filter(func(c): return c.row >= 1); l.sort_custom(func(x, y): return x.c > y.c); aim = l[0]; m._mouse = aim.p
+						if absf(m._cx - m._mouse.x) < 3.0 + sk[1] * 0.6 and absf(m._swing) < 0.02 + sk[1] * 0.003: m._drop_claw()
+					was = m._cs; m.step(1.0 / 60.0)
+					if was == "grip" and m._cs == "up":
+						dx.push_back(absf(m._claw_tip().x - aim.p.x))
+						if m._hold.is_empty(): leer += 1
+						else: got[m._hold.c] += 1; held[m._hold.c] += int(m._slip < 0.0)
+				m.free()
+			dx.sort(); print("Stufe ", lv, " ", sk[0], " Fehler x Mitte ", snappedf(dx[dx.size() / 2], 0.1), " 90% ", snappedf(dx[dx.size() * 9 / 10], 0.1), " gefasst ", got, " gehalten ", held, " leer ", leer)
+
+func budentest() -> void:
+	# Wie schwer sind die Buden? Gut und mittel, auf Stufe 1, 4 und 8
+	Game.fair = {}
+	for k in Pals.SETS.map(func(e): return e[0]):
+		for lv in [1, 4, 8]:
+			var o := "%-12s Stufe %d " % [k, lv]
+			for sk in [["gut", 7.0, 0.2], ["mittel", 15.0, 0.45], ["schwach", 26.0, 0.8]]:
+				var st := [0, 0, 0, 0]; var sc := 0.0
+				for r in 12:
+					Pals.data().lv[k] = [lv, 0]
+					var m := StallGame.new(); m.setup(k, 1.0); var e = await roboter(m, sk[1], sk[2]); st[e[0]] += 1; sc += e[1]; m.free()
+				o += "  %s %s Ø%d" % [sk[0], st, sc / 12.0]
+			print(o)
+	# Sammeln: wie lange dauert es?
+	Game.fair = {}; var marks := {}
+	for i in 4000:
+		Pals.open(0 if i % 5 < 2 else 1 if i % 5 < 4 else 2, Pals.SETS[(i / 5) % 8][0])
+		for g in [10, 20, 30, 40, 44, 48, 50]: if Pals.found() >= g and not marks.has(g): marks[g] = i + 1
+	print("Kapseln bis zur n-ten Figur: ", marks, " Lose ", Pals.data().t)
+
+func budenbilder() -> void:
+	main.hud._close_day() if main.hud.has_method("_close_day") else null
+	Game.fair = {}
+	for k in OS.get_cmdline_user_args().slice(2):
+		Pals.data().lv[k] = [2, 40]
+		var m := StallGame.new(); m.setup(k, 1.0); main.hud.root.add_child(m); m.set_process(false); m.queue_redraw(); await shot("bb_%s_i" % k, 3)
+		await roboter(m, 9.0, 0.3, "bb_" + k)
+		m.caps = [2]; for i in 200: m.step(0.02)
+		m.queue_redraw(); await shot("bb_%s_e" % k, 3)
+		m._open(); for i in 90: m.step(0.02)
+		m.queue_redraw(); await shot("bb_%s_f" % k, 30); m.free()
+
+func mitnehmen() -> void:
+	# demo: speichern, Freunde besuchen, dort eine Figur gewinnen, zu Hause ist sie da
+	Pals.data().t = 40; Pals.data().p = {"3": 2}; Game.bag["bear"] = 1; var alt := Saves.slot; Saves.slot = 3
+	print("gespeichert ", Game.save_game()); var full := Saves.read()
+	Game.reset("visit"); Game.pack_bags(Saves.read()); print("dort ", Game.fair, Game.bag)
+	Pals.data().p["7"] = 1; Pals.data().t = 90; print("heim ", Game.save_game())
+	var d := Saves.read(); print("Spielstand ", d.fair, d.bag, " sonst gleich ", full.keys().all(func(k): return k in ["fair", "bag", "home"] or JSON.stringify(full[k]) == JSON.stringify(d[k])))
+	Saves.erase(3); print("ohne Spielstand ", Game.save_game()); Saves.slot = alt
+
+func rennwirt() -> void:
+	# Tierrennen zu zweit, Teil 1 (Wirt, Modus story). Teil 2: menu renngast
+	var pk: Park = main.park; var h: Hud = main.hud
+	if h._guide: h._guide.queue_free(); h._guide = null
+	Net.parents = true; Game.stars = 14; Game.money = 90000; h._show_game(true)
+	var o := Vector2i(17, 30); for y in range(24, 36): for x in range(12, 26): if pk.can_place("game_race", Vector2i(x, y), 0) == "": o = Vector2i(x, y)
+	var st: Shop = pk.place("game_race", o, 0, true)
+	main.meet.open_park(); Net.leave(); Meet.code = [4, 5, 6, 7]; Meet.role = "wirt"; Net.enter(Net.room_of([4, 5, 6, 7]), Meet.meta(true))
+	print("WIRT an ", await warte(func(): return Net.on()), " klopft ", await warte(func(): return not main.meet.asks.is_empty(), 90.0))
+	var id: String = main.meet.asks[0]; h.saves.close(); main.meet.let_in(id, true, false); await _spieler()
+	print("WIRT Freund da ", await warte(func(): return not main.meet.buddies.is_empty(), 60.0)); await get_tree().create_timer(4.0).timeout
+	h._start_mini(st); await get_tree().process_frame; var g: StallGame = h._mini
+	print("WIRT Knöpfe ", g._btns.map(func(b): return b.text)); g.call_friends()
+	print("WIRT Mitmacher ", await warte(func(): return not g.peers.is_empty(), 12.0), " ", g.peers.map(func(p): return p.name)); await shot("rw_0", 2); await get_tree().create_timer(1.0).timeout; g._go_online()
+	await warte(func(): return g.phase == MiniGame.PLAY, 20.0); print("WIRT Feld ", g.run.map(func(r): return [r.name, r.kind]))
+	while g.phase == MiniGame.PLAY:
+		if g._count <= 0.0 and g._cool <= 0.0: g._flick = Vector2((g._pits()[randi() % 11][0].x - 450.0) / 1.15, (g._pits()[randi() % 11][0].y - 556.0) / 0.98); g._roll_ball()
+		await get_tree().create_timer(0.7).timeout
+		if g._pt > 14.0 and g._pt < 14.8: await shot("rw_1", 2)
+	print("WIRT Ende ", g._msg, " ", g.run.map(func(r): return [r.name, r.n, r.end])); await get_tree().create_timer(25.0).timeout
+
+func renngast() -> void:
+	Net.parents = true; await get_tree().create_timer(3.0).timeout
+	main.hud.meet._tap = [4, 5, 6, 7]; main.hud.meet._go(); await get_tree().create_timer(150.0).timeout; print("GAST kam nie an")
+
+func renngast_da() -> void:
+	var h: Hud = main.hud
+	print("GAST Einladung ", await warte(func(): return h._invite != null and is_instance_valid(h._invite), 90.0)); await shot("rg_0", 4)
+	for b in h._invite.find_children("*", "Button", true, false): b.pressed.emit()
+	await get_tree().process_frame; var g: StallGame = h._mini; await shot("rg_1", 4)
+	print("GAST Start ", await warte(func(): return g.phase == MiniGame.PLAY, 20.0), " Feld ", g.run.map(func(r): return [r.name, r.kind]))
+	while g.phase == MiniGame.PLAY:
+		if g._count <= 0.0 and g._cool <= 0.0: var q = g._pits()[randi() % 11][0]; g._flick = Vector2((q.x - 450.0) / 1.15, (q.y - 556.0) / 0.98); g._roll_ball()
+		await get_tree().create_timer(0.5).timeout
+		if g._pt > 14.0 and g._pt < 14.6: await shot("rg_2", 2)
+	print("GAST Ende ", g._msg, " ", g.run.map(func(r): return [r.name, r.n, r.end])); await get_tree().create_timer(6.0).timeout
+
+func rennfeld() -> void:
+	# demo: ein volles Rennen in der Bude, von vorn
+	main.hud.root.visible = false; var pk: Park = main.park; sim(40); var b: Shop = pk.buildings.filter(func(q): return q.id == "game_race")[0]
+	var l = pk.crowd.list.filter(func(g): return g.state == Guest.WALK and not g.is_player and g.fam == null).slice(0, 5)
+	for g in l: g.goal = b; g.cell = b.gate(); g.pos = b.position + b.global_transform.basis.z * 5.0; g.target = g.pos
+	var most := 0
+	for i in 60:
+		sim(0.25); most = maxi(most, 5 - b.stands.count(null))
+		if most >= 4: break
+	sim(3.0); print("am Rennen ", most, " ", b.stands.size(), " Lauf ", b._run)
+	var f: Vector3 = b.global_transform.basis.z.rotated(Vector3.UP, 0.2); main.rig.set_process(false)
+	main.rig.cam.global_transform = Transform3D(Basis.IDENTITY, b.position + f * 10.0 + Vector3.UP * 5.0).looking_at(b.position + Vector3.UP * 2.9, Vector3.UP); await shot("rf_0", 4)
+
+func rennbude() -> void:
+	# Die neuen Buden im Park, Gäste spielen daran, Renntiere laufen
+	main.hud.root.visible = false; var pk: Park = main.park; sim(60)
+	print("Buden ", ["game_race", "game_claw", "game_whack", "game_rings"].map(func(k): return pk.count(k)))
+	var most := 0; var n := 0
+	for id in ["game_race", "game_claw", "game_whack", "game_rings"]:
+		for b in pk.buildings:
+			if b.id == id:
+				for i in 400:
+					sim(0.25); if id == "game_race": most = maxi(most, 5 - b.stands.count(null))
+					if b.stands.count(null) <= (1 if id == "game_race" else 1): break
+				sim(1.5)
+				var f: Vector3 = b.global_transform.basis.z.rotated(Vector3.UP, 0.35); main.rig.set_process(false)
+				main.rig.cam.global_transform = Transform3D(Basis.IDENTITY, b.position + f * (12.0 if id == "game_race" else 9.0) + Vector3.UP * 5.0).looking_at(b.position + Vector3.UP * 2.2, Vector3.UP); await shot("rb_" + id, 6); break
+	print("gleichzeitig am Rennen: ", most, " gespielt ", pk.buildings.filter(func(b): return b.id.begins_with("game_")).map(func(b): return [b.id, b.visits]))
+
+func album() -> void:
+	Game.fair = {}; for i in 120: Pals.open([0, 1, 1, 2][i % 4], Pals.SETS[i % 8][0])
+	Pals.data().t = 420; Pals.data().fav = 5
+	var p: PlayerGuest = await _spieler(); p.pos = Vector3(0, 0, 30); await shot("al_0", 40)
+	main.hud.open_book("pals"); await shot("al_1", 30); main.hud.open_book("wall"); await shot("al_2", 6)
+
 func verkehr() -> void:
 	# Fahren die Autos sauber? Stau, Durchfahren, Abstand; kommen alle Leute an und wieder heim?
 	var o: Outside = main.park.outside

@@ -34,7 +34,7 @@ func _build() -> void:
 		stands = [null, null, null, null, null]
 		for i in 5:
 			var b := part(ModelsFair.RACERS.get(Game.isle, "race_horse"), _model)
-			b.scale = Vector3.ONE * 0.86
+			b.scale = Vector3.ONE * 0.98
 			_beasts.push_back(b)
 			_run.push_back(0.0)
 			_beast(i)
@@ -82,16 +82,28 @@ func spots() -> Array:
 ## Renntier i steht auf seiner Bahn, die unterste ist Bahn 0.
 func _beast(i: int) -> void:
 	var gallop := absf(sin(Game.gtime * 9.0 + i)) * 0.07 if stands[i] else 0.0
-	_beasts[i].position = Vector3(-3.7 + _run[i] * 7.4, 1.41 + i * 0.62 + gallop, -2.2)
+	_beasts[i].position = Vector3(-3.35 + _run[i] * 7.0, 1.41 + i * 0.8 + gallop, -2.2)
 	_beasts[i].rotation.z = sin(Game.gtime * 9.0 + i) * 0.08 if stands[i] else 0.0
 
 
+var _call := 4.0
+
+## Ruft Leute in der Nähe, damit das Feld voll wird.
 func _races(dt: float) -> void:
+	_call -= dt
+	if _call <= 0.0:
+		_call = 5.0
+		var free := stands.count(null)
+		if is_open() and free > 0 and park.connected(self) and (free < 5 or randf() < 0.35):
+			for g in park.crowd.list:
+				if free > 0 and g.state == Guest.WALK and g.goal == null and g.fam == null and not g.is_player and g.ticket != "" and g.money >= price and g.pos.distance_to(position) < 18.0:
+					g.goal = self
+					free -= 1
 	var busy := false
 	for i in 5:
 		if stands[i]:
 			busy = true
-			_run[i] = minf(1.0, _run[i] + dt * (0.12 + 0.2 * absf(sin(Game.gtime * 1.3 + i * 2.1))))
+			_run[i] = minf(1.0, _run[i] + dt * (0.05 + 0.13 * absf(sin(Game.gtime * 1.3 + i * 2.1))))
 	if not busy or _run.max() >= 1.0:
 		for i in 5:
 			_run[i] = move_toward(_run[i], 0.0, dt * (0.9 if not busy else 6.0))

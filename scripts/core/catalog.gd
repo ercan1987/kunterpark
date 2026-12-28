@@ -17,7 +17,7 @@ const ITEMS := {
 		"text": "Achterbahn aus dem Baukasten: Du baust die Strecke selbst!"},
 	"mono": {"group": "track", "style": "mono", "name": "Panoramabahn", "cat": "ride", "w": 5, "d": 3, "h": 5.4, "cost": 3400, "price": 9, "fun": 50, "thrill": 0.15, "run": 60.0, "draw": 20, "stars": 6,
 		"text": "Baukasten-Bahn: Schwebt gemütlich über den ganzen Park. Du baust die Strecke selbst!"},
-	"river": {"group": "water", "style": "river", "name": "Kanufahrt", "cat": "ride", "w": 5, "d": 3, "h": 6.4, "cost": 6200, "price": 13, "fun": 66, "thrill": 0.45, "run": 60.0, "draw": 26, "stars": 10,
+	"river": {"group": "water", "style": "river", "name": "Kanufahrt", "cat": "ride", "w": 5, "d": 3, "h": 7.6, "cost": 6200, "price": 13, "fun": 66, "thrill": 0.45, "run": 60.0, "draw": 26, "stars": 10,
 		"text": "Baukasten-Bahn: Bau deinen eigenen Fluss mit Kurven und Wasserfällen!"},
 	"slide": {"group": "fun", "name": "Riesenrutsche", "cat": "ride", "w": 3, "d": 4, "h": 11.5, "cost": 1800, "price": 6, "fun": 48, "thrill": 0.35, "run": 20.0, "draw": 13, "stars": 1,
 		"text": "Hochklettern und auf der Matte im Kreis nach unten sausen."},
