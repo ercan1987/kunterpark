@@ -36,6 +36,9 @@ func _ready() -> void:
 	var cam := Camera3D.new()
 	cam.fov = 21
 	add_child(cam)
+	if not OS.get_cmdline_user_args().is_empty():
+		_game(cam)
+		return
 	for con in ModelsFolk.STYLES.size():
 		ModelsFolk.use(con)
 		var row := Node3D.new()
@@ -46,6 +49,7 @@ func _ready() -> void:
 		var j := ModelsFolk.joints()
 		for n: String in j:
 			m.set_shader_parameter(n, j[n])
+		m.set_shader_parameter("mow", ModelsFolk.S.mw)
 		var b := MeshKit.new()
 		ModelsFolk.body(b)
 		print("Entwurf ", con, " Dreiecke ", b.idx.size() / 3, " Höhe ", ModelsFolk.on(Vector3.UP, 1.1).y)
@@ -78,4 +82,45 @@ func _ready() -> void:
 				await get_tree().process_frame
 			await RenderingServer.frame_post_draw
 			get_viewport().get_texture().get_image().save_png("/tmp/s/fig_%d%s.png" % [con, v[0]])
+	get_tree().quit()
+
+
+## Die gebackenen Figuren aus dem Spiel nebeneinander: figuren.tscn -- <mesh+mesh[:pose]> ..., Bild nach /tmp/s/fig_spiel.png
+func _game(cam: Camera3D) -> void:
+	var a := OS.get_cmdline_user_args()
+	var per := int(OS.get_environment("PER")) if OS.get_environment("PER") != "" else 8
+	for i in a.size():
+		var pose := float(a[i].get_slice(":", 1)) if ":" in a[i] else 0.0
+		for n: String in a[i].get_slice(":", 0).split("+"):
+			var m := ShaderMaterial.new()
+			m.shader = load("res://shaders/crowd.gdshader")
+			m.set_shader_parameter("shirt", {"tale_gerti": Color("d86f9c"), "tale_uhu": Color("b08a5e"), "tale_fennek": Color("e9b878"), "tale_pinguin": Color("54607c"), "tale_faultier": Color("b59a7a"), "tale_schaf": Color("fbf5ea"), "rascal": Color("8f8a99"), "staff_mascot": Color("ff7fb0")}.get(n, Color("9fc4e8") if n.begins_with("staff") or n.begins_with("tale") else Color.WHITE))
+			var mm := MultiMesh.new()
+			mm.transform_format = MultiMesh.TRANSFORM_3D
+			mm.use_colors = true
+			mm.use_custom_data = true
+			mm.mesh = Catalog.mesh(n)
+			mm.instance_count = 1
+			mm.set_instance_transform(0, Transform3D(Basis(Vector3.UP, 0.0 if OS.get_environment("GERADE") != "" else 0.35), Vector3(i % per * 0.95, -(i / per) * 1.75, 0)))
+			mm.set_instance_color(0, Color(LOOKS[i % 7][1]) if n.begins_with("guest_body") or n == "guest_simple" else Color(LOOKS[i % 7][2]) if n.begins_with("guest_hair") else Color.WHITE)
+			mm.set_instance_custom_data(0, Color(2.13 + i % 7 * 0.17, pose, 4.0 if n.begins_with("held_") and n[-1].is_valid_int() else LOOKS[i % 7][3], 0.0 if n.begins_with("held_") else LOOKS[i % 7][7]))
+			var mi := MultiMeshInstance3D.new()
+			mi.multimesh = mm
+			mi.material_override = m
+			mi.custom_aabb = AABB(Vector3(-9, -20, -5), Vector3(60, 40, 10))
+			add_child(mi)
+	var rows := ceili(a.size() / float(per))
+	for c in get_children():
+		if c is MeshInstance3D:
+			c.visible = false
+	cam.projection = Camera3D.PROJECTION_ORTHOGONAL
+	cam.size = rows * 1.75
+	cam.position = Vector3((per - 1) * 0.475, 0.70 - (rows - 1) * 0.875 + 1.2, 12)
+	cam.look_at(cam.position + Vector3(0, -1.2, -12))
+	cam.make_current()
+	get_window().size = Vector2i(per * 230, int(rows * 1.75 / 0.95 * 230))
+	for q in 6:
+		await get_tree().process_frame
+	await RenderingServer.frame_post_draw
+	get_viewport().get_texture().get_image().save_png("/tmp/s/fig_spiel.png")
 	get_tree().quit()

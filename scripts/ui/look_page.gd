@@ -44,7 +44,7 @@ func _ready() -> void:
 	add_child(v)
 	_line(v, [["Haut", "skin", range(5).map(func(i: int) -> Array: return [i, Color(0.98, 0.80, 0.67).lerp(Color(0.60, 0.41, 0.31), Guest.SKINS[i])]), "dot"],
 		["Augen", "eyes", range(3).map(func(i: int) -> Array: return [i, EYES[i]]), "eye"]])
-	_line(v, [["Frisur", "style", range(4).map(func(i: int) -> Array: return [i, Color("e6f3fb")]), "head"]])
+	_line(v, [["Frisur", "style", range(6).map(func(i: int) -> Array: return [i, Color("e6f3fb")]), "head"]])
 	_line(v, [["Haare", "hair", range(Guest.HAIRS.size()).map(func(i: int) -> Array: return [i, Guest.HAIRS[i]]), "dot"]])
 	_line(v, [["Pulli", "shirt", range(Guest.SHIRTS.size()).map(func(i: int) -> Array: return [i, Guest.SHIRTS[i]]), "dot"]])
 	_line(v, [["Muster", "pattern", range(4).map(func(i: int) -> Array: return [i, Color("f3eefb")]), "pattern"]])

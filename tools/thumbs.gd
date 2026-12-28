@@ -73,8 +73,8 @@ func _ready() -> void:
 				var ra: Array = Rares.LIST[id.trim_prefix("rare_")]
 				var cm := ShaderMaterial.new()
 				cm.shader = load("res://shaders/crowd.gdshader")
-				for part: Array in [["guest_body", Color(ra[3])], ["guest_hair0", Color("6b4630")], ["hat%d" % ra[2], Color.WHITE]]:
-					if part[0] == "guest_hair0" and ra[2] in [13, 14, 16, 17, 19, 20]:
+				for part: Array in [["guest_body", Color(ra[3])], ["guest_hair7", Color("6b4630")], ["hat%d" % ra[2], Color.WHITE]]:
+					if part[0] == "guest_hair7" and ra[2] in [13, 14, 16, 17, 19, 20]:
 						continue
 					var mm := MultiMesh.new()
 					mm.transform_format = MultiMesh.TRANSFORM_3D
@@ -89,7 +89,7 @@ func _ready() -> void:
 					mi.multimesh = mm
 					mi.material_override = cm
 					n.add_child(mi)
-				box = AABB(Vector3(-0.42, 0.28, -0.3), Vector3(0.84, 1.12, 0.6))
+				box = AABB(Vector3(-0.45, 0.30, -0.3), Vector3(0.90, 1.24, 0.6))
 			"crew":
 				var ch := Park.make(id)
 				ch.setup(pk, id, Vector2i(18, 18), 0)
@@ -152,8 +152,19 @@ func _ready() -> void:
 					var sm := ShaderMaterial.new()
 					sm.shader = load("res://shaders/crowd.gdshader")
 					sm.set_shader_parameter("shirt", Staff.SHIRT[id])
-					m.material_override = sm
-				n.add_child(m)
+					var sm2 := MultiMesh.new()      # nur so kennt die Figur ihre Laune
+					sm2.transform_format = MultiMesh.TRANSFORM_3D
+					sm2.use_custom_data = true
+					sm2.mesh = m.mesh
+					sm2.instance_count = 1
+					sm2.set_instance_transform(0, Transform3D.IDENTITY)
+					sm2.set_instance_custom_data(0, Color(2.31, 0, 0.12, 0.1))
+					var mi2 := MultiMeshInstance3D.new()
+					mi2.multimesh = sm2
+					mi2.material_override = sm
+					n.add_child(mi2)
+				else:
+					n.add_child(m)
 				box = m.mesh.get_aabb()
 		var dir := Vector3(0.55, 0.5, 1.0).normalized() if d.cat not in ["staff", "bommel", "thing", "rare"] else Vector3(0.25, 0.12, 1.0).normalized()
 		if id.begins_with("race_"):

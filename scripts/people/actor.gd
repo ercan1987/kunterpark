@@ -49,7 +49,7 @@ func _ready() -> void:
 		"du":
 			d = [Guest.SHIRTS[int(Game.look.shirt) % Guest.SHIRTS.size()], Guest.SKINS[int(Game.look.skin) % 5], int(Game.look.pants) % 6 / 6.0]
 			hair = Guest.HAIRS[int(Game.look.hair) % Guest.HAIRS.size()]
-			style = int(Game.look.style) % 4 if hairdo < 0 else hairdo
+			style = int(Game.look.style) % 6 if hairdo < 0 else hairdo
 		"kid_trudel":
 			hair = Color("8a5a3a")
 			style = 2
@@ -70,7 +70,7 @@ func _ready() -> void:
 		m.set_shader_parameter("shirt", d[0])
 		_part("rascal" if who == "dachs" else "tale_" + who, m, Color.WHITE)
 	if hair.a > 0.0:
-		_part("guest_hair%d" % style, m, hair)
+		_part("guest_hair%d" % (ModelsFolk.UNDER[style] if not dress.is_empty() and int(dress[6]) >= 0 else style), m, hair)
 	if not dress.is_empty() and int(dress[6]) >= 0:
 		_part("hat%d" % int(dress[6]), m, Color.WHITE)
 	set_meta("skin", d[1])
@@ -114,7 +114,7 @@ func sign_(icon: String) -> void:
 ## Irgendein Kind oder Erwachsener.
 static func somebody() -> Actor:
 	var a := Actor.new("gast")
-	a.dress = [Guest.SHIRTS.pick_random(), [0.0, 0.2, 0.45, 0.7, 1.0].pick_random(), randf(), Guest.HAIRS.pick_random(), randi() % 3, randf_range(0.82, 0.92) if randf() < 0.6 else randf_range(1.04, 1.14), -1 if randf() < 0.7 else randi() % 5]
+	a.dress = [Guest.SHIRTS.pick_random(), [0.0, 0.2, 0.45, 0.7, 1.0].pick_random(), randf(), Guest.HAIRS.pick_random(), [0, 1, 2, 4].pick_random(), randf_range(0.82, 0.92) if randf() < 0.6 else randf_range(1.04, 1.14), -1 if randf() < 0.7 else randi() % 5]
 	return a
 
 

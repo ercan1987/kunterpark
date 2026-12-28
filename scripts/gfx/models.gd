@@ -65,6 +65,15 @@ static func all(where := "") -> Dictionary:
 	ModelsFair.add(o)
 	ModelsHouse.add(o)
 	ModelsDesert.add(o)
+	for name: String in o:   # Mützen, Werkzeug und Kleider sind nach der alten Figur gebaut und rücken an die neue
+		var g: MeshKit = o[name]
+		if g.has_meta("from"):
+			ModelsFolk.fit(g, g.get_meta("from"))
+		elif name.begins_with("hat") or name.begins_with("held_") or name == "guest_balloon":
+			if name == "hat10":          # Tropenhelm: säße sonst auf den Augen
+				for i in g.v.size():
+					g.v[i].y += 0.065
+			ModelsFolk.fit(g, 0, 0.030 if name.begins_with("hat") else 0.0)
 	for name: String in o.keys():
 		if (o[name] as MeshKit).extra:
 			o["seller_" + name] = (o[name] as MeshKit).extra
@@ -716,11 +725,14 @@ static func _people(o: Dictionary) -> void:
 	for s: float in [-0.1, 0.1]:
 		k.push(Vector3(s, 0.17, 0)).sph(Vector3(0.09, 0.2, 0.1), 5, 3).pop()
 	o["guest_shadow"] = k
-	# Haare (Instanzfarbe) – vier Frisuren
-	for h in 4:
+	# Haare (Instanzfarbe) – neun Frisuren, jede auch einfach für die Ferne
+	for h in 9:
 		k = MeshKit.new()
-		ModelsFilm.hair(k, h)
+		ModelsFolk.game_hair(k, h)
 		o["guest_hair%d" % h] = k
+		k = MeshKit.new()
+		ModelsFolk.game_hair(k, h, 0.22, true)
+		o["guest_hairfar%d" % h] = k
 	# Luftballon zum Festhalten
 	k = MeshKit.new()
 	k.part = Vector2(4, 0)
@@ -732,6 +744,7 @@ static func _people(o: Dictionary) -> void:
 	# Putzi
 	k = MeshKit.new()
 	_body(k)
+	ModelsFolk.under(k, Color("8a5a3a"))
 	k.part = Vector2(5, 6)
 	k.paint(MINT).push(Vector3(0, 0.95, 0)).sph(Vector3(0.25, 0.14, 0.24), 16, 8).pop()
 	k.push(Vector3(0, 0.93, 0.22), Vector3(10, 0, 0)).sph(Vector3(0.17, 0.025, 0.13), 12, 6).pop()
@@ -744,6 +757,7 @@ static func _people(o: Dictionary) -> void:
 	# Schraubi
 	k = MeshKit.new()
 	_body(k)
+	ModelsFolk.under(k, Color("3b2a26"))
 	k.part = Vector2(5, 6)
 	k.paint(SUN, 0.6).push(Vector3(0, 0.91, 0)).lathe([Vector2(0.32, 0), Vector2(0.31, 0.03), Vector2(0.25, 0.04), Vector2(0.21, 0.15), Vector2(0, 0.21)], 18).pop()
 	k.part = Vector2(4, 6)

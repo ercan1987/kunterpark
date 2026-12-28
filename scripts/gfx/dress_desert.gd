@@ -12,7 +12,7 @@ const CLAY2 := Color("c98b58")
 const CHALK := Color("f3e2bf")
 const TEA := Color("a8652f")
 
-const NAMES := ["shop_", "seller_shop_", "toilet_door", "world_gate", "world_fence", "desk_booth", "desk_post", "desk_rope", "out_gate", "deco_bench", "deco_lamp", "deco_bin", "deco_flowers", "deco_planter",
+const NAMES := ["staff_cleaner", "staff_mechanic", "staff_guard", "staff_watch", "shop_", "seller_shop_", "toilet_door", "world_gate", "world_fence", "desk_booth", "desk_post", "desk_rope", "out_gate", "deco_bench", "deco_lamp", "deco_bin", "deco_flowers", "deco_planter",
 	"ferris_base", "ferris_gondola", "carousel_base", "carousel_snail", "carousel_duck", "carousel_bunny", "cups_base", "cups_cup", "bumper_base", "bumper_car", "slide_base", "train_base", "stage_base", "puppet_base", "fun_base",
 	"caravan_base", "carpet_base", "game_ducks", "game_cans", "game_wheel", "game_rings", "game_whack", "game_race", "game_claw"]
 
@@ -24,6 +24,7 @@ static func wants(n: String) -> bool:
 ## Ersetzt ganze Modelle, wenn alles andere schon steht.
 static func add(o: Dictionary) -> void:
 	_drinks(o)
+	_crew(o)
 	_service(o)
 	_toilet(o)
 	_gate(o)
@@ -137,6 +138,37 @@ static func booth(k: MeshKit, c1: Color, c2: Color) -> void:
 		k.paint(F.GOLD, 0.6).push(Vector3(x, 2.22, 1.38)).sph(Vector3(0.04, 0.08, 0.04), 7, 5).pop()
 	for x: float in [-1.6, 0.0, 1.6]:
 		lantern(k, Vector3(x, 1.98, 1.1), 0.9)
+
+
+## Helfer: Turban statt Mütze, offene Weste und breites Tuch um den Bauch. Werkzeug und Abzeichen bleiben.
+static func _crew(o: Dictionary) -> void:
+	for e: Array in [["cleaner", D.TURK, D.RUBY], ["mechanic", Color("d9862f"), D.LAPIS], ["guard", D.LAPIS, F.GOLD], ["watch", Color("574a94"), F.GOLD]]:
+		var k: MeshKit = o["staff_" + e[0]]
+		ModelsFolk.strip(k, Vector2(5, 6))
+		if e[0] == "cleaner":
+			ModelsFolk.strip(k, Vector2(0, 6))
+		var from := k.v.size()
+		k.part = Vector2(5, 6)
+		k.push(Vector3(0, 0.90, 0))
+		turban(k, e[1], 0.268)
+		k.pop()
+		k.part = Vector2(0, 6)
+		k.push(Vector3.ZERO, Vector3.ZERO, Vector3(1, 1, 0.88))
+		if e[0] != "watch":
+			for s: float in [-1.0, 1.0]:   # Weste, vorn offen
+				var first := k.v.size()
+				k.paint(e[1], 0.15)
+				for i in 9:
+					var a := s * lerpf(0.42, PI, i / 8.0)
+					for q: Vector2 in [Vector2(0.224, 0.385), Vector2(0.212, 0.46), Vector2(0.196, 0.55), Vector2(0.150, 0.632)]:
+						k._vert(Vector3(sin(a) * q.x, q.y, cos(a) * q.x), Vector3(sin(a), 0.3, cos(a)).normalized())
+				k._grid(first, 4, 9)
+				k.paint(F.GOLD, 0.6).tube([Vector3(sin(s * 0.42) * 0.226, 0.385, cos(0.42) * 0.226), Vector3(sin(s * 0.42) * 0.214, 0.46, cos(0.42) * 0.214), Vector3(sin(s * 0.42) * 0.198, 0.55, cos(0.42) * 0.198), Vector3(sin(s * 0.42) * 0.152, 0.632, cos(0.42) * 0.152)], 0.010, 5)
+			k.paint(e[2], 0.2).push(Vector3(0, 0.375, 0)).torus(0.214, 0.030, 20, 6).pop()
+		k.pop()
+		if e[0] != "watch":
+			k.push(Vector3(0.10, 0.31, 0.185), Vector3(-6, 14, 8)).rbox(Vector3(0.07, 0.15, 0.02), 0.01, 1).pop()
+		ModelsFolk.fit(k, from)
 
 
 ## Pflasterstation, Infotafel und Blumenkübel aus Lehm.

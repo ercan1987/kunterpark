@@ -6,6 +6,8 @@ const MAX := 500                   ## Platz in den Zeichenlisten, die echte Gren
 const ROOM := [260, 340, 420, 500] ## so viele passen auf die Insel, je Ausbaustufe
 const SOFT := 200.0
 const HATS := 21
+const STYLES := 9                  ## Frisuren, siehe ModelsFolk
+const NEAR := 210.0                ## bis hier (Abstand im Quadrat) sind die Leute fein gezeichnet
 const HELD := ["ice", "fries", "cup", "pizza", "burger", "donut", "floss", "popcorn", "pretzel", "fruit", "plush", "umbrella", "duck", "pinwheel", "lolly", "pokal", "trash", "map", "camera", "bigbear", "horse", "sword"]
 const FOOD := ["ice", "fries", "cup", "pizza", "burger", "donut", "floss", "popcorn", "pretzel", "fruit", "lolly"]
 const ICONS := ["heart", "burger", "drink", "toilet", "sad", "smile", "money", "sick", "ticket", "trash", "clock", "sleepy", "hand", "question", "star", "party", "sun", "photo", "bubbles", "search", "cry", "butterfly", "gift", "spark", "seat", "bed", "droplet", "idea", "music", "wrench", "megaphone", "handshake"]
@@ -19,6 +21,7 @@ var _pool: Array[MeshInstance3D] = []
 var _tags: Array[Label3D] = []
 var _tag_t: Array[float] = []
 var _body: MultiMesh
+var _plain := false                ## langsames Gerät: alle einfach
 var _far: MultiMesh                ## neuer Look: weiter weg reichen einfache Körper
 var _shadow: MultiMesh
 var _hair: Array[MultiMesh] = []
@@ -54,8 +57,8 @@ func _ready() -> void:
 	_far = _mm("guest_simple", m, false)
 	_shadow = _mm("guest_shadow", m, true)
 	(get_child(-1) as MultiMeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
-	for h in 4:
-		_hair.push_back(_mm("guest_hair%d" % h, m, false))
+	for h in STYLES * 2:       # erst alle Frisuren für die Nähe, dann dieselben für die Ferne
+		_hair.push_back(_mm(("guest_hair%d" if h < STYLES else "guest_hairfar%d") % (h % STYLES), m, false))
 	_balloon = _mm("guest_balloon", m, true)
 	for h: String in HELD:
 		if not h in FOOD:
@@ -122,7 +125,7 @@ func _mm(mesh_name: String, m: Material, shadow: bool) -> MultiMesh:
 
 ## Auf langsamen Geräten bekommen die Leute einfachere Körper.
 func simple(on: bool) -> void:
-	_body.mesh = Catalog.mesh("guest_simple" if on else "guest_body")
+	_plain = on
 
 
 ## So viele Besucher möchte der Park gerade anlocken.
@@ -593,11 +596,10 @@ func draw() -> void:
 	var buf := PackedFloat32Array()
 	buf.resize(MAX * 20)
 	var hb: Array[PackedFloat32Array] = []
-	var hn := [0, 0, 0, 0]
-	for h in 4:
-		var b := PackedFloat32Array()
-		b.resize(MAX * 20)
-		hb.push_back(b)
+	var hn := []
+	hn.resize(STYLES * 2)
+	hn.fill(0)
+	hb.resize(STYLES * 2)
 	var bb := PackedFloat32Array()
 	bb.resize(MAX * 20)
 	var bn := 0
@@ -662,15 +664,18 @@ func draw() -> void:
 			b = Basis.from_scale(Vector3.ONE * 0.001)
 		var o := i * 20
 		_put(buf, o, b, g.pos, g.shirt, g)
-		if g.pos.distance_squared_to(eye) > 324.0:
+		var away := _plain or g.pos.distance_squared_to(eye) > NEAR
+		if away:
 			_put(fb, fn * 20, b, g.pos, g.shirt, g)
 			fn += 1
 		else:
 			_put(nb, nn * 20, b, g.pos, g.shirt, g)
 			nn += 1
-		var ho: int = hn[g.hair_type] * 20
-		hn[g.hair_type] += 1
-		_put(hb[g.hair_type], ho, b, g.pos, g.hair, g)
+		var ht: int = (ModelsFolk.UNDER[g.hair_type] if g.hat >= 0 else g.hair_type) + (STYLES if away else 0)
+		if hn[ht] * 20 >= hb[ht].size():
+			hb[ht].resize(hb[ht].size() + 32 * 20)
+		_put(hb[ht], hn[ht] * 20, b, g.pos, g.hair, g)
+		hn[ht] += 1
 		if g.balloon:
 			_put(bb, bn * 20, b, g.pos, g.balloon_col, g)
 			bn += 1
@@ -700,9 +705,14 @@ func draw() -> void:
 	_far.visible_instance_count = fn
 	_shadow.buffer = buf
 	_shadow.visible_instance_count = n
-	for h in 4:
-		_hair[h].buffer = hb[h]
-		_hair[h].visible_instance_count = hn[h]
+	for h in STYLES * 2:
+		var mm := _hair[h]
+		if hn[h] > 0:              # Listen wachsen nur, wenn nötig
+			if mm.instance_count * 20 < hb[h].size():
+				mm.instance_count = hb[h].size() / 20
+			hb[h].resize(mm.instance_count * 20)
+			mm.buffer = hb[h]
+		mm.visible_instance_count = hn[h]
 	_balloon.buffer = bb
 	_balloon.visible_instance_count = bn
 	_bubble.visible_instance_count = un
