@@ -9,7 +9,7 @@ signal race_say(m: Dictionary)   ## Nachricht an die anderen im Rennen
 const LANES := [Color("ff5d6c"), Color("ffc22e"), Color("5fc64a"), Color("3f9fe8"), Color("a673ea")]
 const GOAL := 30
 const TIP := {
-	"game_race": ["Schnipp die Kugel die Rampe hinauf:", "ziehen, zielen, loslassen.", "Hinten im Loch: 3 Schritte, Mitte 2, vorne 1.", "Wer zuerst im Ziel ist, gewinnt!"],
+	"game_race": ["Schnipp die Kugel die Rampe hinauf.", "Vorne 1 Schritt, Mitte 2, ganz hinten 3.", "Hinten fährt das Loch: Ziel dorthin, wo es gleich ist!", "Wer zuerst im Ziel ist, gewinnt!"],
 	"game_rings": ["Zieh den Ring zurück wie eine Schleuder", "und lass ihn über eine Flasche fallen.", "Weiter hinten gibt es mehr Punkte.", "Du hast acht Ringe."],
 	"game_whack": ["Tippe auf jeden Krakel, der herausschaut.", "Mit Helm braucht er zwei Schläge.", "Goldene bringen 5 Punkte.", "Aber triff nicht Bommel: das kostet 4!"],
 	"game_claw": ["Bewege den Greifer und tippe zum Zupacken.", "Er pendelt, also warte einen Moment.", "Triff die Mitte, sonst rutscht die Kapsel weg.", "Du hast drei Versuche."],
@@ -421,14 +421,23 @@ func _marble_home() -> Vector2:
 	return Vector2(450, 556)
 
 
-## Löcher der Rampe: [Ort, Schritte]. Ab Stufe 3 wandern die Reihen.
-func _pits() -> Array:
+var _lid := 0.0                    ## so lange ist das Dreierloch noch zu
+
+## Löcher der Rampe: [Ort, Schritte, Fangweite]. Vorne steht alles still, die Zweier pendeln, und der einzige
+## Dreier fährt schnell hin und her. ahead: wo die Löcher in so vielen Sekunden sind.
+func _pits(ahead := 0.0) -> Array:
 	var o := []
-	var s := 0.0 if lv < 3 else sin(_t * (0.8 + lv * 0.07)) * (12.0 + lv * 3.0)
-	for e: Array in [[5, 474.0, 66.0, 1, 0.5], [4, 432.0, 62.0, 2, -1.0], [2, 394.0, 96.0, 3, 1.3]]:
-		for i in int(e[0]):
-			o.push_back([Vector2(450.0 + (i - (e[0] - 1) * 0.5) * e[2] + s * e[4], e[1]), e[3]])
+	var t := _t + ahead
+	for i in 5:
+		var s := 0.0 if lv < 5 else sin(t * 0.9) * (lv * 2.0)
+		o.push_back([Vector2(450.0 + (i - 2.0) * 66.0 + s, 478.0), 1, 23.0 - lv * 0.4])
+	for i in 3:
+		o.push_back([Vector2(450.0 + (i - 1.0) * 92.0 + sin(t * (0.9 + lv * 0.08) + 1.0) * (24.0 + lv * 2.0), 434.0), 2, 17.0 - lv * 0.3])
+	o.push_back([Vector2(450.0 + sin(t * (1.35 + lv * 0.11)) * 108.0, 392.0), 3, 12.0 - lv * 0.25])
 	return o
+
+
+const ROLL := 0.33                 ## so lange rollt die Kugel, in der Zeit fahren die Löcher weiter
 
 
 func _landing() -> Vector2:
@@ -436,17 +445,10 @@ func _landing() -> Vector2:
 
 
 func _roll_ball() -> void:
-	var to := _landing()
-	var pit := -1
-	var bd := 24.0 - lv * 0.7
-	var l := _pits()
-	for i in l.size():
-		var d: float = (l[i][0] as Vector2).distance_to(to)
-		if d < bd:
-			bd = d
-			pit = i
-	_marbles.push_back({"to": to, "t": 0.0, "pit": pit, "n": l[pit][1] if pit >= 0 else 0})
-	_cool = 0.42
+	# je kräftiger der Wurf, desto mehr verspringt die Kugel
+	var to := _landing() + Vector2(randfn(0.0, 1.0), randfn(0.0, 1.0)) * (1.5 + _flick.length() * 0.012 + lv * 0.25)
+	_marbles.push_back({"to": to, "t": 0.0, "pit": -2, "n": 0})
+	_cool = 0.6
 	Sfx.ui("swish", 0.6)
 
 
@@ -471,6 +473,15 @@ func peer_at(id: String, n: int) -> void:
 			advance(r, n - r.n)
 
 
+## Damit es spannend bleibt: Wer hinter dem Spieler liegt, legt zu, wer weit davonläuft, wird gemütlicher.
+func _chase(ahead: int, lead: int) -> float:
+	if ahead < -4:
+		return 1.35 + lv * 0.09
+	if ahead > 5:
+		return 0.32 if lv < 3 else 0.5 if lv < 5 else 0.75 if lv < 7 else 0.9
+	return 1.1 if lead - me().n - ahead > 7 else 1.0
+
+
 func _step_race(dt: float) -> void:
 	if _count > 0.0:
 		var was := ceili(_count - 0.4)
@@ -479,8 +490,21 @@ func _step_race(dt: float) -> void:
 			Sfx.ui("bell" if _count < 0.5 else "key")
 		return
 	_cool -= dt
+	_lid -= dt
 	for m: Dictionary in _marbles.duplicate():
 		m.t += dt * 1.9
+		if m.pit == -2 and m.t >= ROLL * 1.9:         # erst wenn die Kugel oben ist, zählt, wo das Loch gerade steht
+			m.pit = -1
+			var l := _pits()
+			for i in l.size():
+				if (l[i][0] as Vector2).distance_to(m.to) < float(l[i][2]) and not (l[i][1] == 3 and _lid > 0.0):
+					m.pit = i
+					m.n = l[i][1]
+					m.to = l[i][0]
+			if m.pit < 0:
+				_cool = maxf(_cool, 0.75)         # daneben: Die Kugel muss erst zurückrollen
+			elif m.n == 3:
+				_lid = 2.6
 		if m.t >= 1.0:
 			_marbles.erase(m)
 			if m.pit >= 0:
@@ -502,7 +526,7 @@ func _step_race(dt: float) -> void:
 		if r.kind == "npc" and (host == "" or peers.is_empty() and host == ""):
 			r.t -= dt
 			if r.t <= 0.0:
-				r.t = randf_range(0.85, 1.45) / (r.s * (0.78 + lv * 0.07) * (1.12 if r.n < lead - 7 else 0.7 if lv < 4 and r.n > me().n + 6 else 1.0))
+				r.t = randf_range(0.85, 1.45) / (r.s * (0.62 + lv * 0.066) * _chase(r.n - int(me().n), lead))
 				var q := randf()
 				advance(r, 0 if q < 0.27 else 1 if q < 0.62 else 2 if q < 0.88 else 3)
 	if not peers.is_empty() and host == "":
@@ -559,15 +583,17 @@ func _draw_race() -> void:
 	# Rampe
 	draw_colored_polygon(PackedVector2Array([Vector2(286, 350), Vector2(614, 350), Vector2(664, 596), Vector2(236, 596)]), Color("a5673a"))
 	draw_colored_polygon(PackedVector2Array([Vector2(300, 360), Vector2(600, 360), Vector2(646, 590), Vector2(254, 590)]), Color("3f8a5c"))
+	draw_line(Vector2(322, 397), Vector2(578, 397), Color(0, 0, 0, 0.16), 7.0, true)
 	for e: Array in _pits():
 		var p: Vector2 = e[0]
-		_oval(p, Vector2(22, 14), [Color.WHITE, Color("ffd23f"), Color("ff8ac5")][e[1] - 1])
-		_oval(p + Vector2(0, 1), Vector2(17, 10), Color("20202e"))
+		var big: float = [1.0, 0.86, 0.72][e[1] - 1]
+		_oval(p, Vector2(22, 14) * big, [Color.WHITE, Color("ffd23f"), Color("ff8ac5")][e[1] - 1])
+		_oval(p + Vector2(0, 1), Vector2(17, 10) * big, Color("20202e") if e[1] < 3 or _lid <= 0.0 else Color("ff8ac5"))
 		_text(p + Vector2(0, -21), str(e[1]), 17, Color(1, 1, 1, 0.8))
 	for m: Dictionary in _marbles:
 		var k: float = m.t
 		var p := _marble_home().lerp(m.to, 1.0 - pow(1.0 - minf(1.0, k * 1.6), 2.0))
-		if m.pit < 0 and k > 0.62:
+		if m.pit == -1 and k > 0.62:
 			p = (m.to as Vector2).lerp(_marble_home() + Vector2(0, 40), (k - 0.62) * 2.6)
 		elif m.pit >= 0 and k > 0.62:
 			p = m.to
@@ -577,7 +603,7 @@ func _draw_race() -> void:
 		var at := _marble_home()
 		if _flicking and _flick.y < -10.0:
 			draw_line(at, at + _flick * 0.45, Color(1, 1, 1, 0.9), 7.0, true)
-			if lv <= 4:            # später muss man es im Gefühl haben
+			if lv <= 2:            # später muss man es im Gefühl haben
 				draw_arc(_landing(), 17, 0, TAU, 22, Color(1, 1, 1, 0.9), 3.5, true)
 		draw_circle(at, 17, Color("fff6e0"), true, -1.0, true)
 		draw_circle(at + Vector2(-5, -6), 5, Color.WHITE, true, -1.0, true)

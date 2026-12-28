@@ -82,10 +82,17 @@ static func best(kind: String) -> int:
 
 
 ## Nach einer Runde: Rekord merken, bei drei Sternen geht es eine Stufe höher. Wahr bei neuer Stufe.
+static var _flops := {}
+
 static func played(kind: String, stars: int, score: int) -> bool:
 	var l := level(kind)
 	var up := stars >= 3 and l < MOST
-	data().lv[kind] = [l + (1 if up else 0), maxi(best(kind), score)]
+	# zweimal hintereinander leer ausgegangen: wieder eine Stufe leichter
+	_flops[kind] = int(_flops.get(kind, 0)) + 1 if stars == 0 and kind != "game_wheel" else 0
+	var down: bool = _flops[kind] >= 2 and l > 1
+	if down:
+		_flops[kind] = 0
+	data().lv[kind] = [l + int(up) - int(down), maxi(best(kind), score)]
 	return up
 
 
