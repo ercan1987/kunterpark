@@ -53,7 +53,7 @@ const ITEMS := {
 		"text": "Auf Kamelen durch die Dünen, vorbei an der Oase."},
 	"carpet": {"group": "high", "name": "Fliegender Teppich", "cat": "ride", "isle": "desert", "isle_need": 4, "w": 5, "d": 4, "h": 5.6, "cost": 6200, "price": 14, "fun": 75, "thrill": 0.55, "run": 21.0, "draw": 25, "stars": 0,
 		"text": "Der Teppich schwebt im großen Kreis und bleibt immer gerade."},
-	"scarab": {"group": "spin", "name": "Skarabäus-Karussell", "cat": "ride", "isle": "desert", "isle_need": 2, "w": 5, "d": 5, "h": 5.2, "cost": 5400, "price": 13, "fun": 70, "thrill": 0.4, "run": 26.0, "draw": 23, "stars": 0,
+	"scarab": {"group": "spin", "name": "Skarabäus-Ritt", "cat": "ride", "isle": "desert", "isle_need": 2, "w": 5, "d": 5, "h": 5.2, "cost": 5400, "price": 13, "fun": 70, "thrill": 0.4, "run": 26.0, "draw": 23, "stars": 0,
 		"text": "Glänzende Käfer krabbeln los, klappen die Flügel auf und heben ab."},
 	"genie": {"group": "high", "name": "Wunderlampe", "cat": "ride", "isle": "desert", "isle_need": 3, "w": 5, "d": 4, "h": 9.8, "cost": 5900, "price": 14, "fun": 74, "thrill": 0.45, "run": 28.0, "draw": 24, "stars": 0,
 		"text": "Ein Dschinni steigt aus der Lampe und hebt dich auf seinem Tablett in die Höhe."},

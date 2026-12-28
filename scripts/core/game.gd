@@ -279,7 +279,7 @@ func check_mission() -> void:
 		stars += 1
 		earn(m.reward)
 		mission_done.emit(m.text, m.reward)
-		var news := Catalog.ITEMS.keys().filter(func(k: String) -> bool: return Catalog.ITEMS[k].get("stars", 0) == stars and stars > 0 and not Catalog.ITEMS[k].has("isle") and not Catalog.ITEMS[k].has("tale") or Catalog.ITEMS[k].get("isle", "") == isle and Catalog.ITEMS[k].isle_need == mission)
+		var news := Catalog.ITEMS.keys().filter(func(k: String) -> bool: return Catalog.ITEMS[k].get("stars", 0) == stars and stars > 0 and not Catalog.ITEMS[k].has("isle") and not Catalog.ITEMS[k].has("tale") or Catalog.ITEMS[k].get("isle", "") == isle and Catalog.ITEMS[k].isle_need == mission).filter(func(k: String) -> bool: return Isles.forbids(k) == "")
 		if not news.is_empty():
 			unlocked.emit(news)
 		mission_changed.emit()

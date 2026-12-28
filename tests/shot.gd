@@ -1432,7 +1432,7 @@ func fern() -> void:
 					pk.set_path(c, true)
 		pk.paths_changed()
 		if ids.size() == 1 and id == "jungle": Saves.erase(3); return
-		for b in ["caravan", "carpet", "bob", "floe", "zip", "lily", "comet", "dream", "drink", "fries", "toilet"]:
+		for b in ["caravan", "carpet", "scarab", "genie", "pyramid", "bob", "floe", "zip", "lily", "comet", "dream", "drink", "fries", "toilet"]:
 			if Catalog.item(b).get("isle", id) != id: continue
 			if id == "jungle":
 				for k in pk.buildings.duplicate():
@@ -4123,6 +4123,7 @@ func landschau() -> void:
 	var see := func(n: String, p: Vector3, off: Vector3, fov := 40.0) -> void:
 		main.rig.cam.fov = fov; main.rig.cam.global_position = p + off; main.rig.cam.look_at(p); pk.crowd.draw(); await shot(n, 4)
 	await see.call("bl_weit", Vector3(0, 0, 4), Vector3(14, 34, 44))
+	print("Dreiecke im Bild ", RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME), " Aufrufe ", RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME))
 	await see.call("bl_tor", Vector3(0, 3.2, 40), Vector3(5, 2.5, 17))
 	var n := 0
 	for id in (OS.get_environment("NUR").split(",") if OS.get_environment("NUR") != "" else ["drink", "burger", "toilet", "ferris", "carousel", "cups", "bumper", "slide"]):
@@ -4130,3 +4131,21 @@ func landschau() -> void:
 		if l.is_empty(): print("fehlt ", id); continue
 		var b: Building = l[0]; var h := float(b.def.get("h", 2.4)); var w := float(b.def.w)
 		await see.call("bl_%d" % n, b.position + Vector3(0, h * 0.42, 0), b.basis * Vector3(w * 0.5 + 1.0, h * 0.35 + 1.0, w * 1.4 + h * 0.7 + 2.0)); n += 1
+
+func landregeln() -> void:
+	# story landregeln: was darf wo stehen, Freischaltung, alte Parks, Bilder vom Baumenü in der Wüste
+	Saves.use(3); Game.mode = "story"; Game.mission = 30; Game.stars = 40; Game.money = 900000
+	print("daheim verboten ", Catalog.ids("ride").filter(func(k): return Isles.forbids(k) != ""))
+	Game.travel("desert"); await _reload(); main.hud.saves.close()
+	print("Wüste erlaubt ", Catalog.ids("ride").filter(func(k): return Isles.forbids(k) == ""), " | ", Isles.forbids("frog"), " | ", Isles.forbids("comet"))
+	for m in 6:
+		Game.mission = m; print(" Ziel ", m, " frei ", ["caravan", "scarab", "genie", "carpet", "pyramid"].filter(func(k): return Game.is_unlocked(k)))
+	var pk: Park = main.park
+	var f := pk.place("frog", Vector2i(8, 20), 0, true)
+	print("Frosch versetzen vorher '", pk.can_place("frog", Vector2i(8, 20), 0), "'"); pk.lifted = f; print("  beim Versetzen '", pk.can_place("frog", Vector2i(8, 20), 0), "'"); pk.lifted = null
+	Game.mission = 5; await shot("lr_0", 3)
+	for c in ["ride", "shop", "deco", "game"]: main.hud.open_tray(c); await shot("lr_" + c, 6)
+	main.hud.close_tray()
+	var c: Building = pk.place("cocoa", Vector2i(18, 22), 0, true); main.hud.show_building(c); await shot("lr_info", 6)
+	print("Karte ", Catalog.menu("cocoa"))
+	Saves.erase(3)

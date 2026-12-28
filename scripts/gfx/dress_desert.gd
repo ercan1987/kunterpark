@@ -14,7 +14,7 @@ const TEA := Color("a8652f")
 
 const NAMES := ["shop_", "seller_shop_", "toilet_door", "world_gate", "world_fence", "desk_booth", "desk_post", "desk_rope", "out_gate", "deco_bench", "deco_lamp", "deco_bin", "deco_flowers", "deco_planter",
 	"ferris_base", "ferris_gondola", "carousel_base", "carousel_snail", "carousel_duck", "carousel_bunny", "cups_base", "cups_cup", "bumper_base", "bumper_car", "slide_base", "train_base", "stage_base", "puppet_base", "fun_base",
-	"caravan_base", "carpet_base", "game_ducks", "game_cans", "game_wheel", "game_rings", "game_whack"]
+	"caravan_base", "carpet_base", "game_ducks", "game_cans", "game_wheel", "game_rings", "game_whack", "game_race", "game_claw"]
 
 
 static func wants(n: String) -> bool:
@@ -31,6 +31,7 @@ static func add(o: Dictionary) -> void:
 	_desk(o)
 	_street(o)
 	_rides(o)
+	_sandy(o)
 
 
 # --- Buden: wird von ModelsFilm gerufen ----------------------------------------------------------------------------
@@ -149,11 +150,12 @@ static func _service(o: Dictionary) -> void:
 		for z: float in [-0.80, 0.60]:
 			k.paint(CLAY, 0.08).push(Vector3(x, 1.88, z)).lathe([Vector2(0.10, 0), Vector2(0.10, 0.16), Vector2(0, 0.30)], 8).pop()
 	var g := Color("3fa06a")
-	for s: float in [-1.0, 1.0]:   # zwei riesige Pflaster auf dem Dach
-		k.push(Vector3(0, 2.62, -0.1 + s * 0.07), Vector3(0, 0, 45 * s))
-		k.paint(Color("e9b07c"), 0.2).rbox(Vector3(0.40, 1.50, 0.13), 0.18, 3)
-		k.paint(Color("f8dcb8"), 0.15).push(Vector3(0, 0, s * 0.03)).rbox(Vector3(0.38, 0.44, 0.15), 0.05, 1).pop()
-		k.pop()
+	k.push(Vector3(0, 2.40, 0.0), Vector3(0, 0, 14))   # riesiges Pflaster auf dem Dach
+	k.paint(Color("f7a3a0"), 0.25).rbox(Vector3(1.55, 0.62, 0.20), 0.28, 4)
+	k.paint(Color("fff1ea"), 0.15).rbox(Vector3(0.56, 0.56, 0.26), 0.07, 2)
+	for i in 4:
+		k.paint(Color("d9706e"), 0.2).push(Vector3([-0.55, -0.40, 0.40, 0.55][i], [0.1, -0.12, 0.12, -0.1][i], 0.10)).sph(Vector3(0.04, 0.04, 0.02), 8, 5).pop()
+	k.pop()
 	k.push(Vector3(0, 0.10, 0.60))
 	k.paint(g, 0.4).prism(_ogee(0.40, 1.22), 0.06)
 	k.paint(D.DEEP.lerp(g, 0.45), 0.2).push(Vector3(0, 0.0, 0.02)).prism(_ogee(0.30, 1.04), 0.06).pop()
@@ -611,3 +613,30 @@ static func _slide(o: Dictionary) -> void:
 	k.pop()
 	k.pop()
 	o["slide_base"] = k
+
+
+## Die übrigen Bahnen: grüne Hügel werden Dünen, Bonbonfarben werden Lehm, Rubin, Türkis und Lapis.
+static func _sandy(o: Dictionary) -> void:
+	for id: String in ["train_base", "stage_base", "puppet_base", "fun_base", "game_race", "game_claw"]:
+		var k: MeshKit = o[id]
+		for i in k.c.size():
+			var c := k.c[i]
+			if id == "game_race" and k.v[i].y < 5.2 and absf(k.v[i].x) < 4.6 or id == "game_claw" and k.v[i].y > 1.36 and k.v[i].y < 3.5:
+				continue   # Bahnen und Kugeln behalten ihre Farben, danach richtet sich das Spiel
+			if c.s < 0.16 or c.v < 0.22:
+				continue
+			var to := D.SAND
+			if c.h > 0.16 and c.h < 0.43:
+				to = D.SAND if id == "train_base" or k.v[i].y < 0.16 else D.TURK
+			elif c.h >= 0.43 and c.h < 0.56:
+				to = D.TURK
+			elif c.h >= 0.56 and c.h < 0.70:
+				to = D.LAPIS
+			elif c.h >= 0.70 and c.h < 0.86:
+				to = CLAY2
+			elif c.h >= 0.86 or c.h < 0.03:
+				to = D.RUBY
+			else:
+				continue
+			var l := clampf(c.v / 0.9, 0.86 if to == D.SAND else 0.55, 1.15)
+			k.c[i] = Color(to.r * l, to.g * l, to.b * l, c.a).lerp(c, 0.12)

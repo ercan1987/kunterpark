@@ -524,7 +524,7 @@ func cat_open(k: String) -> bool:
 		return true
 	if k == "out":
 		return Game.stars >= int(Outside.T.road.stars) or park.outside.road > 0 or not park.outside.sites.is_empty()
-	return Catalog.ids(k).any(func(id: String) -> bool: return Game.is_unlocked(id))
+	return Catalog.ids(k).any(func(id: String) -> bool: return Game.is_unlocked(id) and Isles.forbids(id) == "")
 
 
 func close_tray() -> void:
@@ -564,6 +564,17 @@ func open_tray(c: String) -> void:
 	_tray_close = UiKit.button("", "cancel", UiKit.PAPER, close_tray, Vector2(56, 52), 18, "Zu")
 	_tab_row.add_child(_tray_close)
 	var groups: Dictionary = {"shop": Catalog.GROUPS, "ride": Catalog.RIDE_GROUPS, "deco": Catalog.DECO_GROUPS, "out": Outside.GROUPS}.get(c, {})
+	if c == "ride":   # Fächer, in denen es in diesem Land nichts gibt, weglassen
+		var here := {}
+		for id: String in Catalog.ids("ride"):
+			if Isles.forbids(id) == "":
+				here[Catalog.item(id).group] = true
+		groups = groups.duplicate()
+		for g: String in Catalog.RIDE_GROUPS:
+			if not here.has(g):
+				groups.erase(g)
+		if not here.has(_groups.ride):
+			_groups.ride = "spin"
 	_chips.custom_minimum_size.y = 42   # die Zeile bleibt stehen, auch wenn es nichts zu wählen gibt
 	for g: String in groups:
 		if c == "deco" and Themes.T.has(g):
