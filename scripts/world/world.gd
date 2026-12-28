@@ -329,6 +329,7 @@ func _process(dt: float) -> void:
 	_wet = move_toward(_wet, 1.0 if weather == "rain" else 0.0, dt * 0.5)
 	_hot = move_toward(_hot, 1.0 if weather == "heat" else 0.0, dt * 0.4)
 	_update_day()
+	_indoors()
 
 
 ## Fahrplan: 0-6 s Ankunft, 6-13 s am Steg, 13-19 s Abfahrt, bis 24 s weg.

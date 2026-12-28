@@ -103,6 +103,19 @@ static func button(text: String, icon_name: String, c: Color, cb: Callable, min_
 	return b
 
 
+## Schalter, der seinen Stand selbst anzeigt. face liefert [Text, Farbe] und wird nach jedem Tippen neu gefragt.
+## (Ein Knopf darf sich in seiner eigenen Aktion nicht selbst benutzen: Dort gibt es ihn noch nicht.)
+static func switch(face: Callable, act: Callable, min_size := Vector2(96, 52), font_size := 21, tip := "") -> Button:
+	var f: Array = face.call()
+	var b := button(f[0], "", f[1], act, min_size, font_size, tip)
+	b.pressed.connect(func() -> void:
+		if is_instance_valid(b):
+			var g: Array = face.call()
+			b.text = g[0]
+			style_button(b, g[1]))
+	return b
+
+
 static func bar(value: float, c: Color, w := 150, h := 18) -> ProgressBar:
 	var p := ProgressBar.new()
 	p.show_percentage = false
@@ -115,6 +128,31 @@ static func bar(value: float, c: Color, w := 150, h := 18) -> ProgressBar:
 	p.add_theme_stylebox_override("fill", box(c, h / 2, 0, false))
 	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	return p
+
+
+## Wächter für Fenster: Was höher oder breiter als der Bildschirm wäre, wird im Ganzen kleiner gezeigt, nie abgeschnitten.
+static func guard(p: Control) -> void:
+	var fit := func() -> void:
+		var o := p.get_parent() as Control
+		if o == null or p.size.x < 1.0 or p.size.y < 1.0:
+			return
+		p.pivot_offset = p.size * 0.5
+		p.scale = Vector2.ONE * minf(1.0, minf((o.size.x - 12.0) / p.size.x, (o.size.y - 12.0) / p.size.y))
+	p.resized.connect(fit)
+	(p.get_parent() as Control).resized.connect(fit)
+	fit.call_deferred()
+
+
+## Inhalt, der länger werden darf: bekommt höchstens die Höhe most und lässt sich dann schieben.
+static func scroll(inside: Control, most: float) -> ScrollContainer:
+	var sc := ScrollContainer.new()
+	sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	inside.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	sc.add_child(inside)
+	var fit := func() -> void: sc.custom_minimum_size.y = minf(inside.get_combined_minimum_size().y, most)
+	inside.minimum_size_changed.connect(fit)
+	fit.call()
+	return sc
 
 
 static func row(gap := 10) -> HBoxContainer:

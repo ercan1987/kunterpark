@@ -3358,7 +3358,8 @@ func roboter(m: StallGame, noise: float, react: float, pics := "") -> Array:
 				if wait <= 0.0 and m._puck == 0.0 and absf(m._bar - m._zone) < 0.03 + noise * 0.004: m._strike(); wait = 1.0
 			"game_race":
 				if wait <= 0.0 and m._count <= 0.0 and m._cool <= 0.0:
-					var p = m._pits().pick_random()[0] if noise > 14.0 else m._pits()[9 + randi() % 2][0]
+					# zielt mit Vorhalt; Gute versuchen oft den Dreier, Schwache nehmen, was kommt
+					var l = m._pits(StallGame.ROLL + randfn(0.0, noise * 0.006)); var p = l[8][0] if noise < 14.0 and randf() < 0.45 and m._lid <= 0.0 else l[5 + randi() % 3][0] if randf() < 0.65 else l[randi() % 5][0]
 					var to: Vector2 = p + n.call(); m._flick = Vector2((to.x - 450.0) / 1.15, (to.y - 556.0) / 0.98); m._roll_ball(); wait = 0.45 + react
 			"game_whack":
 				if wait <= 0.0:
@@ -3402,9 +3403,10 @@ func budentest() -> void:
 	# Wie schwer sind die Buden? Gut und mittel, auf Stufe 1, 4 und 8
 	Game.fair = {}
 	for k in Pals.SETS.map(func(e): return e[0]):
-		for lv in [1, 4, 8]:
+		if OS.get_cmdline_user_args().size() > 2 and k != OS.get_cmdline_user_args()[2]: continue
+		for lv in [1, 2, 4, 6, 8, 10]:
 			var o := "%-12s Stufe %d " % [k, lv]
-			for sk in [["gut", 7.0, 0.2], ["mittel", 15.0, 0.45], ["schwach", 26.0, 0.8]]:
+			for sk in ([["gut", 7.0, 0.2], ["geübt", 10.5, 0.3], ["mittel", 15.0, 0.45], ["schwach", 26.0, 0.8]] if k == "game_race" else [["gut", 7.0, 0.2], ["mittel", 15.0, 0.45], ["schwach", 26.0, 0.8]]):
 				var st := [0, 0, 0, 0]; var sc := 0.0
 				for r in 12:
 					Pals.data().lv[k] = [lv, 0]
@@ -3455,7 +3457,7 @@ func rennwirt() -> void:
 	print("WIRT Mitmacher ", await warte(func(): return not g.peers.is_empty(), 12.0), " ", g.peers.map(func(p): return p.name)); await shot("rw_0", 2); await get_tree().create_timer(1.0).timeout; g._go_online()
 	await warte(func(): return g.phase == MiniGame.PLAY, 20.0); print("WIRT Feld ", g.run.map(func(r): return [r.name, r.kind]))
 	while g.phase == MiniGame.PLAY:
-		if g._count <= 0.0 and g._cool <= 0.0: g._flick = Vector2((g._pits()[randi() % 11][0].x - 450.0) / 1.15, (g._pits()[randi() % 11][0].y - 556.0) / 0.98); g._roll_ball()
+		if g._count <= 0.0 and g._cool <= 0.0: g._flick = Vector2((g._pits()[randi() % 9][0].x - 450.0) / 1.15, (g._pits()[randi() % 9][0].y - 556.0) / 0.98); g._roll_ball()
 		await get_tree().create_timer(0.7).timeout
 		if g._pt > 14.0 and g._pt < 14.8: await shot("rw_1", 2)
 	print("WIRT Ende ", g._msg, " ", g.run.map(func(r): return [r.name, r.n, r.end])); await get_tree().create_timer(25.0).timeout
@@ -3471,7 +3473,7 @@ func renngast_da() -> void:
 	await get_tree().process_frame; var g: StallGame = h._mini; await shot("rg_1", 4)
 	print("GAST Start ", await warte(func(): return g.phase == MiniGame.PLAY, 20.0), " Feld ", g.run.map(func(r): return [r.name, r.kind]))
 	while g.phase == MiniGame.PLAY:
-		if g._count <= 0.0 and g._cool <= 0.0: var q = g._pits()[randi() % 11][0]; g._flick = Vector2((q.x - 450.0) / 1.15, (q.y - 556.0) / 0.98); g._roll_ball()
+		if g._count <= 0.0 and g._cool <= 0.0: var q = g._pits()[randi() % 9][0]; g._flick = Vector2((q.x - 450.0) / 1.15, (q.y - 556.0) / 0.98); g._roll_ball()
 		await get_tree().create_timer(0.5).timeout
 		if g._pt > 14.0 and g._pt < 14.6: await shot("rg_2", 2)
 	print("GAST Ende ", g._msg, " ", g.run.map(func(r): return [r.name, r.n, r.end])); await get_tree().create_timer(6.0).timeout
@@ -3510,6 +3512,58 @@ func hausfahrt() -> void:
 			var q := r.tour.room * 2 + (0 if z < (st if st > 0.0 else 7.0) - 0.1 else 1)
 			if q != last and z > 1.2: last = q; n += 1; if n in [2, 4]: print("Lichter ", get_tree().root.find_children("*", "Light3D", true, false).filter(func(l): return l.is_visible_in_tree()).map(func(l): return [l.get_class(), l.light_energy, l.shadow_enabled]))
 			if q == last and not FileAccess.file_exists("/tmp/s/hr_%s_%d.png" % [id, q % 2]): await shot("hr_%s_%d" % [id, q % 2], 3)
+func fenster() -> void:
+	# demo: alle Fenster aufmachen und messen, ob etwas über den Bildschirm hinausragt. fenster [bild]
+	var h: Hud = main.hud; if h._guide: h._guide.queue_free(); h._guide = null
+	var pic := OS.get_cmdline_user_args().size() > 2; h._close_day(); Game.money = 90000
+	for id in Catalog.THINGS: Game.home[id] = 1
+	for i in 26: Game.bag_add(Catalog.THINGS.keys()[(i * 3) % Catalog.THINGS.size()])
+	for i in 50: Pals.data().p[str(i)] = 1 + i % 3
+	await _spieler()
+	var im := Image.create(560, 420, false, Image.FORMAT_RGB8); im.fill(Color("88aacc")); DirAccess.make_dir_recursive_absolute(Hud.PHOTOS); for i in 14: im.save_jpg("%s/%d.jpg" % [Hud.PHOTOS, i])
+	var jobs := []
+	for t in ["hero", "bag", "room", "stamps", "pals", "wall", "photos", "look"]: jobs.push_back(["Heft " + t, h.open_book.bind(t)])
+	var close := func() -> void:
+		h.saves.close(); h.close_park_book(); h.close_tray()
+		if h._book: h._book.queue_free(); h._book = null
+		if h._settings: h._settings.queue_free(); h._settings = null
+		if h._confirm: h._confirm.queue_free(); h._confirm = null
+	var run := func(l: Array) -> void:
+		for j in l:
+			close.call(); await get_tree().process_frame; (j[1] as Callable).call(); for i in 5: await get_tree().process_frame
+			for dim in h.root.get_children():
+				if dim is ColorRect and dim.is_visible_in_tree() and not dim.is_queued_for_deletion():
+					for p in dim.get_children():
+						if p is Control and p.size.x > 60.0:
+							var r: Rect2 = p.get_global_rect(); var full := Rect2(Vector2.ZERO, h.root.size)
+							var out := not full.grow(1.0).encloses(r); var cut := 0
+							for q in p.find_children("*", "Button", true, false) + p.find_children("*", "Label", true, false):
+								if q.is_visible_in_tree() and not p.get_global_rect().grow(4.0).encloses(q.get_global_rect()) and not _im_rollfeld(q, p): cut += 1
+							print("%-26s %4d x %4d  Maß %.2f %s%s" % [j[0], r.size.x, r.size.y, p.scale.x, "RAGT HINAUS " if out else "", "%d Teile außerhalb" % cut if cut else ""])
+			if pic: await shot("fe_" + str(j[0]).replace(" ", "_"), 2)
+	await run.call(jobs); close.call(); h.leave_special(); for i in 4: await get_tree().process_frame
+	jobs = [["Menü", h.open_more], ["Pause", h.open_pause], ["Einstellungen", h.open_settings], ["Feiern", h.open_party], ["Weltkarte", h.map.open], ["Freunde", h.meet.open], ["Eltern", h.meet._ask.bind(func(): pass)], ["Geschichtenbuch", h.tale.open_book], ["Team", h.team.open_list], ["Einstellen", h.team.open_hire.bind("cleaner")], ["Parade", h.friends.open_parade], ["Park zeigen", h.friends.open_share.bind(Game.to_dict())], ["Code", h.friends.open_code]]
+	for e in ParkBook.TABS: jobs.push_back(["Parkbuch " + e[0], h.open_park_book.bind(e[0])])
+	await run.call(jobs); close.call()
+
+func _im_rollfeld(q: Node, top: Node) -> bool:
+	while q != top and q: q = q.get_parent(); if q is ScrollContainer: return true
+	return false
+
+func schalter() -> void:
+	# free: jeden Knopf der Einstellungen mit echten Mausklicks bedienen und danach Text, Farbe und Zustand ansehen
+	var h: Hud = main.hud; if h._guide: h._guide.queue_free(); h._guide = null
+	h._close_day(); h.open_settings(); await shot("sw_0", 6)
+	var find := func(t: String) -> Array: return h._settings.find_children("*", "Button", true, false).filter(func(b): return t == "" or b.text == t)
+	for step in ["Aus", "An", "Schön", "Automatisch", "Schnell", "I", "III"]:
+		for q: Button in find.call(step):
+			var row: String = q.get_parent().find_children("*", "Label", true, false).map(func(l): return l.text).reduce(func(x, y): return x + y, "")
+			if row.begins_with("Freunde"): continue
+			var at: Vector2 = q.get_global_rect().get_center() * Vector2(get_window().size) / h.root.size
+			for down in [true, false]:
+				var e := InputEventMouseButton.new(); e.button_index = MOUSE_BUTTON_LEFT; e.pressed = down; e.position = at; e.global_position = at; get_viewport().push_input(e, false); await get_tree().process_frame; await get_tree().process_frame
+			print("%-28s %-12s -> %-12s gedrückt %s Farbe %s" % [row, step, q.text, q.is_pressed() or q.get_draw_mode() in [BaseButton.DRAW_PRESSED, BaseButton.DRAW_HOVER_PRESSED], (q.get_theme_stylebox("normal") as StyleBoxFlat).bg_color.to_html(false)])
+	await shot("sw_1", 6)
 
 func rennbude() -> void:
 	# Die neuen Buden im Park, Gäste spielen daran, Renntiere laufen
