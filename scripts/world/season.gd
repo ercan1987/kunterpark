@@ -58,7 +58,7 @@ func _ready() -> void:
 	add_child(_air)
 	park.director.weather_changed.connect(func(k: String) -> void:
 		if now == "winter":
-			_air.amount = 420 if k == "snow" else 190)
+			_air.amount = 420 if k == "snow" else 320 if Game.isle == "snow" else 190)
 	update(true)
 
 
@@ -214,7 +214,7 @@ func _particles() -> void:
 	gr.offsets = PackedFloat32Array(range(cols.size()).map(func(i: int) -> float: return float(i) / cols.size()))
 	gr.colors = PackedColorArray(cols)
 	_air.color_initial_ramp = gr
-	_air.amount = {"winter": 190, "autumn": 60, "spring": 60}[now]
+	_air.amount = {"winter": 320 if Game.isle == "snow" else 190, "autumn": 60, "spring": 60}[now]
 
 
 # --- Suchspiel -----------------------------------------------------------------------------------

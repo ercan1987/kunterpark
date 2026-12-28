@@ -247,6 +247,8 @@ func _process(dt: float) -> void:
 		t = Transform3D(Basis(_blend_from.basis.get_rotation_quaternion().slerp(t.basis.get_rotation_quaternion(), e)), _blend_from.origin.lerp(t.origin, e))
 	cam.global_transform = t
 	cam.fov = lerpf(cam.fov, fov, minf(1.0, dt * 5.0))
+	RenderingServer.global_shader_parameter_set("focus", _f if mode == ORBIT else player.pos + Vector3.UP if player and mode == WALK else t.origin - t.basis.z * 0.5)
+	RenderingServer.global_shader_parameter_set("walker", player.pos if player else Vector3(0, -999, 0))
 
 
 func _keys() -> Vector2:

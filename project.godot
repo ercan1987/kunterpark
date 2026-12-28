@@ -55,6 +55,18 @@ night={
 "type": "float",
 "value": 0.0
 }
+crouch={
+"type": "float",
+"value": 0.0
+}
+walker={
+"type": "vec3",
+"value": Vector3(0, -999, 0)
+}
+focus={
+"type": "vec3",
+"value": Vector3(0, 0, 0)
+}
 gtime={
 "type": "float",
 "value": 0.0

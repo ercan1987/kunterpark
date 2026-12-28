@@ -11,7 +11,7 @@ func _ready() -> void:
 	var trip := Meet.role in ["platz", "gast"]
 	if not stufe2.is_empty(): (load("res://scripts/main.gd") as GDScript).set("next", stufe2); trip = true
 	elif a[0] == "look": (load("res://scripts/main.gd") as GDScript).set("next", {"look": {"isle": a[2], "size": int(a[3]), "seed": 4711}})
-	elif not trip: (load("res://scripts/main.gd") as GDScript).set("next", {} if a[0] == "menu" else {"mode": "story" if a[0] == "story" else "free", "demo": a[0] == "demo", "isle": OS.get_environment("LAND") if OS.get_environment("LAND") != "" else "home", "diff": OS.get_environment("DIFF") if OS.get_environment("DIFF") != "" else "normal"})
+	elif not trip: (load("res://scripts/main.gd") as GDScript).set("next", {} if a[0] == "menu" else {"mode": "story" if a[0] == "story" else "free", "demo": a[0] == "demo" or OS.get_environment("VOLL") != "", "isle": OS.get_environment("LAND") if OS.get_environment("LAND") != "" else "home", "diff": OS.get_environment("DIFF") if OS.get_environment("DIFF") != "" else "normal"})
 	Look.mode = "test"; Look.level = int(OS.get_environment("STUFE")) if OS.get_environment("STUFE") != "" else 3
 	add_child(main)
 	Look.mode = "test"; Look.level = int(OS.get_environment("STUFE")) if OS.get_environment("STUFE") != "" else 3; main.hud.apply_quality()
@@ -4120,6 +4120,7 @@ func landschau() -> void:
 	main.rig.set_process(false); main.set_process(false)
 	var pk: Park = main.park; sim(40)
 	if OS.get_environment("TAG") != "": Game.day = float(OS.get_environment("TAG")); main.world._update_day()
+	if main.world.wilds: main.world.wilds.all_now()
 	print("Bahnen ", pk.buildings.filter(func(b): return b is Ride).map(func(b): return b.id))
 	var see := func(n: String, p: Vector3, off: Vector3, fov := 40.0) -> void:
 		main.rig.cam.fov = fov; main.rig.cam.global_position = p + off; main.rig.cam.look_at(p); pk.crowd.draw(); await shot(n, 4)
@@ -4200,3 +4201,49 @@ func nahbau() -> void:
 		main.rig.cam.fov = 38
 		for k in 2:
 			main.rig.cam.global_position = c + [Vector3(s * 0.35, d.h * 0.12 + 0.5, s * 1.75 + 3.0), Vector3(-s * 0.7, s * 1.3 + 1.0, s * 1.2 + 2.0)][k]; main.rig.cam.look_at(c); pk.crowd.draw(); await shot("nb2_%s_%d" % [id, k], 3)
+
+func gelaende() -> void:
+	# free gelaende: LAND, das leere Land ohne Park. Bilder gl_<land>_0 weit, 1 Startblick, 2 am Tor, 3 im Gelände, 4 Rand, 5 Spieleraugen
+	for c in main.hud.get_children(): if c is CanvasItem: c.visible = false
+	main.rig.set_process(false); main.set_process(false); var pk: Park = main.park; var n := OS.get_environment("LAND")
+	if OS.get_environment("VOLL") == "":
+		for b in pk.buildings.duplicate(): pk.remove(b, false)
+	if main.meadow: main.meadow.all_now()
+	if main.world.wilds: main.world.wilds.refresh(); main.world.wilds.all_now()
+	Game.day = float(OS.get_environment("TAG")) if OS.get_environment("TAG") != "" else 0.3; main.world._update_day()
+	var cam: Camera3D = main.rig.cam; cam.projection = Camera3D.PROJECTION_PERSPECTIVE; var i := 0; var want := OS.get_environment("NUR")
+	for e in [[Vector3(24, 58, 92), Vector3(0, 0, -6), 45], [Vector3(-10, 24, 44), Vector3(0, 0, 2), 42], [Vector3(6, 4.5, 60), Vector3(0, 4, 20), 50], [Vector3(-8, 3.2, 18), Vector3(4, 2.2, -20), 60], [Vector3(18, 7, -14), Vector3(52, 4, -44), 55], [Vector3(-20, 1.6, 6), Vector3(-44, 4.0, -16), 65]]:
+		if want == "" or str(i) in want:
+			cam.global_position = e[0]; cam.look_at(e[1]); cam.fov = e[2]; RenderingServer.global_shader_parameter_set("focus", e[1] if i < 2 else e[0] - cam.global_basis.z * 0.3); pk.crowd.draw(); await shot("gl_%s_%d" % [n, i], 5)
+			if i in [0, 3]: print(n, " Bild ", i, " Dreiecke ", RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME), " Aufrufe ", RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME))
+		i += 1
+
+func wildzahl() -> void:
+	var w: Wilds = main.world.wilds
+	for b in main.park.buildings.duplicate(): main.park.remove(b, false)
+	w.refresh(); w.all_now()
+	for f in w._fields: print(f, " ", w._fields[f].nodes.keys().map(func(n): return "%s %d" % [n, w._fields[f].nodes[n].multimesh.instance_count]))
+	for y in range(36, 66): print(y, " ", "".join(range(-16, 56).map(func(x): return str(w._kind(Vector2i(x, y))))))
+
+func wildtest() -> void:
+	if OS.has_environment("KURZ"): main.world.wilds.all_now()
+	# look wildtest <land> <größe>: Rechenzeit, Ducken beim Bauen, Blick beim Spazieren, Nacht
+	var w: Wilds = main.world.wilds; var pk: Park = main.park
+	for c in main.hud.get_children(): if c is CanvasItem: c.visible = false
+	w.refresh(); var n := w._todo.size(); var t0 := Time.get_ticks_usec(); w.all_now(); print("nochmal ohne Änderung ", n, " Felder ", (Time.get_ticks_usec() - t0) / 1000.0, " ms")
+	for f in w._fields: w._fields[f].sig = PackedByteArray()
+	w.refresh(); t0 = Time.get_ticks_usec(); w.all_now(); print("alles neu ", (Time.get_ticks_usec() - t0) / 1000.0, " ms, Knoten ", w._fields.values().map(func(r): return r.nodes.size()).reduce(func(a, b): return a + b, 0))
+	t0 = Time.get_ticks_usec(); w.settle(main.world.land); print("Umgebung ", (Time.get_ticks_usec() - t0) / 1000.0, " ms, Knoten ", w._out.size())
+	var l := OS.get_cmdline_user_args()[2]
+	if OS.has_environment("NUR"): return
+	var idle := func(k: int) -> void:
+		RenderingServer.render_loop_enabled = false
+		for i in k: await get_tree().process_frame
+		RenderingServer.render_loop_enabled = true
+	main.rig.jump(Vector3(0, 0, 14), 0.35, 0.72, 36.0); sim(20)
+	w.duck(true); await idle.call(40); await shot("wt_%s_0" % l, 4)
+	w.duck(false); await idle.call(40)
+	main.rig.focus = Vector3(-6, 0, 10); main.rig.start_walk()
+	await idle.call(60); main.rig.walk_yaw = 1.2; await idle.call(40); await shot("wt_%s_1" % l, 4)
+	main.rig.walk_yaw = 3.4; main.rig.walk_pitch = -0.1; await idle.call(40); await shot("wt_%s_2" % l, 4)
+	Game.day = 0.76; await idle.call(40); await shot("wt_%s_3" % l, 4)

@@ -3,11 +3,16 @@ extends SceneTree
 
 func _init() -> void:
 	var t := Time.get_ticks_msec()
-	var all := Models.all()
-	for land: String in ["desert", "snow", "jungle", "cloud", "deep"]:
-		all.merge(Models.all(land))
-	var total := 0
 	var only := Array(OS.get_cmdline_user_args())     # nur Modelle, deren Name so anfängt
+	var all := {}
+	var wild := not only.is_empty() and only.all(func(p: String) -> bool: return p.begins_with("wild_") or p in ["deco_tree__", "deco_pine__", "deco_palm__", "deco_hedge__", "deco_mushroom__", "world_tree__"])
+	if wild:                                          # nur Landschaft: geht viel schneller
+		ModelsWild.add(all)
+	else:
+		all = Models.all()
+		for land: String in ["desert", "snow", "jungle", "cloud", "deep"]:
+			all.merge(Models.all(land))
+	var total := 0
 	var land_only := OS.get_environment("NURLAND")   # NURLAND=cloud: nur die Fassungen dieses Landes
 	for name: String in all:
 		if land_only != "" and not name.ends_with("__" + land_only):
@@ -15,7 +20,7 @@ func _init() -> void:
 		if not only.is_empty() and not only.any(func(p: String) -> bool: return name.begins_with(p)):
 			continue
 		var k: MeshKit = all[name]
-		if not (name in ["deco_tree", "world_tree", "deco_pine", "world_pine", "isle_jtree"] or name.begins_with("world_cloud") or name.begins_with("pal_") or name.begins_with("cap_") or name.begins_with("held_") or name.begins_with("toss_") or name.begins_with("litter_") or name.begins_with("hat")):
+		if not (name in ["deco_tree", "world_tree", "deco_pine", "world_pine", "isle_jtree"] or name.begins_with("world_cloud") or name.begins_with("wild_") or name.begins_with("pal_") or name.begins_with("cap_") or name.begins_with("held_") or name.begins_with("toss_") or name.begins_with("litter_") or name.begins_with("hat")):
 			k.bake_ao(1.2 if k.v.size() > 1500 else 0.7, not name.begins_with("carousel_s") or name == "carousel_base")
 		total += k.idx.size() / 3
 		if name == "guest_simple" or name.begins_with("guest_hairfar"):
@@ -25,7 +30,9 @@ func _init() -> void:
 		if err != OK:
 			push_error("%s: %s" % [name, err])
 		print("%-20s %6d Dreiecke" % [name, k.idx.size() / 3])
-	for l in 4:
-		ResourceSaver.save(Island.build_island(l), "res://assets/meshes/island%d.res" % l)
+	for l in (0 if wild else 4):
+		for isle: String in Island.STEEP:
+			Island.isle = isle
+			ResourceSaver.save(Island.build_island(l), "res://assets/meshes/island%d%s.res" % [l, "" if isle == "home" else "__" + isle])
 	print("gesamt %d Dreiecke in %d ms" % [total, Time.get_ticks_msec() - t])
 	quit()

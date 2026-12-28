@@ -4,6 +4,13 @@ extends Node3D
 
 const SEA := -0.9
 const SKY := {"desert": [Color("5aa9ea"), Color("ffe3b0")], "jungle": [Color("49b6c9"), Color("dcf7d8")], "cloud": [Color("8f8df0"), Color("ffd9ec")]}
+## Stimmung je Land am Tag: Himmel oben, Horizont und Ferne, Sonne; Dunst ab und bis; wie stark
+const MOOD := {
+	"desert": [Color("3f9ae0"), Color("ffdca0"), Color("ffe0a0"), 70.0, 380.0, 0.74],
+	"cloud": [Color("8d8cf0"), Color("ffcfe6"), Color("fff0e6"), 80.0, 420.0, 0.66],
+	"snow": [Color("3f8fe0"), Color("d6ecff"), Color("fff4e4"), 80.0, 430.0, 0.72],
+	"jungle": [Color("5cb8b4"), Color("dcebb4"), Color("ffeeb0"), 58.0, 290.0, 0.78],
+}
 const DEEP := [Color("7fdcec"), Color("3d9fcd"), Color("16407e"), Color("12305f")]      ## unter Wasser: oben und Ferne, am Tag und in der Nacht
 
 var sun := DirectionalLight3D.new()
@@ -33,6 +40,7 @@ var park_snow := 0.0
 var crowd: Crowd
 var meadow: Meadow
 var outside: Outside
+var wilds: Wilds                  ## Wildnis der fernen Länder
 var life: DeepLife                ## nur in der Unterwasserwelt
 var _ferry_mesh: MeshInstance3D
 
@@ -43,6 +51,7 @@ func _ready() -> void:
 	leaf.set_shader_parameter("leafy", 1.0)
 	pine.shader = toy.shader
 	pine.set_shader_parameter("leafy", 0.7)
+	Island.isle = Game.isle
 	_light()
 	_terrain()
 	var biome: int = Isles.now().nr
@@ -51,6 +60,7 @@ func _ready() -> void:
 		life = DeepLife.new()
 		add_child(life)
 	ground_mat.set_shader_parameter("biome", biome)
+	sky_mat.set_shader_parameter("biome", biome)
 	_water_mat.set_shader_parameter("biome", biome)
 	set_land(0)
 	_props()
@@ -76,6 +86,7 @@ func _indoors() -> void:
 
 func _light() -> void:
 	sun.shadow_enabled = true
+	sun.shadow_opacity = {"cloud": 0.55, "snow": 0.8, "deep": 0.75}.get(Game.isle, 1.0)      # auf hellem Boden sonst fast schwarz
 	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
 	sun.directional_shadow_max_distance = 130.0
 	sun.directional_shadow_split_1 = 0.3
@@ -151,11 +162,17 @@ func multi(mesh: Mesh, list: Array, shadow := true) -> MultiMeshInstance3D:
 ## Insel der gewünschten Größe hinstellen, mit Bäumen und Zaun.
 func set_land(l: int) -> void:
 	land = l
-	_ground.mesh = load("res://assets/meshes/island%d.res" % l)
+	_ground.mesh = _island(l)
 	_shape(Island.shape(l), 1.0)
 	_scatter()
+	if wilds:
+		wilds.settle(l)
 	if life:
 		life.settle(l)
+
+
+func _island(l: int) -> Mesh:
+	return load("res://assets/meshes/island%d%s.res" % [l, "" if Game.isle == "home" else "__" + Game.isle])
 
 
 func _shape(s: Vector3, k: float) -> void:
@@ -163,7 +180,11 @@ func _shape(s: Vector3, k: float) -> void:
 	env.fog_depth_end = 420.0 + land * 110.0
 	if Game.isle == "deep":
 		env.fog_depth_begin = 34.0 + land * 16.0
-		env.fog_depth_end = 300.0 + land * 80.0
+		env.fog_depth_end = 240.0 + land * 80.0
+	if MOOD.has(Game.isle):
+		env.fog_depth_begin = float(MOOD[Game.isle][3]) + land * 26.0
+		env.fog_depth_end = float(MOOD[Game.isle][4]) + land * 80.0
+		env.fog_density = MOOD[Game.isle][5]
 	var full := Island.shape(land)
 	_ground.scale = Vector3((s.x + Island.R) / (full.x + Island.R), 1.0, (s.y + Island.R) / (full.y + Island.R))
 	_ground.position.z = s.z
@@ -177,11 +198,11 @@ func _shape(s: Vector3, k: float) -> void:
 ## Die Insel wächst: Sand schiebt sich ins Meer, dann sprießen die Bäume.
 func grow_land(l: int) -> void:
 	var from := Island.shape(land)
-	for n in _nature:
+	for n: Node3D in _nature + (wilds.nodes() if wilds else []):
 		var t0 := n.create_tween()
 		t0.tween_property(n, "position:y", -9.0, 0.9).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_CUBIC)
 	land = l
-	_ground.mesh = load("res://assets/meshes/island%d.res" % l)
+	_ground.mesh = _island(l)
 	_shape(from, 0.0)
 	var to := Island.shape(l)
 	var tw := create_tween()
@@ -189,10 +210,13 @@ func grow_land(l: int) -> void:
 	tw.tween_callback(func() -> void:
 		_shape(to, 1.0)
 		_scatter()
-		for n in _nature:
-			n.position.y = -9.0
+		if wilds:
+			wilds.settle(l)
+		for n: Node3D in _nature + (wilds.nodes() if wilds else []):
+			var y := n.position.y
+			n.position.y = y - 9.0
 			var t1 := n.create_tween()
-			t1.tween_property(n, "position:y", 0.0, 1.1).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_BACK)
+			t1.tween_property(n, "position:y", y, 1.1).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_BACK)
 		if life:
 			life.settle(l))
 
@@ -266,9 +290,13 @@ func _scatter() -> void:
 		trees = trees.slice(0, trees.size() / 2)
 	elif Game.isle == "deep":
 		trees = trees.slice(0, trees.size() * 2 / 5)
-	if Game.isle != "home":
+	if Wilds.has(Game.isle):       # Bäume, Felsen und Kulissen kommen dort aus der Wildnis
+		look = ["", "", "", "world_fence"]
+	elif Game.isle != "home":
 		_nature.push_back(prop("isle_back_" + Game.isle, {"desert": Vector3(-34, 1, -72 - g * 2.0), "snow": Vector3(20, 0, -74 - g * 2.0), "jungle": Vector3(-30, 0, -70 - g * 2.0), "cloud": Vector3(0, -3, -96 - g * 2.0), "deep": Vector3(6, -1, -80 - g * 2.0)}[Game.isle], {"desert": 0.5, "jungle": 0.35}.get(Game.isle, 0.0), 1.25))
 	for e: Array in [[look[0], trees], [look[1], pines], [look[2], rocks], ["world_fence", f]]:
+		if e[0] == "":
+			continue
 		var n := multi(Catalog.mesh(e[0]), e[1])
 		if e[0] in ["world_tree", "world_pine", "isle_palm", "isle_jtree", "isle_kelp"]:
 			n.material_override = leaf if e[0] == "world_tree" else pine
@@ -319,6 +347,8 @@ func _props() -> void:
 	fm.material_override = toy
 	ferry.add_child(fm)
 	if Game.isle == "deep":         # Hier ziehen Fische statt Wolken
+		return
+	if Wilds.has(Game.isle):       # Jedes Land hat seine eigene Luft
 		return
 	for i in 9:
 		var a := TAU * i / 9.0 + 0.3
@@ -452,6 +482,13 @@ func _update_day() -> void:
 		sun.light_color = sun.light_color.lerp(Color("d9f6ff"), 0.55)
 		sun.light_energy *= 0.88
 		sun.shadow_blur = 4.0
+	if MOOD.has(Game.isle):
+		var m: Array = MOOD[Game.isle]
+		var day := (1.0 - night) * (1.0 - _wet * 0.6)
+		sky_mat.set_shader_parameter("top", (sky_mat.get_shader_parameter("top") as Color).lerp(m[0], day * 0.85))
+		sky_mat.set_shader_parameter("horizon", (sky_mat.get_shader_parameter("horizon") as Color).lerp(m[1], day * 0.9))
+		env.fog_light_color = env.fog_light_color.lerp(m[1], day * 0.9)
+		sun.light_color = sun.light_color.lerp(m[2], 0.5 * day)
 	sky_mat.set_shader_parameter("sun_dir", dir)
 	sky_mat.set_shader_parameter("sun_col", sc * lerpf(1.0, 0.35, night))
 

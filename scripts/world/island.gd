@@ -4,6 +4,9 @@ extends RefCounted
 ## wo er ist (Platz für den Vorplatz, siehe Outside). edge() steht genauso in ground.gdshader und water.gdshader.
 
 const R := 55.0
+## So viel höher ragt das Gelände hinter dem Zaun in den fernen Ländern auf (Heimat 1)
+const STEEP := {"home": 1.0, "desert": 1.9, "snow": 2.0, "jungle": 1.7, "cloud": 1.35, "deep": 1.7}
+static var isle := "home"
 const GROW: Array[int] = [0, 4, 10, 16]          ## so viele Kacheln kommen je Stufe links und rechts dazu, nach Norden doppelt
 
 
@@ -30,7 +33,7 @@ static func height(x: float, z: float, land: int, s: Vector3) -> float:
 	var q := maxf(absf(x) - 44.0 - g, -z - 44.0 - g * 2.0)
 	if q > 0.0 and z < 40.0:
 		var bump := 3.4 + 2.2 * sin(x * 0.11 + 1.0) * cos(z * 0.09) + 1.6 * sin(x * 0.05 - z * 0.07)
-		y += smoothstep(1.0, 17.0, q) * smoothstep(5.0, 22.0, e) * smoothstep(40.0, 20.0, z) * maxf(bump, 0.5)
+		y += smoothstep(1.0, 17.0, q) * smoothstep(5.0, 22.0, e) * smoothstep(40.0, 20.0, z) * maxf(bump, 0.5) * float(STEEP[isle])
 	return y
 
 

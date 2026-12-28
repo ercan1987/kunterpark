@@ -802,7 +802,10 @@ func _draw_deco() -> void:
 			if list.is_empty():
 				continue
 			_deco_mm[id] = world.multi(Catalog.mesh("deco_" + id), [])
-			if id in ["tree", "hedge", "bloom", "flowers"]:
+			if ResourceLoader.exists("res://assets/meshes/deco_%s__%s.res" % [id, Catalog.land]) and id != "flowers":
+				if Catalog.land in ["jungle", "deep"] and id in ["tree", "pine", "palm"]:
+					_deco_mm[id].material_override = world.pine
+			elif id in ["tree", "hedge", "bloom", "flowers"]:
 				_deco_mm[id].material_override = world.leaf
 			elif id in ["pine", "palm", "fern", "bamboo"]:
 				_deco_mm[id].material_override = world.pine

@@ -58,6 +58,11 @@ func _ready() -> void:
 		add_child(meadow)
 		meadow.setup(park)
 		world.meadow = meadow
+	if Wilds.has(Game.isle):
+		world.wilds = Wilds.new()
+		world.add_child(world.wilds)
+		world.wilds.setup(park)
+		world.wilds.settle(world.land)
 	add_child(park)
 	rig.park = park
 	add_child(rig)
