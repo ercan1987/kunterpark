@@ -9,7 +9,7 @@ extends RefCounted
 
 const LEN := 14.0
 const START := {"ghost": ["g_hall", "g_kitchen", "g_yard", "g_band"], "fun": ["f_floor", "f_mirror", "f_balls", "f_pie"], "fennek": ["n_dune", "n_tea", "n_lake", "n_gold"],
-	"iglu": ["i_hall", "i_kitchen", "i_lake", "i_disco"], "temple": ["j_hall", "j_drum", "j_pond", "j_gold"]}
+	"iglu": ["i_hall", "i_kitchen", "i_lake", "i_disco"], "temple": ["j_hall", "j_drum", "j_pond", "j_gold"], "dreamland": ["w_bed", "w_stars", "w_candy", "w_music"]}
 const MOST := 10
 const ADD := [2500, 4000, 6500, 10000, 15000, 22000]      ## das 5. bis 10. Zimmer
 const SWAP := 900                                          ## ein Zimmer umgestalten
@@ -323,6 +323,51 @@ const LIST := {
 			["jng_drop", Vector3(-4.28, 3.4, 2.4), Vector3.ZERO, 1.4, "throw", {"to": Vector3(-4.28, 0.3, 2.4), "h": 0.0, "s": 1.1}], ["jng_drop", Vector3(4.28, 3.4, 6.6), Vector3.ZERO, 1.4, "throw", {"to": Vector3(4.28, 0.3, 6.6), "h": 0.0, "s": 1.2, "ph": 0.4}], ["jng_drop", Vector3(-4.28, 3.4, 7.2), Vector3.ZERO, 1.4, "throw", {"to": Vector3(-4.28, 0.3, 7.2), "h": 0.0, "s": 1.15, "ph": 0.7}], ["jng_drop", Vector3(4.28, 3.4, 11.4), Vector3.ZERO, 1.4, "throw", {"to": Vector3(4.28, 0.3, 11.4), "h": 0.0, "s": 1.1, "ph": 0.2}],
 			["jng_a", Vector3(2.7, 0.16, 8.9), Vector3(0, 215, 0), 1.2, "hop", {"a": 0.26, "s": 2.4, "r": 5.6, "snd": "croak"}], ["jng_croc", Vector3(-3.0, -0.8, 9.6), Vector3(0, 150, 0), 1.2, "pop", {"d": Vector3(0, 1.1, 0), "r": 4.0, "snd": "splash"}]],
 		"peek": [Vector3(3.6, 1.0, 4.4), Vector3(-3.4, 1.0, 5.2), Vector3(3.4, 3.4, 9.0), Vector3(-3.6, 2.6, 11.6), Vector3(3.2, 0.9, 12.4)]},
+	"w_bed": {"kind": "dreamland", "name": "Kissenberg", "text": "Eins, zwei, drei … wie viele Schafe sind das? Gähn!",
+		"way": [Vector3(0.4, 0, 3.8), Vector3(-0.4, 0, 7.6), Vector3(0.2, 0, 11.0)], "stop": 4.8,
+		"air": Color("9a8cc8"), "lamps": [[Vector3(-1.6, 3.4, 4.4), Color("fff0d8"), 2.2, 8.5], [Vector3(1.8, 3.4, 10.0), Color("ffe0f0"), 2.2, 8.5]],
+		"act": [["drm_jump", Vector3(-3.6, 1.5, 6.6), Vector3(0, 90, 0), 1.0, "throw", {"to": Vector3(3.6, 1.5, 6.6), "h": 1.5, "s": 0.36, "calm": true}], ["drm_jump", Vector3(-3.6, 1.5, 6.6), Vector3(0, 90, 0), 1.0, "throw", {"to": Vector3(3.6, 1.5, 6.6), "h": 1.5, "s": 0.36, "ph": 0.5, "calm": true}],
+			["drm_jump", Vector3(3.6, 1.5, 11.6), Vector3(0, -90, 0), 0.95, "throw", {"to": Vector3(-3.6, 1.5, 11.6), "h": 1.4, "s": 0.32, "ph": 0.3, "calm": true}],
+			["drm_a", Vector3(2.5, 0, 8.4), Vector3(0, 215, 0), 1.2, "bow", {"r": 6.2, "snd": "hello"}], ["drm_pillow", Vector3(-1.2, 3.2, 9.4), Vector3.ZERO, 1.0, "orbit", {"R": 1.7, "s": 0.7, "flap": 7.0}], ["fen_zzz", Vector3(-2.6, 1.6, 4.6), Vector3(0, 150, 0), 1.3, "rise", {"h": 1.9, "s": 0.26}]],
+		"peek": [Vector3(-3.0, 1.5, 4.0), Vector3(3.1, 1.6, 5.4), Vector3(-3.4, 3.0, 8.4), Vector3(3.4, 3.1, 10.4), Vector3(-2.7, 1.2, 12.4)]},
+	"w_stars": {"kind": "dreamland", "name": "Sternenwerkstatt", "text": "Hier werden abends alle Sterne geputzt, bevor sie an den Himmel dürfen.",
+		"way": [Vector3(-0.4, 0, 3.8), Vector3(0.4, 0, 7.4), Vector3(-0.2, 0, 11.0)], "stop": 5.0,
+		"air": Color("5a64a8"), "lamps": [[Vector3(-1.8, 3.2, 5.0), Color("ffe6a0"), 2.8, 8.5], [Vector3(1.8, 3.2, 10.0), Color("ffd8b0"), 2.6, 8.0]],
+		"act": [["drm_polish", Vector3(2.45, 0, 7.0), Vector3(0, 214, 0), 1.2, "wiggle", {"a": 6.0, "s": 4.4, "r": 6.0, "snd": "sparkle"}], ["drm_polish", Vector3(-2.5, 0, 9.8), Vector3(0, 146, 0), 1.1, "wiggle", {"a": 6.0, "s": 4.0}],
+			["drm_star", Vector3(0.0, 3.1, 7.4), Vector3.ZERO, 1.0, "orbit", {"R": 1.8, "s": 0.8}], ["drm_star", Vector3(0.0, 3.5, 7.4), Vector3.ZERO, 0.8, "orbit", {"R": 2.2, "s": 0.8, "ph": 2.1}], ["drm_star", Vector3(0.0, 3.3, 7.4), Vector3.ZERO, 0.9, "orbit", {"R": 2.0, "s": 0.8, "ph": 4.2}],
+			["drm_star", Vector3(-3.4, 1.1, 4.6), Vector3(0, 120, 0), 1.0, "burst", {"r": 3.0, "h": 1.8, "snd": "sparkle"}], ["drm_b", Vector3(-2.3, 0, 4.6), Vector3(0, 130, 0), 1.1, "hop", {"a": 0.12, "s": 2.6}]],
+		"peek": [Vector3(3.9, 1.6, 4.4), Vector3(-3.9, 1.6, 7.6), Vector3(3.5, 3.1, 8.8), Vector3(-3.4, 3.2, 11.4), Vector3(3.0, 1.0, 12.4)]},
+	"w_candy": {"kind": "dreamland", "name": "Zuckerwattewald", "text": "Bitte nicht an den Bäumen naschen! Na gut, einmal.",
+		"way": [Vector3(0.5, 0, 3.8), Vector3(-0.5, 0, 7.4), Vector3(0.3, 0, 11.0)], "stop": 5.2,
+		"air": Color("d29abb"), "lamps": [[Vector3(-1.4, 3.8, 4.4), Color("fff4e8"), 2.2, 8.5], [Vector3(1.6, 3.8, 10.0), Color("fff0f8"), 2.2, 8.5]],
+		"act": [["drm_foal", Vector3(2.5, 0, 7.8), Vector3(0, 230, 0), 1.35, "hop", {"a": 0.22, "s": 2.6, "r": 6.0, "snd": "yay"}], ["drm_a", Vector3(-2.4, 0, 6.6), Vector3(0, 130, 0), 1.15, "sway", {"a": 7.0, "s": 2.2}], ["drm_foal", Vector3(-6.4, 0, 11.0), Vector3(0, 90, 0), 1.2, "slide", {"r": 4.4, "d": Vector3(3.6, 0, 0), "snd": "giggle"}],
+			["drm_bubble", Vector3(-1.6, 0.6, 8.6), Vector3.ZERO, 1.2, "rise", {"h": 3.2, "s": 0.22}], ["drm_bubble", Vector3(1.4, 0.6, 6.0), Vector3.ZERO, 1.0, "rise", {"h": 3.4, "s": 0.26, "ph": 0.4}], ["drm_bubble", Vector3(1.9, 0.6, 11.4), Vector3.ZERO, 1.4, "rise", {"h": 3.0, "s": 0.20, "ph": 0.7}]],
+		"peek": [Vector3(-3.2, 1.3, 4.2), Vector3(3.4, 1.4, 5.0), Vector3(-3.6, 3.4, 9.0), Vector3(3.2, 1.2, 10.8), Vector3(2.8, 3.5, 12.4)]},
+	"w_moon": {"kind": "dreamland", "name": "Mondzimmer", "text": "Psst! Der Mond schläft noch. Er hat ja erst nachts wieder Dienst.",
+		"way": [Vector3(-0.7, 0, 3.8), Vector3(-0.9, 0, 7.4), Vector3(-0.1, 0, 11.0)], "stop": 4.4,
+		"air": Color("474c8c"), "lamps": [[Vector3(1.6, 3.2, 5.6), Color("fff0b0"), 2.8, 8.5], [Vector3(-2.4, 2.8, 10.0), Color("b8b8ff"), 2.4, 7.5]],
+		"act": [["drm_moon", Vector3(3.1, 2.35, 7.4), Vector3(0, 212, 8), 1.0, "bob", {"a": 0.10, "s": 0.9}], ["fen_zzz", Vector3(2.2, 3.0, 6.0), Vector3(0, 200, 0), 1.7, "rise", {"h": 1.6, "s": 0.24}], ["fen_zzz", Vector3(2.6, 3.0, 6.1), Vector3(0, 200, 0), 1.2, "rise", {"h": 1.8, "s": 0.24, "ph": 0.5}],
+			["drm_b", Vector3(-2.7, 0, 8.6), Vector3(0, 120, 0), 1.2, "bow", {"r": 5.4, "snd": "hello"}], ["drm_star", Vector3(-1.8, 3.4, 4.8), Vector3(0, 160, 0), 0.9, "bob", {"a": 0.2, "s": 1.6}], ["drm_star", Vector3(1.6, 3.5, 11.2), Vector3(0, 190, 0), 1.0, "bob", {"a": 0.22, "s": 1.3, "ph": 1.0}]],
+		"peek": [Vector3(-3.6, 1.2, 5.4), Vector3(3.3, 1.5, 4.2), Vector3(-3.3, 3.1, 7.6), Vector3(3.6, 1.6, 11.0), Vector3(-3.0, 1.1, 12.2)]},
+	"w_music": {"kind": "dreamland", "name": "Spieluhrensaal", "text": "Die Sternentänzerinnen drehen sich, und Schaf Wolfgang gibt den Takt an.",
+		"way": [Vector3(-0.5, 0, 3.8), Vector3(0.5, 0, 7.4), Vector3(-0.3, 0, 11.0)], "stop": 4.0,
+		"air": Color("c8967c"), "lamps": [[Vector3(-1.6, 3.4, 5.0), Color("fff0d8"), 2.4, 8.5], [Vector3(1.6, 3.4, 10.0), Color("ffe4d0"), 2.4, 8.5]],
+		"act": [["drm_dancer", Vector3(3.4, 0.84, 4.6), Vector3.ZERO, 1.25, "spin", {"s": 1.4}], ["drm_dancer", Vector3(-3.4, 0.84, 7.2), Vector3.ZERO, 1.25, "spin", {"s": -1.2}], ["drm_dancer", Vector3(3.5, 0.84, 9.8), Vector3.ZERO, 1.25, "spin", {"s": 1.3}],
+			["drm_lead", Vector3(2.0, 0, 7.6), Vector3(0, 212, 0), 1.2, "sway", {"a": 9.0, "s": 3.6, "r": 6.0, "snd": "tada"}], ["drm_a", Vector3(-2.4, 0, 10.2), Vector3(0, 146, 0), 1.15, "hop", {"a": 0.2, "s": 3.6}], ["drm_b", Vector3(-2.3, 0, 4.4), Vector3(0, 130, 0), 1.1, "sway", {"a": 10.0, "s": 3.6, "ph": 1.0}]],
+		"peek": [Vector3(3.3, 1.1, 6.6), Vector3(-3.4, 1.2, 5.0), Vector3(-3.6, 1.2, 9.6), Vector3(3.6, 3.3, 11.8), Vector3(-3.2, 3.2, 12.4)], "music": true},
+	"w_drake": {"kind": "dreamland", "name": "Drachenkinderzimmer", "text": "Drei Drachenkinder wollen noch nicht ins Bett. Kennst du das?",
+		"way": [Vector3(0.4, 0, 3.8), Vector3(-0.4, 0, 7.4), Vector3(0.2, 0, 11.0)], "stop": 4.8,
+		"air": Color("7fb8a4"), "lamps": [[Vector3(-1.6, 3.6, 4.6), Color("fff4d8"), 2.2, 8.5], [Vector3(1.6, 3.6, 10.0), Color("f0ffe8"), 2.2, 8.5]],
+		"act": [["drm_drake0", Vector3(2.5, 0, 7.4), Vector3(0, 214, 0), 1.15, "spring", {"a": 0.55, "s": 2.4, "r": 6.0, "snd": "giggle"}], ["drm_drake1", Vector3(-2.6, 0, 5.4), Vector3(0, 135, 0), 1.0, "hop", {"a": 0.4, "s": 2.8}], ["drm_drake2", Vector3(-2.5, 0, 10.4), Vector3(0, 148, 0), 1.05, "wiggle", {"a": 10.0, "s": 3.0}],
+			["drm_pillow", Vector3(-3.0, 1.4, 8.4), Vector3.ZERO, 0.8, "throw", {"to": Vector3(3.0, 1.4, 8.4), "h": 1.4, "s": 0.42}], ["drm_pillow", Vector3(3.0, 1.4, 11.8), Vector3.ZERO, 0.8, "throw", {"to": Vector3(-3.0, 1.4, 11.8), "h": 1.4, "s": 0.4, "ph": 0.5}],
+			["drm_b", Vector3(5.4, 0, 11.6), Vector3(0, -110, 0), 1.15, "slide", {"r": 3.4, "d": Vector3(-2.9, 0, 0), "snd": "hello"}]],
+		"peek": [Vector3(-3.3, 1.3, 3.4), Vector3(3.6, 1.5, 4.9), Vector3(-3.7, 1.4, 7.4), Vector3(3.6, 3.2, 9.4), Vector3(-3.3, 1.2, 12.2)]},
+	"w_bow": {"kind": "dreamland", "name": "Regenbogenbrücke", "text": "Hier fährst du mitten auf dem Regenbogen. Halt dich fest, die Tropfen hüpfen!",
+		"way": [Vector3(0.6, 0, 3.8), Vector3(-0.6, 0, 7.4), Vector3(0.4, 0, 11.0)], "stop": 5.4,
+		"air": Color("7fb0dc"), "lamps": [[Vector3(-1.6, 3.6, 4.4), Color("ffffff"), 2.0, 8.5], [Vector3(1.6, 3.6, 10.0), Color("fff6e0"), 2.0, 8.5]],
+		"act": [["drm_rain", Vector3(-2.4, 0.2, 5.0), Vector3(0, 130, 0), 1.1, "spring", {"a": 0.8, "s": 2.2}], ["drm_rain", Vector3(2.5, 0.2, 6.6), Vector3(0, 225, 0), 1.2, "spring", {"a": 0.9, "s": 2.0, "ph": 1.0, "r": 4.0, "snd": "bubble"}], ["drm_rain", Vector3(-2.6, 0.2, 9.0), Vector3(0, 140, 0), 1.0, "spring", {"a": 0.8, "s": 2.4, "ph": 2.0}], ["drm_rain", Vector3(2.4, 0.2, 11.4), Vector3(0, 215, 0), 1.1, "spring", {"a": 0.8, "s": 2.1, "ph": 0.5}],
+			["drm_foal", Vector3(2.9, 0.35, 8.8), Vector3(0, 220, 0), 1.3, "hop", {"a": 0.3, "s": 2.4, "r": 5.6, "snd": "yay"}], ["drm_a", Vector3(-2.9, -1.2, 7.0), Vector3(0, 130, 0), 1.2, "pop", {"d": Vector3(0, 1.6, 0), "r": 3.6, "snd": "giggle"}]],
+		"peek": [Vector3(3.4, 1.0, 3.6), Vector3(-3.6, 1.1, 5.8), Vector3(3.3, 3.0, 7.6), Vector3(-3.4, 1.0, 10.6), Vector3(-3.0, 3.1, 12.2)]},
 }
 
 

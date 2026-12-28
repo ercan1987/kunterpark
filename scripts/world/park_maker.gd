@@ -13,9 +13,10 @@ const STYLES := {"grid": "Straßen wie in einer Stadt", "ring": "Ein großer Run
 const FITS := {"home": ["room", "garden", "fairy", "pirate", "sea", "space", "jungle"], "desert": [], "snow": ["fairy", "room", "space", "sea"],
 	"jungle": ["jungle", "garden", "pirate", "sea"], "cloud": ["fairy", "space", "room", "garden"]}
 const DECO := {"home": ["flowers", "gnome", "picnic", "mill", "flag", "speaker", "planter", "dino", "pond", "trampoline"], "desert": ["flowers", "fountain", "planter", "palm", "flag", "torch", "picnic", "pond", "chest", "trampoline"], "snow": ["flowers", "planter", "snowman", "snowman", "cane", "planter", "gnome", "flag", "speaker", "trampoline"],
-	"jungle": ["flowers", "bloom", "torch", "idol", "monkey", "planter", "fountain", "bamboo", "pond", "trampoline"]}
+	"jungle": ["flowers", "bloom", "torch", "idol", "monkey", "planter", "fountain", "bamboo", "pond", "trampoline"],
+	"cloud": ["flowers", "planter", "rainbow", "unicorn", "heart", "fountain", "planter", "flag", "speaker", "trampoline"]}
 const TREES := {"home": ["tree", "pine", "mushroom", "hedge", "flowers"], "desert": ["palm", "palm", "flowers", "flowers", "bench"], "snow": ["pine", "pine", "snowman", "cane"],
-	"jungle": ["palm", "fern", "bamboo", "bloom"], "cloud": ["mushroom", "flowers", "rainbow", "hedge"]}
+	"jungle": ["palm", "fern", "bamboo", "bloom"], "cloud": ["flowers", "planter", "flowers", "unicorn", "heart", "rainbow"]}
 
 var park: Park
 var size := 0

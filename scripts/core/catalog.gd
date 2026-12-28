@@ -113,6 +113,22 @@ const ITEMS := {
 		"text": "Auf dem Regenbogen rund um den schlafenden Mond."},
 	"dream": {"group": "spin", "name": "Wolkenwalzer", "cat": "ride", "isle": "cloud", "isle_need": 4, "w": 5, "d": 5, "h": 6.2, "cost": 7600, "price": 17, "fun": 81, "thrill": 0.4, "run": 24.0, "draw": 28, "stars": 0,
 		"text": "Weiche Wolken heben ab und tanzen um die Sonne."},
+	"lambs": {"group": "spin", "name": "Schäfchenhüpfer", "cat": "ride", "isle": "cloud", "isle_need": 0, "w": 5, "d": 5, "h": 3.8, "cost": 6400, "price": 15, "fun": 76, "thrill": 0.35, "run": 30.0, "draw": 26, "stars": 0,
+		"text": "Auf dem Schaf über die Gatter hüpfen. Nur nicht mitzählen, sonst schläfst du ein!"},
+	"windmill": {"group": "high", "name": "Windradflug", "cat": "ride", "isle": "cloud", "isle_need": 1, "w": 5, "d": 5, "h": 5.4, "cost": 7000, "price": 16, "fun": 79, "thrill": 0.5, "run": 30.0, "draw": 27, "stars": 0,
+		"text": "Papierflieger kreisen um ein riesiges Windrad und legen sich sanft in die Kurve."},
+	"moonlift": {"group": "high", "name": "Mondlift", "cat": "ride", "isle": "cloud", "isle_need": 1, "w": 5, "d": 4, "h": 9.4, "cost": 7400, "price": 16, "fun": 80, "thrill": 0.45, "run": 32.0, "draw": 28, "stars": 0,
+		"text": "Der Mond ist ein Schiffchen und schaukelt euch hinauf bis zum Regenbogen."},
+	"airship": {"group": "high", "name": "Luftschiffschaukel", "cat": "ride", "isle": "cloud", "isle_need": 1, "w": 5, "d": 4, "h": 7.4, "cost": 7800, "price": 17, "fun": 82, "thrill": 0.55, "run": 28.0, "draw": 28, "stars": 0,
+		"text": "Ein gestreiftes Luftschiff pendelt unter seiner Wolke, und die Propeller schnurren."},
+	"unicorns": {"group": "spin", "name": "Einhornkarussell", "cat": "ride", "isle": "cloud", "isle_need": 2, "w": 5, "d": 5, "h": 6.2, "cost": 8000, "price": 17, "fun": 83, "thrill": 0.35, "run": 32.0, "draw": 30, "stars": 0,
+		"text": "Zehn Einhörner galoppieren über einen gewellten Regenbogen."},
+	"storm": {"group": "track", "name": "Blitz und Donner", "cat": "ride", "isle": "cloud", "isle_need": 3, "w": 7, "d": 6, "h": 7.4, "cost": 9200, "price": 19, "fun": 87, "thrill": 0.7, "run": 34.0, "draw": 31, "stars": 0,
+		"text": "Zwischen freundlichen Gewitterwolken hindurch, dass es nur so blitzt."},
+	"drake": {"group": "track", "name": "Drachenflug", "cat": "ride", "isle": "cloud", "isle_need": 5, "w": 7, "d": 6, "h": 6.6, "cost": 9800, "price": 20, "fun": 90, "thrill": 0.55, "run": 34.0, "draw": 33, "stars": 0,
+		"text": "Auf dem Rücken eines langen Drachen um die Wolkenburg fliegen."},
+	"dreamland": {"group": "track", "name": "Traumland", "cat": "ride", "isle": "cloud", "isle_need": 5, "w": 5, "d": 4, "h": 6.6, "cost": 9900, "price": 20, "fun": 89, "thrill": 0.3, "run": 24.0, "draw": 33, "stars": 0,
+		"text": "Im Pantoffel unter die Bettdecke, und dahinter wartet ein ganzer Traum. Jedes Zimmer suchst du selbst aus."},
 	"rollpizza": {"group": "fun", "name": "Rollpizza", "cat": "ride", "w": 7, "d": 4, "h": 5.6, "cost": 4300, "price": 11, "fun": 67, "thrill": 0.65, "run": 18.0, "draw": 19, "stars": 13,
 		"text": "Eine Pizza rollt die Rampe rauf und runter und dreht sich dabei."},
 	"cycle": {"group": "track", "name": "Himmelsräder", "cat": "ride", "w": 7, "d": 5, "h": 5.2, "cost": 3900, "price": 10, "fun": 60, "thrill": 0.3, "run": 25.0, "draw": 17, "stars": 14,
@@ -357,6 +373,14 @@ const UPGRADES := {
 	"temple": ["Zwei Froschwächter mit Bambusstab.", "Das goldene Auge schwebt über dem Tempel."],
 	"lily": ["Die Frösche hüpfen etwas höher.", "Noch ein bisschen höher."],
 	"comet": ["Die Sterne ziehen etwas schneller.", "Goldene Sternschnuppen."],
+	"lambs": ["Drei Schafe schauen zu.", "Mit schlafendem Mond und Sternen über dem Bett."],
+	"windmill": ["Bunte Windräder rundherum.", "Mit einem Ring aus leuchtenden Sternen."],
+	"moonlift": ["Zwei Schafe schlafen am Mast.", "Mit Sternenhimmel über dem Regenbogen."],
+	"airship": ["Kleine Ballons begleiten das Schiff.", "Mit großem Regenbogen über der Wolke."],
+	"unicorns": ["Zuckerstangen mit Sternen rundherum.", "Mit Riesenregenbogen über dem Turm."],
+	"storm": ["Goldene Blitze am Rand der Strecke.", "Eine Riesenwolke mit Blitzkrone schaut zu."],
+	"drake": ["Drei Drachenkinder winken.", "Mit Regenbogen und Sternen über der Burg."],
+	"dreamland": ["Zwei Schafe halten mit Laternen Wache.", "Mit Regenbogen über dem Bett."],
 	"dream": ["Die Wolken steigen ein Stück höher.", "Noch höher, bis fast zur Sonne."],
 	"cups": ["Die Tassen wippen sanft auf und ab.", "Noch etwas mehr Wippen und Goldrand."],
 	"bumper": ["Die Krabben fahren ein wenig flotter.", "Goldene Krabben, noch etwas flotter."],
@@ -498,6 +522,20 @@ const LOCAL := {
 		"hotel_shroom": {"name": "Baumhaus-Lodge", "text": "Schlafen hoch oben zwischen den Blättern. 14 Betten."},
 		"hotel_castle": {"name": "Tempelpalast", "text": "Schlafen wie ein Dschungelkönig. 30 Betten."},
 	},
+	"cloud": {
+		"drink": {"name": "Regenbogenlimo", "text": "Sechs Farben in einem Glas, und obendrauf ein Wölkchen."},
+		"ice": {"name": "Wolkeneis", "text": "Federleicht und himmlisch kalt. Schmilzt langsamer, als man denkt."},
+		"donut": {"name": "Sternenbäckerei", "text": "Kekse vom Himmel, mit Zuckerguss und bunten Streuseln."},
+		"firstaid": {"name": "Schutzengelstation"},
+		"cups": {"name": "Wolkentassen"},
+		"bumper": {"name": "Sternenscooter"},
+		"slide": {"name": "Regenbogenrutsche"},
+		"flowers": {"name": "Sternblumenbeet"},
+		"bin": {"name": "Gewitterwölkchen"},
+		"hotel_tent": {"name": "Himmelbettchen", "text": "Drei Himmelbetten unter Sternen. 6 Betten."},
+		"hotel_shroom": {"name": "Mondhotel", "text": "Schlafen, wo der Mond schläft. 14 Betten."},
+		"hotel_castle": {"name": "Himmelsschloss", "text": "Schlafen über allen Wolken. 30 Betten."},
+	},
 }
 static var _local := {}
 
@@ -506,7 +544,8 @@ static var _local := {}
 static func menu(id: String) -> Array:
 	var names: Array = {"desert": {"cocoa": ["Kleines Teeglas", "Großer Minztee", "Teekanne"], "slush": ["Kleine Dattelmilch", "Große Dattelmilch", "Dattelmilch XXL"]},
 		"snow": {"slush": ["Kleiner Beerenpunsch", "Großer Beerenpunsch", "Punschkrug"], "donut": ["Waffelherz", "Beerenwaffel", "Waffelturm"], "fruit": ["Tasse Suppe", "Teller Suppe", "Suppentopf"]},
-		"jungle": {"cocoa": ["Kleine Kokosnuss", "Große Kokosnuss", "Riesenkokosnuss"], "slush": ["Kleiner Mangosaft", "Großer Mangosaft", "Mango XXL"], "fruit": ["Banane", "Bananenspieß", "Dschungelspieß"]}}.get(land, {}).get(id, [])
+		"jungle": {"cocoa": ["Kleine Kokosnuss", "Große Kokosnuss", "Riesenkokosnuss"], "slush": ["Kleiner Mangosaft", "Großer Mangosaft", "Mango XXL"], "fruit": ["Banane", "Bananenspieß", "Dschungelspieß"]},
+		"cloud": {"drink": ["Kleine Regenbogenlimo", "Große Regenbogenlimo", "Regenbogenlimo XXL"], "ice": ["Ein Wölkchen", "Zwei Wölkchen", "Wolkenberg"], "donut": ["Kleiner Sternkeks", "Großer Sternkeks", "Sternenturm"]}}.get(land, {}).get(id, [])
 	if names.is_empty():
 		return MENU[id]
 	return range(MENU[id].size()).map(func(i: int) -> Array: return [names[i]] + (MENU[id][i] as Array).slice(1))

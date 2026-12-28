@@ -4,11 +4,14 @@ extends SceneTree
 func _init() -> void:
 	var t := Time.get_ticks_msec()
 	var all := Models.all()
-	for land: String in ["desert", "snow", "jungle"]:
+	for land: String in ["desert", "snow", "jungle", "cloud"]:
 		all.merge(Models.all(land))
 	var total := 0
 	var only := Array(OS.get_cmdline_user_args())     # nur Modelle, deren Name so anfängt
+	var land_only := OS.get_environment("NURLAND")   # NURLAND=cloud: nur die Fassungen dieses Landes
 	for name: String in all:
+		if land_only != "" and not name.ends_with("__" + land_only):
+			continue
 		if not only.is_empty() and not only.any(func(p: String) -> bool: return name.begins_with(p)):
 			continue
 		var k: MeshKit = all[name]
