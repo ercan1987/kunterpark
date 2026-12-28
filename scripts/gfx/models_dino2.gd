@@ -45,6 +45,20 @@ static func skeleton(k: MeshKit, c := K.BONE, arms := 0.0) -> void:
 	K.skull(k, Vector3(0, 1.44, 0.36), 0.78)
 
 
+## Raue Höhlenwände und eine buckelige Decke vor den glatten Zimmerwänden
+static func _walls(k: MeshKit, low: Color, high: Color, amp := 0.55) -> void:
+	for g: float in [-1.0, 1.0]:
+		L.sheet(k, 34, 9, func(u: float, w: float) -> Vector3:
+			var y := w * 5.05
+			var b := L.fbm(u * 9.0 + g * 5.0, w * 3.4 + 2.0) * amp + 0.10 * amp * sin(y * 7.0 + 3.0 * L.ns(u * 6.0, 1.0))
+			return Vector3(g * (4.90 - b + 0.9 * amp * smoothstep(0.78, 1.0, w) * -0.6), y, lerpf(0.10, 13.95, u)), func(u: float, w: float, p: Vector3, n: Vector3) -> Color:
+				var c := low.lerp(high, clampf(0.25 + 0.45 * L.ns(u * 14.0, p.y * 2.2) + 0.30 * n.y + 0.25 * w, 0.0, 1.0))
+				return c.darkened(0.16 * smoothstep(0.55, 0.9, L.ns(p.y * 3.1, u * 3.0 + g))), g > 0.0, false, 0.08)
+	L.sheet(k, 26, 9, func(u: float, w: float) -> Vector3:
+		return Vector3(lerpf(-4.85, 4.85, w), 4.98 - L.fbm(u * 8.0, w * 5.0) * 0.5 - 0.30 * pow(absf(w * 2.0 - 1.0), 3.0), lerpf(0.10, 13.95, u)), func(u: float, w: float, _p: Vector3, _n: Vector3) -> Color:
+			return low.darkened(0.10).lerp(high, 0.45 * L.ns(u * 12.0, w * 9.0)), false, false, 0.05)
+
+
 ## Tropfsteine an Decke und Wänden
 static func _stal(k: MeshKit, seed_: float, c := W.ROCK2, glow := Color(0, 0, 0, 0)) -> void:
 	for i in 15:
@@ -258,6 +272,7 @@ static func _rooms(o: Dictionary) -> void:
 	# 1. Ausgrabung
 	var k := H._shell([Color("cf9d74"), Color("d9a981"), Color("a87450"), Color("e6c290"), Color("dcb682"), Color("9a6a4c")], opt)
 	H._rail(k, "k_dig", W.WOOD2)
+	_walls(k, Color("b98058"), Color("dda878"), 0.5)
 	_stal(k, 0.0)
 	_lamps(k, [2.8, 6.6, 10.8])
 	k.push(Vector3(3.25, 0, 7.0), Vector3(0, 0, 0))    # rechts: halb freigelegtes Riesenskelett im Sand
@@ -279,7 +294,7 @@ static func _rooms(o: Dictionary) -> void:
 		K.bone(k, Vector3(-0.1, 0.80, -0.25), Vector3(0.55, 0.86, 0.25), 0.07)
 		K.egg(k, Vector3(-0.35, 0.72, -0.22), 0.42, W.CREAM, K.RUST, Vector3(0, 0, 14), 10)
 		k.pop()
-	k.push(Vector3(-4.62, 2.55, 7.0), Vector3(0, 90, 0))      # Karte des Skeletts
+	k.push(Vector3(-4.28, 2.55, 7.0), Vector3(0, 90, 0))      # Karte des Skeletts
 	k.paint(W.WOOD, 0.1).push(Vector3(0, 0, 0)).rbox(Vector3(2.7, 1.75, 0.10), 0.04, 1).pop()
 	k.paint(W.CREAM, 0.05).push(Vector3(0, 0, 0.05)).rbox(Vector3(2.45, 1.52, 0.05), 0.02, 1).pop()
 	_paint(k, Vector3(-0.1, -0.55, 0.09), Vector3.ZERO, 1.05, 0, W.RUST)
@@ -289,6 +304,7 @@ static func _rooms(o: Dictionary) -> void:
 	k = H._shell([Color("e0a878"), Color("e8b487"), Color("b97d56"), Color("d9a86e"), Color("cd9a60"), Color("a56e50")], opt)
 	H._carpet(k, "k_nest", W.HIDE, W.HIDE2, 1.7)
 	H._rail(k, "k_nest", W.WOOD2)
+	_walls(k, Color("c98a5e"), Color("edbb8c"), 0.55)
 	_stal(k, 2.0)
 	_ferns(k, 8, 1.1, 1.0)
 	_lamps(k, [2.4, 5.4, 8.6, 11.6])
@@ -303,14 +319,15 @@ static func _rooms(o: Dictionary) -> void:
 	# 3. Höhlenmalerei
 	k = H._shell([Color("e6c49a"), Color("ecccA4"), Color("d0a87c"), Color("c99a70"), Color("bf9066"), Color("b98a62")], opt)
 	H._rail(k, "k_paint", W.WOOD2)
+	_walls(k, Color("d9b184"), Color("f3d8ae"), 0.18)
 	_stal(k, 4.0, W.ROCK)
 	_lamps(k, [3.0, 7.0, 11.0])
 	var hues := [W.RUST, INK, K.SUN, K.TEAL, Color("b8403a")]
 	for g: float in [-1.0, 1.0]:
 		for i in 6:
-			_paint(k, Vector3(g * 4.82, 1.55 + 0.75 * (i % 2), 1.9 + i * 2.05), Vector3(0, -g * 90, 0), 1.35 + 0.25 * (i % 3), (i + int(g > 0)) % 3, hues[(i + int(g > 0) * 2) % 5])
+			_paint(k, Vector3(g * 4.66, 1.55 + 0.75 * (i % 2), 1.9 + i * 2.05), Vector3(0, -g * 90, 0), 1.35 + 0.25 * (i % 3), (i + int(g > 0)) % 3, hues[(i + int(g > 0) * 2) % 5])
 		for i in 9:
-			_paint(k, Vector3(g * 4.83, 3.35 + 0.30 * sin(i * 2.0), 1.4 + i * 1.36), Vector3(0, -g * 90, 14 * sin(i * 1.7)), 0.85, 3, hues[(i * 2 + int(g > 0)) % 5])
+			_paint(k, Vector3(g * 4.62, 3.25 + 0.30 * sin(i * 2.0), 1.4 + i * 1.36), Vector3(0, -g * 90, 14 * sin(i * 1.7)), 0.85, 3, hues[(i * 2 + int(g > 0)) % 5])
 	for i in 6:                                        # Farbtöpfe
 		k.push(Vector3([-3.2, -3.7, -2.9, 3.2, 3.7, 3.0][i], 0, [4.2, 4.9, 5.2, 8.6, 9.3, 9.7][i]))
 		k.paint(W.ROCK3, 0.2).lathe([Vector2(0.24, 0), Vector2(0.36, 0.16), Vector2(0.38, 0.40), Vector2(0.32, 0.40), Vector2(0.30, 0.30), Vector2(0, 0.30)], 16)
@@ -323,6 +340,7 @@ static func _rooms(o: Dictionary) -> void:
 	k = H._shell([Color("a88fb0"), Color("b39abb"), Color("7f6690"), Color("d8c3a8"), Color("a98fa0"), Color("6f587f")], opt)
 	H._carpet(k, "k_bones", K.PLUM, K.SUN, 1.8)
 	H._rail(k, "k_bones", M.GOLD)
+	_walls(k, Color("8a7098"), Color("bda2c4"), 0.5)
 	_stal(k, 1.0, Color("8d7798"), Color("ffd98a"))
 	k.paint(K.BONE, 0.3).push(Vector3(0, 4.15, 7.0)).torus(1.05, 0.10, 26, 7).pop()          # Kronleuchter aus Knochen
 	k.rod(Vector3(0, 5.0, 7.0), Vector3(0, 4.15, 7.0), 0.05, 6)
@@ -336,7 +354,7 @@ static func _rooms(o: Dictionary) -> void:
 		k.paint(W.ROCK3, 0.2).lathe([Vector2(0.55, 0), Vector2(0.46, 0.18), Vector2(0.38, 0.9), Vector2(0.52, 1.05), Vector2(0, 1.05)], 14)
 		K.skull(k, Vector3(0, 1.05, -0.1), 1.15, Vector3.ZERO, int(float(e[0]) > 0) == 1)
 		k.pop()
-	k.push(Vector3(4.45, 2.6, 7.0))                    # rechts an der Wand: Riesenfuß
+	k.push(Vector3(4.05, 2.6, 7.0))                    # rechts an der Wand: Riesenfuß
 	K.track(k.push(Vector3(0.32, 0, 0), Vector3(0, 0, 90)), Vector3.ZERO, 2.4, 90.0, Color("5a4468"))
 	k.pop()
 	k.pop()
@@ -344,6 +362,7 @@ static func _rooms(o: Dictionary) -> void:
 	# 5. Steinzeitküche
 	k = H._shell([Color("b5a07a"), Color("bfab86"), Color("8f7a58"), Color("d9b98c"), Color("cfad80"), Color("7d6a50")], opt)
 	H._rail(k, "k_soup", W.WOOD2)
+	_walls(k, Color("97835f"), Color("c9b48c"), 0.5)
 	_stal(k, 3.0)
 	_lamps(k, [2.8, 10.6])
 	_ferns(k, 6, 0.9, 3.0)
@@ -373,6 +392,7 @@ static func _rooms(o: Dictionary) -> void:
 	# 6. Bernsteingrotte
 	k = H._shell([Color("9a6a58"), Color("a57462"), Color("74493f"), Color("b98058"), Color("ad754e"), Color("6a4338")], opt)
 	H._rail(k, "k_amber", M.GOLD)
+	_walls(k, Color("7d4f42"), Color("b07a64"), 0.5)
 	_stal(k, 5.0, Color("8a5a48"), Color("ffb040"))
 	for i in 14:                                       # Bernsteinbrocken an den Wänden, in einigen steckt etwas
 		var g := 1.0 if i % 2 else -1.0
@@ -383,14 +403,15 @@ static func _rooms(o: Dictionary) -> void:
 			k.paint([Color("ffb02e"), Color("ff9420"), Color("ffc85a")][(i + q) % 3], 0.95, 0.75).push(p + Vector3(cos(a) * 0.26 * s, 0, sin(a) * 0.26 * s), Vector3(16 * sin(a), i * 33, 16 * cos(a))).lathe([Vector2(0.30 * s, -0.1), Vector2(0.40 * s, 0.55 * s), Vector2(0.24 * s, (1.7 - 0.3 * q) * s), Vector2(0, (2.05 - 0.3 * q) * s)], 6).pop()
 	for i in 6:
 		var g := 1.0 if i % 2 else -1.0
-		k.paint(Color("ffbe4a"), 0.95, 0.9).push(Vector3(g * 4.78, 2.6 + 0.5 * sin(i * 2.2), 2.4 + i * 1.9), Vector3(0, 0, 0)).sph(Vector3(0.16, 0.42, 0.36), 12, 8).pop()
-		K.track(k.push(Vector3(g * 4.60, 2.6 + 0.5 * sin(i * 2.2), 2.4 + i * 1.9), Vector3(0, 0, g * 90)), Vector3.ZERO, 0.45, 90.0, Color("8a4a1c"))
+		k.paint(Color("ffbe4a"), 0.95, 0.9).push(Vector3(g * 4.45, 2.6 + 0.5 * sin(i * 2.2), 2.4 + i * 1.9), Vector3(0, 0, 0)).sph(Vector3(0.16, 0.42, 0.36), 12, 8).pop()
+		K.track(k.push(Vector3(g * 4.27, 2.6 + 0.5 * sin(i * 2.2), 2.4 + i * 1.9), Vector3(0, 0, g * 90)), Vector3.ZERO, 0.45, 90.0, Color("8a4a1c"))
 		k.pop()
 	o["room_k_amber"] = k
 	# 7. Urzeitband
 	k = H._shell([Color("c98a70"), Color("d3967c"), Color("9c5f50"), Color("e0b080"), Color("d4a272"), Color("8a5648")], opt)
 	H._carpet(k, "k_band", K.TEAL, K.SUN, 1.8)
 	H._rail(k, "k_band", M.GOLD)
+	_walls(k, Color("b0705a"), Color("dc9e82"), 0.45)
 	_stal(k, 6.0)
 	_lamps(k, [2.8, 6.6, 10.6])
 	k.paint(W.WOOD2, 0.12).push(Vector3(3.3, 0.20, 7.4)).rbox(Vector3(2.8, 0.40, 7.4), 0.12, 2).pop()          # Bühne
