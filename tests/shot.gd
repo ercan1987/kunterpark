@@ -4044,3 +4044,36 @@ func trocken() -> void:
 			main.tools.fore.draw(q, q); main.tools.fore.apply()
 		main.tools.set_tool(BuildTools.NONE)
 	o._net(); main.rig.jump(Vector3(-30, 0, 80), 0.0, 1.2, 60.0); await shot("tr_w", 6); main.rig.jump(Vector3(50, 0, 80), 0.0, 1.2, 40.0); await shot("tr_e", 6)
+func andrang() -> void:
+	# Rechenzeit je Schritt bei vielen Gästen
+	await get_tree().process_frame
+	var c: Crowd = main.park.crowd
+	sim(60)
+	for n: int in [100, 200, 300, 400, 500]:
+		while c.list.size() > n: c.list.pop_back()
+		c.prefill(n - c.list.size())
+		sim(1)
+		var a := Time.get_ticks_usec()
+		for i in 60: c.tick(0.05)
+		var b := Time.get_ticks_usec()
+		for i in 60: c.draw()
+		print("Gäste %d (ist %d) tick %.2f ms draw %.2f ms, gewünscht %d" % [n, c.list.size(), (b - a) / 60000.0, (Time.get_ticks_usec() - b) / 60000.0, c.wanted()])
+
+func ruf() -> void:
+	# Bewertungen, Werbung und Andrang nach zwei Parktagen; am Ende Bilder
+	await get_tree().process_frame
+	var p: Park = main.park; var tab := func(n: String) -> void:
+		var o: Dictionary = p.crowd.pulls()
+		print("%s: Tag %d Gäste %d will %d Platz %d Laune %d Ruf %.2f (%d) Werbung %.2f Geld %d" % [n, p.director.day_no, Game.guests, o.want, o.cap, Game.happiness, p.buzz.rating, p.buzz.votes, o.ads, Game.money])
+	Game.money = 400000
+	sim(float(OS.get_environment("VOR")) if OS.get_environment("VOR") != "" else 180.0); tab.call("a"); sim(180); tab.call("b")
+	print("Lob ", p.buzz.top(true), " Ärger ", p.buzz.top(false), " ", p.buzz.bad)
+	for e: Dictionary in p.buzz.posts.slice(0, 14): print("P ", e.stars, " ", e.who, ": ", e.text)
+	for k: String in Buzz.ADS: print("Preis ", k, " ", p.buzz.price(k), " Wirkung ", p.buzz.gain(k))
+	print("Warnung: ", p.buzz.warning())
+	print("gebucht ", p.buzz.book("radio"), " noch mal ", p.buzz.book("radio"))
+	sim(120); tab.call("c Radio"); sim(240); tab.call("d"); print("danach ", p.buzz.gain("radio"))
+	var d := p.director.to_dict(); p.buzz = Buzz.new(p); p.buzz.from_dict(JSON.parse_string(JSON.stringify(d.buzz))); tab.call("geladen")
+	for e: String in ["say", "ads", "come"]:
+		if main.hud._pages == null: main.hud._pages = ParkBook.new(main.hud)
+		main.hud._pages.part = e; main.hud.open_park_book("buzz"); await shot("ruf_" + e, 14)

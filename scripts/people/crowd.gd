@@ -2,7 +2,9 @@ class_name Crowd
 extends Node3D
 ## Verwaltet alle Besucher und zeichnet sie mit wenigen MultiMeshes.
 
-const MAX := 220
+const MAX := 500                   ## Platz in den Zeichenlisten, die echte Grenze steht in cap()
+const ROOM := [260, 340, 420, 500] ## so viele passen auf die Insel, je Ausbaustufe
+const SOFT := 200.0
 const HATS := 21
 const HELD := ["ice", "fries", "cup", "pizza", "burger", "donut", "floss", "popcorn", "pretzel", "fruit", "plush", "umbrella", "duck", "pinwheel", "lolly", "pokal", "trash", "map", "camera", "bigbear", "horse", "sword"]
 const FOOD := ["ice", "fries", "cup", "pizza", "burger", "donut", "floss", "popcorn", "pretzel", "fruit", "lolly"]
@@ -125,30 +127,54 @@ func simple(on: bool) -> void:
 
 ## So viele Besucher möchte der Park gerade anlocken.
 func wanted() -> int:
-	var w := 6.0
+	return int(pulls().sum)
+
+
+## So viele Leute passen in den Park: hängt von der Größe der Insel und vom Gerät ab.
+func cap() -> int:
+	return mini(ROOM[clampi(park.land, 0, 3)], [240, 300, 400, 500][clampi(Look.level, 0, 3)])
+
+
+## Woraus sich die Besucherzahl ergibt, auch zum Nachlesen im Parkbuch.
+## Jede neue Art zieht voll, dieselbe noch mal weniger. Ab SOFT bringt jede weitere Bahn noch gut die Hälfte.
+func pulls() -> Dictionary:
 	var kinds := {}
+	var o := {"rides": 0.0, "shops": 0.0, "deco": 0.0, "stay": 0.0, "same": 0}
 	for b in park.buildings:
 		if b is Ride and b.is_open() and park.connected(b):
 			var d: float = b.def.draw * (1.0 + 0.6 * (b.level - 1))
 			if b is Coaster:
 				d = 12.0 + (b as Ride).joy() * 0.24
-			w += d * (0.45 if kinds.has(b.id) else 1.0)
+			if kinds.has(b.id):
+				o.same += 1
+			o.rides += d * (0.45 if kinds.has(b.id) else 1.0)
 			kinds[b.id] = true
 		elif b is Shop:
-			w += b.def.draw * (0.35 if kinds.has(b.id) else 1.0)
+			o.shops += b.def.draw * (0.35 if kinds.has(b.id) else 1.0)
 			kinds[b.id] = true
 		elif b.def.cat == "deco":
-			w += 0.22
+			o.deco += 0.22
 		elif b is Hotel:
-			w += b.def.draw + (b as Hotel).sleepers.size() * 0.8
+			o.stay += b.def.draw + (b as Hotel).sleepers.size() * 0.8
 		elif b is AirPad and park.connected(b):
-			w += b.def.draw * (0.4 if kinds.has(b.id) else 1.0)
+			o.stay += b.def.draw * (0.4 if kinds.has(b.id) else 1.0)
 			kinds[b.id] = true
-	w += park.themes.stars() * 2.5
-	w += park.outside.draw_power()
-	if kinds.is_empty():
-		return 5
-	return mini(MAX - 10, int(w * park.desk.pull() * (1.08 if park.parade.done_today else 1.0) * (1.1 if park.research.has("post") else 1.0) * (1.1 if park.season.fest else 1.0) * (Tale.PULL if Tale.lit() else 1.0) * park.director.fx("guests") * clampf(Game.happiness / 62.0, 0.45, 1.3)))
+	o.deco += park.themes.stars() * 2.5
+	o.stay += park.outside.draw_power()
+	var w: float = 6.0 + o.rides + o.shops + o.deco + o.stay
+	o.base = w
+	o.mood = clampf(Game.happiness / 62.0, 0.45, 1.3)
+	o.gate = park.desk.pull()
+	o.fame = park.buzz.fame()
+	o.ads = park.buzz.ad_pull()
+	o.more = (1.08 if park.parade.done_today else 1.0) * (1.1 if park.research.has("post") else 1.0) * (1.1 if park.season.fest else 1.0) * (Tale.PULL if Tale.lit() else 1.0) * park.director.fx("guests")
+	w *= o.mood * o.gate * o.fame * o.ads * o.more
+	if w > SOFT:
+		w = SOFT + (w - SOFT) * 0.55
+	o.want = 5 if kinds.is_empty() else int(w)
+	o.cap = cap() - 10
+	o.sum = mini(int(o.want), int(o.cap))
+	return o
 
 
 ## Wie viele Leute sind im Umkreis? Für das Stimmengewirr.
@@ -168,7 +194,7 @@ func ferry_arrived() -> void:
 	var missing := wanted() - list.size()
 	var rush := park.director.take_rush()
 	if missing > 0 or rush > 0:
-		var n := (clampi(int(ceil(missing * 0.45)), 2, 26) if missing > 0 else 0) + mini(rush, MAX - 12 - list.size())
+		var n := (clampi(int(ceil(missing * 0.45)), 2, 26) if missing > 0 else 0) + mini(rush, maxi(0, cap() - 12 - list.size()))
 		Sfx.at("horn", Vector3(0, 2, 106), 0.7)
 		_coming.push_back({"n": n, "t": 0.0, "from": Vector3(0, 0.29, 104.0), "way": [Vector3(0, 0.29, 90.0), Vector3(0, 0.0, 88.0)], "cell": Park.GATE_CELLS[0], "until": 8.0})
 
@@ -407,6 +433,7 @@ func _lose(dt: float) -> void:
 func spawn() -> Guest:
 	var g := Guest.new()
 	g.setup(park, self)
+	g.hyped = park.buzz.lured()
 	list.push_back(g)
 	if park.season:
 		park.season.wears(g)
@@ -419,7 +446,7 @@ func prefill(n: int) -> void:
 	for i in Park.N * Park.N:
 		if park.path[i]:
 			spots.push_back(Park.at_ix(i))
-	for i in clampi(MAX - 20 - list.size(), 0, n):
+	for i in clampi(cap() - 20 - list.size(), 0, n):
 		var g := spawn_any(n - i)
 		g.state = Guest.WALK
 		g.cell = spots.pick_random() if g.fam == null or g.fam.lead == g else g.fam.lead.cell
@@ -497,6 +524,7 @@ func tick(dt: float) -> void:
 		if g.state == Guest.GONE:
 			if g.fam:
 				g.fam.gone(g)
+			park.buzz.left(g)
 			if g.car > 0:
 				park.outside.got_home(g.came, g.car)
 			list.remove_at(i)

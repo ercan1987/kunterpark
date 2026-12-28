@@ -146,7 +146,7 @@ func tick(dt: float) -> void:
 				var g: Guest = queue.pop_back()
 				g.leave_queue()
 				g.feel(-6.0, "sad")
-				park.crowd.wish("broken")
+				g.miss("broken", 1.5)
 			if timer > GRAVE and not grave:
 				grave = true
 				Fx.burst(park, global_position + Vector3.UP * 2.5, "dust", 3.0)

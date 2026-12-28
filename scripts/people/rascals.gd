@@ -319,7 +319,7 @@ func _snatch(r: Rascal) -> void:
 		g.bite_t = 0.0
 	park.crowd.toss(what, g.pos + Vector3.UP * 0.7, r.pos + Vector3.UP * 1.0, 0.35, 0.5)
 	g.feel(-14.0, "cry")
-	park.crowd.wish("thief")
+	g.miss("thief", 2.5)
 	for o in park.crowd.list:              # wer das sieht, erschrickt
 		if o != g and o.state == Guest.WALK and o.pos.distance_to(g.pos) < 6.0:
 			o.feel(-3.0, "sad" if randf() < 0.4 else "")

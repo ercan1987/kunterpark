@@ -26,6 +26,13 @@ varying float bitten;
 
 uniform vec3 shirt : source_color = vec3(1.0);
 
+// Gelenke der Figur: Hüfte, Schulter, Hals und Augenhöhe
+uniform float hip = 0.34;
+uniform float sho = 0.56;
+uniform float shx = 0.17;
+uniform float nek = 0.62;
+uniform float eyey = 0.848;
+
 mat3 rx(float a) { float c = cos(a); float s = sin(a); return mat3(vec3(1, 0, 0), vec3(0, c, s), vec3(0, -s, c)); }
 mat3 ry(float a) { float c = cos(a); float s = sin(a); return mat3(vec3(c, 0, -s), vec3(0, 1, 0), vec3(s, 0, c)); }
 mat3 rz(float a) { float c = cos(a); float s = sin(a); return mat3(vec3(c, s, 0), vec3(-s, c, 0), vec3(0, 0, 1)); }
@@ -46,7 +53,7 @@ void vertex() {
 	if (cust.z > 3.9 && cust.w > 0.01) {
 		// angebissen: alles über der Bisskante wird auf die Kante gedrückt, mit kleinen Zahnbögen
 		mat3 h = rx(1.35);
-		vec3 o = vec3(0.0, 0.56, 0.0) + h * vec3(0.27, -0.03, 0.25);
+		vec3 o = vec3(0.0, sho, 0.0) + h * vec3(0.27, -0.03, 0.25);
 		vec3 q = transpose(h) * (p - o);
 		float d = dot(q, eat_dir);
 		float edge = mix(eat_hi, eat_lo, cust.w) + 0.012 * sin((q.x + q.z) * 95.0);
@@ -63,7 +70,7 @@ void vertex() {
 		if (part == 5.0 && UV.x > 0.85) {   // blinzeln, beim Lachen und Weinen kneifen
 			float w = fract(gtime * 0.23 + cust.x * 7.3);
 			float lid = max(step(0.965, w), cry ? 0.9 : laugh ? 0.45 : 0.0);
-			p.y = mix(p.y, 0.848 + (p.y - 0.848) * 0.10, lid);
+			p.y = mix(p.y, eyey + (p.y - eyey) * 0.10, lid);
 		}
 		if (mat > 6.5 && mat < 7.5) {
 			float m = cry ? -1.0 : laugh ? 1.0 : (st == 11.0 || st == 12.0) ? -0.6 : mood < 0.5 ? -0.75 : mood < 1.5 ? 0.45 : 0.9;
@@ -82,61 +89,61 @@ void vertex() {
 	float hop = 0.0;
 	if (st == 1.0) {
 		hop = abs(sin(t)) * 0.045;
-		if (part == 1.0 || part == 2.0) { piv = vec3(0.0, 0.34, 0.0); r = rx(sin(t) * 0.85 * sd); }
-		if (part == 3.0 || part == 4.0) { piv = vec3(0.0, 0.56, 0.0); r = rx(sin(t) * 0.7 * sd); }
-		if (part == 5.0) { piv = vec3(0.0, 0.62, 0.0); r = rz(sin(t) * 0.07); }
+		if (part == 1.0 || part == 2.0) { piv = vec3(0.0, hip, 0.0); r = rx(sin(t) * 0.85 * sd); }
+		if (part == 3.0 || part == 4.0) { piv = vec3(0.0, sho, 0.0); r = rx(sin(t) * 0.7 * sd); }
+		if (part == 5.0) { piv = vec3(0.0, nek, 0.0); r = rz(sin(t) * 0.07); }
 	} else if (st == 2.0 || st == 3.0) {
-		if (part == 1.0 || part == 2.0) { piv = vec3(0.0, 0.34, 0.0); r = rx(-1.45); }
+		if (part == 1.0 || part == 2.0) { piv = vec3(0.0, hip, 0.0); r = rx(-1.45); }
 		if (part == 3.0 || part == 4.0) {
-			piv = vec3(sign(p.x) * 0.17, 0.56, 0.0);
+			piv = vec3(sign(p.x) * shx, sho, 0.0);
 			r = st == 2.0 ? rx(-1.0) : rx(-2.75 + sin(t * 1.4 + p.x) * 0.22);
 		}
-		if (part == 5.0) { piv = vec3(0.0, 0.62, 0.0); r = rz(sin(t * 0.35) * 0.08); }
+		if (part == 5.0) { piv = vec3(0.0, nek, 0.0); r = rz(sin(t * 0.35) * 0.08); }
 	} else if (st == 4.0) {
 		hop = abs(sin(t * 0.8)) * 0.2;
-		if (part == 3.0 || part == 4.0) { piv = vec3(sign(p.x) * 0.17, 0.56, 0.0); r = rx(-2.8 + sin(t * 1.6) * 0.3); }
-		if (part == 1.0 || part == 2.0) { piv = vec3(0.0, 0.34, 0.0); r = rx(sin(t * 0.8) * 0.3 * sd); }
+		if (part == 3.0 || part == 4.0) { piv = vec3(sign(p.x) * shx, sho, 0.0); r = rx(-2.8 + sin(t * 1.6) * 0.3); }
+		if (part == 1.0 || part == 2.0) { piv = vec3(0.0, hip, 0.0); r = rx(sin(t * 0.8) * 0.3 * sd); }
 	} else if (st == 6.0 || st == 7.0 || st == 16.0 || st == 17.0) {
 		float go = (st == 6.0 || st == 16.0) ? 1.0 : 0.0;
 		float bite = st > 10.0 ? smoothstep(0.55, 0.9, sin(gtime * 1.7 + cust.x * 40.0)) : 0.0;
 		hop = abs(sin(t)) * 0.045 * go;
-		if (part == 1.0 || part == 2.0) { piv = vec3(0.0, 0.34, 0.0); r = rx(sin(t) * 0.85 * sd * go); }
-		if (part == 3.0) { piv = vec3(0.0, 0.56, 0.0); r = rx(sin(t) * 0.7 * sd * go); }
-		if (part == 4.0) { piv = vec3(0.0, 0.56, 0.0); r = rz(-0.5 * bite) * rx(-1.35 + sin(t * 0.3) * 0.08 * (1.0 - bite) - bite * 0.62); }
-		if (part == 5.0) { piv = vec3(0.0, 0.62, 0.0); r = rx(bite * 0.16 + bite * sin(t * 2.0) * 0.05) * rz(sin(t * 0.5) * 0.06); }
+		if (part == 1.0 || part == 2.0) { piv = vec3(0.0, hip, 0.0); r = rx(sin(t) * 0.85 * sd * go); }
+		if (part == 3.0) { piv = vec3(0.0, sho, 0.0); r = rx(sin(t) * 0.7 * sd * go); }
+		if (part == 4.0) { piv = vec3(0.0, sho, 0.0); r = rz(-0.5 * bite) * rx(-1.35 + sin(t * 0.3) * 0.08 * (1.0 - bite) - bite * 0.62); }
+		if (part == 5.0) { piv = vec3(0.0, nek, 0.0); r = rx(bite * 0.16 + bite * sin(t * 2.0) * 0.05) * rz(sin(t * 0.5) * 0.06); }
 	} else if (st == 8.0) {
 		float b = sin(t * 0.9);
 		hop = abs(b) * 0.07;
-		if (part == 1.0 || part == 2.0) { piv = vec3(0.0, 0.34, 0.0); r = rz(b * 0.35); }
-		if (part == 3.0 || part == 4.0) { piv = vec3(sign(p.x) * 0.17, 0.56, 0.0); r = rx(-1.6 + sin(t * 0.9 + sd * 1.57) * 1.2) * rz(sd * 0.4); }
+		if (part == 1.0 || part == 2.0) { piv = vec3(0.0, hip, 0.0); r = rz(b * 0.35); }
+		if (part == 3.0 || part == 4.0) { piv = vec3(sign(p.x) * shx, sho, 0.0); r = rx(-1.6 + sin(t * 0.9 + sd * 1.57) * 1.2) * rz(sd * 0.4); }
 		if (part == 0.0 || part == 5.0) { piv = vec3(0.0, 0.3, 0.0); r = rz(-b * 0.22); }
 	} else if (st == 9.0) {
-		if (part == 4.0) { piv = vec3(0.17, 0.56, 0.0); r = rz(2.5 + sin(t * 1.3) * 0.45); }
-		if (part == 5.0) { piv = vec3(0.0, 0.62, 0.0); r = rz(sin(t * 0.6) * 0.1); }
+		if (part == 4.0) { piv = vec3(shx, sho, 0.0); r = rz(2.5 + sin(t * 1.3) * 0.45); }
+		if (part == 5.0) { piv = vec3(0.0, nek, 0.0); r = rz(sin(t * 0.6) * 0.1); }
 	} else if (st == 10.0) {
-		if (part == 4.0) { piv = vec3(0.0, 0.56, 0.0); r = rx(-1.45 + sin(t * 0.6) * 0.12); }
+		if (part == 4.0) { piv = vec3(0.0, sho, 0.0); r = rx(-1.45 + sin(t * 0.6) * 0.12); }
 		if (part == 0.0 || part == 5.0) { piv = vec3(0.0, 0.3, 0.0); r = rx(0.1); }
 	} else if (st == 11.0 || st == 12.0) {
 		float go = st == 12.0 ? 1.0 : 0.0;
 		hop = abs(sin(t * 1.5)) * 0.05;
-		if (part == 1.0 || part == 2.0) { piv = vec3(0.0, 0.34, 0.0); r = rx(sin(t * 1.5) * 0.42 * sd * go) * rz(sd * -0.2 + sin(t * 1.5) * 0.1 * (1.0 - go)); }
-		if (part == 3.0 || part == 4.0) { piv = vec3(sign(p.x) * 0.17, 0.56, 0.0); r = rx(-0.55) * rz(sd * -0.62); }
+		if (part == 1.0 || part == 2.0) { piv = vec3(0.0, hip, 0.0); r = rx(sin(t * 1.5) * 0.42 * sd * go) * rz(sd * -0.2 + sin(t * 1.5) * 0.1 * (1.0 - go)); }
+		if (part == 3.0 || part == 4.0) { piv = vec3(sign(p.x) * shx, sho, 0.0); r = rx(-0.55) * rz(sd * -0.62); }
 		if (part == 0.0 || part == 5.0) { piv = vec3(0.0, 0.3, 0.0); r = rx(0.16) * rz(sin(t * 1.5) * 0.1); }
 	} else if (st == 13.0) {
 		if (part != 1.0 && part != 2.0) {
-			vec3 b = vec3(0.0, 0.34, 0.0);
+			vec3 b = vec3(0.0, hip, 0.0);
 			mat3 q = rx(0.85 + sin(t * 1.3) * 0.12);
 			p = q * (p - b) + b;
 			NORMAL = q * NORMAL;
 		}
 	} else if (st == 14.0) {
-		if (part == 3.0) { piv = vec3(-0.17, 0.56, 0.0); r = rx(-1.75) * rz(0.35); }
-		if (part == 4.0) { piv = vec3(0.0, 0.56, 0.0); r = rz(-0.45) * rx(-1.95); }
+		if (part == 3.0) { piv = vec3(-shx, sho, 0.0); r = rx(-1.75) * rz(0.35); }
+		if (part == 4.0) { piv = vec3(0.0, sho, 0.0); r = rz(-0.45) * rx(-1.95); }
 	} else if (st == 15.0) {
 		// weint: Hände vor den Augen, die Schultern zucken
 		hop = abs(sin(t * 0.55)) * 0.02;
-		if (part == 3.0 || part == 4.0) { piv = vec3(sign(p.x) * 0.17, 0.56, 0.0); r = rz(sd * -0.42) * rx(-2.35 + sin(t * 0.8) * 0.12); }
-		if (part == 5.0) { piv = vec3(0.0, 0.62, 0.0); r = rx(0.22 + abs(sin(t * 0.55)) * 0.1); }
+		if (part == 3.0 || part == 4.0) { piv = vec3(sign(p.x) * shx, sho, 0.0); r = rz(sd * -0.42) * rx(-2.35 + sin(t * 0.8) * 0.12); }
+		if (part == 5.0) { piv = vec3(0.0, nek, 0.0); r = rx(0.22 + abs(sin(t * 0.55)) * 0.1); }
 	} else if (st >= 27.0 && st <= 32.0) {
 		// 27 bis 29 beißt ab, 30 bis 32 trinkt: im Stehen, im Gehen, im Sitzen
 		float drink = step(29.5, st);
@@ -144,66 +151,66 @@ void vertex() {
 		float up = smoothstep(0.0, 0.32, act) * smoothstep(1.0, 0.72, act);     // Hand am Mund
 		float chew = (1.0 - drink) * smoothstep(0.42, 0.55, act) * abs(sin(act * 26.0));
 		if (how == 1.0) { hop = abs(sin(t)) * 0.045; }
-		if (part == 1.0 || part == 2.0) { piv = vec3(0.0, 0.34, 0.0); r = how == 2.0 ? rx(-1.45) : rx(sin(t) * 0.85 * sd * how); }
-		if (part == 3.0) { piv = vec3(0.0, 0.56, 0.0); r = how == 2.0 ? rx(-1.0) : rx(sin(t) * 0.7 * sd * how); }
+		if (part == 1.0 || part == 2.0) { piv = vec3(0.0, hip, 0.0); r = how == 2.0 ? rx(-1.45) : rx(sin(t) * 0.85 * sd * how); }
+		if (part == 3.0) { piv = vec3(0.0, sho, 0.0); r = how == 2.0 ? rx(-1.0) : rx(sin(t) * 0.7 * sd * how); }
 		if (part == 4.0) {
 			// Arm nach vorn vor den Mund, die Hand streckt sich dabei ein wenig
 			float far = mix(0.09, 0.15, drink) * up;
 			if (cust.z > 3.9) {
 				if (drink > 0.5) {      // Becher kippen
 					mat3 h = rx(1.35);
-					vec3 o = vec3(0.0, 0.56, 0.0) + h * vec3(0.27, -0.03, 0.25);
+					vec3 o = vec3(0.0, sho, 0.0) + h * vec3(0.27, -0.03, 0.25);
 					p = o + h * (rx(-0.95 * up) * (transpose(h) * (p - o)));
 				}
 				p.y -= far;
 			} else {
-				p.y = 0.56 + (p.y - 0.56) * (1.0 + far / 0.27);
+				p.y = sho + (p.y - sho) * (1.0 + far / 0.27);
 			}
-			piv = vec3(0.17 * up, 0.56, 0.0);
+			piv = vec3(shx * up, sho, 0.0);
 			r = ry(-0.74 * up) * rx(-1.35 - up * mix(0.26, 0.16, drink) + chew * 0.05);
 		}
-		if (part == 5.0) { piv = vec3(0.0, 0.62, 0.0); r = rx(mix(up * 0.16 - chew * 0.07, up * -0.22, drink)) * rz(-0.05 * up); }
+		if (part == 5.0) { piv = vec3(0.0, nek, 0.0); r = rx(mix(up * 0.16 - chew * 0.07, up * -0.22, drink)) * rz(-0.05 * up); }
 	} else if (st == 33.0) {
 		// fährt Roller: Hände am Lenker, ein Fuß schiebt
-		if (part == 1.0) { piv = vec3(0.0, 0.34, 0.0); r = rx(sin(t * 0.55) * 0.75); }
-		if (part == 3.0 || part == 4.0) { piv = vec3(sign(p.x) * 0.17, 0.56, 0.0); r = ry(-sd * 0.18) * rx(-1.12); }
-		if (part == 0.0 || part == 5.0) { piv = vec3(0.0, 0.34, 0.0); r = rx(0.10); }
+		if (part == 1.0) { piv = vec3(0.0, hip, 0.0); r = rx(sin(t * 0.55) * 0.75); }
+		if (part == 3.0 || part == 4.0) { piv = vec3(sign(p.x) * shx, sho, 0.0); r = ry(-sd * 0.18) * rx(-1.12); }
+		if (part == 0.0 || part == 5.0) { piv = vec3(0.0, hip, 0.0); r = rx(0.10); }
 	} else if (st == 26.0) {
 		// schleicht: geduckt, große leise Schritte, Hände vor der Brust
 		hop = -0.03 + abs(sin(t * 0.62)) * 0.03;
-		if (part == 1.0 || part == 2.0) { piv = vec3(0.0, 0.34, 0.0); r = rx(sin(t * 0.62) * 1.05 * sd); }
-		if (part == 3.0 || part == 4.0) { piv = vec3(sign(p.x) * 0.17, 0.56, 0.0); r = rx(-1.55 + sin(t * 0.62 + sd) * 0.18) * rz(sd * -0.35); }
+		if (part == 1.0 || part == 2.0) { piv = vec3(0.0, hip, 0.0); r = rx(sin(t * 0.62) * 1.05 * sd); }
+		if (part == 3.0 || part == 4.0) { piv = vec3(sign(p.x) * shx, sho, 0.0); r = rx(-1.55 + sin(t * 0.62 + sd) * 0.18) * rz(sd * -0.35); }
 		if (part == 0.0 || part == 3.0 || part == 4.0 || part == 5.0) {
-			vec3 b = vec3(0.0, 0.34, 0.0);
+			vec3 b = vec3(0.0, hip, 0.0);
 			mat3 q = rx(0.30);
 			p = q * (p - b) + b;
 			piv = part == 0.0 ? piv : q * (piv - b) + b;
 		}
-		if (part == 5.0) { piv = vec3(0.0, 0.62, 0.08); r = rx(-0.25) * rz(sin(t * 0.31) * 0.2); }
+		if (part == 5.0) { piv = vec3(0.0, nek, 0.08); r = rx(-0.25) * rz(sin(t * 0.31) * 0.2); }
 	} else if (st == 25.0) {
 		// erzählt: eine Hand spricht mit
 		hop = abs(sin(t * 0.3)) * 0.012;
-		if (part == 4.0) { piv = vec3(0.17, 0.56, 0.0); r = rz(0.25 + sin(t * 0.21) * 0.18) * rx(-0.95 + sin(t * 0.33) * 0.38); }
-		if (part == 3.0) { piv = vec3(-0.17, 0.56, 0.0); r = rx(-0.25 + sin(t * 0.19) * 0.2); }
-		if (part == 5.0) { piv = vec3(0.0, 0.62, 0.0); r = rx(sin(t * 0.37) * 0.06) * rz(sin(t * 0.23) * 0.07); }
+		if (part == 4.0) { piv = vec3(shx, sho, 0.0); r = rz(0.25 + sin(t * 0.21) * 0.18) * rx(-0.95 + sin(t * 0.33) * 0.38); }
+		if (part == 3.0) { piv = vec3(-shx, sho, 0.0); r = rx(-0.25 + sin(t * 0.19) * 0.2); }
+		if (part == 5.0) { piv = vec3(0.0, nek, 0.0); r = rx(sin(t * 0.37) * 0.06) * rz(sin(t * 0.23) * 0.07); }
 	} else if (st >= 18.0 && st < 24.0) {
 		// geht Hand in Hand: 18 links, 19 rechts, 20 beide; ab 21 dasselbe für Kinder
 		float kid = step(20.5, st);
 		float h = st - 17.0 - kid * 3.0;
 		hop = abs(sin(t)) * 0.045;
-		if (part == 1.0 || part == 2.0) { piv = vec3(0.0, 0.34, 0.0); r = rx(sin(t) * 0.8 * sd); }
+		if (part == 1.0 || part == 2.0) { piv = vec3(0.0, hip, 0.0); r = rx(sin(t) * 0.8 * sd); }
 		if (part == 3.0 || part == 4.0) {
 			bool hold = part == 4.0 ? (h == 1.0 || h == 3.0) : h >= 2.0;
-			piv = vec3(hold ? sign(p.x) * 0.17 : 0.0, 0.56, 0.0);
+			piv = vec3(hold ? sign(p.x) * shx : 0.0, sho, 0.0);
 			r = hold ? rz(sd * mix(0.55, 1.55, kid) + sin(t * 0.5) * 0.08) : rx(sin(t) * 0.7 * sd);
 		}
-		if (part == 5.0) { piv = vec3(0.0, 0.62, 0.0); r = rz(sin(t * 0.5) * 0.07); }
+		if (part == 5.0) { piv = vec3(0.0, nek, 0.0); r = rz(sin(t * 0.5) * 0.07); }
 	} else if (st == 5.0) {
-		if (part == 4.0) { piv = vec3(0.17, 0.56, 0.0); r = rx(-0.5 + sin(t) * 0.4); }
+		if (part == 4.0) { piv = vec3(shx, sho, 0.0); r = rx(-0.5 + sin(t) * 0.4); }
 		if (part == 0.0 || part == 5.0 || part == 3.0) { piv = vec3(0.0, 0.3, 0.0); r = rz(sin(t) * 0.08); }
 	} else {
-		if (part == 5.0) { piv = vec3(0.0, 0.62, 0.0); r = rz(sin(t * 0.22) * 0.09); }
-		if (part == 3.0 || part == 4.0) { piv = vec3(0.0, 0.56, 0.0); r = rx(sin(t * 0.2) * 0.08); }
+		if (part == 5.0) { piv = vec3(0.0, nek, 0.0); r = rz(sin(t * 0.22) * 0.09); }
+		if (part == 3.0 || part == 4.0) { piv = vec3(0.0, sho, 0.0); r = rx(sin(t * 0.2) * 0.08); }
 	}
 	VERTEX = r * (p - piv) + piv + vec3(0.0, hop, 0.0);
 	NORMAL = r * NORMAL;
