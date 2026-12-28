@@ -178,6 +178,20 @@ func show_site(plot: String) -> void:
 	info.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	info.custom_minimum_size.x = 286
 	v.add_child(info)
+	if s and s.cut:
+		var l := o.pave_plan(s)
+		if not l.is_empty():
+			var price := l.size() * Outside.WALK_COST
+			v.add_child(UiKit.button("Gehweg legen  %s" % UiKit.num(price), "path", UiKit.GREEN, func() -> void:
+				if not Game.can_pay(price):
+					hud.team.broke(price)
+					return
+				o.pave(s)
+				Sfx.ui("place")
+				Fx.burst(hud.park, s.pos(), "dust", 3.0)
+				show_site(plot), Vector2(286, 58), 21, "Der kürzeste Weg bis zum Tor"))
+		else:
+			v.add_child(UiKit.label("Hier passt kein Gehweg zum Tor.", 17, UiKit.SOFT))
 	if level < 3 and not t.has("deco"):
 		var cost: int = t.cost[level]
 		v.add_child(UiKit.button("Ausbauen  %s" % UiKit.num(cost), "level", UiKit.YELLOW if level == 1 else UiKit.PINK, func() -> void:
@@ -231,6 +245,8 @@ func status(s: Outside.Site) -> String:
 		return "lockt Besucher an"
 	if s.lone:
 		return "Vor der Einfahrt fehlt eine Straße!"
+	if s.cut:
+		return "Der Gehweg zum Tor fehlt!"
 	if s.kind == "bus":
 		return "gerade da" if s.ride.get("stage", "") == "stop" else "unterwegs"
 	if s.kind == "park":

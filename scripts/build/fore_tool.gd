@@ -13,6 +13,8 @@ var ok := false
 var line: Array[Vector2i] = []
 var cost := 0
 var _node: Node3D
+var _zone := MultiMesh.new()      ## alle Felder: grün geht, grau geht nicht
+var _zone_key := ""
 var _tiles := MultiMesh.new()
 var _arrow: MeshInstance3D
 
@@ -32,6 +34,19 @@ func setup(mat: Material, arrow: Mesh, arrow_mat: Material) -> void:
 	_tiles.visible_instance_count = 0
 	var mi := MultiMeshInstance3D.new()
 	mi.multimesh = _tiles
+	mi.material_override = mat
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	mi.custom_aabb = AABB(Vector3(-62, -5, 40), Vector3(124, 20, 60))
+	add_child(mi)
+	var zm := BoxMesh.new()
+	zm.size = Vector3(3.8, 0.03, 3.8)
+	_zone.transform_format = MultiMesh.TRANSFORM_3D
+	_zone.use_colors = true
+	_zone.mesh = zm
+	_zone.instance_count = Outside.W * Outside.H
+	_zone.visible_instance_count = 0
+	mi = MultiMeshInstance3D.new()
+	mi.multimesh = _zone
 	mi.material_override = mat
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	mi.custom_aabb = AABB(Vector3(-62, -5, 40), Vector3(124, 20, 60))
@@ -57,6 +72,7 @@ func start(k: String) -> void:
 	kind = k
 	grid(true)
 	if Outside.PAINT.has(k):
+		_mark()
 		return
 	magnet = moving == null
 	if moving:
@@ -67,6 +83,9 @@ func start(k: String) -> void:
 		var f := out().suggest(k)
 		rot = f.get("rot", 0)
 		cell = f.get("cell", Vector2i(20, 3))
+		if Outside.shore(k):            # das Ufer liegt oft außerhalb des Bildes
+			rig.focus = Outside.frame(k, cell, rot).origin + Vector3(0, 0, -4)
+			rig.dist = minf(rig.dist, 58.0)
 	_node = Node3D.new()
 	add_child(_node)
 	if Outside.T[k].has("deco"):
@@ -85,8 +104,42 @@ func stop() -> void:
 	kind = ""
 	line.clear()
 	_tiles.visible_instance_count = 0
+	_zone.visible_instance_count = 0
+	_zone_key = ""
 	_arrow.visible = false
 	grid(false)
+
+
+## Färbt alle Felder ein, damit man sofort sieht, wo etwas hinpasst.
+func _mark() -> void:
+	var key := "%s %d %d %d" % [kind, rot, hash(out().ground), out().sites.size()]
+	if key == _zone_key:
+		return
+	_zone_key = key
+	var good := {}
+	if Outside.PAINT.has(kind):
+		for y in Outside.H:
+			for x in Outside.W:
+				var c := Vector2i(x, y)
+				if out().can_paint(c, Outside.PAINT[kind]) or out().at(c) == int(Outside.PAINT[kind]):
+					good[c] = true
+	else:
+		var z := Outside.foot(kind, rot)
+		for y in Outside.H:
+			for x in Outside.W:
+				if out().fits(kind, Vector2i(x, y), rot, moving):
+					for i in z.x * z.y:
+						good[Vector2i(x + i % z.x, y + i / z.x)] = true
+	var n := 0
+	for y in Outside.H:
+		for x in Outside.W:
+			var c := Vector2i(x, y)
+			if Outside.dry(c) < 1.0 or good.has(c) and Outside.PAINT.has(kind):
+				continue                # Wasser bleibt Wasser; beim Malen reicht es, das Gesperrte zu zeigen
+			_zone.set_instance_transform(n, Transform3D(Basis.IDENTITY, Outside.center(c) + Vector3.UP * 0.05))
+			_zone.set_instance_color(n, Color(0.25, 0.95, 0.4, 0.62) if good.has(c) else Color(0.42, 0.42, 0.5, 0.62))
+			n += 1
+	_zone.visible_instance_count = n
 
 
 ## Mitte des Baus soll unter dem Finger liegen.
@@ -118,6 +171,7 @@ func has(p: Vector3) -> bool:
 
 
 func _show() -> void:
+	_mark()
 	ok = out().fits(kind, cell, rot, moving)
 	_node.transform = Outside.frame(kind, cell, rot)
 	_node.position.y = 0.06
@@ -140,8 +194,8 @@ func _tile(i: int, c: Vector2i, col: Color) -> void:
 
 func why() -> String:
 	if Outside.shore(kind):
-		return "Das muss links am Ufer stehen, da wo die Felder grün sind."
-	return "Hier ist kein Platz. Such ein freies Stück Wiese!"
+		return "Das muss am Ufer stehen. Such dir ein grünes Feld aus!"
+	return "Hier ist kein Platz. Such dir ein grünes Feld aus!"
 
 
 ## Bauen oder versetzen. Gibt den Bau zurück, sonst null.
@@ -218,6 +272,7 @@ func apply() -> bool:
 	if cost > 0:
 		Game.pay(cost)
 	out()._net()
+	_mark()
 	out().changed.emit()
 	Sfx.ui("place" if what != Outside.GRASS else "pop")
 	Fx.burst(park, rig.focus, "dust", 1.0)

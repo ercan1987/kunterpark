@@ -15,7 +15,7 @@ const T := {
 	"jungle": {"name": "Lianen-Insel", "icon": "forest", "stars": 36, "cost": 120000, "need": {"toilet": 1.3}, "season": "summer", "nr": 3, "mess": "vine",
 		"rule": "Überall wachsen Urwaldbäume. Wo du baust, wird gerodet. Aber Vorsicht: Viel Grün macht alle froh!"},
 	"cloud": {"name": "Wolkeninsel", "icon": "cloud", "stars": 44, "cost": 250000, "need": {}, "season": "spring", "nr": 4, "mess": "puff",
-		"rule": "Zwischen den Wolken klaffen Lücken. Nur Wege schweben darüber. Hohe Bahnen machen hier viel mehr Spaß."},
+		"rule": "Der Boden ist aus weichen Wolken. Hohe Bahnen machen hier viel mehr Spaß."},
 }
 const STORM := {"sand": "Ein Sandsturm! Putzi muss die Wege freifegen.", "snow": "Es hat geschneit! Putzi muss die Wege freischaufeln.",
 	"vine": "Über Nacht sind Ranken über die Wege gewachsen!", "puff": "Kleine Wölkchen sind auf den Wegen gelandet!"}
@@ -52,7 +52,7 @@ const MISSIONS := {
 		{"k": "guests", "need": 205, "reward": 30000, "text": "Hab 205 Besucher auf einmal auf der Insel", "tip": "Das letzte Ziel im Dschungel!"},
 	],
 	"cloud": [
-		{"k": "build", "id": "comet", "need": 1, "reward": 9000, "text": "Baue die Sternschnuppe", "tip": "Wir sind im Himmel! Bau Wege über die Lücken, dort kann sonst nichts stehen."},
+		{"k": "build", "id": "comet", "need": 1, "reward": 9000, "text": "Baue die Sternschnuppe", "tip": "Wir sind im Himmel! Je höher eine Bahn, desto lieber mögen die Leute sie hier."},
 		{"k": "group", "id": "high", "need": 4, "reward": 12000, "text": "Baue 4 Bahnen, die hoch hinausgehen", "tip": "Hier oben machen hohe Bahnen noch viel mehr Spaß."},
 		{"k": "travel", "need": 2, "reward": 12000, "text": "Schaffe 2 neue Anreisewege", "tip": "Zum Beispiel Hafen, Hangar oder Luftschiff."},
 		{"k": "ridekinds", "need": 10, "reward": 15000, "text": "Hab 10 verschiedene Fahrgeschäfte", "tip": "Danach tanzen die Wolken."},
@@ -70,17 +70,6 @@ static func now() -> Dictionary:
 
 static func need(what: String) -> float:
 	return float(now().need.get(what, 1.0))
-
-
-## Lücken zwischen den Wolken. Rund um den Eingang ist immer fester Boden.
-static func hole(c: Vector2i) -> bool:
-	if Game.isle != "cloud":
-		return false
-	if c.y > 27 and absi(c.x * 2 - 39) < 22:
-		return false
-	var x := c.x + 1.6 * sin(c.y * 0.42) + 60.0
-	var y := c.y + 1.6 * sin(c.x * 0.37 + 1.0) + 60.0
-	return fposmod(x, 15.0) < 2.4 or fposmod(y, 14.0) < 2.4
 
 
 ## Warum darf das hier nicht stehen? "" heißt erlaubt.

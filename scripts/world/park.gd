@@ -152,8 +152,12 @@ func is_path(c: Vector2i) -> bool:
 	return inside(c) and path[ix(c)] == 1
 
 
+var lifted: Building                ## wird gerade versetzt und steht so lange niemandem im Weg
+
+
 func building_at(c: Vector2i) -> Building:
-	return occ[ix(c)] if inside(c) else null
+	var b: Building = occ[ix(c)] if inside(c) else null
+	return b if b != lifted else null
 
 
 func start_layout() -> void:
@@ -289,7 +293,7 @@ func can_place(id: String, o: Vector2i, rot: int) -> String:
 	if Isles.forbids(id) != "":
 		return Isles.forbids(id)
 	if id in Catalog.STREET and is_path(o):
-		if street.has(o):
+		if street.has(o) and street[o] != lifted:
 			return "Hier steht schon etwas!"
 		if o in GATE_CELLS:
 			return "Das Tor muss frei bleiben!"
@@ -304,8 +308,6 @@ func can_place(id: String, o: Vector2i, rot: int) -> String:
 				return "Das ragt über den Zaun!"
 			if building_at(c) != null and (d.cat == "deco" and s == Vector2i.ONE or not wild(building_at(c))):
 				return "Hier steht schon etwas!"
-			if Isles.hole(c):
-				return "Hier ist nur Luft! Nur Wege können schweben."
 			if is_path(c):
 				return "Hier ist ein Weg!"
 			if low.has(c):

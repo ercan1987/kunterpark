@@ -128,6 +128,10 @@ func set_tool(t: int, id := "") -> void:
 		_end_track()
 	_clear_ghost()
 	gift = {}
+	if park.lifted:
+		if is_instance_valid(park.lifted):
+			park.lifted.visible = true
+		park.lifted = null
 	if t == SITE or t == LANE:
 		fore.start(id)
 	else:
@@ -146,6 +150,21 @@ func set_tool(t: int, id := "") -> void:
 		if Game.touch:
 			cell = Park.cell_of(rig.focus).clamp(Park.area.position + Vector2i(4, 4), Park.area.end - Vector2i(5, 5))
 		_make_ghost()
+	tool_changed.emit()
+
+
+## Deko versetzen: Sie bleibt stehen, bis der neue Platz bestätigt ist.
+func lift(b: Building) -> void:
+	set_tool(NONE)
+	rot = b.rot
+	park.lifted = b
+	b.visible = false
+	tool = PLACE
+	item = b.id
+	magnet = b.on_way
+	cell = b.origin + b.size / 2
+	_make_ghost()
+	ghost.set_hue(b.hue)
 	tool_changed.emit()
 
 
@@ -336,6 +355,19 @@ func confirm() -> void:
 		Game.toast.emit(err, "warn")
 		Sfx.ui("error")
 		return
+	if park.lifted:
+		var old := park.lifted
+		var c := old.hue
+		var o := ghost.origin
+		park.lifted = null
+		park.remove(old, false)
+		var n := park.place(item, o, rot, true)
+		n.set_hue(c)
+		Sfx.ui("place")
+		Fx.burst(park, n.position, "dust", 1.5)
+		set_tool(NONE)
+		selected.emit(n)
+		return
 	var free := not gift.is_empty()
 	var cost: int = 0 if free else int(ghost.def.cost)
 	if not Game.can_pay(cost):
@@ -524,7 +556,8 @@ func finish_track() -> void:
 	c.price = int(round(Guest.fair_price(c)))
 	Sfx.ui("fanfare")
 	Fx.burst(park, c.position + Vector3.UP * 5.0, "confetti")
-	Game.say.emit("Wow, %d Meter %s! Tippe sie an und fahr gleich mal mit!" % [int(c.track.length), c.skin().word])
+	var tips := TrackJudge.tips(c.track, 1)
+	Game.say.emit("Wow, %d Meter %s! Tippe sie an und fahr gleich mal mit!" % [int(c.track.length), c.skin().word] if c.track.fun >= 70.0 else "%s: %s %s" % [c.skin().word, TrackJudge.grade(c.track.fun) + ("" if TrackJudge.grade(c.track.fun).ends_with("!") else "."), tips[0] if not tips.is_empty() else ""])
 	park.changed.emit()
 	selected.emit(c)
 
@@ -1150,7 +1183,7 @@ func _release_left(p: Vector2) -> void:
 		guest_selected.emit(g)
 		return
 	var cam := park.cams.pick(ro, rd) if rig.dist < 70.0 else -1
-	if cam >= 0 and (b == null or b.position.distance_to(rig.cam.global_position) > park.cams.list[cam].position.distance_to(rig.cam.global_position)):
+	if cam >= 0 and (b == null or b.id == "cam" or b.position.distance_to(rig.cam.global_position) > park.cams.list[cam].position.distance_to(rig.cam.global_position)):
 		Sfx.ui("camera", 0.7)
 		cam_selected.emit(cam)
 		return
@@ -1170,12 +1203,12 @@ func pick(sp: Vector2) -> Building:
 	var best: Building = null
 	var bt := INF
 	for b in park.buildings:
-		if b.def.cat == "deco":
-			continue
-		var s := Vector3(b.size.x * 2.0 - 0.6, float(b.def.h) * 0.9, b.size.y * 2.0 - 0.6)
+		var small: bool = b.def.cat == "deco"
+		var s := Vector3(b.size.x * 2.0 - 0.6, maxf(0.7, float(b.def.h) * 0.9), b.size.y * 2.0 - 0.6)
 		var hit: Variant = AABB(b.position - Vector3(s.x * 0.5, 0, s.z * 0.5), s).intersects_ray(o, d)
 		if hit != null:
-			var t := o.distance_to(hit)
+			# Deko verdeckt keine Bahn: Bei fast gleicher Tiefe gewinnt das große Ding
+			var t := o.distance_to(hit) + (1.5 if small else 0.0)
 			if t < bt:
 				bt = t
 				best = b

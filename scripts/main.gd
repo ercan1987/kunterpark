@@ -50,7 +50,7 @@ func _ready() -> void:
 		Game.isle = land if land in Isles.LIST else "home"
 	add_child(world)
 	park.world = world
-	if Game.isle == "home":
+	if Game.isle in ["home", "cloud"]:
 		meadow = Meadow.new()
 		add_child(meadow)
 		meadow.setup(park)
@@ -298,6 +298,9 @@ func _forecourt() -> void:
 			if s.kind == "park" and s.level > 1:
 				s.gate = true
 				o._dress(s)
+	for s: Outside.Site in o.sites.values():
+		if s.cut:
+			o.pave(s, true)
 
 
 func _squeeze(id: String) -> bool:

@@ -174,13 +174,13 @@ func ferry_arrived() -> void:
 
 
 ## Bus, Bahn, Boot, Auto oder Luftschiff ist da: höchstens so viele, wie Platz ist und der Park anlockt.
-func arrived(cap: int, from: Vector3, way: Array, cell: Vector2i, secs: float, plot := "", car := 0) -> int:
+func arrived(cap: int, from: Vector3, way: Array, cell: Vector2i, secs: float, plot := "", car := 0, astray := false) -> int:
 	var soon := 0
 	for a: Dictionary in _coming:
 		soon += int(a.n)
 	var n := clampi(wanted() - list.size() - soon, 0, cap)
 	if n > 0:
-		_coming.push_back({"n": n, "t": 0.0, "from": from, "way": way, "cell": cell, "until": secs, "plot": plot, "car": car})
+		_coming.push_back({"n": n, "t": 0.0, "from": from, "way": way, "cell": cell, "until": secs, "plot": plot, "car": car, "astray": astray})
 	return n
 
 
@@ -474,6 +474,7 @@ func tick(dt: float) -> void:
 				_rare_next = ""
 			g.came = str(a.get("plot", ""))
 			g.car = int(a.get("car", 0))
+			g.astray = bool(a.get("astray", false))
 			var side := Vector3(randf_range(-1.2, 1.2), 0, 0)
 			if g.fam:
 				side.x = clampf(g.fam.slot(g).x + g.fam.side * 2.0 - 0.3, -1.2, 1.2)
@@ -508,7 +509,7 @@ func tick(dt: float) -> void:
 		var s := 0.0
 		var n := 0
 		for g in list:
-			if g.inside() and not g.is_player:
+			if (g.inside() or g.astray) and not g.is_player:
 				s += g.happy
 				n += 1
 		Game.guests = n

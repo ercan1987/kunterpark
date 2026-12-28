@@ -181,7 +181,7 @@ static func _over_path(park: Park, id: String, o: Vector2i, r: int) -> bool:
 	for y in s.y:
 		for x in s.x:
 			var c := o + Vector2i(x, y)
-			if not park.inside(c) or park.building_at(c) != null or Isles.hole(c):
+			if not park.inside(c) or park.building_at(c) != null:
 				return false
 	var g := Building.gate_of(Catalog.item(id), o, r)
 	return park.inside(g) and park.building_at(g) == null

@@ -63,7 +63,7 @@ class Side extends Control:
 		if co == null or not is_instance_valid(co) or co.track == null or co.points.size() < 1:
 			return
 		var t := co.track
-		var top := maxf(6.0, t.max_h + 1.5)
+		var top := maxf(6.0, t.max_h * 1.35 + 1.0)
 		var n := t.pos.size()
 		var fill := PackedVector2Array([Vector2(6, size.y - 5)])
 		var line := PackedVector2Array()
@@ -77,6 +77,8 @@ class Side extends Control:
 		if Geometry2D.triangulate_polygon(fill).size() > 0:
 			draw_colored_polygon(fill, Color(c, 0.28))
 		draw_polyline(line, c, 3.5, true)
+		for e: Array in t.spots:
+			draw_texture_rect(Catalog.icon(FACES[e[1]]), Rect2((at.call(mini(int(e[0]), n - 1)) as Vector2) - Vector2(9, 21), Vector2(18, 18)), false)
 		draw_circle(at.call(int(fposmod(co.s, t.length) / t.length * n) % n), 6.0, UiKit.GREEN)
 
 
@@ -93,6 +95,7 @@ class Step extends Control:
 		draw_line(Vector2(4, y - 1), Vector2(size.x - 4, y - 1), Color("ff8a3c"), 5.0, true)
 
 
+const FACES := {"dull": "sleepy", "rough": "sick", "slow": "snail"}   ## Zeichen für Stellen, die der Fahrt schaden
 const MODES := [["draw", "Ziehen", "hand"], ["lift", "Berge", "height"], ["extra", "Extras", "star"], ["parts", "Teile", "ride"]]
 const EXTRAS := [["loop", "Looping", "loop"], ["hill", "Buckel", "hump"], ["dip", "Tal", "dip"], ["wipe", "Löschen", ""]]
 
@@ -106,6 +109,7 @@ var _tabs := {}
 var wand: Button
 var heal_btn: Button                ## nur da, solange etwas im Weg ist
 var finish: Button
+var _faces: Node3D                  ## Gesichter über den schwachen Stellen
 
 
 func _init(h: Hud) -> void:
@@ -129,7 +133,7 @@ func build(to: Control) -> void:
 	sp.offset_top = 86
 	to.add_child(sp)
 	_stats = UiKit.col(6)
-	_stats.custom_minimum_size = Vector2(212, 128)
+	_stats.custom_minimum_size = Vector2(262, 236)     # bleibt gleich groß, auch wenn Tipps wechseln
 	_stats.alignment = BoxContainer.ALIGNMENT_CENTER
 	sp.add_child(_stats)
 	var v := UiKit.col(8)
@@ -238,14 +242,21 @@ func refresh() -> void:
 		else:
 			match pen.mode:
 				"draw":
-					_say("Die Runde ist zu! Weiter geht es mit Bergen und Extras." if pen.closed() else "Zieh den rosa Pfeil über die Wiese! Im grünen Ring ist die Runde zu.")
-					for i in 4:
-						var s := Step.new()
-						s.level = i
-						_row.add_child(_tile(["Unten", "Mittel", "Hoch", "Riesig"][i], s, pen.level == i, "So hoch wird das nächste Stück", func() -> void:
-							pen.level = i
-							Sfx.ui("click")
-							refresh(), 88.0))
+					if pen.closed():
+						_say("Die Runde ist zu. Mach sie jetzt spannend!")
+						_row.add_child(UiKit.button("Berge ziehen", "height", UiKit.BLUE, func() -> void:
+							pen.mode = "lift"
+							refresh(), Vector2(168, 82), 18))
+						_row.add_child(UiKit.button("Wieder öffnen", "undo", UiKit.PAPER, pen.reopen, Vector2(180, 82), 18, "Nimmt das letzte Stück weg. Dann kannst du weiterbauen."))
+					else:
+						_say("Zieh den rosa Pfeil über die Wiese! So hoch baut er weiter:")
+						for i in 4:
+							var s := Step.new()
+							s.level = i
+							_row.add_child(_tile(["Unten", "Mittel", "Hoch", "Riesig"][i], s, pen.level == i, "Beim Weiterziehen geht die Schiene auf diese Höhe", func() -> void:
+								pen.level = i
+								Sfx.ui("click")
+								refresh(), 88.0))
 				"lift":
 					_say("Pack die Schiene an und zieh sie hoch oder runter. So entstehen Berge und Täler.")
 				"extra":
@@ -266,6 +277,7 @@ func refresh() -> void:
 	for k in _stats.get_children():
 		k.queue_free()
 		_stats.remove_child(k)
+	_show_faces(c, c.track != null and c.track.bad_count == 0 and (pen.closed() or c.finished_track))
 	if c.points.size() < 1:
 		var l := UiKit.label("Noch keine Schienen. Der Zauberstab baut dir auch eine fertige Strecke.", 17, UiKit.SOFT)
 		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -274,23 +286,56 @@ func refresh() -> void:
 		return
 	var side := Side.new()
 	side.co = c
-	side.custom_minimum_size = Vector2(212, 46)
+	side.custom_minimum_size = Vector2(262, 62)
 	_stats.add_child(side)
 	if c.track.bad_count > 0:
 		_stats.add_child(UiKit.label("Rot: Da ist etwas im Weg.", 16, Color("d8354f"), UiKit.bold))
 		heal_btn = UiKit.button("Zauber-Hilfe", "magic", Color("b388ff"), tools.track_heal, Vector2(206, 46), 18)
 		_stats.add_child(heal_btn)
 		return
+	var fun := c.track.fun if pen.closed() or c.finished_track else 0.0
 	var r1 := UiKit.row(8)
 	r1.add_child(UiKit.label("Spaß", 17))
-	r1.add_child(UiKit.bar(c.track.fun / 100.0, UiKit.PINK, 150))
+	r1.add_child(UiKit.bar(fun / 100.0, UiKit.GREEN if fun >= 70.0 else UiKit.YELLOW if fun >= 34.0 else UiKit.PINK, 172))
+	r1.add_child(UiKit.label(str(int(fun)), 17, UiKit.INK, UiKit.bold))
 	_stats.add_child(r1)
+	if fun > 0.0:
+		_stats.add_child(UiKit.label(TrackJudge.grade(fun), 20, UiKit.INK, UiKit.bold))
+	var tips: Array = TrackJudge.tips(c.track, 1) if fun > 0.0 else ["Mach die Runde zu, dann siehst du, wie viel Spaß sie macht."]
+	var tr := UiKit.row(6)
+	tr.custom_minimum_size.y = 62
+	tr.add_child(UiKit.icon("idea" if not tips.is_empty() else "trophy", 28))
+	var tl := UiKit.label(tips[0] if not tips.is_empty() else "Besser geht es kaum!", 16, UiKit.SOFT)
+	tl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	tl.custom_minimum_size.x = 226
+	tl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	tr.add_child(tl)
+	_stats.add_child(tr)
 	var r2 := UiKit.row(4)
 	for e: Array in [["height", "%d m" % int(c.track.max_h), UiKit.INK], ["ruler", "%d m" % int(c.track.length), UiKit.INK]]:
 		r2.add_child(UiKit.icon(e[0], 24))
 		r2.add_child(UiKit.label(e[1], 16, e[2], UiKit.bold))
 	_stats.add_child(r2)
-	var r3 := UiKit.row(4)
+	var r3 := r2
 	r3.add_child(UiKit.icon("coin", 24))
 	r3.add_child(UiKit.label(UiKit.num(c.rest_price()), 17, UiKit.INK if Game.can_pay(c.rest_price()) else Color("e2455a"), UiKit.bold))
-	_stats.add_child(r3)
+
+
+## Müde, grüne und langsame Gesichter schweben über den Stellen, die man verbessern sollte.
+func _show_faces(c: Coaster, on: bool) -> void:
+	if _faces and is_instance_valid(_faces):
+		_faces.queue_free()
+	_faces = Node3D.new()
+	c.add_child(_faces)
+	_faces.top_level = true
+	_row.tree_exiting.connect(_faces.queue_free)
+	if not on:
+		return
+	for e: Array in c.track.spots.slice(0, 8):
+		var s := Sprite3D.new()
+		s.texture = Catalog.icon(FACES[e[1]])
+		s.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+		s.no_depth_test = true
+		s.pixel_size = 2.0 / s.texture.get_width()
+		s.position = c.track.pos[mini(int(e[0]), c.track.pos.size() - 1)] + Vector3.UP * 2.6
+		_faces.add_child(s)

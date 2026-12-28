@@ -25,6 +25,9 @@ var max_v := 0.0
 var loops := 0
 var drops := 0
 var fun := 50.0
+var parts: Array = []          ## Urteil je Punkt: [Name, erreicht, möglich, Tipp], siehe TrackJudge
+var faults: Array = []         ## Abzüge: [Name, Punkte, Tipp]
+var spots: Array = []          ## Stellen zum Verbessern: [Index, "dull" | "rough" | "slow"]
 var _low := {}                 ## Feld -> tiefste Stelle, siehe lowest()
 var duration := 20.0
 var style := "coaster"         ## coaster, mono oder river
@@ -129,6 +132,7 @@ func build(xf: Transform3D, pts: Array) -> CoasterTrack:
 		tan_[i] = (pos[(i + 1) % cnt] - pos[(i - 1 + cnt) % cnt]).normalized()
 	_speeds(cnt)
 	_bank(cnt)
+	TrackJudge.rate(self)
 	return self
 
 
@@ -175,10 +179,6 @@ func _speeds(cnt: int) -> void:
 		if dy > 0.0 and pos[i].y < top:
 			top = maxf(pos[i].y, top - 0.6)
 	duration = time
-	match style:
-		"mono": fun = clampf(30.0 + length * 0.1 + max_h * 1.6, 34.0, 82.0)
-		"river": fun = clampf(34.0 + length * 0.1 + max_h * 1.6 + drops * 6.0, 38.0, 96.0)
-		_: fun = clampf(34.0 + length * 0.09 + max_h * 1.7 + drops * 3.0 + loops * 9.0 + max_v * 0.5, 40.0, 100.0)
 
 
 func _bank(cnt: int) -> void:
@@ -531,6 +531,26 @@ static func magic(coaster: Coaster) -> Array:
 			if score >= best_score:
 				best_score = score
 				best = pts
+	if best_score <= 0.0:
+		return best
+	# noch ein bisschen Feinschliff, aber absichtlich nur bis „Geht so“: Eine tolle Bahn baut man selbst
+	var want := randf_range(36.0, 47.0)
+	for tries in 110:
+		if best_score >= want:
+			break
+		var pts := best.duplicate(true)
+		if randf() < 0.18 and pts.size() < 11:
+			var j := randi_range(1, pts.size() - 1)
+			pts.insert(j, {"p": _clamp((pts[j - 1].p + pts[j].p) * 0.5 + Vector3(randf_range(-5, 5), randf_range(-3, 4), randf_range(-5, 5))), "loop": false})
+		else:
+			var q: Dictionary = pts.pick_random()
+			q.p = _clamp(q.p + Vector3(randf_range(-4, 4), 0.0 if q.loop else randf_range(-2.5, 3.0), randf_range(-4, 4)))
+			if coaster.style() != "coaster":
+				q.p.y = minf(q.p.y, 8.5)
+		var score := _score(coaster, xf, pts)
+		if score > best_score:
+			best_score = score
+			best = pts
 	return best
 
 
