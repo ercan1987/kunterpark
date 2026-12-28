@@ -10,9 +10,10 @@ const GAMES := [2, 4, 6, 8]
 const WORLDS := [1, 2, 3, 4]
 const STYLES := {"grid": "Straßen wie in einer Stadt", "ring": "Ein großer Rundweg", "snake": "Ein Weg in Schlangenlinien", "clover": "Viele kleine Runden"}
 ## Welche Themenwelten zu einem Land passen, die ersten kommen am ehesten
-const FITS := {"home": ["room", "garden", "fairy", "pirate", "sea", "space", "jungle"], "desert": ["pirate", "space", "jungle", "room"], "snow": ["fairy", "room", "space", "sea"],
+const FITS := {"home": ["room", "garden", "fairy", "pirate", "sea", "space", "jungle"], "desert": [], "snow": ["fairy", "room", "space", "sea"],
 	"jungle": ["jungle", "garden", "pirate", "sea"], "cloud": ["fairy", "space", "room", "garden"]}
-const TREES := {"home": ["tree", "pine", "mushroom", "hedge", "flowers"], "desert": ["palm", "palm", "flowers", "mill"], "snow": ["pine", "pine", "snowman", "cane"],
+const DECO := {"home": ["flowers", "gnome", "picnic", "mill", "flag", "speaker", "planter", "dino", "pond", "trampoline"], "desert": ["flowers", "fountain", "planter", "palm", "flag", "torch", "picnic", "pond", "chest", "trampoline"]}
+const TREES := {"home": ["tree", "pine", "mushroom", "hedge", "flowers"], "desert": ["palm", "palm", "flowers", "flowers", "bench"], "snow": ["pine", "pine", "snowman", "cane"],
 	"jungle": ["palm", "fern", "bamboo", "bloom"], "cloud": ["mushroom", "flowers", "rainbow", "hedge"]}
 
 var park: Park
@@ -207,6 +208,8 @@ func _put(id: String, near := Vector2.INF, tries := 260) -> Building:
 
 func _worlds() -> void:
 	var l: Array = FITS[Game.isle].duplicate()
+	if l.is_empty():
+		return   # das Land hat sein eigenes Kleid, keine fremden Welten
 	var first: Variant = l.pop_front()
 	l.shuffle()
 	l.insert(0 if randf() < 0.35 else mini(l.size(), 2), first)
@@ -333,13 +336,13 @@ func _deco() -> void:
 			continue
 		for k in 4:
 			var q: Vector2i = c + ([Vector2i(0, 1), Vector2i(1, 0), Vector2i(0, -1), Vector2i(-1, 0)][k] as Vector2i)
-			var id: String = ["bin", "bench", "lamp", "bin", "flowers", "bench", "lantern"][(i / 6) % 7]
+			var id: String = ["bin", "bench", "lamp", "bin", "flowers", "bench", "lantern" if Game.isle == "home" else "lamp"][(i / 6) % 7]
 			if park.can_place(id, q, 0) == "" and not _door(q):
 				park.place(id, q, (k + 2) % 4, true)
 				break
 	_groves()
 	_scatter(TREES[Game.isle], [50, 80, 115, 150][size])
-	_scatter(["flowers", "gnome", "picnic", "mill", "flag", "speaker", "planter", "dino", "pond", "trampoline"], [16, 26, 38, 50][size])
+	_scatter(DECO.get(Game.isle, DECO.home), [16, 26, 38, 50][size])
 
 
 func _levels() -> void:

@@ -104,7 +104,7 @@ func _detail(v: VBoxContainer) -> void:
 	for id: String in Catalog.ITEMS:
 		if Catalog.ITEMS[id].get("isle", "") == _pick:
 			var p := UiKit.pic(Catalog.pic(id), 62)
-			p.tooltip_text = Catalog.ITEMS[id].name
+			p.tooltip_text = Catalog.item(id).name
 			p.mouse_filter = Control.MOUSE_FILTER_PASS
 			p.modulate = Color.WHITE if Game.is_unlocked(id) else Color(0.25, 0.2, 0.4, 0.5)
 			r.add_child(p)

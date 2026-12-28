@@ -292,7 +292,7 @@ func connected(b: Building) -> bool:
 func can_place(id: String, o: Vector2i, rot: int) -> String:
 	var d := Catalog.item(id)
 	var s := Building.rotated_size(d, rot)
-	if Isles.forbids(id) != "":
+	if Isles.forbids(id) != "" and (lifted == null or lifted.id != id):
 		return Isles.forbids(id)
 	if id in Catalog.STREET and is_path(o):
 		if street.has(o) and street[o] != lifted:
@@ -349,7 +349,9 @@ static func make(id: String) -> Building:
 		"bumper": return BumperCrabs.new()
 		"slide": return TowerSlide.new()
 		"ghost": return GhostHouse.new()
-		"flume", "raft", "splash", "mouse", "train", "cycle", "caravan", "bob", "zip", "comet": return PathRide.new()
+		"flume", "raft", "splash", "mouse", "train", "cycle", "caravan", "bob", "zip", "comet", "pyramid": return PathRide.new()
+		"scarab": return ScarabRide.new()
+		"genie": return LampRide.new()
 		"floe", "lily", "dream": return OrbitRide.new()
 		"carpet": return CarpetRide.new()
 		"sled": return SledRide.new()

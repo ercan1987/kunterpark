@@ -126,11 +126,13 @@ static func build(park: Park, d: Dictionary) -> void:
 			if x + k < Park.N and park.inside(c):
 				park.path[Park.ix(c)] = 1
 	park.paths_changed()
+	Isles.old = true
 	for e: Variant in (d.b as Array).slice(0, MOST):
 		if not e is Array or e.size() < 4:
 			continue
 		var k := _n(e[0], 0, 100000)
 		put(park, str(d.k[k]) if k < d.k.size() else "", e)
+	Isles.old = false
 	for b in park.buildings:
 		if b is Coaster:
 			var c := b as Coaster

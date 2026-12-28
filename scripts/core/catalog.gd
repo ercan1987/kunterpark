@@ -53,6 +53,12 @@ const ITEMS := {
 		"text": "Auf Kamelen durch die Dünen, vorbei an der Oase."},
 	"carpet": {"group": "high", "name": "Fliegender Teppich", "cat": "ride", "isle": "desert", "isle_need": 4, "w": 5, "d": 4, "h": 5.6, "cost": 6200, "price": 14, "fun": 75, "thrill": 0.55, "run": 21.0, "draw": 25, "stars": 0,
 		"text": "Der Teppich schwebt im großen Kreis und bleibt immer gerade."},
+	"scarab": {"group": "spin", "name": "Skarabäus-Ritt", "cat": "ride", "isle": "desert", "isle_need": 2, "w": 5, "d": 5, "h": 5.2, "cost": 5400, "price": 13, "fun": 70, "thrill": 0.4, "run": 26.0, "draw": 23, "stars": 0,
+		"text": "Glänzende Käfer krabbeln los, klappen die Flügel auf und heben ab."},
+	"genie": {"group": "high", "name": "Wunderlampe", "cat": "ride", "isle": "desert", "isle_need": 3, "w": 5, "d": 4, "h": 9.8, "cost": 5900, "price": 14, "fun": 74, "thrill": 0.45, "run": 28.0, "draw": 24, "stars": 0,
+		"text": "Ein Dschinni steigt aus der Lampe und hebt dich auf seinem Tablett in die Höhe."},
+	"pyramid": {"group": "track", "name": "Pyramidenbahn", "cat": "ride", "isle": "desert", "isle_need": 5, "w": 7, "d": 6, "h": 8.4, "cost": 8200, "price": 18, "fun": 84, "thrill": 0.75, "run": 36.0, "draw": 30, "stars": 0,
+		"text": "Achterbahn um die Pyramide herum und mitten durch ihre dunkle Kammer."},
 	"bob": {"group": "track", "name": "Eisbob", "cat": "ride", "isle": "snow", "isle_need": 0, "w": 7, "d": 6, "h": 6.2, "cost": 6600, "price": 15, "fun": 77, "thrill": 0.7, "run": 34.0, "draw": 26, "stars": 0,
 		"text": "Im Bob den Eiskanal hinunter, einmal um den Schneeberg."},
 	"floe": {"group": "spin", "name": "Tanzende Schollen", "cat": "ride", "isle": "snow", "isle_need": 4, "w": 5, "d": 5, "h": 4.4, "cost": 5600, "price": 13, "fun": 71, "thrill": 0.45, "run": 22.0, "draw": 23, "stars": 0,
@@ -280,6 +286,9 @@ const UPGRADES := {
 	"slide": ["Etwas glatter und flotter.", "Mit goldener Rutschbahn und Hopser am Ende."],
 	"caravan": ["Die Kamele traben etwas munterer.", "Goldene Decken, noch etwas munterer."],
 	"carpet": ["Der Teppich dreht eine Runde mehr.", "Goldene Fransen und noch mehr Schwung."],
+	"scarab": ["Die Käfer fliegen ein Stück höher.", "Noch höher, vor einer großen Tempelwand."],
+	"genie": ["Der Dschinni reckt sich etwas höher.", "Noch höher, bis über die Türme des Palasts."],
+	"pyramid": ["Die Wagen rollen etwas flotter.", "Mit goldener Sonne und noch etwas mehr Schwung."],
 	"bob": ["Der Bob gleitet ein wenig flotter.", "Goldener Bob, noch etwas flotter."],
 	"floe": ["Die Schollen wippen etwas mehr.", "Noch etwas mehr Wellengang."],
 	"zip": ["Die Affen schwingen etwas flotter.", "Goldene Rollen, noch etwas flotter."],
@@ -374,7 +383,36 @@ const MAX_LEVEL := 3
 
 
 static func item(id: String) -> Dictionary:
+	if land != "" and LOCAL.has(land) and LOCAL[land].has(id):
+		var k := id + "@" + land
+		if not _local.has(k):
+			_local[k] = ITEMS[id].merged(LOCAL[land][id], true)
+		return _local[k]
 	return ITEMS[id]
+
+
+## Dieselbe Bude heißt in jedem Land anders.
+const LOCAL := {
+	"desert": {
+		"cocoa": {"name": "Minztee-Stube", "text": "Süßer Tee mit frischer Minze. Toll bei Regen und nach Sonnenuntergang."},
+		"slush": {"name": "Dattelmilch-Bude", "text": "Kalte Milch mit süßen Datteln. Das Beste gegen die Hitze!"},
+		"carousel": {"name": "Kamelkarussell"},
+		"cups": {"name": "Teekannenwirbel"},
+		"bumper": {"name": "Käferscooter"},
+		"slide": {"name": "Dünenrutsche"},
+		"flowers": {"name": "Kaktusbeet"},
+		"bin": {"name": "Müllkäfer"},
+	},
+}
+static var _local := {}
+
+
+## Speisekarte mit den Namen des Landes
+static func menu(id: String) -> Array:
+	var names: Array = {"desert": {"cocoa": ["Kleines Teeglas", "Großer Minztee", "Teekanne"], "slush": ["Kleine Dattelmilch", "Große Dattelmilch", "Dattelmilch XXL"]}}.get(land, {}).get(id, [])
+	if names.is_empty():
+		return MENU[id]
+	return range(MENU[id].size()).map(func(i: int) -> Array: return [names[i]] + (MENU[id][i] as Array).slice(1))
 
 
 ## Diese Dinge dürfen auch direkt auf einem Weg stehen, dann rücken sie an den Rand.
@@ -386,16 +424,26 @@ static func ids(cat: String) -> Array:
 	return ITEMS.keys().filter(func(k: String) -> bool: return ITEMS[k].cat == cat)
 
 
+static var land := ""              ## Land, dessen Kleid die Modelle tragen, siehe dress_desert.gd
+static var _worn := {}
+
 static func mesh(name: String) -> Mesh:
+	if land != "":
+		var n := name + "__" + land
+		if not _worn.has(n):
+			_worn[n] = ResourceLoader.exists("res://assets/meshes/%s.res" % n)
+		if _worn[n]:
+			return load("res://assets/meshes/%s.res" % n)
 	return load("res://assets/meshes/%s.res" % name)
 
 
 static var _pics := {}
 
 static func pic(id: String) -> Texture2D:
-	if not _pics.has("pic_" + id):
-		_pics["pic_" + id] = load("res://assets/thumbs/%s.png" % id)
-	return _pics["pic_" + id]
+	var k := id if land == "" else id + "__" + land
+	if not _pics.has(k):
+		_pics[k] = load("res://assets/thumbs/%s.png" % (k if ResourceLoader.exists("res://assets/thumbs/%s.png" % k) else id))
+	return _pics[k]
 
 
 ## Aus "ice3" wird ["ice", 3]. Ohne Zahl ist es die mittlere Größe.

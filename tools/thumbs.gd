@@ -26,6 +26,8 @@ func _ready() -> void:
 	var cam := Camera3D.new()
 	cam.fov = 28
 	vp.add_child(cam)
+	Catalog.land = OS.get_environment("LAND")   # LAND=desert: dieselben Dinge im Kleid des Landes, Bild heißt <id>__desert
+	var tail := "" if Catalog.land == "" else "__" + Catalog.land
 	var pk := Park.new()
 	var mat := ShaderMaterial.new()
 	mat.shader = load("res://shaders/toy.gdshader")
@@ -164,7 +166,7 @@ func _ready() -> void:
 		await RenderingServer.frame_post_draw
 		var img := vp.get_texture().get_image()
 		img.resize(192, 192, Image.INTERPOLATE_LANCZOS)
-		img.save_png("res://assets/thumbs/%s.png" % id)
+		img.save_png("res://assets/thumbs/%s.png" % (id + tail))
 		n.queue_free()
 		await get_tree().process_frame
 	pk.free()

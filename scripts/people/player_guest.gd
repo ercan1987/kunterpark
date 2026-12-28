@@ -557,7 +557,7 @@ func menu_price(s: Shop, i: int) -> int:
 
 ## Kauf an der Theke: Münze rüber, Ware zurück.
 func buy(s: Shop, i: int) -> void:
-	var m: Array = Catalog.MENU[s.id][i]
+	var m: Array = Catalog.menu(s.id)[i]
 	var cost := menu_price(s, i)
 	if not _afford(cost):
 		return

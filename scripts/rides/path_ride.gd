@@ -18,6 +18,8 @@ const KINDS := {
 		"seats": [[-0.27, 0.43, -0.18], [0.27, 0.43, -0.18]]},
 	"caravan": {"n": 5, "mesh": ["caravan_camel0", "caravan_camel1", "caravan_camel2"], "len": 2.35, "at": 4.6, "half": 0.5, "gap": 0.0, "laps": 1, "lift": 1.0, "cruise": 1.15, "pull": 0.0, "relax": 1.0,
 		"seats": [[0, 1.42, -0.02], [0, 1.42, -0.36]]},
+	"pyramid": {"n": 4, "mesh": ["pyramid_car0", "pyramid_car1", "pyramid_car2"], "len": 1.75, "at": 2.6, "half": 0.38, "gap": 3.4, "laps": 1, "lift": 1.9, "cruise": 2.9, "pull": 6.0, "relax": 0.6,
+		"seats": [[-0.2, 0.5, -0.24], [0.2, 0.5, -0.24]]},
 	"bob": {"n": 3, "mesh": ["bob_car0", "bob_car1", "bob_car2"], "len": 2.3, "at": 2.6, "half": 0.6, "gap": 4.2, "laps": 1, "lift": 1.8, "cruise": 2.9, "pull": 6.0, "relax": 0.6,
 		"seats": [[0, 0.4, 0.2], [0, 0.4, -0.44]]},
 	"zip": {"n": 4, "mesh": ["zip_car0", "zip_car1", "zip_car2"], "len": 1.75, "at": 2.6, "half": 0.95, "gap": 3.4, "laps": 1, "lift": 1.7, "cruise": 2.3, "pull": 3.0, "relax": 0.7,
@@ -160,7 +162,7 @@ func _run(dt: float) -> void:
 			arms_up = true
 			if not _down[i]:
 				_down[i] = true
-				if id in ["flume", "mouse", "bob"]:
+				if id in ["flume", "mouse", "bob", "pyramid"]:
 					Sfx.at("whee", global_position, 0.5)
 		elif _down[i] and slope > -0.12:
 			_down[i] = false

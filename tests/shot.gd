@@ -11,7 +11,7 @@ func _ready() -> void:
 	var trip := Meet.role in ["platz", "gast"]
 	if not stufe2.is_empty(): (load("res://scripts/main.gd") as GDScript).set("next", stufe2); trip = true
 	elif a[0] == "look": (load("res://scripts/main.gd") as GDScript).set("next", {"look": {"isle": a[2], "size": int(a[3]), "seed": 4711}})
-	elif not trip: (load("res://scripts/main.gd") as GDScript).set("next", {} if a[0] == "menu" else {"mode": "story" if a[0] == "story" else "free", "demo": a[0] == "demo", "diff": OS.get_environment("DIFF") if OS.get_environment("DIFF") != "" else "normal"})
+	elif not trip: (load("res://scripts/main.gd") as GDScript).set("next", {} if a[0] == "menu" else {"mode": "story" if a[0] == "story" else "free", "demo": a[0] == "demo", "isle": OS.get_environment("LAND") if OS.get_environment("LAND") != "" else "home", "diff": OS.get_environment("DIFF") if OS.get_environment("DIFF") != "" else "normal"})
 	Look.mode = "test"; Look.level = int(OS.get_environment("STUFE")) if OS.get_environment("STUFE") != "" else 3
 	add_child(main)
 	Look.mode = "test"; Look.level = int(OS.get_environment("STUFE")) if OS.get_environment("STUFE") != "" else 3; main.hud.apply_quality()
@@ -1432,7 +1432,7 @@ func fern() -> void:
 					pk.set_path(c, true)
 		pk.paths_changed()
 		if ids.size() == 1 and id == "jungle": Saves.erase(3); return
-		for b in ["caravan", "carpet", "bob", "floe", "zip", "lily", "comet", "dream", "drink", "fries", "toilet"]:
+		for b in ["caravan", "carpet", "scarab", "genie", "pyramid", "bob", "floe", "zip", "lily", "comet", "dream", "drink", "fries", "toilet"]:
 			if Catalog.item(b).get("isle", id) != id: continue
 			if id == "jungle":
 				for k in pk.buildings.duplicate():
@@ -4077,3 +4077,75 @@ func ruf() -> void:
 	for e: String in ["say", "ads", "come"]:
 		if main.hud._pages == null: main.hud._pages = ParkBook.new(main.hud)
 		main.hud._pages.part = e; main.hud.open_park_book("buzz"); await shot("ruf_" + e, 14)
+
+func neubahn() -> void:
+	# free neubahn <id…>: jede Bahn von außen (U: Anteile der Fahrt, L: Stufen) und aus der Mitfahrt. Beispiel: LAND=desert
+	main.hud.root.visible = false; main.hud._enter_walk(); await get_tree().process_frame
+	var pk: Park = main.park
+	var us := Array((OS.get_environment("U") if OS.get_environment("U") != "" else "0.0,0.3,0.55").split(",")).map(func(x): return float(x))
+	var ls := Array((OS.get_environment("L") if OS.get_environment("L") != "" else "1,3").split(",")).map(func(x): return int(x))
+	for id in OS.get_cmdline_user_args().slice(2):
+		for l in ls:
+			for b in pk.buildings.duplicate(): pk.remove(b, false)
+			pk.crowd.list = [] as Array[Guest]
+			road(8, 22, 31, 23)
+			var d := Catalog.item(id)
+			var r: Ride = pk.place(id, Vector2i(20 - d.w / 2, 22 - d.d), 0, true)
+			for i in range(2, l + 1): r.set_level(i)
+			for i in r.riders.size():
+				var g: Guest = pk.crowd.spawn(); r.riders[i] = g; g.board(r, i)
+			RenderingServer.render_loop_enabled = false
+			r._start(); r.state = Ride.RUN; r.run_t = 0.0
+			var n := 0
+			for u: float in us:
+				while r.run_t < u * r.duration:
+					r.run_t += H; Game.gtime += H; r._run(H)
+				for i in 8: pk.crowd.tick(0.0001)
+				RenderingServer.render_loop_enabled = true
+				var c := r.position + Vector3(0, d.h * 0.42, 0)
+				main.rig.cam.fov = 40; main.rig.set_process(false)
+				main.rig.cam.global_position = c + Vector3(6.5 + d.w * 0.35, d.h * 0.55 + 2.0, 12.0 + d.w * 0.9); main.rig.cam.look_at(c)
+				pk.crowd.draw(); await shot("nb_%s_%d_%d" % [id, l, n], 3)
+				var st: Transform3D = r.seat_transform(mini(1, r.seats.size() - 1))
+				main.rig.cam.fov = 70
+				main.rig.cam.global_transform = Transform3D(st.basis.rotated(st.basis.x, r.cam_tilt), st * r.cam_off).looking_at(st * r.cam_off + (st.basis.rotated(st.basis.x, -r.cam_tilt) * Vector3(0, 0, 1)) * 5.0)
+				await shot("nb_%s_%d_%d_i" % [id, l, n], 2)
+				RenderingServer.render_loop_enabled = false
+				n += 1
+	RenderingServer.render_loop_enabled = true
+
+func landschau() -> void:
+	# look landschau <land> <größe>: fertiger Park im Kleid des Landes, dazu Nahaufnahmen
+	for c in main.hud.get_children(): if c is CanvasItem: c.visible = false
+	main.rig.set_process(false); main.set_process(false)
+	var pk: Park = main.park; sim(40)
+	print("Bahnen ", pk.buildings.filter(func(b): return b is Ride).map(func(b): return b.id))
+	var see := func(n: String, p: Vector3, off: Vector3, fov := 40.0) -> void:
+		main.rig.cam.fov = fov; main.rig.cam.global_position = p + off; main.rig.cam.look_at(p); pk.crowd.draw(); await shot(n, 4)
+	await see.call("bl_weit", Vector3(0, 0, 4), Vector3(14, 34, 44))
+	print("Dreiecke im Bild ", RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME), " Aufrufe ", RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME))
+	await see.call("bl_tor", Vector3(0, 3.2, 40), Vector3(5, 2.5, 17))
+	var n := 0
+	for id in (OS.get_environment("NUR").split(",") if OS.get_environment("NUR") != "" else ["drink", "burger", "toilet", "ferris", "carousel", "cups", "bumper", "slide"]):
+		var l := pk.buildings.filter(func(b): return b.id == id)
+		if l.is_empty(): print("fehlt ", id); continue
+		var b: Building = l[0]; var h := float(b.def.get("h", 2.4)); var w := float(b.def.w)
+		await see.call("bl_%d" % n, b.position + Vector3(0, h * 0.42, 0), b.basis * Vector3(w * 0.5 + 1.0, h * 0.35 + 1.0, w * 1.4 + h * 0.7 + 2.0)); n += 1
+
+func landregeln() -> void:
+	# story landregeln: was darf wo stehen, Freischaltung, alte Parks, Bilder vom Baumenü in der Wüste
+	Saves.use(3); Game.mode = "story"; Game.mission = 30; Game.stars = 40; Game.money = 900000
+	print("daheim verboten ", Catalog.ids("ride").filter(func(k): return Isles.forbids(k) != ""))
+	Game.travel("desert"); await _reload(); main.hud.saves.close()
+	print("Wüste erlaubt ", Catalog.ids("ride").filter(func(k): return Isles.forbids(k) == ""), " | ", Isles.forbids("frog"), " | ", Isles.forbids("comet"))
+	for m in 6:
+		Game.mission = m; print(" Ziel ", m, " frei ", ["caravan", "scarab", "genie", "carpet", "pyramid"].filter(func(k): return Game.is_unlocked(k)))
+	var pk: Park = main.park
+	var f := pk.place("frog", Vector2i(8, 20), 0, true)
+	print("Frosch versetzen vorher '", pk.can_place("frog", Vector2i(8, 20), 0), "'"); pk.lifted = f; print("  beim Versetzen '", pk.can_place("frog", Vector2i(8, 20), 0), "'"); pk.lifted = null
+	Game.mission = 5; await shot("lr_0", 3)
+	for c in ["ride", "shop", "deco", "game"]: main.hud.open_tray(c); await shot("lr_" + c, 6)
+	main.hud.close_tray()
+	var c: Building = pk.place("cocoa", Vector2i(18, 22), 0, true); main.hud.show_building(c); await shot("lr_info", 6)
+	print("Karte ", Catalog.menu("cocoa"))
+	Saves.erase(3)
