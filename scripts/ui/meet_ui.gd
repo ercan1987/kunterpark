@@ -700,16 +700,16 @@ func row(v: VBoxContainer) -> void:
 	var l := UiKit.label("Freunde treffen", 23)
 	l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	r.add_child(l)
-	var b: Button
-	b = UiKit.button("Erlaubt" if Net.parents else "Aus", "", UiKit.GREEN if Net.parents else UiKit.GREY, func() -> void:
+	r.add_child(UiKit.switch(func() -> Array: return ["Erlaubt", UiKit.GREEN] if Net.parents else ["Aus", UiKit.GREY], func() -> void:
 		if Net.parents:
 			Net.parents = false
 			Net.save()
 			if Meet.role == "wirt":
 				meet.close_all()
-			b.text = "Aus"
-			UiKit.style_button(b, UiKit.GREY)
-		else:
-			hud.toast("Tippe im Menü auf „Freunde treffen“. Dort können deine Eltern es erlauben.", "globe", 5.0), Vector2(170, 52), 21)
-	r.add_child(b)
+		else:                          # gleich hier die Eltern fragen, danach geht es zurück zu den Einstellungen
+			hud._settings.queue_free()
+			hud._settings = null
+			_ask(func() -> void:
+				hud.saves.close()
+				hud.open_settings()), Vector2(170, 52), 21))
 	v.add_child(r)

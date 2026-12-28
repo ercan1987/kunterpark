@@ -345,14 +345,8 @@ func open_party() -> void:
 		_firework()
 		saves.close(), Vector2(400, 64), 22))
 	v.add_child(UiKit.button("Parade   %s" % UiKit.num(park.parade.cost()), "parade", UiKit.PINK, _start_parade, Vector2(400, 64), 22))
-	var b: Button
-	b = UiKit.button(" ", "moon", UiKit.PAPER, func() -> void:
-		park.parade.daily = not park.parade.daily
-		b.text = "Jeden Abend: %s" % ("Ja" if park.parade.daily else "Nein")
-		UiKit.style_button(b, UiKit.GREEN if park.parade.daily else UiKit.PAPER), Vector2(400, 56), 20)
-	b.text = "Jeden Abend: %s" % ("Ja" if park.parade.daily else "Nein")
-	UiKit.style_button(b, UiKit.GREEN if park.parade.daily else UiKit.PAPER)
-	v.add_child(b)
+	v.add_child(UiKit.switch(func() -> Array: return ["Jeden Abend: Ja", UiKit.GREEN] if park.parade.daily else ["Jeden Abend: Nein", UiKit.PAPER],
+		func() -> void: park.parade.daily = not park.parade.daily, Vector2(400, 56), 20))
 	v.add_child(UiKit.button("Wagen aussuchen", "brush", UiKit.PAPER, func() -> void:
 		saves.close()
 		friends.open_parade(), Vector2(400, 56), 20))
@@ -1435,6 +1429,9 @@ func _dim() -> Control:
 	c.color = Color(0.17, 0.1, 0.32, 0.45)
 	c.set_anchors_preset(Control.PRESET_FULL_RECT)
 	root.add_child(c)
+	c.child_entered_tree.connect(func(n: Node) -> void:
+		if n is Control and n.get_parent() == c:
+			UiKit.guard.call_deferred(n))
 	return c
 
 
@@ -2210,12 +2207,11 @@ func _bag_page(v: VBoxContainer) -> void:
 ## Mein Zimmer: Regal mit allem, was man je mitgenommen hat.
 func _room_page(v: VBoxContainer) -> void:
 	var g := GridContainer.new()
-	g.columns = 6 if root.size.x > 900.0 else 4
+	g.columns = 8 if root.size.x > 1050.0 else 6 if root.size.x > 900.0 else 4
 	g.add_theme_constant_override("h_separation", 12)
 	g.add_theme_constant_override("v_separation", 12)
 	var shelf := UiKit.panel(Color("d9a873"), 22, 16)
 	shelf.add_child(g)
-	v.add_child(shelf)
 	var got := 0
 	var all := 0
 	for id: String in Catalog.THINGS:
@@ -2224,7 +2220,10 @@ func _room_page(v: VBoxContainer) -> void:
 		all += 1
 		var n: int = Game.home.get(id, 0)
 		got += int(n > 0)
-		g.add_child(_thing_card(id, maxi(1, n), 92, n == 0))
+		var c := _thing_card(id, maxi(1, n), 92, n == 0)
+		c.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		g.add_child(c)
+	v.add_child(UiKit.scroll(shelf, _book_room()))
 	var l := UiKit.label("Mein Zimmer: %d von %d verschiedenen Andenken" % [got, all], 21)
 	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	v.add_child(l)
@@ -2296,6 +2295,11 @@ func _polaroid(t: Texture2D, w: int, text: String) -> PanelContainer:
 	return p
 
 
+## So hoch darf der Inhalt einer Seite im Heft werden, darunter steht noch eine Zeile.
+func _book_room() -> float:
+	return (minf(612.0, root.size.y - 24.0) if root.size.x > 900.0 else root.size.y - 200.0) - 154.0
+
+
 func open_book(tab: String) -> void:
 	if _book:
 		_book.queue_free()
@@ -2359,11 +2363,11 @@ func open_book(tab: String) -> void:
 			g.columns = 4 if root.size.x > 900 else 3
 			g.add_theme_constant_override("h_separation", 10)
 			g.add_theme_constant_override("v_separation", 10)
-			v.add_child(g)
-			for n: String in files.slice(0, 12):
+			for n: String in files.slice(0, 18):
 				var img := Image.load_from_file(PHOTOS + "/" + n)
 				if img:
 					g.add_child(_polaroid(ImageTexture.create_from_image(img), 176, ""))
+			v.add_child(UiKit.scroll(g, _book_room() + 36.0))
 		"look":
 			var lp := LookPage.new(root.size)
 			lp.changed.connect(func() -> void:
@@ -2633,12 +2637,9 @@ func _look_row(v: VBoxContainer) -> void:
 	l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	r.add_child(l)
 	var names := {"auto": "Automatisch", "schoen": "Schön", "schnell": "Schnell"}
-	var b: Button
-	b = UiKit.button(names[Look.mode], "", UiKit.GREEN, func() -> void:
+	r.add_child(UiKit.switch(func() -> Array: return [names.get(Look.mode, "Automatisch"), UiKit.GREEN], func() -> void:
 		Look.choose({"auto": "schoen", "schoen": "schnell"}.get(Look.mode, "auto"))
-		b.text = names[Look.mode]
-		apply_quality(), Vector2(170, 52), 21, "Automatisch passt sich an dein Gerät an")
-	r.add_child(b)
+		apply_quality(), Vector2(170, 52), 21, "Automatisch passt sich an dein Gerät an"))
 	v.add_child(r)
 
 
@@ -2668,14 +2669,7 @@ func _toggle(v: VBoxContainer, text: String, icon: String, get_: Callable, set_:
 	var l := UiKit.label(text, 23)
 	l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	r.add_child(l)
-	var b: Button
-	b = UiKit.button("An", "", UiKit.GREEN, func() -> void:
-		set_.call(not get_.call())
-		b.text = "An" if get_.call() else "Aus"
-		UiKit.style_button(b, UiKit.GREEN if get_.call() else UiKit.GREY), Vector2(96, 52), 21)
-	b.text = "An" if get_.call() else "Aus"
-	UiKit.style_button(b, UiKit.GREEN if get_.call() else UiKit.GREY)
-	r.add_child(b)
+	r.add_child(UiKit.switch(func() -> Array: return ["An", UiKit.GREEN] if get_.call() else ["Aus", UiKit.GREY], func() -> void: set_.call(not get_.call())))
 	v.add_child(r)
 
 
