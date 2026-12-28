@@ -1112,7 +1112,7 @@ func _ready_fx(text: String, p: Vector3) -> void:
 	Fx.burst(park, p, "confetti", 1.2)
 	Fx.fireworks(park, 3, p)
 	Game.toast.emit(text, "party")
-	Game.speak(text)
+	Game.bommel(text)
 
 
 ## Fahrplan: 0-7 s Ankunft, 7-13 s Halt, 13-20 s Abfahrt, dann Pause.

@@ -3781,6 +3781,28 @@ func baukasten2() -> void:
 	t.pen.reopen(); await get_tree().create_timer(0.3).timeout; print("wieder offen ", not t.pen.closed(), " Punkte ", t.coaster.points.size()); await shot("bk_auf", 5)
 	t.track_magic(); t.finish_track(); await shot("bk_ende", 5); print("Vollbildknöpfe ", main.hud._fulls.size())
 
+func klang() -> void:
+	# demo: gibt es alle Töne, und wie abwechslungsreich klingt eine Minute an verschiedenen Stellen?
+	var miss := []
+	for id in RideSounds.RUN:
+		if id != "carousel" and not ResourceLoader.exists("res://assets/audio/go_%s_0.ogg" % id): miss.push_back("go_" + id)
+		for e in RideSounds.RUN[id]: if not Sfx.TAKES.has(e[0]): miss.push_back(e[0])
+	for n in RideSounds.SHOP.values() + Sfx.LIVES.values().map(func(q): return q[0]): if not Sfx.TAKES.has(n): miss.push_back(n)
+	for n in Sfx.TAKES: for k in Sfx.TAKES[n]: if not ResourceLoader.exists("res://assets/audio/%s_%d.ogg" % [n, k]): miss.push_back("%s_%d" % [n, k])
+	print("fehlende Töne ", miss, " Töne ", Sfx.TAKES.size(), " Fassungen ", Sfx.TAKES.values().reduce(func(a, b): return a + b))
+	Sfx.start(); Sfx.logging = true; var all := {}
+	for b in main.park.buildings.filter(func(q): return q is Ride).slice(0, 14):
+		Sfx.log_.clear(); main.rig.jump(b.position, 0.3, 0.7, 16.0); var t := 0.0
+		while t < 60.0: sim(0.05); Sfx.listener = b.position; Sfx.reach = 16.0; Sfx._process(0.05); t += 0.05
+		var c := {}
+		for e in Sfx.log_: c[e[1]] = int(c.get(e[1], 0)) + 1; all[e[1]] = true
+		print(b.id, ": ", Sfx.log_.size(), " Töne je Minute, ", c.size(), " verschiedene ", c)
+	print("insgesamt verschieden ", all.size())
+	var said := 0; var texts := []
+	for m in Game.missions(): texts.push_back(m.tip)
+	for x in texts: if Sfx.say(x) and not Sfx._words.is_empty() or Sfx._mouth.stream: said += 1
+	print("Bommel sagt ", said, " von ", texts.size())
+
 func busweg() -> void:
 	# free: wo wendet der Bus? Mehrere Straßenformen, Haltestelle oben und unten an der Straße
 	var o: Outside = main.park.outside; main.hud.root.visible = false; var n := 0
@@ -4022,3 +4044,36 @@ func trocken() -> void:
 			main.tools.fore.draw(q, q); main.tools.fore.apply()
 		main.tools.set_tool(BuildTools.NONE)
 	o._net(); main.rig.jump(Vector3(-30, 0, 80), 0.0, 1.2, 60.0); await shot("tr_w", 6); main.rig.jump(Vector3(50, 0, 80), 0.0, 1.2, 40.0); await shot("tr_e", 6)
+func andrang() -> void:
+	# Rechenzeit je Schritt bei vielen Gästen
+	await get_tree().process_frame
+	var c: Crowd = main.park.crowd
+	sim(60)
+	for n: int in [100, 200, 300, 400, 500]:
+		while c.list.size() > n: c.list.pop_back()
+		c.prefill(n - c.list.size())
+		sim(1)
+		var a := Time.get_ticks_usec()
+		for i in 60: c.tick(0.05)
+		var b := Time.get_ticks_usec()
+		for i in 60: c.draw()
+		print("Gäste %d (ist %d) tick %.2f ms draw %.2f ms, gewünscht %d" % [n, c.list.size(), (b - a) / 60000.0, (Time.get_ticks_usec() - b) / 60000.0, c.wanted()])
+
+func ruf() -> void:
+	# Bewertungen, Werbung und Andrang nach zwei Parktagen; am Ende Bilder
+	await get_tree().process_frame
+	var p: Park = main.park; var tab := func(n: String) -> void:
+		var o: Dictionary = p.crowd.pulls()
+		print("%s: Tag %d Gäste %d will %d Platz %d Laune %d Ruf %.2f (%d) Werbung %.2f Geld %d" % [n, p.director.day_no, Game.guests, o.want, o.cap, Game.happiness, p.buzz.rating, p.buzz.votes, o.ads, Game.money])
+	Game.money = 400000
+	sim(float(OS.get_environment("VOR")) if OS.get_environment("VOR") != "" else 180.0); tab.call("a"); sim(180); tab.call("b")
+	print("Lob ", p.buzz.top(true), " Ärger ", p.buzz.top(false), " ", p.buzz.bad)
+	for e: Dictionary in p.buzz.posts.slice(0, 14): print("P ", e.stars, " ", e.who, ": ", e.text)
+	for k: String in Buzz.ADS: print("Preis ", k, " ", p.buzz.price(k), " Wirkung ", p.buzz.gain(k))
+	print("Warnung: ", p.buzz.warning())
+	print("gebucht ", p.buzz.book("radio"), " noch mal ", p.buzz.book("radio"))
+	sim(120); tab.call("c Radio"); sim(240); tab.call("d"); print("danach ", p.buzz.gain("radio"))
+	var d := p.director.to_dict(); p.buzz = Buzz.new(p); p.buzz.from_dict(JSON.parse_string(JSON.stringify(d.buzz))); tab.call("geladen")
+	for e: String in ["say", "ads", "come"]:
+		if main.hud._pages == null: main.hud._pages = ParkBook.new(main.hud)
+		main.hud._pages.part = e; main.hud.open_park_book("buzz"); await shot("ruf_" + e, 14)

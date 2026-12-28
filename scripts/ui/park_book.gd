@@ -2,9 +2,9 @@ class_name ParkBook
 extends RefCounted
 ## Das Parkbuch: Heute, Kasse, Geld, Hitliste und Stimmung, mit Bildern statt Zahlenwüste.
 
-const TABS := [["today", "Heute", "sun"], ["desk", "Kasse", "ticket"], ["money", "Geld", "coin"], ["lab", "Erfinden", "idea"], ["league", "Parkliga", "medal"], ["friends", "Freunde", "letter"], ["album", "Album", "album"], ["top", "Hitliste", "trophy"], ["mood", "Stimmung", "smile"]]
+const TABS := [["today", "Heute", "sun"], ["desk", "Kasse", "ticket"], ["money", "Geld", "coin"], ["lab", "Erfinden", "idea"], ["league", "Parkliga", "medal"], ["friends", "Freunde", "letter"], ["album", "Album", "album"], ["top", "Hitliste", "trophy"], ["mood", "Stimmung", "smile"], ["buzz", "Ruf", "megaphone"]]
 const IN := [["gate", "Eintritt", "ticket"], ["ride", "Bahnen", "ride"], ["food", "Buden", "burger"], ["game", "Spielbuden", "target"], ["hotel", "Hotels", "bed"], ["prize", "Belohnungen", "medal"], ["travel", "Parken", "ticket"], ["loan", "Geliehen", "pig"], ["post", "Inselpost", "mail"]]
-const OUT := [["build", "Bauen", "hammer"], ["wages", "Löhne", "staff"], ["upkeep", "Unterhalt", "wrench"], ["lab", "Erfindungen", "idea"], ["loan", "Kreditrate", "pig"], ["other", "Feiern", "party"]]
+const OUT := [["build", "Bauen", "hammer"], ["wages", "Löhne", "staff"], ["upkeep", "Unterhalt", "wrench"], ["ads", "Werbung", "megaphone"], ["lab", "Erfindungen", "idea"], ["loan", "Kreditrate", "pig"], ["other", "Feiern", "party"]]
 const WISH := {
 	"toilet": ["toilet", "müssen mal und finden kein Klo", "Bau noch ein Klohäuschen."],
 	"thirst": ["drink", "haben Durst", "Bau eine Limobude oder den Saftladen."],
@@ -26,6 +26,7 @@ var tab := "today"
 var when := "today"                ## Geld: today oder last
 var list := "ride"                 ## Hitliste: ride, shop, sad
 var ever := false
+var part := "say"                  ## Ruf: say, ads oder come
 var wide := true
 
 
@@ -48,6 +49,7 @@ func fill(v: VBoxContainer, t: String, width: float) -> void:
 		"album": hud.friends.page_album(v, wide)
 		"top": _top(v, width)
 		"mood": _mood(v, width)
+		"buzz": _buzz(v, width)
 
 
 func refresh() -> void:
@@ -131,7 +133,7 @@ func _chips(v: Container, opts: Array, now: String, cb: Callable) -> void:
 	r.alignment = BoxContainer.ALIGNMENT_CENTER
 	v.add_child(r)
 	for o: Array in opts:
-		r.add_child(UiKit.button(o[1], o[2] if o.size() > 2 else "", UiKit.BLUE if o[0] == now else UiKit.PAPER, cb.bind(o[0]), Vector2(140 if wide else 118, 46), 18))
+		r.add_child(UiKit.button(o[1], o[2] if o.size() > 2 else "", UiKit.BLUE if o[0] == now else UiKit.PAPER, cb.bind(o[0]), Vector2(140 if wide else 118, 46) if str(o[1]).length() < 9 else Vector2(180 if wide else 150, 46), 18))
 
 
 # --- Heute ----------------------------------------------------------------------------------
@@ -668,3 +670,188 @@ func _mood(v: VBoxContainer, width: float) -> void:
 		c.add_child(UiKit.label("Besucher %s" % WISH[k][1], 19))
 		c.add_child(UiKit.label(WISH[k][2], 16, UiKit.SOFT))
 	_advice(v)
+
+
+# --- Ruf: Bewertungen, Werbung, Andrang -----------------------------------------------------
+
+func _buzz(v: VBoxContainer, width: float) -> void:
+	_chips(v, [["say", "Bewertungen", "star"], ["ads", "Werbung", "megaphone"], ["come", "Andrang", "people"]], part, func(p: String) -> void:
+		part = p
+		hud.open_park_book("buzz"))
+	match part:
+		"say": _say(v)
+		"ads": _ads(v)
+		"come": _come(v, width)
+
+
+static func stars(n: float, size: int) -> HBoxContainer:
+	var r := UiKit.row(1)
+	for i in 5:
+		var s := UiKit.icon("star", size)
+		s.modulate.a = 1.0 if n >= i + 0.75 else 0.62 if n >= i + 0.25 else 0.16
+		r.add_child(s)
+	return r
+
+
+func _say(v: VBoxContainer) -> void:
+	var b := park.buzz
+	if b.posts.is_empty():
+		v.add_child(_para("Noch hat niemand etwas geschrieben. Wer nach Hause geht, bewertet deinen Park: was toll war und was genervt hat."))
+		return
+	var head := UiKit.row(14)
+	head.alignment = BoxContainer.ALIGNMENT_CENTER
+	v.add_child(head)
+	head.add_child(UiKit.label(("%.1f" % b.rating).replace(".", ","), 44, UiKit.INK, UiKit.bold))
+	var hc := UiKit.col(-2)
+	hc.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	head.add_child(hc)
+	hc.add_child(stars(b.rating, 32))
+	hc.add_child(UiKit.label("%s Bewertungen" % UiKit.num(b.votes), 16, UiKit.SOFT))
+	# Lob und Ärger nebeneinander
+	var two: Container = UiKit.row(10) if wide else UiKit.col(8)
+	v.add_child(two)
+	for nice: bool in [true, false]:
+		var p := UiKit.panel(Color("e2f7e4") if nice else Color("ffe3ea"), 20, 12)
+		(p.get_theme_stylebox("panel") as StyleBoxFlat).shadow_size = 0
+		p.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		two.add_child(p)
+		var c := UiKit.col(5)
+		p.add_child(c)
+		c.add_child(UiKit.label("Das loben sie" if nice else "Das nervt sie", 19, UiKit.INK, UiKit.bold))
+		var t := b.top(nice)
+		if t.is_empty():
+			c.add_child(UiKit.label("Noch nichts Besonderes." if nice else "Nichts! Weiter so.", 17, UiKit.SOFT))
+		for k: String in t:
+			var r := UiKit.row(8)
+			c.add_child(r)
+			r.add_child(UiKit.pic(load("res://assets/thumbs/%s.png" % k.get_slice(":", 1)), 40) if ":" in k else UiKit.icon(b.icon_of(k, nice), 32))
+			var tc := UiKit.col(-3)
+			tc.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			r.add_child(tc)
+			var n := b.name_of(k) if nice else str(Buzz.BAD[k][1])
+			tc.add_child(UiKit.label(n.left(1).to_upper() + n.substr(1), 18))
+			if not nice:
+				var h := _para(Buzz.BAD[k][3])
+				h.add_theme_font_size_override("font_size", 15)
+				h.add_theme_color_override("font_color", UiKit.SOFT)
+				tc.add_child(h)
+	for e: Dictionary in b.posts.slice(0, 12):
+		v.add_child(_post(e))
+	b.read()
+
+
+func _post(e: Dictionary) -> Control:
+	var p := UiKit.panel(Color("ffffff"), 20, 10)
+	var box := p.get_theme_stylebox("panel") as StyleBoxFlat
+	box.shadow_size = 0
+	if e.get("new", false):
+		box.border_color = UiKit.YELLOW
+		box.set_border_width_all(3)
+	var r := UiKit.row(12)
+	p.add_child(r)
+	var n := int(e.stars)
+	r.add_child(UiKit.icon("smile" if n >= 4 else "meh" if n == 3 else "sad", 46))
+	var c := UiKit.col(0)
+	c.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	r.add_child(c)
+	var top := UiKit.row(8)
+	c.add_child(top)
+	top.add_child(UiKit.label(str(e.who), 18, UiKit.INK, UiKit.bold))
+	top.add_child(stars(n, 20))
+	var day := park.director.day_no - int(e.day)
+	top.add_child(UiKit.label("heute" if day <= 0 else "gestern" if day == 1 else "vor %d Tagen" % day, 15, UiKit.SOFT))
+	c.add_child(_para(str(e.text)))
+	var l := UiKit.row(3)
+	l.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	r.add_child(l)
+	l.add_child(UiKit.icon("heart", 22))
+	l.add_child(UiKit.label(str(int(e.likes)), 16, UiKit.SOFT))
+	return p
+
+
+func _ads(v: VBoxContainer) -> void:
+	var b := park.buzz
+	v.add_child(_para("Werbung holt für kurze Zeit mehr Leute. Dieselbe Werbung direkt noch mal wirkt schwächer."))
+	var w := b.warning()
+	if w != "":
+		var wp := UiKit.panel(Color("ffe3ea"), 20, 10)
+		(wp.get_theme_stylebox("panel") as StyleBoxFlat).shadow_size = 0
+		v.add_child(wp)
+		var wr := UiKit.row(10)
+		wp.add_child(wr)
+		wr.add_child(UiKit.icon("warn", 38))
+		var wl := _para(w)
+		wl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		wr.add_child(wl)
+	for k: String in Buzz.ADS:
+		var a: Array = Buzz.ADS[k]
+		var on := b.running(k)
+		var p := UiKit.panel(Color("fff1c4") if on else Color("ffffff"), 20, 12)
+		(p.get_theme_stylebox("panel") as StyleBoxFlat).shadow_size = 0
+		v.add_child(p)
+		var r := UiKit.row(12)
+		p.add_child(r)
+		r.add_child(UiKit.icon(a[1], 48))
+		var c := UiKit.col(0)
+		c.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		r.add_child(c)
+		var g := int(round((float(b.ads.get(k + "_g", 0.0)) if on else b.gain(k)) * 100.0))
+		c.add_child(UiKit.label("%s: etwa %s%d %% Gäste" % [a[0], "+" if g >= 0 else "", g], 20, UiKit.INK if g >= 0 else UiKit.PINK, UiKit.bold))
+		c.add_child(_para(a[6]))
+		if on:
+			var left := UiKit.label("", 18, UiKit.INK, UiKit.bold)
+			left.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+			r.add_child(left)
+			var f := func() -> void: left.text = "läuft noch %d %%" % int(100.0 * maxf(0.0, float(b.ads[k]) - b.now()) / (float(a[4]) * Director.DAY))
+			f.call()
+			live.push_back(f)
+		else:
+			var price := b.price(k)
+			var bt := UiKit.button(UiKit.num(price), "coin", UiKit.GREEN if Game.can_pay(price) else UiKit.PAPER, func() -> void:
+				if b.book(k):
+					Sfx.ui("fanfare")
+					hud.open_park_book("buzz")
+				else:
+					Sfx.ui("uh"), Vector2(150, 56), 20)
+			bt.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+			bt.disabled = Game.mode == "visit" or not Game.can_pay(price)
+			r.add_child(bt)
+
+
+## Warum kommen gerade so viele und nicht mehr?
+func _come(v: VBoxContainer, _width: float) -> void:
+	var o := park.crowd.pulls()
+	v.add_child(UiKit.label("So viele Leute lockt dein Park an", 20, UiKit.INK, UiKit.bold))
+	var most: float = maxf(1.0, maxf(o.rides, maxf(o.shops, maxf(o.deco, o.stay))))
+	for e: Array in [["ride", "Bahnen", o.rides], ["shop", "Buden", o.shops], ["deco", "Deko und Themen", o.deco], ["hotel", "Hotels und Anreise", o.stay]]:
+		var r := UiKit.row(10)
+		v.add_child(r)
+		r.add_child(UiKit.icon(e[0], 34))
+		var l := UiKit.label(e[1], 18)
+		l.custom_minimum_size.x = 190
+		r.add_child(l)
+		var bar := UiKit.bar(float(e[2]) / most, UiKit.BLUE, 120, 18)
+		bar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		bar.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		r.add_child(bar)
+		var n := UiKit.label(str(int(e[2])), 18, UiKit.INK, UiKit.bold)
+		n.custom_minimum_size.x = 52
+		n.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+		r.add_child(n)
+	v.add_child(UiKit.label("Das macht mehr oder weniger daraus", 20, UiKit.INK, UiKit.bold))
+	var g := GridContainer.new()
+	g.columns = 5 if wide else 3
+	g.add_theme_constant_override("h_separation", 8)
+	g.add_theme_constant_override("v_separation", 8)
+	v.add_child(g)
+	for e: Array in [["smile", "Laune", o.mood], ["ticket", "Eintritt", o.gate], ["star", "Ruf", o.fame], ["megaphone", "Werbung", o.ads], ["party", "Feste und mehr", o.more]]:
+		var pc := int(round((float(e[2]) - 1.0) * 100.0))
+		_tile(g, e[0], e[1], func() -> Array: return [("+" if pc > 0 else "") + "%d %%" % pc], Color("e2f7e4") if pc > 0 else Color("ffe3ea") if pc < 0 else Color("f3ecdd"))
+	var full: bool = int(o.want) >= int(o.cap)
+	v.add_child(_para("Zusammen möchten %d Leute hier sein, Platz ist für %d. Jetzt sind %d da." % [int(o.want), int(o.cap), Game.guests]))
+	var tip := "Dein Park ist voll! " + ("Eine größere Insel macht Platz für mehr." if Park.land < 3 and Look.level > 1 else "Auf diesem Gerät ist hier Schluss, damit alles flüssig bleibt." if park.crowd.cap() < Crowd.ROOM[clampi(Park.land, 0, 3)] else "Mehr passen wirklich nicht hinein. Jetzt zählen gute Laune und Einnahmen.") if full else ""
+	if tip == "":
+		tip = "Eine neue Art von Bahn lockt voll an, eine zweite von derselben Art nur noch halb. " + ("Du hast %d doppelte." % int(o.same) if int(o.same) > 0 else "Bei dir ist jede anders, prima!")
+		if float(o.mood) < 1.1:
+			tip = "Bessere Laune bringt gerade am meisten. Unter „Bewertungen“ steht, was die Leute nervt."
+	v.add_child(_para(tip))

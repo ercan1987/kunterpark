@@ -29,6 +29,7 @@ var rascals: Rascals
 var cams: Cams
 var world: World
 var director: Director
+var buzz: Buzz                     ## Ruf und Werbung
 var trouble: Trouble
 var meet: Meet
 var desk: Desk
@@ -96,6 +97,7 @@ func _ready() -> void:
 	cams = Cams.new(self)
 	add_child(cams)
 	trouble = Trouble.new(self)
+	buzz = Buzz.new(self)
 	director = Director.new()
 	director.park = self
 	add_child(director)

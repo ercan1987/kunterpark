@@ -137,6 +137,8 @@ func _run(dt: float) -> void:
 	arms_up = style() != "mono" and (track.tan_[i].y < -0.25 or track.in_loop[i] == 1)
 	if arms_up and randf() < dt * 0.8:
 		Sfx.at("whee", _train[0].global_position, 0.9)
+	if track.tan_[i].y < -0.35 and randf() < dt * 1.4:
+		Sfx.at("whoosh", _train[0].global_position, 0.6)
 	if track.lift[i] == 1:
 		_clack -= dt
 		if _clack <= 0.0:

@@ -387,6 +387,8 @@ func confirm() -> void:
 	var b := park.place(item, ghost.origin, rot, free)
 	co().built()
 	Sfx.ui("place")
+	if b is Ride:
+		Sfx.ui("go_" + b.id, 0.6)
 	Fx.burst(park, b.position, "dust", maxf(b.size.x, b.size.y) * 0.9)
 	var tw := b.create_tween()
 	b.scale = Vector3(0.7, 0.2, 0.7)

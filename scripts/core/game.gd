@@ -291,6 +291,14 @@ func check_mission() -> void:
 
 # --- Vorlesen ----------------------------------------------------------------
 
+## Bommel sagt etwas: mit seiner eigenen Stimme, sonst liest der Browser vor.
+func bommel(text: String) -> void:
+	if voice:
+		DisplayServer.tts_stop()
+	if not Sfx.say(text):
+		speak(text)
+
+
 func speak(text: String, pitch := 1.15) -> void:
 	if not voice:
 		return

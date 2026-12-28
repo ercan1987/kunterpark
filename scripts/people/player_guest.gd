@@ -21,6 +21,7 @@ var _roll := Vector3.ZERO
 var _door := 0                     ## gewählte Klotür
 var patch := 0.0                   ## so lange schützt das Dino-Pflaster noch
 var _queasy := 0.0                 ## so lange ist einem noch flau
+var _tread := 0.0
 var _off := Vector3.INF            ## dorthin gleitet man, wenn man über einem Haus herunterkommt
 var _bench: Building
 var _hammer := {}
@@ -136,6 +137,11 @@ func _free(dt: float) -> void:
 	if v.length() < 0.1 and _roll.length() < 0.25:
 		_roll = Vector3.ZERO
 	pose = 33 if scoot else 0
+	_tread += _roll.length() * dt
+	if _tread > (1.5 if not scoot else 5.0):
+		_tread = 0.0
+		if pos.y < 0.4:                 # Schritte: Pflaster klingt anders als Wiese, Sand und Schnee
+			Sfx.own("skate" if scoot else "step" if park.is_path(cell) and not outdoors else "grass", pos, 0.3 if not scoot else 0.22)
 	if _roll != Vector3.ZERO:
 		if not scoot:
 			pose = 1

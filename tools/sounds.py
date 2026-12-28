@@ -20,7 +20,7 @@ from scipy.signal import butter, sosfiltfilt, fftconvolve, resample_poly
 
 SR = 44100
 ROOT = os.path.abspath(sys.argv[1])
-ONLY = sys.argv[2:]
+ONLY = sys.argv[2:] if __name__ == '__main__' else []
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'assets', 'audio')
 FSD = list(csv.DictReader(open(f'{ROOT}/moyutv-sound-library/attribution.csv', encoding='utf-8-sig')))
 ESC = {}
@@ -336,11 +336,16 @@ def credits():
     open(f'{OUT}/QUELLEN.md', 'w').write('\n'.join(L) + '\n')
 
 
-os.makedirs(OUT, exist_ok=True)
-want = lambda n: not ONLY or n in ONLY
-for name, vs in S.items():
-    if want(name):
-        for i, (k, a, b, p) in enumerate(vs): save(f'{name}_{i}', cut(pitch(load(k, a, b), p), **FMT.get(name, {})))
-for f in (nature, waltz, stroll, lullaby, parade, show, little, extras):
-    if want(f.__name__): f()
-if not ONLY: credits()
+def main():
+    os.makedirs(OUT, exist_ok=True)
+    want = lambda n: not ONLY or n in ONLY
+    for name, vs in S.items():
+        if want(name):
+            for i, (k, a, b, p) in enumerate(vs): save(f'{name}_{i}', cut(pitch(load(k, a, b), p), **FMT.get(name, {})))
+    for f in (nature, waltz, stroll, lullaby, parade, show, little, extras):
+        if want(f.__name__): f()
+    if not ONLY: credits()
+
+
+if __name__ == '__main__':
+    main()

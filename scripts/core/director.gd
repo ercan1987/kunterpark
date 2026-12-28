@@ -110,6 +110,7 @@ func _new_day() -> void:
 	trend = (built if not built.is_empty() and randf() < 0.6 else shops).pick_random()
 	_make_goal()
 	park.league.new_day()
+	park.buzz.new_day()
 	plan.clear()
 	if day_no >= 2 and wish == "" and day_no % 2 == 0:
 		plan.push_back({"at": randf_range(55, 95), "kind": "wish"})
@@ -169,6 +170,11 @@ static func earned(d: Dictionary) -> int:
 		for k: String in i:
 			n += int(i[k]) if not k in ["prize", "post"] else 0
 	return n
+
+
+## Was der Park zuletzt an einem Tag eingenommen hat, danach richten sich die Preise der Werbung.
+func usual_day() -> float:
+	return _usual("earn", 1500.0)
 
 
 func _usual(key: String, least: float) -> float:
@@ -422,7 +428,7 @@ func _end_day() -> void:
 	var mood := float(today.mood) / maxf(1.0, float(today.n))
 	var earned: int = Game.earned - int(today.earn)
 	var grade := 3 if medal == 3 and mood >= 65.0 else 2 if medal >= 2 or medal == 1 and mood >= 78.0 else 1 if medal == 1 or earned > int(today.costs) else 0
-	var rep := {"day": day_no, "earn": earned, "costs": int(today.costs), "visits": _visits() - int(today.visits), "mood": int(mood), "goal": goal_done, "medal": medal, "grade": grade, "news": "", "extra": today.get("extra", {})}
+	var rep := {"day": day_no, "earn": earned, "costs": int(today.costs), "visits": _visits() - int(today.visits), "mood": int(mood), "goal": goal_done, "stars": park.buzz.rating, "medal": medal, "grade": grade, "news": "", "extra": today.get("extra", {})}
 	history.push_back({"day": day_no, "in": today.get("in", {}), "out": today.get("out", {}), "came": int(today.get("came", 0)), "peak": int(today.get("peak", 0)), "mood": int(mood), "visits": rep.visits, "curve": today.get("curve", [])})
 	if history.size() > 1:
 		history[-2].erase("curve")
@@ -502,7 +508,7 @@ func bail_out() -> String:
 
 
 func to_dict() -> Dictionary:
-	return {"no": day_no, "t": t, "trend": trend, "goal": goal, "done": goal_done, "medal": medal, "offers": offers, "wish": wish, "buffs": buffs, "old": _old_wishes, "league": park.league.to_dict(), "debt": debt, "gifts": gifts, "today": today, "history": history}
+	return {"no": day_no, "t": t, "trend": trend, "goal": goal, "done": goal_done, "medal": medal, "offers": offers, "wish": wish, "buffs": buffs, "old": _old_wishes, "league": park.league.to_dict(), "buzz": park.buzz.to_dict(), "debt": debt, "gifts": gifts, "today": today, "history": history}
 
 
 func from_dict(d: Dictionary) -> void:
@@ -521,6 +527,7 @@ func from_dict(d: Dictionary) -> void:
 	buffs = d.get("buffs", []).filter(func(e: Dictionary) -> bool: return Wishes.LIST.has(e.get("id", "")) or str(e.get("id", "")).begins_with("t_"))
 	_old_wishes = d.get("old", [])
 	park.league.from_dict(d.get("league", {}))
+	park.buzz.from_dict(d.get("buzz", {}))
 	if not goal.has("steps"):
 		_make_goal.call_deferred()     # Spielstand von früher
 	debt = int(d.debt)

@@ -124,6 +124,8 @@ var ticket := ""                   ## Karte von der Kasse: day, eve, fam, band
 var purse := 1.0                   ## wie viel ihm der Eintritt im Vergleich zu Desk.fair() wert ist
 var keen := 4.0                    ## wie oft er fahren will, wichtig fürs Alles-drin-Band
 var ride_next := true
+var saw := {}                      ## was er für die Bewertung behält: Schlagwort -> Gewicht, „-“ davor heißt schlecht
+var hyped := false                 ## kam wegen der Werbung und erwartet etwas
 var fam: Family                    ## gehört zu einer Familie, sonst null
 
 
@@ -170,6 +172,16 @@ func feel(d: float, i := "") -> void:
 			Sfx.at("giggle", pos, 0.5)
 		elif d < -8.0 and i == "sad" and scale < 0.95:
 			Sfx.at("cry", pos, 0.35)
+
+
+## Das fehlt oder nervt: für Bommels Hinweise und die eigene Bewertung.
+func miss(what: String, much := 1.0) -> void:
+	crowd.wish(what)
+	saw["-" + what] = float(saw.get("-" + what, 0.0)) + much
+
+
+func keep(tag: String, much: float) -> void:
+	saw[tag] = float(saw.get(tag, 0.0)) + much
 
 
 func thought() -> String:
@@ -322,7 +334,7 @@ func tick(dt: float) -> void:
 			if t > 75.0 / l and i > 4 and randf() < dt * 0.05 * l:
 				ride.queue.erase(self)
 				feel(-10.0, "clock")
-				crowd.wish("line")
+				miss("line")
 				_back_to_path()
 		BOARD:
 			t += dt / 0.55
@@ -371,6 +383,7 @@ func tick(dt: float) -> void:
 				toilet = 12.0
 				stubborn = false
 				feel(-22.0, "sad")
+				saw["-toilet"] = 3.0
 			if t > 2.4:
 				state = WALK
 		CHEER:
@@ -393,6 +406,7 @@ func tick(dt: float) -> void:
 				park.add_litter(cell, Vector3(p.x, 0.012, p.z), "sick")
 				park.director.note("extra", "sick")
 				feel(-8.0, "sick")
+				saw["-sick"] = 2.0
 				# Das steckt an: Wer gerade gegessen hat und zusieht, dem wird auch flau
 				for o in crowd.list:
 					if o != self and not o.is_player and o.state == WALK and o.ate > 35.0 and o.pos.distance_to(pos) < 3.2 and randf() < 0.16:
@@ -567,6 +581,8 @@ func _grid_walk(dt: float) -> void:
 	var b := park.beauty[Park.ix(cell)]
 	if b > 0.0:
 		feel(minf(b, 14.0) * 0.022)
+		if b > 5.0:
+			keep("pretty", 0.012)
 	if fam and fam.lead == self:
 		feel(0.05)
 	if park.litter.has(cell):
@@ -574,7 +590,9 @@ func _grid_walk(dt: float) -> void:
 			feel(-0.35 if l.kind in Park.WIND else -1.2)
 		if randf() < 0.12:
 			show("trash")
-			crowd.wish("dirty")
+			miss("dirty")
+	elif park.director._clean > 93.0 and randf() < 0.03:
+		keep("clean", 0.3)
 	if inspector:
 		crowd.inspect(self)
 	if held == "trash" and spot.is_empty() and state != LEAVE:
@@ -647,7 +665,7 @@ func _grid_walk(dt: float) -> void:
 			return
 		if randf() < 0.12:
 			show("sleepy")
-			crowd.wish("tired")
+			miss("tired")
 	think_t -= 1.0
 	if think_t <= 0.0:
 		think_t = randf_range(1.0, 4.0)
@@ -762,7 +780,7 @@ func _choose() -> void:
 			return
 		if want != "rain" and randf() < 0.35:
 			show({"toilet": "toilet", "thirst": "drink", "hunger": "burger"}[want])
-			crowd.wish(want)
+			miss(want)
 	# Extras: Karte, Taschengeld, Andenken, Spielbuden, Naschen
 	# nach Naschen, Spielen oder Ausruhen zieht es alle zuerst auf eine Bahn
 	var extra := ""
@@ -803,7 +821,7 @@ func _choose() -> void:
 		if cost > fair * 1.7:
 			if randf() < 0.12:
 				show("money")
-				crowd.wish("price")
+				miss("price")
 			continue
 		# Wurzel: Mega-Bahnen ziehen mehr, aber die anderen bleiben nicht leer
 		var sc := sqrt(r.joy()) * 7.0 * (1.0 - 0.5 * absf(brave - r.thrill)) - d * (0.24 if knows_map else 0.36) - r.queue.size() * 2.4
@@ -825,7 +843,7 @@ func _choose() -> void:
 	ride_next = false
 	if best == null and randf() < 0.05 * l:
 		show("sleepy")
-		crowd.wish("bored")
+		miss("bored")
 		feel(-1.5 * l)
 
 
@@ -851,7 +869,7 @@ func _find_shop(need: String) -> Building:
 		if need == "rain" and umbrella:
 			continue
 		if b.price > float(b.def.price) * (1.7 + 0.8 * (b.level - 1) + Themes.bonus(b) * 2.0 + (0.4 if park.research.has("recipe") else 0.0)) * park.director.fx("shop") / (1.0 + 0.25 * (l - 1.0)) + 1.0:
-			crowd.wish("price")
+			miss("price")
 			continue
 		var d := park.dist(b.gate())[Park.ix(cell)]
 		if d < 0:
@@ -919,7 +937,7 @@ func _at_desk(dt: float) -> void:
 		happy = maxf(20.0, happy - dt * 0.15 * park.director.level())
 	if t > 75.0 and i > 3 and randf() < dt * 0.02 * park.director.level():
 		park.desk.leave(self)
-		crowd.wish("line")
+		miss("line")
 		show("clock", 3.0)
 		_go_away()
 
@@ -944,6 +962,7 @@ func admitted(id: String, paid: float, lane: int, i: int) -> void:
 	park.desk.spin(lane)
 	if paid < park.desk.fair() * 0.7:
 		happy = minf(100.0, happy + 6.0)
+		keep("cheap", 0.9)
 
 
 func _enter() -> void:
@@ -977,6 +996,7 @@ func _search_way() -> void:
 	if way.is_empty():
 		show("sad", 5.0)
 		park.director.note("extra", "astray")
+		saw["-lost"] = 3.0
 		state = LEAVE
 		t = 0.0
 		exit_by = came
@@ -992,6 +1012,7 @@ func turn_away() -> void:
 	park.desk.leave(self)
 	show("money", 4.0)
 	happy = 20.0
+	saw["-price"] = 3.0
 	_go_away()
 
 
@@ -1045,7 +1066,9 @@ func _after_ride() -> void:
 	if fam:
 		fam.rode[ride.id] = float(fam.rode.get(ride.id, 0.0)) * 0.5 + ride.joy()
 	var match_ := 1.0 - 0.6 * absf(brave - ride.thrill)
-	feel(ride.joy() * 0.24 * match_ / (0.6 + 0.4 * int(ridden[k]) * park.director.level()))
+	var fun := ride.joy() * 0.24 * match_ / (0.6 + 0.4 * int(ridden[k]) * park.director.level())
+	feel(fun)
+	keep("ride:" + ride.id, fun * 0.09)
 	think_t = randf_range(0.0, 2.0)
 	dizzy += ride.thrill * 0.55 + (0.25 if ride.whirls or ride.def.get("group", "") == "spin" else 0.0)
 	var shaky := 1.0
@@ -1235,6 +1258,8 @@ func _serve(dt: float) -> void:
 					Sfx.at("pour", s.global_position, 0.6)
 				elif s.def.need == "treat":
 					Sfx.at("paper", s.global_position, 0.6)
+				if RideSounds.SHOP.has(s.id):
+					Sfx.at(RideSounds.SHOP[s.id], s.global_position, 0.5)
 				var th := thing_of(s)
 				if th != "":
 					crowd.toss(th, s.counter(), hand_pos(), 0.45, 0.45)
@@ -1450,6 +1475,7 @@ func _at_spot(dt: float) -> void:
 				pose = 2
 				feel(dt * 0.9)
 				age -= dt * 0.5
+				keep("rest", dt * 0.012)
 				tired = maxf(0.0, tired - dt * (7.0 if b.id == "lounger" else 5.0))
 				if tired > 45.0 and icon_t <= 0.0 and randf() < dt * 0.3:
 					show("sleepy", 1.8)
@@ -1626,10 +1652,13 @@ func apply_shop(s: Shop) -> void:
 		"game":
 			if randf() < float(d.win) + 0.12 * (s.level - 1):
 				feel(10.0, "party")
+				keep("game", 1.2)
 				plush = plush or randf() < 0.4
 	if d.need in ["hunger", "thirst"]:
 		take_food(Catalog.MENU[s.id][order][4], portion_of(d, order, boost))
 	var again := int(eaten.get(s.id, 1))
+	if d.need in ["hunger", "treat"] and d.group == "food":
+		keep("food:" + s.id, 0.35 * boost + (0.8 if s.id == fav else 0.0))
 	feel(float(d.fun) * boost * minf(1.6, s.hot()) / (0.5 + 0.5 * again) + (6.0 if s.id == fav else 0.0), "heart" if randf() < 0.35 else "")
 
 
