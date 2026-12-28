@@ -146,6 +146,14 @@ const ITEMS := {
 		"text": "Dreh am Rad und hoffe auf den Hauptgewinn."},
 	"game_strong": {"name": "Hau den Lukas", "cat": "game", "w": 3, "d": 2, "h": 7.0, "cost": 1400, "price": 5, "need": "game", "gain": 0, "fun": 19, "win": 0.35, "litter": 0.0, "draw": 7, "stars": 11, "held": "", "dry": 0,
 		"text": "Wer haut am stärksten? Kling!"},
+	"game_rings": {"name": "Ringe werfen", "cat": "game", "w": 3, "d": 2, "h": 5.0, "cost": 1000, "price": 4, "need": "game", "gain": 0, "fun": 15, "win": 0.5, "litter": 0.0, "draw": 5, "stars": 2, "held": "", "dry": 0,
+		"text": "Ein Ring, eine Flasche, eine ruhige Hand."},
+	"game_race": {"name": "Tierrennen", "cat": "game", "w": 5, "d": 3, "h": 6.4, "cost": 4800, "price": 6, "need": "game", "gain": 0, "fun": 24, "win": 0.3, "litter": 0.0, "draw": 13, "stars": 6, "held": "", "dry": 0,
+		"text": "Fünf treten an: Rolle Kugeln in die Löcher, dann rennt dein Tier. In jedem Land läuft ein anderes!"},
+	"game_whack": {"name": "Krakel-Klopfen", "cat": "game", "w": 3, "d": 2, "h": 5.4, "cost": 1600, "price": 5, "need": "game", "gain": 0, "fun": 18, "win": 0.45, "litter": 0.0, "draw": 7, "stars": 9, "held": "", "dry": 0,
+		"text": "Krakel schaut heraus? Patsch! Aber triff nicht Bommel."},
+	"game_claw": {"name": "Sternengreifer", "cat": "game", "w": 3, "d": 2, "h": 6.2, "cost": 2200, "price": 7, "need": "game", "gain": 0, "fun": 20, "win": 0.35, "litter": 0.0, "draw": 9, "stars": 12, "held": "", "dry": 0,
+		"text": "Angle dir eine Kapsel. Die goldenen sind am schwersten zu fassen."},
 	# Hotels und Anreise. "fixed" steht nicht auf dem Raster, sondern vor dem Tor.
 	"hotel_tent": {"name": "Zeltplatz", "cat": "hotel", "w": 3, "d": 3, "h": 3.0, "cost": 3000, "price": 10, "beds": 6, "fun": 12, "draw": 4, "stars": 3,
 		"text": "Übernachten am Lagerfeuer. 6 Betten."},
@@ -328,6 +336,9 @@ const THINGS := {
 	"camera": {"name": "Spielzeugkamera", "kind": "toy"},
 	"hat0": {"name": "Hasenohren", "kind": "hat"}, "hat1": {"name": "Zauberhut", "kind": "hat"}, "hat2": {"name": "Krone", "kind": "hat"},
 	"hat3": {"name": "Blumenkranz", "kind": "hat"}, "hat4": {"name": "Strohhut", "kind": "hat"}, "hat5": {"name": "Hexenhut", "kind": "hat"}, "hat6": {"name": "Bommelmütze", "kind": "hat"},
+	"hat7": {"name": "Kochmütze", "kind": "hat"}, "hat8": {"name": "Piratenhut", "kind": "hat"}, "hat9": {"name": "Astronautenhelm", "kind": "hat"}, "hat11": {"name": "Feenkranz", "kind": "hat"},
+	"hat13": {"name": "Dino-Kapuze", "kind": "hat"}, "hat14": {"name": "Roboterkopf", "kind": "hat"}, "hat15": {"name": "Wikingerhelm", "kind": "hat"},
+	"bigbear": {"name": "Riesen-Kuschelbär", "kind": "toy"}, "horse": {"name": "Steckenpferd", "kind": "toy"}, "sword": {"name": "Schaumschwert", "kind": "toy"},
 	"balloon": {"name": "Luftballon", "kind": "balloon"},
 }
 

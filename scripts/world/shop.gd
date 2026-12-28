@@ -8,7 +8,10 @@ const STANDS := [Vector2(0, 2.45), Vector2(-1.5, 2.45), Vector2(1.5, 2.45)]
 const DIRTY := 24.0              ## so viele Besuche hält ein Klo sauber
 
 var line: Array[Guest] = []      ## wer ansteht, der Erste wird bedient
-var stands: Array = [null, null, null]      ## Spielbuden: drei spielen gleichzeitig
+const RACE := [Vector2(0, 3.3), Vector2(-1.7, 3.3), Vector2(1.7, 3.3), Vector2(-3.4, 3.3), Vector2(3.4, 3.3)]
+var stands: Array = [null, null, null]      ## Spielbuden: drei spielen gleichzeitig, beim Tierrennen fünf
+var _beasts: Array[Node3D] = []
+var _run: Array[float] = []
 var cabins: Array = [null, null]   ## links Mädchen, rechts Jungen
 var wear := 0.0
 var broken := false
@@ -27,6 +30,14 @@ func _build() -> void:
 	_model = part(id if def.cat == "game" else "shop_" + id)
 	if ResourceLoader.exists("res://assets/meshes/seller_shop_%s.res" % id):
 		_seller = part("seller_shop_" + id, _model)
+	if id == "game_race":
+		stands = [null, null, null, null, null]
+		for i in 5:
+			var b := part(ModelsFair.RACERS.get(Game.isle, "race_horse"), _model)
+			b.scale = Vector3.ONE * 0.86
+			_beasts.push_back(b)
+			_run.push_back(0.0)
+			_beast(i)
 	if id == "toilet":
 		for i in 2:
 			var h := Node3D.new()
@@ -56,10 +67,36 @@ func tick(dt: float) -> void:
 		_hop = maxf(0.0, _hop - dt * 1.6)
 		_seller.position.y = absf(sin(_hop * PI * 2.0)) * 0.1 + sin(Game.gtime * 2.1 + position.x) * 0.012
 		_seller.rotation.y = sin(Game.gtime * 0.7 + position.z) * 0.12
+	if not _beasts.is_empty():
+		_races(dt)
 	for i in _doors.size():
 		if _open[i] != _want[i]:
 			_open[i] = move_toward(_open[i], _want[i], dt * 2.8)
 			_doors[i].rotation.y = [-1.0, 1.0][i] * smoothstep(0.0, 1.0, _open[i]) * 1.75
+
+
+func spots() -> Array:
+	return RACE if id == "game_race" else STANDS
+
+
+## Renntier i steht auf seiner Bahn, die unterste ist Bahn 0.
+func _beast(i: int) -> void:
+	var gallop := absf(sin(Game.gtime * 9.0 + i)) * 0.07 if stands[i] else 0.0
+	_beasts[i].position = Vector3(-3.7 + _run[i] * 7.4, 1.41 + i * 0.62 + gallop, -2.2)
+	_beasts[i].rotation.z = sin(Game.gtime * 9.0 + i) * 0.08 if stands[i] else 0.0
+
+
+func _races(dt: float) -> void:
+	var busy := false
+	for i in 5:
+		if stands[i]:
+			busy = true
+			_run[i] = minf(1.0, _run[i] + dt * (0.12 + 0.2 * absf(sin(Game.gtime * 1.3 + i * 2.1))))
+	if not busy or _run.max() >= 1.0:
+		for i in 5:
+			_run[i] = move_toward(_run[i], 0.0, dt * (0.9 if not busy else 6.0))
+	for i in 5:
+		_beast(i)
 
 
 func door(i: int, open: bool) -> void:
@@ -78,7 +115,8 @@ func line_pos(i: int) -> Vector3:
 
 
 func stand_pos(i: int) -> Vector3:
-	return global_transform * Vector3(STANDS[i].x, 0, STANDS[i].y)
+	var p: Vector2 = spots()[i]
+	return global_transform * Vector3(p.x, 0, p.y)
 
 
 func counter() -> Vector3:

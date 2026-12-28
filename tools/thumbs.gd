@@ -29,7 +29,7 @@ func _ready() -> void:
 	var pk := Park.new()
 	var mat := ShaderMaterial.new()
 	mat.shader = load("res://shaders/toy.gdshader")
-	var ids := Catalog.ITEMS.keys() + ["bommel"] + Catalog.THINGS.keys().map(func(k: String) -> String: return "thing_" + k) + ["out_road1", "out_road2", "out_road3", "out_park1", "out_park2", "out_park3", "out_bus1", "out_bus2", "out_bus3", "out_harbor1", "out_harbor2", "out_harbor3", "out_hangar1", "out_hangar2", "out_hangar3", "out_station1", "out_station2", "out_station3"] + ["pet_egg", "pet_dog", "pet_cat", "pet_dragon", "pet_penguin"] + Rares.LIST.keys().map(func(k: String) -> String: return "rare_" + k)
+	var ids := Catalog.ITEMS.keys() + ["bommel"] + Catalog.THINGS.keys().map(func(k: String) -> String: return "thing_" + k) + ["out_road1", "out_road2", "out_road3", "out_park1", "out_park2", "out_park3", "out_bus1", "out_bus2", "out_bus3", "out_harbor1", "out_harbor2", "out_harbor3", "out_hangar1", "out_hangar2", "out_hangar3", "out_station1", "out_station2", "out_station3"] + ["pet_egg", "pet_dog", "pet_cat", "pet_dragon", "pet_penguin"] + range(50).map(func(n: int) -> String: return "pal_%02d" % n) + Rares.LIST.keys().map(func(k: String) -> String: return "rare_" + k)
 	var only := Array(OS.get_cmdline_user_args())
 	for id: String in ids:
 		if id in ["land", "thing_balloon"] or not only.is_empty() and not only.any(func(p: String) -> bool: return id.begins_with(p)):

@@ -57,6 +57,7 @@ static func all() -> Dictionary:
 	ModelsTale.add(o)
 	ModelsWatch.add(o)
 	ModelsPlay.add(o)
+	ModelsFair.add(o)
 	for name: String in o.keys():
 		if (o[name] as MeshKit).extra:
 			o["seller_" + name] = (o[name] as MeshKit).extra

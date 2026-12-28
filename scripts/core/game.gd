@@ -46,6 +46,7 @@ var floats: Array = []         ## selbst zusammengestellte Parade
 var away := {}                 ## Inseln, die gerade warten: Insel -> {park, director, money, mission, income}
 
 var hero := {}                     ## Heldenpass des Besuchers, siehe Hero
+var fair := {}                 ## Lose, Sammelfiguren und Stufen an den Spielbuden, siehe Pals
 var tale := {}                     ## Stand der Geschichte, siehe Tale
 var helper := {}                   ## beim Mitbauen im Park eines Freundes: {money, free, ids}, siehe Together
 var park: Park
@@ -308,7 +309,7 @@ func to_dict() -> Dictionary:
 	return {
 		"v": 7, "name": park_name, "when": int(Time.get_unix_time_from_system()), "mode": mode, "money": money, "stars": stars, "mission": mission, "difficulty": difficulty,
 		"earned": earned, "stats": stats, "stamps": stamps, "pocket": pocket, "look": look, "bag": bag, "home": home,
-		"isle": isle, "away": away, "friends": friends, "friend_day": friend_day, "post": post, "album": album, "pet": pet, "floats": floats, "loan": loan, "tale": tale, "hero": hero,
+		"isle": isle, "away": away, "friends": friends, "friend_day": friend_day, "post": post, "album": album, "pet": pet, "floats": floats, "loan": loan, "tale": tale, "hero": hero, "fair": fair,
 		"director": park.director.to_dict(), "park": park.to_dict(),
 	}
 
@@ -362,6 +363,7 @@ func reset(new_mode: String) -> void:
 	loan = {}
 	tale = {}
 	hero = {}
+	fair = {}
 	floats = []
 
 
@@ -411,6 +413,7 @@ func apply(d: Dictionary) -> void:
 	if not (loan.has("left") and loan.has("rate")):
 		loan = {}
 	hero = Hero.clean(d.get("hero", {}))
+	fair = Pals.clean(d.get("fair", {}))
 	tale = Tale.clean(d.get("tale", {}))
 	floats = d.get("floats", []).filter(func(k: String) -> bool: return Parade.WAGONS.has(k))
 	earned = int(d.get("earned", 0))
