@@ -19,6 +19,7 @@ var lift := PackedByteArray()
 var bad := PackedByteArray()
 var length := 0.0
 var bad_count := 0
+var loose := false             ## im Baukasten: der Rückweg ist noch nicht gelegt und bleibt grau
 var max_h := 0.0
 var max_v := 0.0
 var loops := 0
@@ -290,6 +291,8 @@ func mesh() -> ArrayMesh:
 	for y in sides + 1:
 		cs.push_back(Vector2(cos(TAU * y / sides), sin(TAU * y / sides)))
 	var red := Color("ff3344")
+	var pale := Color("c9cfe0")
+	var end := seg[cnt - 1] if loose else -1
 	# zwei Schienen und ein Rückenrohr
 	for r in 3:
 		var ox: float = [-0.38, 0.38, 0.0][r]
@@ -302,7 +305,7 @@ func mesh() -> ArrayMesh:
 			var u := up[a]
 			var s := tan_[a].cross(u)
 			var o := pos[a] + s * ox + u * oy
-			var col := red if bad[a] else (Color("ff9fd0") if lift[a] == 1 and r < 2 else base)
+			var col := red if bad[a] else pale if seg[a] == end else (Color("ff9fd0") if lift[a] == 1 and r < 2 else base)
 			for q in cs:
 				var nn := s * q.x + u * q.y
 				v.push_back(o + nn * rad)
@@ -320,7 +323,7 @@ func mesh() -> ArrayMesh:
 		var t := tan_[i]
 		var s := t.cross(u)
 		var turbo := lift[i] == 2 or lift[maxi(0, i - 1)] == 2
-		var col := red if bad[i] else (Color("5ad1ff") if turbo else Color("fff3d9"))
+		var col := red if bad[i] else pale if seg[i] == end else (Color("5ad1ff") if turbo else Color("fff3d9"))
 		var glow := 0.55 if i % 6 == 0 else 0.0
 		_bar(v, n, c, uv, ix, pos[i] - u * 0.06 - s * 0.42, pos[i] - u * 0.06 + s * 0.42, t, u, 0.09, col, glow)
 		for g: float in [-0.36, 0.36]:
@@ -347,6 +350,7 @@ func _channel() -> ArrayMesh:
 	var cnt := pos.size()
 	var river := style == "river"
 	var red := Color("ff3344")
+	var end := seg[cnt - 1] if loose else -1
 	# Querschnitte: Punkt, Punkt, Farbe hell, Farbe dunkel, Glanz
 	var parts: Array = []
 	if river:
@@ -381,7 +385,7 @@ func _channel() -> ArrayMesh:
 				var wn := (side * nn.x + up[q] * nn.y).normalized()
 				n.push_back(wn)
 				n.push_back(wn)
-			var col: Color = red if bad[i] else e[2] if (i / 2) % 2 == 0 else e[3]
+			var col: Color = red if bad[i] else Color("c9cfe0") if seg[i] == end else e[2] if (i / 2) % 2 == 0 else e[3]
 			var glow := 1.0 if bad[i] else 0.0
 			if water and not bad[i]:
 				# Gischt, wo es bergab geht

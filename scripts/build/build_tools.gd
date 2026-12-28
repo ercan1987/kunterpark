@@ -49,6 +49,7 @@ var _seek: Tween
 var who: Staff.Helper              ## für ihn wird gerade der Arbeitsbereich festgelegt
 var posts := false                 ## Route antippen statt Feld aufziehen
 var turf: TurfView
+var pen: TrackPen                  ## Schienen mit dem Finger ziehen
 var fore: ForeTool                  ## alles vor dem Tor
 var _press := Vector2.ZERO
 var _down := false
@@ -100,6 +101,7 @@ func _ready() -> void:
 	_arrow.material_override = world.toy
 	_arrow.visible = false
 	add_child(_arrow)
+	pen = TrackPen.new(self)
 	fore = ForeTool.new(park, rig)
 	add_child(fore)
 	fore.setup(_flat(Color(1, 1, 1, 0.7)), _arrow.mesh, world.toy)
@@ -431,7 +433,7 @@ func _given(b: Building, tw: Tween) -> void:
 
 # --- Bahn-Baukasten: Stück für Stück ansetzen, Punkte ziehen, Zauberstab ------------------------
 
-const MOST := 40
+const MOST := 60
 
 func co() -> Together:
 	return park.meet.co
@@ -443,13 +445,16 @@ func edit_track(c: Coaster) -> void:
 	_orig = c.points.duplicate(true)
 	_orig_ok = c.finished_track
 	_hist.clear()
-	homed = false
+	homed = _orig_ok and c.points.size() > 2
+	c.shut = homed
 	c.finished_track = false
 	c.editing = true
 	park.update_low(c)
 	coaster = c
 	sel = -1
 	cur_h = 4.0
+	pen.mode = "draw"
+	pen.level = 1
 	tool = TRACK
 	_refresh_handles()
 	rig.follow = null
@@ -474,6 +479,7 @@ func _end_track() -> void:
 		coaster.evacuate()
 		park.update_low(coaster)
 	coaster = null
+	pen.hide()
 	_lever = false
 	for h in _handles + _stems:
 		h.queue_free()
@@ -500,7 +506,10 @@ func finish_track() -> void:
 		Sfx.ui("error")
 		return
 	if not coaster.valid():
-		Game.toast.emit("Rot heißt: Hier ist etwas im Weg. „Zauber-Hilfe“ räumt es für dich auf!", "warn")
+		track_heal()                 # was im Weg ist, räumt der Zauber gleich selbst weg
+		coaster.rebuild()
+	if not coaster.valid():
+		Game.toast.emit("Hier ist es sehr eng. Verschiebe die roten Stellen ein bisschen.", "warn")
 		Sfx.ui("error")
 		return
 	var due := coaster.rest_price() + (int(coaster.def.cost) if co().is_new(coaster) else 0)
@@ -554,6 +563,7 @@ func track_piece(kind: String) -> void:
 		return
 	_keep()
 	sel = -1
+	homed = false
 	var top: float = coaster.skin().top
 	var d := _heading()
 	var p := _last()
@@ -673,6 +683,7 @@ func track_undo() -> void:
 	if coaster == null or _hist.is_empty():
 		return
 	coaster.points = _hist.pop_back()
+	homed = false
 	sel = -1
 	Sfx.ui("pop")
 	_track_dirty()
@@ -691,6 +702,8 @@ func track_magic() -> void:
 	if coaster:
 		_keep()
 		coaster.points = CoasterTrack.magic(coaster)
+		homed = true
+		coaster.shut = true
 		coaster.rebuild()
 		sel = -1
 		Sfx.ui("star")
@@ -719,7 +732,7 @@ func select_point(i: int) -> void:
 ## Auf die Wiese getippt: Dort geht die Strecke weiter.
 func _add_point(g: Vector3) -> void:
 	var last := _last()
-	var p := Park.clamp_pos(Vector3(roundf(g.x), clampf(last.y, 1.4, float(coaster.skin().top)), roundf(g.z)))
+	var p := Park.clamp_pos(Vector3(roundf(g.x), clampf(move_toward(last.y, pen.height(), 5.0), 1.4, float(coaster.skin().top)), roundf(g.z)))
 	if Vector2(p.x - last.x, p.z - last.z).length() < 3.0:
 		Game.toast.emit("Etwas weiter weg vom letzten Ball!", "ruler")
 		return
@@ -815,11 +828,11 @@ func _refresh_handles() -> void:
 	if _pole.visible:
 		_pole.position = coaster.points[sel].p + Vector3.UP * 0.7
 	# Pfeil am Ende: hier geht es weiter
-	_arrow.visible = sel < 0
+	_arrow.visible = sel < 0 and not pen.closed()
 	var h := _heading()
 	_arrow.position = _last() + h * 1.7
 	_arrow.rotation = Vector3(0, atan2(-h.x, -h.z), 0)
-	_arrow.scale = Vector3.ONE * 1.6
+	_arrow.scale = Vector3.ONE * (2.6 if pen.mode == "draw" else 1.6)
 
 
 func _pick_handle(sp: Vector2) -> int:
@@ -917,6 +930,8 @@ func _cancel_press() -> void:
 	_drag_ghost = false
 	_grab = -1
 	_lever = false
+	if tool == TRACK and pen.on != "":
+		pen.release(true)
 	turf.draft = Rect2i()
 	if tool == LANE:
 		fore.hide_line()
@@ -980,7 +995,9 @@ func _press_left(p: Vector2) -> void:
 				_keep()
 				_lever_h = coaster.points[sel].p.y
 				return
-			_grab = _pick_handle(p)
+			if pen.press(p):
+				return
+			_grab = _pick_handle(p) if pen.mode != "extra" else -1
 			if _grab >= 0:
 				_keep()
 				cur_h = coaster.points[_grab].p.y
@@ -1031,6 +1048,9 @@ func _motion(e: InputEventMouseMotion) -> void:
 					turf.draft = _area_box(Park.cell_of(rig.ground(e.position)))
 				return
 		TRACK:
+			if pen.on != "":
+				pen.move(e.position)
+				return
 			if _lever:
 				# wie viele Bildpunkte sind an dieser Stelle ein Meter?
 				var at := _pole.position
@@ -1066,8 +1086,13 @@ func _release_left(p: Vector2) -> void:
 				_area_done(Park.cell_of(rig.ground(p)))
 			return
 		TRACK:
+			if pen.on != "":
+				pen.release(_moved)
+				return
 			if _lever:
 				_lever = false
+				return
+			if _grab < 0 and not _moved and pen.tap(p):
 				return
 			if _grab >= 0 and not _moved:
 				_hist.pop_back()         # nur angetippt, nichts geändert
@@ -1267,9 +1292,12 @@ func _process(dt: float) -> void:
 	world.ground_mat.set_shader_parameter("grid", _grid)
 	if _dirty and coaster:
 		_dirty = false
+		coaster.shut = pen.closed()
 		coaster.rebuild()
 		_refresh_handles()
 		coaster_changed.emit()
+	if tool == TRACK and coaster:
+		pen.tick(dt)
 	if _pole and _pole.visible:
 		_pole.scale = Vector3.ONE * clampf(rig.dist / 24.0, 1.0, 2.6)
 	if _arrow.visible and tool == TRACK and coaster:

@@ -77,18 +77,12 @@ static func steps(g: Guide, k: String) -> Array:
 	match k:
 		"track":
 			var on := func() -> bool: return t.tool == BuildTools.TRACK and t.coaster != null
-			var piece := func(kind: String) -> Vector2:
-				for b in h.track._row.get_children():
-					if b.get_meta("piece", "-") == kind:
-						return g._mid(b)
-				return NO
 			var n := func() -> int: return t.coaster.points.size() if t.coaster else 0
 			return [
-				{"text": "Hier baust du deine eigene Bahn! Tippe auf „Hoch“, dann klettert sie los.", "while": on, "aim": func() -> Vector2: return piece.call("up"), "done": func() -> bool: return n.call() >= 1},
-				{"text": "Super! Der rosa Pfeil zeigt, wo es weitergeht. Jetzt ein paar Kurven nach links.", "while": on, "aim": func() -> Vector2: return piece.call("left"), "done": func() -> bool: return n.call() >= 4},
-				{"text": "Mit „Heim“ findet die Bahn von selbst in den Bahnhof zurück.", "while": on, "aim": func() -> Vector2: return piece.call("home"), "done": func() -> bool: return t.homed},
-				{"text": "Tippe einen gelben Ball an. Zieh am Pfeil darüber, dann wird die Bahn höher oder tiefer.", "while": on, "aim": func() -> Vector2: return g._screen(t.coaster.points[mini(1, n.call() - 1)].p) if n.call() > 0 else NO, "done": func() -> bool: return t.sel >= 0},
-				{"text": "Zufrieden? Dann tippe auf „Fertig“. Der Zauberstab daneben baut auch mal alles allein.", "while": on, "aim": func() -> Vector2: return g._mid(h.track.finish if t.coaster.valid() else (h.track.wand if t.stuck or not is_instance_valid(h.track.heal_btn) else h.track.heal_btn)), "done": func() -> bool: return t.tool != BuildTools.TRACK},
+				{"text": "Hier baust du deine eigene Bahn! Pack den großen rosa Pfeil und zieh ihn über die Wiese.", "while": on, "aim": func() -> Vector2: return g._screen(t.pen.tip()), "done": func() -> bool: return n.call() >= 3},
+				{"text": "Super! Zieh weiter bis in den grünen Ring, dann ist die Runde zu.", "while": on, "aim": func() -> Vector2: return g._screen(t.pen.tip()) if Time.get_ticks_msec() % 5000 < 2500 else g._screen(t.pen.goal()), "skip": func() -> bool: return t.pen.closed(), "done": func() -> bool: return t.pen.closed() or n.call() >= 12},
+				{"text": "Jetzt die Berge! Tippe auf „Berge“ und zieh die Schiene einfach hoch oder runter.", "while": on, "aim": func() -> Vector2: return g._mid(h.track.mode_btn("lift")) if t.pen.mode != "lift" else g._screen(t.coaster.points[mini(1, n.call() - 1)].p) if n.call() > 0 else NO, "done": func() -> bool: return t.pen.mode == "lift"},
+				{"text": "Zufrieden? Dann tippe auf „Fertig“. Der Zauberstab daneben baut auch mal alles allein.", "while": on, "aim": func() -> Vector2: return g._mid(h.track.finish if n.call() >= 3 else h.track.wand), "done": func() -> bool: return t.tool != BuildTools.TRACK},
 			]
 		"works":
 			var b := h._info_b
