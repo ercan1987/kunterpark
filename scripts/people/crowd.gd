@@ -169,8 +169,8 @@ func ferry_arrived() -> void:
 	var rush := park.director.take_rush()
 	if missing > 0 or rush > 0:
 		var n := (clampi(int(ceil(missing * 0.45)), 2, 26) if missing > 0 else 0) + mini(rush, MAX - 12 - list.size())
-		Sfx.at("horn", Vector3(0, 2, 74), 0.7)
-		_coming.push_back({"n": n, "t": 0.0, "from": Vector3(0, 0.29, 72.0), "way": [Vector3(0, 0.29, 58.0), Vector3(0, 0.0, 56.0)], "cell": Park.GATE_CELLS[0], "until": 8.0})
+		Sfx.at("horn", Vector3(0, 2, 106), 0.7)
+		_coming.push_back({"n": n, "t": 0.0, "from": Vector3(0, 0.29, 104.0), "way": [Vector3(0, 0.29, 90.0), Vector3(0, 0.0, 88.0)], "cell": Park.GATE_CELLS[0], "until": 8.0})
 
 
 ## Bus, Bahn, Boot, Auto oder Luftschiff ist da: höchstens so viele, wie Platz ist und der Park anlockt.

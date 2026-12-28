@@ -101,8 +101,8 @@ static func steps(g: Guide, k: String) -> Array:
 			var o := p.outside
 			var tab := func(kind: String) -> Vector2:
 				if t.tool == BuildTools.SITE:
-					var free := o.free_plots(t.item)
-					return g._screen(Outside.at(free[0]) + Vector3.UP * 1.2) if not free.is_empty() else NO
+					var f := o.suggest(t.item)
+					return g._screen(Outside.frame(t.item, f.cell, f.rot).origin + Vector3.UP * 1.2) if not f.is_empty() else NO
 				if not h._tray.visible or h._cat != "out":
 					return g._mid(h.aim_for("out"))
 				for c in h._tray_box.get_children():
@@ -113,8 +113,8 @@ static func steps(g: Guide, k: String) -> Array:
 				{"text": "Hier baust du vor dem Tor! Zuerst braucht deine Insel eine Straße zum Festland.", "aim": func() -> Vector2: return tab.call("road"), "done": func() -> bool: return o.road > 0 or o.road_works > 0.0},
 				{"text": "Die Bauarbeiter legen los. Hilf ihnen mit „Mithämmern“!", "aim": func() -> Vector2: return g._mid(h.hammer_btn), "done": func() -> bool: return o.road > 0},
 				{"text": "Die Straße ist fertig! Bau jetzt einen Parkplatz, dann kommen Familien mit dem Auto." if Game.can_pay(int(Outside.T.park.cost[0]) + 2500) or Game.free_mode() else "Die Straße ist fertig! Spare nun auf einen Parkplatz, dann kommen Familien mit dem Auto.",
-					"skip": func() -> bool: return not Game.can_pay(int(Outside.T.park.cost[0])), "aim": func() -> Vector2: return tab.call("park"), "done": func() -> bool: return o.sites.size() > 0},
-				{"text": "Prima! Tippe den Bau später an, dann kannst du ihn vergrößern und eine Schranke dazustellen.", "next": "Alles klar!"},
+					"skip": func() -> bool: return not Game.can_pay(int(Outside.T.park.cost[0])), "aim": func() -> Vector2: return tab.call("park"), "done": func() -> bool: return o.count() > 0 or o.sites.values().any(func(s: Outside.Site) -> bool: return s.kind == "park")},
+				{"text": "Prima! Tippe den Bau später an, dann kannst du ihn vergrößern, versetzen und eine Schranke dazustellen. Mit „Straße malen“ baust du eigene Zufahrten.", "next": "Alles klar!"},
 			]
 		"crew":
 			return [

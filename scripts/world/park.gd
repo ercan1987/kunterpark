@@ -132,6 +132,11 @@ static func set_land(l: int) -> void:
 	area = Rect2i(-g, -2 * g, 40 + 2 * g, 40 + 2 * g)
 
 
+## Nächster Punkt, an dem jemand laufen darf: im Park oder vor dem Tor.
+static func clamp_free(p: Vector3) -> Vector3:
+	return Vector3(clampf(p.x, -60, 60), p.y, clampf(p.z, 37.0, 104.0)) if p.z > 37.0 else clamp_pos(p)
+
+
 ## Nächster Punkt im bebaubaren Gebiet.
 static func clamp_pos(p: Vector3, edge := 3.0) -> Vector3:
 	var g := Island.GROW[land] * 2.0

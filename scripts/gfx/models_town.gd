@@ -178,6 +178,46 @@ static func _road(o: Dictionary) -> void:
 			k.paint(M.WHITE, 0.4)
 			_box(k, Vector3(0, 0.6, s * (hw - 0.12)), Vector3(4.02, 0.1, 0.24), 0.04, 1)
 		o["out_road%d" % l] = k
+	var h := MeshKit.new()
+	# Tunnel am Festland: hier kommen die Autos aus dem Berg
+	for e: Array in [[Vector3(20, -2, 0), Vector3(18, 15, 17)], [Vector3(22, -2, -24), Vector3(19, 11, 18)], [Vector3(21, -2, 25), Vector3(20, 12.5, 19)], [Vector3(38, -2, 4), Vector3(22, 19, 24)], [Vector3(30, -2, -46), Vector3(18, 8, 16)], [Vector3(30, -2, 48), Vector3(20, 9, 18)]]:
+		h.paint(M.LEAF.lerp(M.LEAF2, float(e[1].x) * 0.03 - 0.4), 0.1).push(e[0]).sph(e[1], 26, 14).pop()
+	h.paint(Color("f1dfb4"), 0.1).push(Vector3(20, -2.4, 0)).cyl(23.0, 2.6, 0.8, 40).pop()
+	h.push(Vector3(27, -2.4, -34)).cyl(21.0, 2.5, 0.8, 32).pop()
+	h.push(Vector3(27, -2.4, 36)).cyl(22.0, 2.5, 0.8, 32).pop()
+	h.paint(M.STONE, 0.2)
+	_box(h, Vector3(3.0, 3.0, 0), Vector3(6.0, 7.4, 12.0), 0.5, 3)
+	h.paint(Color("2a2438"), 0.0)
+	_box(h, Vector3(1.0, 2.2, 0), Vector3(2.4, 4.6, 8.4), 0.6, 3)
+	h.paint(M.CORAL, 0.3)
+	_box(h, Vector3(-0.1, 5.4, 0), Vector3(0.5, 0.9, 9.6), 0.2, 2)
+	for s: float in [-1.0, 1.0]:
+		h.paint(M.CREAM, 0.3)
+		_box(h, Vector3(-0.1, 2.4, s * 4.6), Vector3(0.6, 5.4, 0.9), 0.2, 2)
+		h.paint(M.BULB, 0.6, 1.2).push(Vector3(-0.3, 4.6, s * 3.4)).ball(0.22, 8).pop()
+	for i in 16:
+		var ta := i * 2.4
+		var tp := Vector3(20 + cos(ta) * (5 + i * 0.9), 0, sin(ta) * (8 + i * 2.2))
+		h.paint(M.LEAF2, 0.1).push(tp + Vector3(0, 10.0 - absf(tp.z) * 0.13, 0)).sph(Vector3(2.0, 2.6, 2.0), 10, 7).pop()
+	o["out_tunnel"] = h
+	h = MeshKit.new()
+	h.paint(M.STONE, 0.3)
+	_box(h, Vector3(0, 0.12, 0), Vector3(2.2, 0.24, 2.2), 0.08, 2)
+	h.paint(M.CREAM, 0.35)
+	_box(h, Vector3(0, 0.6, 0), Vector3(1.5, 0.9, 1.5), 0.12, 3)
+	h.paint(M.GOLD, 0.8)
+	_box(h, Vector3(0, 0.62, 0.77), Vector3(0.9, 0.36, 0.05), 0.02, 1)
+	h.paint(M.STONE, 0.3)
+	_box(h, Vector3(0, 1.07, 0), Vector3(1.75, 0.14, 1.75), 0.05, 2)
+	o["out_plinth"] = h
+	h = MeshKit.new()
+	h.paint(M.CREAM, 0.3)
+	_box(h, Vector3(0, 0.16, 0), Vector3(11.6, 0.32, 1.7), 0.12, 2)
+	for i in 14:
+		for s: float in [-1.0, 1.0]:
+			h.paint([M.PINK, M.SUN, M.CORAL][(i + (1 if s > 0 else 0)) % 3], 0.3).push(Vector3(-5.4 + i * 0.83, 0.38, s * 0.62)).sph(Vector3(0.22, 0.17, 0.18), 9, 6).pop()
+			h.paint(M.LEAF, 0.2).push(Vector3(-5.0 + i * 0.77, 0.33, s * 0.6)).sph(Vector3(0.3, 0.13, 0.18), 8, 5).pop()
+	o["out_podium"] = h
 	# Laterne und blaues Schild für die Autobahn
 	var k := MeshKit.new()
 	k.paint(M.WHITE, 0.5)

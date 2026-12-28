@@ -15,7 +15,7 @@ signal cam_selected(i: int)
 signal area_changed
 signal coaster_changed
 
-enum { NONE, PLACE, PATH, TRASH, TRACK, SITE, AREA }
+enum { NONE, PLACE, PATH, TRASH, TRACK, SITE, AREA, LANE }
 
 const DRAG := 9.0
 
@@ -49,6 +49,7 @@ var _seek: Tween
 var who: Staff.Helper              ## für ihn wird gerade der Arbeitsbereich festgelegt
 var posts := false                 ## Route antippen statt Feld aufziehen
 var turf: TurfView
+var fore: ForeTool                  ## alles vor dem Tor
 var _press := Vector2.ZERO
 var _down := false
 var _moved := false
@@ -99,6 +100,9 @@ func _ready() -> void:
 	_arrow.material_override = world.toy
 	_arrow.visible = false
 	add_child(_arrow)
+	fore = ForeTool.new(park, rig)
+	add_child(fore)
+	fore.setup(_flat(Color(1, 1, 1, 0.7)), _arrow.mesh, world.toy)
 	_hmat = _flat(Color("ffc832"))
 	_hsel = _flat(Color("ff4f7b"))
 	_hloop = _flat(Color("4fc3f7"))
@@ -122,12 +126,18 @@ func set_tool(t: int, id := "") -> void:
 		_end_track()
 	_clear_ghost()
 	gift = {}
-	park.outside.show_marks(id if t == SITE else "")
+	if t == SITE or t == LANE:
+		fore.start(id)
+	else:
+		fore.stop()
+		fore.moving = null
 	if tool == AREA and t != AREA:
 		turf.show_for(null)
 	tool = t
 	item = id
 	magnet = true
+	if t == SITE and fore.moving == null:
+		_again = true
 	_tiles.visible_instance_count = 0
 	_path_cells.clear()
 	if t == PLACE:
@@ -302,6 +312,9 @@ func _snap() -> Array:
 
 
 func rotate_item() -> void:
+	if tool == SITE:
+		fore.turn()
+		return
 	magnet = false
 	rot = (rot + 1) % 4
 	Sfx.ui("click")
@@ -309,6 +322,9 @@ func rotate_item() -> void:
 
 
 func confirm() -> void:
+	if tool == SITE:
+		_site_done()
+		return
 	if tool != PLACE or ghost == null:
 		return
 	var err := park.can_place(item, ghost.origin, rot)
@@ -358,6 +374,31 @@ func confirm() -> void:
 			set_tool(NONE)
 			return
 	_move_ghost()
+
+
+## Gebäude vor dem Tor ist hingestellt: Schmuck geht gleich weiter, sonst kommt die Karte.
+func _site_done() -> void:
+	var c: int = Outside.T[item].cost[0]
+	if fore.moving == null and fore.ok and not Game.can_pay(c):
+		broke.emit(c)
+		return
+	var s := fore.confirm()
+	if s == null or s.deco() and Game.can_pay(c) and _again:
+		return
+	set_tool(NONE)
+	if not s.deco():
+		site_selected.emit(s.plot)
+
+
+var _again := true
+
+
+## Einen Bau vor dem Tor an eine andere Stelle setzen.
+func move_site(s: Outside.Site) -> void:
+	set_tool(NONE)
+	fore.moving = s
+	_again = false
+	set_tool(SITE, s.kind)
 
 
 func _given(b: Building, tw: Tween) -> void:
@@ -853,7 +894,7 @@ func _unhandled_input(e: InputEvent) -> void:
 	elif e is InputEventKey and e.pressed and not e.echo:
 		match e.physical_keycode:
 			KEY_R:
-				if tool == PLACE:
+				if tool == PLACE or tool == SITE:
 					rotate_item()
 			KEY_ESCAPE:
 				if tool == TRACK:
@@ -877,6 +918,8 @@ func _cancel_press() -> void:
 	_grab = -1
 	_lever = false
 	turf.draft = Rect2i()
+	if tool == LANE:
+		fore.hide_line()
 	if tool == PATH or tool == TRASH:
 		_path_cells.clear()
 		_tiles.visible_instance_count = 0
@@ -898,7 +941,7 @@ func _button(e: InputEventMouseButton) -> void:
 				_right_moved = false
 				_press = e.position
 			elif not _right_moved:
-				if tool == PLACE:
+				if tool == PLACE or tool == SITE:
 					rotate_item()
 				elif tool != TRACK:
 					set_tool(NONE)
@@ -923,6 +966,11 @@ func _press_left(p: Vector2) -> void:
 			_line_to(c)
 		AREA:
 			_path_from = c
+		SITE:
+			_drag_ghost = Game.touch and fore.has(rig.ground(p))
+		LANE:
+			_path_from = Outside.field(rig.ground(p))
+			fore.draw(_path_from, _path_from)
 		PLACE:
 			if Game.touch and ghost and Rect2i(ghost.origin - Vector2i.ONE, ghost.size + Vector2i(2, 2)).has_point(c):
 				_drag_ghost = true
@@ -955,6 +1003,11 @@ func _motion(e: InputEventMouseMotion) -> void:
 			if c != cell:
 				cell = c
 				_move_ghost()
+		elif tool == SITE and not Game.touch:
+			fore.hover(rig.ground(e.position))
+		elif tool == LANE and not Game.touch:
+			_path_from = Outside.field(rig.ground(e.position))
+			fore.draw(_path_from, _path_from)
 		elif tool == PATH and not Game.touch:
 			_path_from = Park.cell_of(rig.ground(e.position))
 			_line_to(_path_from)
@@ -965,6 +1018,13 @@ func _motion(e: InputEventMouseMotion) -> void:
 		PATH, TRASH:
 			_line_to(Park.cell_of(rig.ground(e.position)))
 			return
+		LANE:
+			fore.draw(_path_from, Outside.field(rig.ground(e.position)))
+			return
+		SITE:
+			if _drag_ghost:
+				fore.hover(rig.ground(e.position))
+				return
 		AREA:
 			if not posts:
 				if _moved:
@@ -1020,18 +1080,17 @@ func _release_left(p: Vector2) -> void:
 			return
 		SITE:
 			if not _moved:
-				var plot := park.outside.plot_hit(rig.cam.project_ray_origin(p), rig.cam.project_ray_normal(p))
-				if plot in park.outside.free_plots(item):
-					if not Game.can_pay(Outside.T[item].cost[0]):
-						broke.emit(Outside.T[item].cost[0])
-						return
-					park.outside.build(item, plot)
-					Sfx.ui("place")
-					Fx.burst(park, Outside.at(plot), "dust", 5.0)
-					set_tool(NONE)
-					site_selected.emit(plot)
+				fore.hover(rig.ground(p))
+				if not Game.touch:
+					confirm()
+			return
+		LANE:
+			if not fore.line.is_empty():
+				if Game.can_pay(fore.cost):
+					fore.apply()
 				else:
-					Game.toast.emit("Tippe auf einen Platz mit dem grünen Plus.", "info")
+					broke.emit(fore.cost)
+					fore.hide_line()
 			return
 		PLACE:
 			if not _moved:

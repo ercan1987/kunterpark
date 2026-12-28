@@ -185,7 +185,7 @@ func _scatter() -> void:
 		var x := rng.randf_range(-82.0 - g, 82.0 + g)
 		var z := rng.randf_range(-84.0 - g * 2.0, 46)
 		var q := maxf(absf(x) - 40.0 - g, -z - 40.0 - g * 2.0)
-		if q < 4.5 or z > 42.0 and absf(x) < 60.0 or Island.edge(x, z, sh) < 11.0:
+		if q < 4.5 or z > 42.0 and absf(x) < 62.0 or Island.edge(x, z, sh) < 11.0:
 			continue
 		# in Gruppen wachsen lassen
 		if sin(x * 0.13 + 2.0) * cos(z * 0.12) + rng.randf() * 0.9 < 0.25:
@@ -279,7 +279,7 @@ func _props() -> void:
 	back.rotation.y = PI
 	add_child(back)
 	_signs.push_back(back)
-	prop("world_pier", Vector3(0, -0.1, 64.6))
+	prop("world_pier", Vector3(0, -0.1, 96.6))
 	add_child(ferry)
 	var fm := MeshInstance3D.new()
 	_ferry_mesh = fm
@@ -335,7 +335,7 @@ func _ferry(dt: float) -> void:
 	else:
 		x = 200.0
 	ferry.visible = x < 150.0
-	ferry.position = Vector3(x, SEA + 0.15 + sin(Game.gtime * 1.6) * 0.08, 74.6 + absf(x) * 0.12 + sin(turn * PI) * 2.5)
+	ferry.position = Vector3(x, SEA + 0.15 + sin(Game.gtime * 1.6) * 0.08, 106.6 + absf(x) * 0.12 + sin(turn * PI) * 2.5)
 	ferry.rotation = Vector3(sin(Game.gtime * 1.3) * 0.03, turn * PI, sin(Game.gtime * 1.1) * 0.025)
 
 
@@ -360,7 +360,7 @@ func home_way(how: String, off: Vector2) -> Array[Vector3]:
 	if how != "ferry":
 		a.assign(outside.home_way(how, off))
 		return a
-	a.append_array([Vector3(off.x * 0.7, 0.0, 56.0), Vector3(off.x * 0.7, 0.29, 58.0), Vector3(off.x * 2.6, 0.29, 69.0 + off.y * 2.6), Vector3(off.x * 2.0, 0.29, 72.4)])
+	a.append_array([Vector3(off.x * 1.4, 0.0, 60.0), Vector3(off.x * 0.7, 0.0, 88.0), Vector3(off.x * 0.7, 0.29, 90.0), Vector3(off.x * 2.6, 0.29, 101.0 + off.y * 2.6), Vector3(off.x * 2.0, 0.29, 104.4)])
 	return a
 
 

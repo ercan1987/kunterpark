@@ -72,8 +72,9 @@ func pan(rel: Vector2) -> void:
 	var f := Vector3(sin(_y), 0, cos(_y))
 	focus -= r * rel.x * k + f * rel.y * k * 1.35
 	var g := Island.GROW[Park.land] * 2.0
-	focus.x = clampf(focus.x, -44 - g, 44 + g)
-	focus.z = clampf(focus.z, -44 - g * 2.0, 60)
+	focus.z = clampf(focus.z, -44 - g * 2.0, 88)
+	var wide := maxf(44.0 + g, 62.0) if focus.z > 42.0 else 44.0 + g
+	focus.x = clampf(focus.x, -wide, wide)
 
 
 func turn(rel: Vector2) -> void:
