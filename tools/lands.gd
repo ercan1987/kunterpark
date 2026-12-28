@@ -5,7 +5,7 @@ extends SceneTree
 ## Ins Landespaket gehören: alles mit „__<land>“, die Modelle der eigenen Bahnen und die Bilder ihrer Zimmer.
 
 const BOTH := ["fen_zzz"]          ## braucht auch ein anderes Land, bleibt im Hauptpaket
-static var OWN := {"desert": [[ModelsDesert, ModelsDesert2], "room_n_"], "snow": [[ModelsSnow, ModelsSnow2], "room_i_"], "jungle": [[ModelsJungle, ModelsJungle2], "room_j_"]}
+static var OWN := {"desert": [[ModelsDesert, ModelsDesert2], "room_n_"], "snow": [[ModelsSnow, ModelsSnow2], "room_i_"], "jungle": [[ModelsJungle, ModelsJungle2], "room_j_"], "cloud": [[ModelsCloud, ModelsCloud2], "room_w_"]}
 
 
 func _initialize() -> void:

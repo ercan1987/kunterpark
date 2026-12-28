@@ -36,6 +36,10 @@ const KINDS := {
 		"seats": [[-0.2, 0.42, 0.34], [0.2, 0.42, 0.34], [-0.2, 0.42, -0.40], [0.2, 0.42, -0.40]]},
 	"falls": {"n": 4, "mesh": ["falls_boat0", "falls_boat1", "falls_boat2"], "len": 3.0, "at": 3.4, "half": 0.7, "gap": 4.4, "laps": 1, "lift": 1.6, "cruise": 2.2, "pull": 7.0, "relax": 1.4,
 		"seats": [[-0.19, 0.44, 0.38], [0.19, 0.44, 0.38], [-0.19, 0.44, -0.38], [0.19, 0.44, -0.38]]},
+	"storm": {"n": 4, "mesh": ["storm_car0", "storm_car1", "storm_car2"], "len": 2.4, "at": 3.0, "half": 0.42, "gap": 3.6, "laps": 1, "lift": 1.8, "cruise": 2.8, "pull": 6.0, "relax": 0.6,
+		"seats": [[-0.2, 0.52, -0.16], [0.2, 0.52, -0.16]]},
+	"drake": {"n": 6, "mesh": ["drake_head", "drake_part0", "drake_part1", "drake_part0", "drake_part1", "drake_part2"], "len": 1.72, "at": 4.4, "half": 0.6, "gap": 0.0, "laps": 1, "lift": 1.7, "cruise": 2.2, "pull": 1.2, "relax": 0.9,
+		"seats": [[-0.2, 0.69, 0.04], [0.2, 0.69, 0.04]]},
 	"zip": {"n": 4, "mesh": ["zip_car0", "zip_car1", "zip_car2"], "len": 1.75, "at": 2.6, "half": 0.95, "gap": 3.4, "laps": 1, "lift": 1.7, "cruise": 2.3, "pull": 3.0, "relax": 0.7,
 		"seats": [[-0.25, -1.62, -0.08], [0.25, -1.62, -0.08]]},
 	"comet": {"n": 4, "mesh": ["comet_car0", "comet_car1", "comet_car2"], "len": 2.1, "at": 3.2, "half": 0.4, "gap": 3.4, "laps": 1, "lift": 1.8, "cruise": 2.6, "pull": 5.0, "relax": 0.6,
@@ -51,6 +55,8 @@ var _s := PackedFloat32Array()     ## gefahrene Strecke je Wagen
 var _v := PackedFloat32Array()
 var _down: Array[bool] = []
 var _jets: Array[CPUParticles3D] = []
+var _bolts: Array[Node3D] = []     ## Blitze unter den Gewitterwolken
+var _next := 3.0
 var _flow: Array[Node3D] = []      ## strömendes Wasser am Wasserfall
 var _pals: Array[Node3D] = []      ## Huskys vor dem Schlitten, Pinguine hinter dem Schwan
 var _goal := 0.0
@@ -92,7 +98,7 @@ func _build() -> void:
 			for j: int in _c.ring:
 				var a := TAU * j / float(_c.ring)
 				seat(body, Vector3(sin(a) * 0.5, 0.05, cos(a) * 0.5), a + PI)
-		elif not (id == "train" and i == 0):
+		elif not (id in ["train", "drake"] and i == 0):
 			for p: Array in _c.seats:
 				seat(body, Vector3(p[0], p[1], p[2]))
 	if id in ["husky", "skate"]:
@@ -103,6 +109,22 @@ func _build() -> void:
 				_spin[i].add_child(a)
 				part("husky_dog%d" % ((i * 2 + int(x > 0.0)) % 3) if id == "husky" else "skate_pin%d" % (i % 3), a)
 				_pals.push_back(a)
+	if id == "drake":
+		for g: float in [1.0, -1.0]:
+			var a := Node3D.new()
+			a.position = Vector3(g * 0.40, 0.55, -0.10)
+			a.scale.x = g
+			_spin[0].add_child(a)
+			part("drake_wing", a)
+			_pals.push_back(a)
+	if id == "storm":
+		for p: Vector3 in ModelsCloud.FLASH:
+			var f := Node3D.new()
+			f.position = p
+			f.visible = false
+			add_child(f)
+			part("storm_flash", f)
+			_bolts.push_back(f)
 	if id == "falls":
 		for i in 2:
 			var f := Node3D.new()
@@ -155,7 +177,10 @@ func _place() -> void:
 
 	_roll = clampf(_v[0] / 1.2, 0.0, 1.0)
 	for i in _pals.size():
-		if id == "husky":                      # Galopp: vorn und hinten im Wechsel hoch
+		if id == "drake":                      # Flügelschlag, bergauf kräftiger
+			var up := clampf(_path.slope(_c.at + _s[0]) + 0.3, 0.1, 1.0)
+			_pals[i].rotation.z = (0.18 + sin(Game.gtime * lerpf(1.6, 4.2, up * _roll)) * lerpf(0.12, 0.48, _roll)) * (1.0 if i == 0 else -1.0)
+		elif id == "husky":                      # Galopp: vorn und hinten im Wechsel hoch
 			var u := _s[0] * 3.4 + i * 1.9
 			_pals[i].position.y = absf(sin(u)) * 0.11 * _roll
 			_pals[i].rotation.x = cos(u) * 0.16 * _roll
@@ -214,7 +239,7 @@ func _run(dt: float) -> void:
 			arms_up = true
 			if not _down[i]:
 				_down[i] = true
-				if id in ["flume", "mouse", "bob", "pyramid", "oasis", "ape", "falls"]:
+				if id in ["flume", "mouse", "bob", "pyramid", "oasis", "ape", "falls", "storm"]:
 					Sfx.at("whee", global_position, 0.5)
 		elif _down[i] and slope > -0.12:
 			_down[i] = false
@@ -229,9 +254,21 @@ func _run(dt: float) -> void:
 		for i in _spin.size():
 			var t := _path.turn(_c.at - i * step + _s[i] + 0.3)
 			_spin[i].rotation.y = lerp_angle(_spin[i].rotation.y, -clampf(t * 0.4, -0.25, 0.25), minf(1.0, dt * 5.0))
+	elif id == "storm":
+		_thunder(dt)
 	elif id == "splash":
 		_spray(dt)
 	_place()
+
+
+## Ab und zu zuckt unter einer Wolke ein Blitz, kurz darauf grummelt es leise.
+func _thunder(dt: float) -> void:
+	_next -= dt
+	for i in _bolts.size():
+		_bolts[i].visible = _next < 0.0 and int(run_t * 0.31) % _bolts.size() == i and fmod(-_next, 0.22) < 0.13
+	if _next < -0.42:
+		_next = randf_range(3.0, 5.5)
+		Sfx.at("thunder", global_position, 0.22)
 
 
 ## Wasserkanonen. Der Spieler spritzt selbst und kann Zielscheiben treffen.
@@ -277,6 +314,10 @@ func _idle(dt: float) -> void:
 			j.emitting = false
 		_place()
 	_go = move_toward(_go, 0.0, dt * 2.0)
+	for b in _bolts:
+		b.visible = false
+	if id == "drake":
+		_place()
 	if state == LOAD:
 		for i in _s.size():
 			_s[i] = 0.0

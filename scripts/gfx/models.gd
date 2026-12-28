@@ -70,6 +70,8 @@ static func all(where := "") -> Dictionary:
 	ModelsSnow2.add(o)
 	ModelsJungle.add(o)
 	ModelsJungle2.add(o)
+	ModelsCloud.add(o)
+	ModelsCloud2.add(o)
 	for name: String in o:   # Mützen, Werkzeug und Kleider sind nach der alten Figur gebaut und rücken an die neue
 		var g: MeshKit = o[name]
 		if g.has_meta("from"):
@@ -95,7 +97,7 @@ static func all(where := "") -> Dictionary:
 
 ## Kleid des Landes, für das gerade gebaut wird (null: Heimatinsel)
 static func dress() -> Variant:
-	return {"desert": DressDesert, "snow": DressSnow, "jungle": DressJungle}.get(land)
+	return {"desert": DressDesert, "snow": DressSnow, "jungle": DressJungle, "cloud": DressCloud}.get(land)
 
 
 # --- Bausteine -------------------------------------------------------------

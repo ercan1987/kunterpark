@@ -52,12 +52,12 @@ const MISSIONS := {
 		{"k": "guests", "need": 205, "reward": 30000, "text": "Hab 205 Besucher auf einmal auf der Insel", "tip": "Das letzte Ziel im Dschungel!"},
 	],
 	"cloud": [
-		{"k": "build", "id": "comet", "need": 1, "reward": 9000, "text": "Baue die Sternschnuppe", "tip": "Wir sind im Himmel! Je höher eine Bahn, desto lieber mögen die Leute sie hier."},
-		{"k": "group", "id": "high", "need": 4, "reward": 12000, "text": "Baue 4 Bahnen, die hoch hinausgehen", "tip": "Hier oben machen hohe Bahnen noch viel mehr Spaß."},
-		{"k": "travel", "need": 2, "reward": 12000, "text": "Schaffe 2 neue Anreisewege", "tip": "Zum Beispiel Hafen, Hangar oder Luftschiff."},
-		{"k": "ridekinds", "need": 10, "reward": 15000, "text": "Hab 10 verschiedene Fahrgeschäfte", "tip": "Danach tanzen die Wolken."},
+		{"k": "build", "id": "comet", "need": 1, "reward": 9000, "text": "Baue die Sternschnuppe", "tip": "Wir sind im Himmel! Je höher eine Bahn, desto lieber mögen die Leute sie hier. Und schau, die Schäfchen hüpfen schon los!"},
+		{"k": "group", "id": "high", "need": 4, "reward": 12000, "text": "Baue 4 Bahnen, die hoch hinausgehen", "tip": "Mondlift, Windradflug und Luftschiffschaukel sind neu für dich, und hier oben machen sie noch viel mehr Spaß."},
+		{"k": "travel", "need": 2, "reward": 12000, "text": "Schaffe 2 neue Anreisewege", "tip": "Zum Beispiel Hafen, Hangar oder Luftschiff. Hörst du das Wiehern? Zehn Einhörner warten auf ihr Karussell!"},
+		{"k": "ridekinds", "need": 10, "reward": 15000, "text": "Hab 10 verschiedene Fahrgeschäfte", "tip": "Oh, da donnert es! Keine Angst, Blitz und Donner ist nur deine neue Bahn. Danach tanzen die Wolken."},
 		{"k": "build", "id": "dream", "need": 1, "reward": 15000, "text": "Baue den Wolkenwalzer", "tip": "Du findest ihn bei „Rundherum“."},
-		{"k": "levels", "need": 5, "reward": 30000, "text": "Bring 5 Gebäude auf Mega", "tip": "Der Himmel soll leuchten!"},
+		{"k": "levels", "need": 5, "reward": 30000, "text": "Bring 5 Gebäude auf Mega", "tip": "Der Himmel soll leuchten! Der Drache ist gelandet, und unter der Bettdecke beginnt das Traumland."},
 		{"k": "mood", "need": 92, "with": 150, "reward": 30000, "text": "150 Besucher und 92 % gute Laune", "tip": "Der schönste Park der Welt braucht glückliche Leute."},
 		{"k": "guests", "need": 210, "reward": 60000, "text": "Hab 210 Besucher auf einmal auf der Insel", "tip": "Das allerletzte Ziel. Danach gehört dir der Himmel!"},
 	],
@@ -76,7 +76,8 @@ static func need(what: String) -> float:
 ## Welche Bahnen der Heimatinsel es in einem Land auch gibt. Fehlt ein Land hier, sind (noch) alle erlaubt.
 const HERE := {"desert": ["coaster", "ferris", "carousel", "cups", "bumper", "train", "slide", "fun", "stage", "puppet"],
 	"snow": ["coaster", "ferris", "carousel", "cups", "bumper", "train", "slide", "fun", "stage", "puppet"],
-	"jungle": ["coaster", "ferris", "carousel", "cups", "bumper", "train", "slide", "fun", "stage", "puppet", "flume", "raft"]}
+	"jungle": ["coaster", "ferris", "carousel", "cups", "bumper", "train", "slide", "fun", "stage", "puppet", "flume", "raft"],
+	"cloud": ["coaster", "ferris", "cups", "bumper", "train", "slide", "fun", "stage", "puppet"]}
 
 
 static var old := false             ## ein geteilter Park von früher wird aufgebaut: seine Bahnen dürfen bleiben

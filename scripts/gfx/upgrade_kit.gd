@@ -56,6 +56,13 @@ static func garden(w: float, d: float, lvl: int, small: bool, open := false) -> 
 						k.paint([Color("a4d8ef"), Color("d3effa")][i % 2], 0.92, 0.05).push(p + Vector3(0, 0.13, 0), Vector3(0, 12 * sin(i * 2.0), 0)).rbox(Vector3(0.36, 0.26, 0.30), 0.06, 1).pop()
 						k.paint([Color("ffd86b"), Color("ff8a7a"), Color("8fd8ff")][i % 3], 0.6, 1.3).push(p + Vector3(0, 0.31, 0)).sph(Vector3(0.055, 0.07, 0.055), 6, 4).pop()
 					continue
+				if Catalog.land == "cloud":   # Wolken: Bauschrand, darauf Sternblumen und goldene Sterne
+					k.paint(DressCloud.PUFF.lerp(DressCloud.PUFF2, 0.4 * (i % 2)), 0.06).push(p + Vector3(0, 0.10, 0)).sph(Vector3(0.30, h * 0.9, 0.30), 8, 5).pop()
+					if i % 3 == 0:
+						DressCloud.starflower(k, p + Vector3(0, 0.18, 0), 0.34 + 0.10 * (lvl - 2), DressCloud.BOW[(i / 3) % 6], i * 1.3)
+					elif i % 3 == 1 and lvl > 2:
+						DressCloud.star(k, p + Vector3(0, h * 0.9 + 0.22, 0), 0.12, DressCloud.GOLD, 0.0 if side < 2 else 90.0, 0.7)
+					continue
 				if Catalog.land == "jungle":  # Dschungel: Bambushecke, dazwischen Blattbüschel und Blüten
 					if i % 3 == 0:
 						for q in 5:
@@ -85,7 +92,7 @@ static func garden(w: float, d: float, lvl: int, small: bool, open := false) -> 
 					var ln: float = (e[0] as Vector3).distance_to(e[1])
 					k.paint(Color("dba873"), 0.08).push(mid + Vector3(0, 0.16, 0)).rbox(Vector3(ln, 0.34, 0.34) if side < 2 else Vector3(0.34, 0.34, ln), 0.06, 1).pop()
 				continue
-			if Catalog.land in ["snow", "jungle"]:
+			if Catalog.land in ["snow", "jungle", "cloud"]:
 				continue
 			# Randsteine
 			var st := int(len_ / 0.55)
