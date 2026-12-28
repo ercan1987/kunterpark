@@ -21,8 +21,9 @@ static func _shared(key: String, make: Callable) -> Mesh:
 ## Blumenbeet rundherum und schlanke Laternen mit Lichterkette. Vorne bleibt der Eingang frei.
 ## open: an den Seiten fährt der Zug hinaus, dort bleibt alles frei.
 static func garden(w: float, d: float, lvl: int, small: bool, open := false) -> Mesh:
-	return _shared("g%d_%d_%d_%s_%s" % [w, d, lvl, small, open], func(k: MeshKit) -> void:
+	return _shared("g%d_%d_%d_%s_%s%s" % [w, d, lvl, small, open, Catalog.land], func(k: MeshKit) -> void:
 		var F := ModelsFilm
+		var dry := Catalog.land == "desert"
 		if small:
 			for s: float in [-1.0, 1.0]:
 				_pot(k, Vector3(s * (w - 0.12), 0.02, d - 0.10), 0.8 if lvl == 2 else 1.0, lvl == 3)
@@ -47,11 +48,25 @@ static func garden(w: float, d: float, lvl: int, small: bool, open := false) -> 
 				var p: Vector3 = [Vector3(t, 0, hd), Vector3(t, 0, -hd), Vector3(hw, 0, t), Vector3(-hw, 0, t)][side]
 				var r := rng.randf()
 				var h := 0.20 + r * 0.10 + 0.08 * (lvl - 2)
+				if dry:                       # Wüste: Lehmmäuerchen, darauf abwechselnd Kaktus, Blüte und Kachel
+					if i % 2 == 0:
+						k.paint(Color("6da564").lightened(0.10 * r), 0.1).push(p + Vector3(0, 0.30 + h * 0.6, 0)).sph(Vector3(0.17, h * 0.85, 0.17), 7, 5).pop()
+						k.paint(cs[(i / 2) % 5], 0.2).push(p + Vector3(0, 0.34 + h * 1.45, 0)).sph(Vector3(0.09, 0.06, 0.09), 6, 4).pop()
+					else:
+						k.paint([Color("3f9f9c"), Color("b8485a"), Color("4d6fb3")][(i / 2) % 3], 0.3).push(p + Vector3(0, 0.37, 0), Vector3(0, 45, 0)).rbox(Vector3(0.16, 0.05, 0.16), 0.01, 1).pop()
+					continue
 				k.paint(F.PINE.lightened(0.10 * r).lerp(Color("9dbb58"), r * 0.4), 0.05).push(p + Vector3(0, h * 0.5, 0)).sph(Vector3(0.27, h, 0.27), 7, 4).pop()
 				for j in (2 if lvl == 2 else 4):
 					var a := rng.randf() * TAU
 					var q := p + Vector3(cos(a) * 0.17, h * 1.18 + rng.randf() * 0.1, sin(a) * 0.17)
 					k.paint(cs[(i / 3 + j) % 5], 0.15).push(q).sph(Vector3(0.08, 0.055, 0.08), 5, 3).pop()
+			if dry:
+				var run: Array = [[Vector3(-hw, 0, hd), Vector3(-gap, 0, hd)], [Vector3(gap, 0, hd), Vector3(hw, 0, hd)]] if side == 0 else [[Vector3(-hw, 0, -hd), Vector3(hw, 0, -hd)]] if side == 1 else [[Vector3(hw * (1.0 if side == 2 else -1.0), 0, -hd), Vector3(hw * (1.0 if side == 2 else -1.0), 0, hd)]]
+				for e: Array in run:
+					var mid: Vector3 = (e[0] + e[1]) * 0.5
+					var ln: float = (e[0] as Vector3).distance_to(e[1])
+					k.paint(Color("dba873"), 0.08).push(mid + Vector3(0, 0.16, 0)).rbox(Vector3(ln, 0.34, 0.34) if side < 2 else Vector3(0.34, 0.34, ln), 0.06, 1).pop()
+				continue
 			# Randsteine
 			var st := int(len_ / 0.55)
 			for i in st:
@@ -90,7 +105,7 @@ static func _garland(k: MeshKit, a: Vector3, b: Vector3, sag: float) -> void:
 
 static func _pot(k: MeshKit, p: Vector3, s: float, tall: bool) -> void:
 	k.push(p, Vector3.ZERO, Vector3.ONE * s)
-	k.paint(ModelsFilm.CREAM, 0.2).lathe([Vector2(0, 0), Vector2(0.13, 0), Vector2(0.19, 0.24), Vector2(0.21, 0.24), Vector2(0.21, 0.30), Vector2(0.17, 0.30), Vector2(0, 0.27)], 12)
+	k.paint(Color("cf9560") if Catalog.land == "desert" else ModelsFilm.CREAM, 0.2).lathe([Vector2(0, 0), Vector2(0.13, 0), Vector2(0.19, 0.24), Vector2(0.21, 0.24), Vector2(0.21, 0.30), Vector2(0.17, 0.30), Vector2(0, 0.27)], 12)
 	k.paint(ModelsFilm.PINE, 0.05).push(Vector3(0, 0.44, 0)).sph(Vector3(0.21, 0.2, 0.21), 9, 6).pop()
 	if tall:
 		k.paint(ModelsFilm.TIMBER, 0.1).rod(Vector3(0, 0.5, 0), Vector3(0, 0.86, 0), 0.03, 5)

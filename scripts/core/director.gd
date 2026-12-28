@@ -284,7 +284,8 @@ func decide(first: bool) -> void:
 
 
 func sold(id: String) -> void:
-	today.sold[id] = int(today.sold.get(id, 0)) + 1
+	var list: Dictionary = today.get_or_add("sold", {})
+	list[id] = int(list.get(id, 0)) + 1
 
 
 func spend(amount: int, what: String) -> void:

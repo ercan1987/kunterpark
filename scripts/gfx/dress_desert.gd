@@ -12,7 +12,8 @@ const CLAY2 := Color("c98b58")
 const CHALK := Color("f3e2bf")
 const TEA := Color("a8652f")
 
-const NAMES := ["staff_cleaner", "staff_mechanic", "staff_guard", "staff_watch", "shop_", "seller_shop_", "toilet_door", "world_gate", "world_fence", "desk_booth", "desk_post", "desk_rope", "out_gate", "deco_bench", "deco_lamp", "deco_bin", "deco_flowers", "deco_planter",
+const WATERY := Color("58c4d6")
+const NAMES := ["hotel_", "staff_cleaner", "staff_mechanic", "staff_guard", "staff_watch", "shop_", "seller_shop_", "toilet_door", "world_gate", "world_fence", "desk_booth", "desk_post", "desk_rope", "out_gate", "deco_bench", "deco_lamp", "deco_bin", "deco_flowers", "deco_planter",
 	"ferris_base", "ferris_gondola", "carousel_base", "carousel_snail", "carousel_duck", "carousel_bunny", "cups_base", "cups_cup", "bumper_base", "bumper_car", "slide_base", "train_base", "stage_base", "puppet_base", "fun_base",
 	"caravan_base", "carpet_base", "game_ducks", "game_cans", "game_wheel", "game_rings", "game_whack", "game_race", "game_claw"]
 
@@ -25,6 +26,7 @@ static func wants(n: String) -> bool:
 static func add(o: Dictionary) -> void:
 	_drinks(o)
 	_crew(o)
+	_hotels(o)
 	_service(o)
 	_toilet(o)
 	_gate(o)
@@ -138,6 +140,119 @@ static func booth(k: MeshKit, c1: Color, c2: Color) -> void:
 		k.paint(F.GOLD, 0.6).push(Vector3(x, 2.22, 1.38)).sph(Vector3(0.04, 0.08, 0.04), 7, 5).pop()
 	for x: float in [-1.6, 0.0, 1.6]:
 		lantern(k, Vector3(x, 1.98, 1.1), 0.9)
+
+
+static func _window(k: MeshKit, p: Vector3, yaw := 0.0, s := 1.0, c := D.TURK) -> void:
+	k.push(p, Vector3(0, yaw, 0), Vector3.ONE * s)
+	k.paint(c, 0.4).prism(_ogee(0.34, 0.98), 0.12)
+	k.paint(Color("ffdf9a"), 0.4, 1.2).push(Vector3(0, 0.07, 0.03)).prism(_ogee(0.25, 0.80), 0.12).pop()
+	k.paint(c, 0.4).push(Vector3(0, 0.36, 0.08)).rbox(Vector3(0.5, 0.04, 0.05), 0.01, 1).pop().push(Vector3(0, 0.36, 0.08)).rbox(Vector3(0.04, 0.72, 0.05), 0.01, 1).pop()
+	k.pop()
+
+
+static func _doorway(k: MeshKit, p: Vector3, c: Color, s := 1.0) -> void:
+	k.push(p, Vector3.ZERO, Vector3.ONE * s)
+	k.paint(CHALK, 0.2).prism(_ogee(0.72, 2.05), 0.18)
+	k.paint(c, 0.35).push(Vector3(0, 0, 0.05)).prism(_ogee(0.56, 1.78), 0.18).pop()
+	k.paint(F.GOLD, 0.8)
+	for g: float in [-1.0, 1.0]:
+		for i in 3:
+			k.push(Vector3(g * 0.26, 0.4 + i * 0.36, 0.16)).ball(0.045, 7).pop()
+	k.push(Vector3(0.08, 0.80, 0.18)).torus(0.07, 0.02, 12, 5).pop()
+	k.pop()
+
+
+## Nomadenzelte, Lehmhaus und Wüstenpalast.
+static func _hotels(o: Dictionary) -> void:
+	var k := MeshKit.new()
+	D._floor(k, 3, 3)
+	k.paint(D.SAND, 0.08).push(Vector3(0, 0.05, 0)).rbox(Vector3(5.8, 0.1, 5.8), 0.05, 1).pop()
+	for e: Array in [[-1.6, -1.5, 32.0, D.RUBY], [1.6, -1.5, -32.0, D.TURK], [-1.95, 1.1, 78.0, F.HONEY], [1.95, 1.1, -78.0, D.LAPIS]]:
+		k.push(Vector3(e[0], 0.08, e[1]), Vector3(0, e[2], 0), Vector3.ONE * (1.0 if e[1] < 0.0 else 0.82))
+		k.lathe([Vector2(1.18, 0), Vector2(1.16, 0.75), Vector2(1.30, 0.80), Vector2(0.62, 1.42), Vector2(0.20, 1.95), Vector2(0, 2.15)], 18, [e[3], F.CREAM])
+		k.paint(F.GOLD, 0.7).push(Vector3(0, 0.79, 0)).torus(1.29, 0.04, 26, 5).pop().push(Vector3(0, 2.2, 0)).ball(0.10, 9).pop()
+		for i in 12:
+			var a := TAU * (i + 0.5) / 12.0
+			k.paint([e[3], F.CREAM][i % 2], 0.2).push(Vector3(sin(a) * 1.31, 0.70, cos(a) * 1.31)).sph(Vector3(0.12, 0.13, 0.12), 7, 5).pop()
+		k.paint(D.DEEP, 0.0).push(Vector3(0, 0, 1.13)).prism(_ogee(0.34, 0.92), 0.12).pop()
+		k.paint(Color("ffdf9a"), 0.4, 1.4).push(Vector3(0, 0.30, 1.20)).sph(Vector3(0.10, 0.15, 0.03), 9, 6).pop()
+		k.pop()
+	k.paint(D.RUBY, 0.15).push(Vector3(0, 0.12, 0.5)).cyl(1.05, 0.05, 0.02, 26).pop()
+	k.paint(F.HONEY, 0.15).push(Vector3(0, 0.14, 0.5)).torus(0.92, 0.035, 26, 5).pop()
+	for i in 6:
+		var a := TAU * i / 6.0
+		k.paint(D.STONE.darkened(0.1), 0.1).push(Vector3(cos(a) * 0.34, 0.20, 0.5 + sin(a) * 0.34)).sph(Vector3(0.13, 0.10, 0.12), 8, 5).pop()
+	k.paint(Color("ff9a3c"), 0.4, 1.6).push(Vector3(0, 0.20, 0.5)).lathe([Vector2(0.20, 0), Vector2(0.23, 0.16), Vector2(0.10, 0.45), Vector2(0, 0.66)], 10).pop()
+	for i in 3:
+		k.paint([D.LAPIS, F.HONEY, D.TURK][i], 0.15).push(Vector3([-0.75, 0.75, 0.0][i], 0.22, [0.75, 0.75, -0.25][i])).sph(Vector3(0.27, 0.12, 0.27), 12, 6).pop()
+	o["hotel_tent"] = k
+	k = MeshKit.new()       # Lehmpension: drei runde Kuppelhäuser
+	k.paint(D.SAND, 0.08).push(Vector3(0, 0.05, 0)).rbox(Vector3(5.8, 0.1, 7.8), 0.05, 1).pop()
+	for e: Array in [[Vector3(0, 0.08, -0.6), 1.85, 3.3, D.TURK], [Vector3(-1.75, 0.08, -2.3), 1.05, 2.3, D.RUBY], [Vector3(1.75, 0.08, -2.3), 1.05, 4.6, D.LAPIS]]:
+		var r: float = e[1]
+		var h: float = e[2]
+		k.push(e[0])
+		k.paint(CLAY, 0.08).lathe([Vector2(r * 1.08, 0), Vector2(r * 1.02, 0.3), Vector2(r * 0.96, h * 0.7), Vector2(r * 1.0, h - 0.2), Vector2(r * 1.12, h - 0.12), Vector2(r * 1.12, h + 0.10), Vector2(0, h + 0.10)], 28)
+		for i in 16:
+			var a := TAU * i / 16.0
+			k.paint([CHALK, e[3]][i % 2], 0.3).push(Vector3(sin(a) * r * 1.13, h - 0.02, cos(a) * r * 1.13), Vector3(0, rad_to_deg(a), 45)).rbox(Vector3(0.18, 0.18, 0.06), 0.01, 1).pop()
+		_dome(k, Vector3(0, h + 0.10, 0), r * 0.90, e[3])
+		k.pop()
+	for a: float in [-52.0, 52.0]:
+		var b := deg_to_rad(a)
+		_window(k, Vector3(sin(b) * 1.80, 1.0, -0.6 + cos(b) * 1.80), a, 0.9)
+		_window(k, Vector3(sin(b) * 1.80, 2.15, -0.6 + cos(b) * 1.80), a, 0.75, D.RUBY)
+	_window(k, Vector3(0, 2.25, 1.20), 0.0, 0.85, D.LAPIS)
+	_window(k, Vector3(1.75, 3.4, -1.28), 0.0, 0.7, D.RUBY)
+	_doorway(k, Vector3(0, 0.08, 1.28), D.TURK, 0.95)
+	for g: float in [-1.0, 1.0]:
+		lantern(k, Vector3(g * 1.0, 2.15, 1.35), 1.0)
+		k.paint(D.BRICK, 0.2).push(Vector3(g * 1.5, 0.1, 2.3)).lathe([Vector2(0.20, 0), Vector2(0.36, 0.25), Vector2(0.34, 0.5), Vector2(0.18, 0.72), Vector2(0.24, 0.84), Vector2(0, 0.8)], 14).pop()
+		G._bush(k, Vector3(g * 1.5, 0.75, 2.3), 0.55, [D.RUBY, F.HONEY][int(g > 0)])
+	G._palm(k, Vector3(-2.4, 0, 1.0), 3.6, 0.4, 200)
+	k.paint(D.RUBY, 0.15).push(Vector3(0, 0.11, 2.6)).rbox(Vector3(1.1, 0.04, 2.2), 0.015, 1).pop()
+	o["hotel_shroom"] = k
+	k = MeshKit.new()       # Wüstenpalast
+	k.paint(D.SAND, 0.08).push(Vector3(0, 0.05, 0)).rbox(Vector3(9.8, 0.1, 7.8), 0.05, 1).pop()
+	k.paint(CLAY.lightened(0.14), 0.12).lit(0.85).push(Vector3(0, 2.2, -1.1)).rbox(Vector3(6.6, 4.3, 4.0), 0.14, 2).pop()
+	k.paint(CHALK, 0.2).push(Vector3(0, 4.36, -1.1)).rbox(Vector3(6.9, 0.22, 4.3), 0.06, 1).pop()
+	for i in 11:
+		k.paint(CLAY, 0.1).push(Vector3(-3.2 + i * 0.64, 4.44, 0.94)).lathe([Vector2(0.20, 0), Vector2(0.20, 0.22), Vector2(0, 0.42)], 4).pop()
+		k.paint([D.TURK, D.RUBY, D.LAPIS][i % 3], 0.35).push(Vector3(-3.2 + i * 0.64, 3.98, 0.93), Vector3(0, 0, 45)).rbox(Vector3(0.24, 0.24, 0.06), 0.02, 1).pop()
+	k.paint(CLAY.lightened(0.10), 0.12).push(Vector3(0, 4.4, -1.4)).lathe([Vector2(1.75, 0), Vector2(1.70, 1.35), Vector2(1.86, 1.45), Vector2(1.86, 1.62), Vector2(0, 1.62)], 30).pop()
+	for i in 10:
+		var a := TAU * i / 10.0
+		if cos(a) > -0.3:
+			_window(k, Vector3(sin(a) * 1.70, 4.62, -1.4 + cos(a) * 1.70), rad_to_deg(a), 0.72, D.LAPIS)
+	_dome(k, Vector3(0, 6.02, -1.4), 1.70, D.TURK)
+	for x: float in [-3.75, 3.75]:
+		for z: float in [0.7, -2.9]:
+			var h := 5.2 if z > 0 else 6.5
+			var c: Color = D.RUBY if z > 0 else D.LAPIS
+			k.push(Vector3(x, 0.08, z))
+			k.paint(CLAY, 0.1).lathe([Vector2(0.92, 0), Vector2(0.84, 0.4), Vector2(0.72, h - 0.9), Vector2(1.0, h - 0.45), Vector2(1.0, h - 0.1), Vector2(0.66, h - 0.1), Vector2(0.62, h + 0.3), Vector2(0, h + 0.3)], 22)
+			for i in 12:
+				var a := TAU * i / 12.0
+				k.paint([CHALK, D.TURK][i % 2], 0.3).push(Vector3(sin(a) * 1.0, h - 0.28, cos(a) * 1.0), Vector3(0, rad_to_deg(a), 45)).rbox(Vector3(0.22, 0.22, 0.05), 0.01, 1).pop()
+			_dome(k, Vector3(0, h + 0.30, 0), 0.66, c)
+			if z > 0:
+				for j in 2:
+					_window(k, Vector3(0, 1.0 + j * 1.6, 0.76), 0.0, 0.85, D.TURK)
+			k.pop()
+	for i in 4:
+		_window(k, Vector3(-2.2 + i * 1.47, 2.35, 0.90), 0.0, 1.0, [D.RUBY, D.LAPIS][i % 2])
+		if i != 1 and i != 2:
+			_window(k, Vector3(-2.2 + i * 1.47, 0.75, 0.90), 0.0, 1.0, D.TURK)
+	_doorway(k, Vector3(0, 0.1, 0.92), D.LAPIS, 1.12)
+	k.paint(D.RUBY, 0.15).push(Vector3(0, 0.12, 2.4)).rbox(Vector3(1.3, 0.05, 2.9), 0.02, 1).pop()
+	for i in 9:
+		k.paint(F.GOLD, 0.4).push(Vector3(0, 0.15, 1.2 + i * 0.32), Vector3(0, 45, 0)).rbox(Vector3(0.16, 0.02, 0.16), 0.005, 1).pop()
+	for g: float in [-1.0, 1.0]:
+		D._cat(k, Vector3(g * 1.35, 0.08, 3.2), 0.6, 0.0, F.GOLD)
+		G._palm(k, Vector3(g * 3.6, 0, 2.7), 2.9, 0.4, 90 - g * 90)
+		k.paint(WATERY, 0.9, 0.2).push(Vector3(g * 2.4, 0.12, 2.6)).cyl(0.55, 0.10, 0.03, 20).pop()
+		k.paint(CHALK, 0.2).push(Vector3(g * 2.4, 0.16, 2.6)).torus(0.58, 0.09, 22, 6).pop()
+	o["hotel_castle"] = k
 
 
 ## Helfer: Turban statt Mütze, offene Weste und breites Tuch um den Bauch. Werkzeug und Abzeichen bleiben.

@@ -20,6 +20,8 @@ const KINDS := {
 		"seats": [[0, 1.42, -0.02], [0, 1.42, -0.36]]},
 	"pyramid": {"n": 4, "mesh": ["pyramid_car0", "pyramid_car1", "pyramid_car2"], "len": 1.75, "at": 2.6, "half": 0.38, "gap": 3.4, "laps": 1, "lift": 1.9, "cruise": 2.9, "pull": 6.0, "relax": 0.6,
 		"seats": [[-0.2, 0.5, -0.24], [0.2, 0.5, -0.24]]},
+	"oasis": {"n": 5, "mesh": ["oasis_boat0", "oasis_boat1", "oasis_boat2"], "len": 2.95, "at": 3.0, "half": 0.8, "gap": 3.6, "laps": 1, "lift": 1.4, "cruise": 1.75, "pull": 5.0, "relax": 1.1,
+		"seats": [[-0.2, 0.36, 0.32], [0.2, 0.36, 0.32], [-0.2, 0.36, -0.42], [0.2, 0.36, -0.42]]},
 	"bob": {"n": 3, "mesh": ["bob_car0", "bob_car1", "bob_car2"], "len": 2.3, "at": 2.6, "half": 0.6, "gap": 4.2, "laps": 1, "lift": 1.8, "cruise": 2.9, "pull": 6.0, "relax": 0.6,
 		"seats": [[0, 0.4, 0.2], [0, 0.4, -0.44]]},
 	"zip": {"n": 4, "mesh": ["zip_car0", "zip_car1", "zip_car2"], "len": 1.75, "at": 2.6, "half": 0.95, "gap": 3.4, "laps": 1, "lift": 1.7, "cruise": 2.3, "pull": 3.0, "relax": 0.7,
@@ -162,11 +164,11 @@ func _run(dt: float) -> void:
 			arms_up = true
 			if not _down[i]:
 				_down[i] = true
-				if id in ["flume", "mouse", "bob", "pyramid"]:
+				if id in ["flume", "mouse", "bob", "pyramid", "oasis"]:
 					Sfx.at("whee", global_position, 0.5)
 		elif _down[i] and slope > -0.12:
 			_down[i] = false
-			if id in ["flume", "raft"]:
+			if id in ["flume", "raft", "oasis"]:
 				Fx.burst(park, _cars[i].global_position + Vector3.UP * 0.4, "splash", (1.6 if id == "flume" else 0.8))
 				Sfx.at("splash", _cars[i].global_position, 0.8 if id == "flume" else 0.4)
 	if id == "raft":

@@ -214,9 +214,10 @@ static func _stone(k: MeshKit, p: Vector3, yaw: float, kind: int, c: Color) -> v
 
 static func _parts(o: Dictionary) -> void:
 	# dunkler Gang vor dem ersten und hinter dem letzten Zimmer
-	for fun in 2:
+	for fun in 3:
 		var s: Array = [[Color("4a3f6b"), Color("54487a"), Color("6a4a3c"), Color("564a63"), Color("4b4058"), Color("3a3157")],
-			[Color("ffc86b"), Color("ff9d7a"), Color("5fb8c9"), Color("fff1d6"), Color("f59ab8"), Color("f6e3c2")]][fun]
+			[Color("ffc86b"), Color("ff9d7a"), Color("5fb8c9"), Color("fff1d6"), Color("f59ab8"), Color("f6e3c2")],
+			[Color("b98058"), Color("c48b62"), Color("9a6048"), Color("ecd2a0"), Color("dcbf8c"), Color("8a5a42")]][fun]
 		var k := MeshKit.new()
 		for i in 3:
 			k.paint(s[3 + i % 2], 0.3)
@@ -229,10 +230,12 @@ static func _parts(o: Dictionary) -> void:
 		k.paint(s[5], 0.1)
 		_flat(k, Vector3(0, 3.4, -3.0), Vector3(3.3, 0.1, 6.0))
 		_flat(k, Vector3(0, 1.7, -6.0), Vector3(3.3, 3.4, 0.1))
-		if fun == 0:
+		if fun != 1:
 			k.paint(M.GOLD, 0.6).tube([Vector3(0, 0.05, -6), Vector3(0, 0.05, 0)], 0.05, 5, false)
 		for side: float in [-1.0, 1.0]:
-			if fun == 0:
+			if fun == 2:
+				DressDesert.lantern(k, Vector3(side * 1.35, 2.9, -3), 1.0)
+			elif fun == 0:
 				k.paint(M.GOLD, 0.6).push(Vector3(side * 1.5, 1.7, -3)).rbox(Vector3(0.16, 0.1, 0.16), 0.03, 1).pop()
 				_candle(k, Vector3(side * 1.45, 1.74, -3))
 			else:
@@ -241,16 +244,16 @@ static func _parts(o: Dictionary) -> void:
 		o["house_hall%d" % fun] = k
 		# Abschluss hinter dem letzten Zimmer
 		k = MeshKit.new()
-		_gate(k, 0.0, s, M.GOLD if fun == 0 else M.CORAL)
+		_gate(k, 0.0, s, M.CORAL if fun == 1 else M.GOLD)
 		o["house_end%d" % fun] = k
 		# Türflügel, Angel links
 		k = MeshKit.new()
-		var dc: Color = [Color("7b4f3a"), Color("ff7f8a")][fun]
+		var dc: Color = [Color("7b4f3a"), Color("ff7f8a"), Color("3f9f9c")][fun]
 		k.paint(dc, 0.35).push(Vector3(0.66, 1.46, 0)).rbox(Vector3(1.3, 2.9, 0.1), 0.04, 1).pop()
 		for y: float in [0.8, 2.1]:
 			k.paint(dc.lightened(0.14), 0.4).push(Vector3(0.66, y, 0)).rbox(Vector3(0.9, 0.95, 0.16), 0.05, 1).pop()
 		k.paint(M.GOLD, 0.8).push(Vector3(1.16, 1.4, -0.12)).ball(0.08, 8).pop()
-		if fun:
+		if fun > 0:
 			k.paint(M.SUN, 0.5).push(Vector3(0.66, 2.1, -0.09)).prism(MeshKit.star(5, 0.34, 0.16), 0.06).pop()
 		o["house_door%d" % fun] = k
 

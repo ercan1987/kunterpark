@@ -156,6 +156,11 @@ def motif(name, layers, q=.16, g=.42, wet=.22):
 M = {   # kurze Erkennungsmelodie beim Losfahren
     'scarab': [('pizzicato_strings', 'd4:1 e-4:1 f#4:1 g4:1 a4:2 g4:1 f#4:1 d4:4', .5, -.1), ('melodic_tom', 'd3:2 a3:1 a3:1 d3:2 a3:2 d3:3', .4, .15), ('xylophone', 'r:8 d6:1 a5:1 d6:3', .16, .3)],
     'genie': [('shanai', 'd4:3 e-4:1 f#4:2 g4:1 f#4:1 e-4:2 d4:4', .3, -.1), ('orchestral_harp', 'd4:1 f#4:1 a4:1 d5:1 f#5:1 a5:1 d6:3', .4, .15), ('celesta', 'r:9 a5:1 b-5:1 d6:4', .2, .3)],
+    'cactus': [('marimba', 'd4:1 f#4:1 a4:1 r:1 d4:1 g4:1 b-4:1 r:1 a4:1 d5:3', .5, -.1), ('pizzicato_strings', 'd3:2 a3:2 g3:2 d3:2 a3:1 d3:3', .4, .15), ('woodblock', 'd5:1 r:1 d5:1 r:1 d5:1 d5:1 r:2 d5:1', .16, .3)],
+    'snake': [('oboe', 'a4:2 b-4:1 a4:1 g4:1 f#4:1 g4:1 a4:1 f#4:1 e-4:1 d4:4', .42, -.1), ('melodic_tom', 'd3:2 d3:1 a3:1 d3:2 a3:2 d3:2 a3:1 a3:1 d3:2', .4, .15)],
+    'funnel': [('orchestral_harp', 'd5:1 b-4:1 a4:1 g4:1 f#4:1 e-4:1 d4:1 a3:1 d4:1 f#4:1 a4:1 d5:3', .5, -.1), ('clarinet', 'r:4 d4:2 f#4:1 g4:1 a4:2 d4:4', .3, .15)],
+    'oasis': [('acoustic_guitar_nylon', 'd4:2 a4:2 g4:1 f#4:1 e-4:2 f#4:1 g4:1 a4:4', .5, -.1), ('flute', 'r:4 d5:3 c5:1 b-4:2 a4:5', .22, .2)],
+    'fennek': [('celesta', 'a5:2 f#5:2 g5:2 d5:2 e-5:1 f#5:1 d5:4', .3, -.1), ('pizzicato_strings', 'd4:2 a3:2 b-3:2 g3:2 a3:2 d4:3', .42, .15)],
     'pyramid': [('french_horn', 'd3:3 e-3:1 f#3:4 a3:2 d4:5', .5, -.1), ('timpani', 'd2:3 r:1 d2:4 a2:2 d2:4', .5, .1), ('orchestral_harp', 'r:8 a4:1 b-4:1 d5:1 f#5:3', .25, .25)],
     'carousel': [('accordion', 'g4:1 c5:1 e5:1 g5:2 e5:1 c5+e5+g5:4', .4, -.1), ('glockenspiel', 'r:3 g5:2 e5:1 c6:4', .16, .3)],
     'whale': [('french_horn', 'c3:3 g3:3 c4:6', .5, -.1), ('timpani', 'c3:3 r:3 g2:4', .5, .1), ('ocarina', 'r:5 g5:2 e5:4', .2, .3)],
