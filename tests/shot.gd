@@ -3592,6 +3592,10 @@ func zimmer() -> void:
 		if int(t / 9.0) > pics: pics = int(t / 9.0); await shot("zf_%02d" % pics, 1)
 	print("getippt ", n, " Punkte ", play._caught, " von ", play._seen, " Sonne ", pk.world.sun.visible, " drinnen ", pk.world.inside, " Tour weg ", r.tour == null, " Ort ", p.pos); sim(2.0); await shot("zi_9", 10)
 
+func woistspuk() -> void:
+	await get_tree().create_timer(2.0).timeout
+	for b in main.park.buildings: if b.id in ["ghost", "fun"]: print(b.id, " ", main.rig.cam.unproject_position(b.global_position + Vector3.UP * 3.0))
+
 func rennbude() -> void:
 	# Die neuen Buden im Park, Gäste spielen daran, Renntiere laufen
 	main.hud.root.visible = false; var pk: Park = main.park; sim(60)
