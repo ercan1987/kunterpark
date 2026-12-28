@@ -3,7 +3,7 @@
 Modelle werden vor dem Zippen umsortiert: Unterschied zum vorigen Punkt statt der Zahl selbst, dann nach
 Bytes getrennt. Dadurch schrumpfen sie auf ein Zehntel. Aufbau von index.pck.z nach dem Entzippen:
 Länge der Liste (4 Bytes), Liste als JSON [[Art, Schritt, Anfang, Länge], …], Datei."""
-import json, os, re, struct, subprocess, sys, zlib
+import glob, json, os, re, struct, subprocess, sys, zlib
 import numpy as np
 try:
     import deflate
@@ -23,25 +23,19 @@ def fold(kind, step, b):
     return np.diff(a, axis=0, prepend=np.zeros((1, step), 'u1')).T.tobytes()
 
 
-def main():
-    parts = '/tmp/kunterpark_parts'
-    subprocess.run([os.environ.get('GODOT', '../tools/godot'), '--headless', '-s', 'tools/parts.gd', '--', parts], stdout=subprocess.DEVNULL, timeout=120, check=True)
-    raw = open(parts, 'rb').read()
-    pck = bytearray(open('docs/index.pck', 'rb').read())
-    todo, o, files = [], 0, {}
-    while o < len(raw):
-        e = raw.index(b'\n', o)
-        f, kind, step, n = raw[o:e].decode().split()
-        files.setdefault(f, []).append((kind, int(step), raw[e + 1:e + 1 + int(n)]))
-        o = e + 1 + int(n)
-    at = 0
+def squeeze(name, files, done):
+    """Ein Paket umsortieren und zippen: docs/<name> -> docs/<name>.z"""
+    pck = bytearray(open('docs/' + name, 'rb').read())
+    todo, at = [], 0
     for f in sorted(files):
         res = open('assets/meshes/' + f, 'rb').read()
         base = pck.find(res, at)
         if base < 0:
             base = pck.find(res)
-        assert base >= 0, f
-        at, q = base, 0
+        if base < 0:
+            continue                         # steckt in einem anderen Paket
+        done.add(f)
+        at = base
         for kind, step, b in files[f]:
             q = res.index(b, 0)
             if len(b) >= 64:
@@ -57,14 +51,38 @@ def main():
         pck[a:a + n] = fold(kind, step, bytes(pck[a:a + n]))
     head = json.dumps(keep, separators=(',', ':')).encode()
     z = gz(struct.pack('<I', len(head)) + head + bytes(pck))
-    open('docs/index.pck.z', 'wb').write(z)
+    open(f'docs/{name}.z', 'wb').write(z)
+    os.remove('docs/' + name)
+    print(f'{name} {len(pck) / 1e6:.1f} -> {len(z) / 1e6:.1f} MB')
+    return len(z)
+
+
+def main():
+    parts = '/tmp/kunterpark_parts'
+    godot = os.environ.get('GODOT', '../tools/godot')
+    subprocess.run([godot, '--headless', '-s', 'tools/parts.gd', '--', parts], stdout=subprocess.DEVNULL, timeout=120, check=True)
+    subprocess.run([godot, '--headless', '-s', 'tools/lands.gd', '--', 'pack', 'docs'], stdout=subprocess.DEVNULL, timeout=120, check=True)
+    raw = open(parts, 'rb').read()
+    o, files = 0, {}
+    while o < len(raw):
+        e = raw.index(b'\n', o)
+        f, kind, step, n = raw[o:e].decode().split()
+        files.setdefault(f, []).append((kind, int(step), raw[e + 1:e + 1 + int(n)]))
+        o = e + 1 + int(n)
+    done = set()
+    lands = {}
+    for p in sorted(glob.glob('docs/land_*.pck')):
+        n = os.path.basename(p)
+        lands[n[5:-4]] = squeeze(n, files, done)
+    z = squeeze('index.pck', files, done)
+    assert len(done) == len(files), sorted(set(files) - done)[:9]
     w = gz(open('docs/index.wasm', 'rb').read())
     open('docs/index.wasm.z', 'wb').write(w)
+    os.remove('docs/index.wasm')
     h = open('docs/index.html').read()
-    h = h.replace('/*GROESSE*/0', str(len(z) + len(w)))
+    h = h.replace('/*GROESSE*/0', str(z + len(w))).replace('/*LAENDER*/{}', json.dumps(lands))
     open('docs/index.html', 'w').write(h)
-    print(f'pck {len(pck) / 1e6:.1f} -> {len(z) / 1e6:.1f} MB, wasm {len(w) / 1e6:.1f} MB, zusammen {(len(z) + len(w)) / 1e6:.1f} MB')
-    os.remove('docs/index.pck'); os.remove('docs/index.wasm')
+    print(f'erster Start {(z + len(w)) / 1e6:.1f} MB, Länder', lands)
 
 
 main()

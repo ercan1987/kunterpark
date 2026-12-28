@@ -17,6 +17,14 @@ static func _wait(done: Callable) -> JavaScriptObject:
 	return _cb
 
 
+## Holt das Paket eines Landes. done bekommt „ok“ oder „fehler“.
+static func land(isle: String, done: Callable) -> void:
+	if on():
+		JavaScriptBridge.get_interface("KP").land(isle, _wait(done))
+	else:
+		done.call("fehler")
+
+
 ## Fragt nach einem Text. Bei Abbruch passiert nichts.
 static func ask(hud: Hud, title: String, value: String, done: Callable, long := false) -> void:
 	if on():

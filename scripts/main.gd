@@ -31,8 +31,10 @@ func _ready() -> void:
 		var link := Web.take_hash()
 		var s := Share.read(link)
 		gift = Gifts.read(link)
-		if not s.is_empty():
+		if not s.is_empty() and Lands.have(Share.isle_of(s)):
 			job = {"visit": s}
+		elif not s.is_empty():
+			_restart.call_deferred({"visit": s})
 	_first = false
 	if job.has("load"):
 		d = Saves.read()
@@ -132,7 +134,51 @@ func _ready() -> void:
 		_welcome(job)
 
 
+## Auf welcher Insel spielt dieser Auftrag?
+func _isle_of(job: Dictionary) -> String:
+	if job.has("load"):
+		return str(Saves.read().get("isle", "home"))
+	if job.has("visit"):
+		return Share.isle_of(job.visit)
+	return str((job.look if job.has("look") else job).get("isle", "home"))
+
+
+## Erst das Paket des Landes holen, dann weiter wie gewünscht.
+func _fetch(isle: String, job: Dictionary) -> void:
+	var d := hud._dim()
+	var p := UiKit.panel(UiKit.PAPER, 34, 28)
+	p.set_anchors_preset(Control.PRESET_CENTER)
+	p.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	p.grow_vertical = Control.GROW_DIRECTION_BOTH
+	d.add_child(p)
+	var v := UiKit.col(14)
+	v.alignment = BoxContainer.ALIGNMENT_CENTER
+	p.add_child(v)
+	var i := UiKit.icon(Isles.T[isle].icon, 92)
+	i.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	v.add_child(i)
+	var t := UiKit.label("Koffer packen für die %s …" % Isles.T[isle].name, 25, UiKit.INK, UiKit.bold)
+	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	v.add_child(t)
+	Lands.fetch(isle, func(ok: bool) -> void:
+		if ok:
+			_restart(job)
+			return
+		t.text = "Das hat nicht geklappt. Ist das Internet da?"
+		var r := UiKit.row(12)
+		r.alignment = BoxContainer.ALIGNMENT_CENTER
+		v.add_child(r)
+		r.add_child(UiKit.button("Zum Start", "", UiKit.PAPER, func() -> void: _restart({}), Vector2(190, 60), 21))
+		r.add_child(UiKit.button("Nochmal", "", UiKit.GREEN, func() -> void:
+			d.queue_free()
+			_restart(job), Vector2(190, 60), 22)))
+
+
 func _restart(job: Dictionary) -> void:
+	var isle := _isle_of(job)
+	if not Lands.have(isle):
+		_fetch(isle, job)
+		return
 	if Game.mode == "visit" and _playing:
 		Game.save_game()
 	next = job

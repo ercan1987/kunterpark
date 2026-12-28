@@ -113,15 +113,17 @@ const fail = m => { $('#t').textContent = m; $('#b').style.display = 'none'; };
 // Spiel und Daten liegen gepackt auf dem Server (tools/pack.py) und werden hier ausgepackt.
 const http = window.fetch.bind(window);
 let got = 0;
-const load = async name => {
+const LANDS = /*LAENDER*/{};
+const load = async (name, size) => {       // size: ein Landespaket, der Ladebalken ist dann schon weg
 	for (let go = 0; ; go++) {
 		const before = got;
 		try {
 			const src = window.KUNTERDATEN?.[name];
-			const r = src ? new Response(Uint8Array.from(atob(src.join('')), c => c.charCodeAt(0))) : await http(name + '.z?v=' + ALL);
+			const r = src ? new Response(Uint8Array.from(atob(src.join('')), c => c.charCodeAt(0))) : await http(name + '.z?v=' + (size || ALL));
 			if (!r.ok) throw new Error(name + ' ' + r.status);
 			if (src) delete window.KUNTERDATEN[name];
 			const count = new TransformStream({ transform(c, to) {
+				if (size) { to.enqueue(c); return; }
 				got += c.byteLength;
 				$('#b i').style.width = Math.min(100, got / ALL * 100) + '%';
 				if (got >= ALL) $('#t').textContent = 'Gleich geht es los …';
@@ -156,6 +158,16 @@ const unfold = u => {
 	return d;
 };
 const engine = new Engine(cfg);
+KP.land = async (isle, cb) => {
+	try {
+		const n = 'land_' + isle + '.pck';
+		if (!window.KUNTERDATEN?.[n]) for (const f of window.KUNTERLAND?.[isle] || []) await new Promise((ok, no) => {
+			const s = document.createElement('script'); s.src = f; s.onload = ok; s.onerror = () => no(new Error(f)); document.head.append(s);
+		});
+		engine.copyToFS('/tmp/' + n, unfold(await load(n, LANDS[isle] || 1)).buffer);
+		cb('ok');
+	} catch (e) { console.warn('Landespaket', e); cb('fehler'); }
+};
 const missing = Engine.getMissingFeatures({ threads: $GODOT_THREADS_ENABLED });
 if (missing.length) fail('Dieser Browser kann das Spiel leider nicht zeigen: ' + missing.join(', '));
 else if (!window.DecompressionStream) fail('Dieser Browser ist zu alt für das Spiel. Bitte einmal aktualisieren.');
