@@ -159,8 +159,10 @@ static func _oasis(o: Dictionary) -> void:
 	r.ribbon(k, [Vector2(-0.71, 0.10), Vector2(0.71, 0.10)])
 	for i in 46:           # Fliesen auf dem Rand
 		var t := r.at(r.length * i / 46.0)
+		var side := Vector3(t.basis.x.x, 0, t.basis.x.z).normalized()
+		var tl := (Basis(side, t.basis.z.cross(side).normalized(), t.basis.z.normalized()) * Basis(Vector3.UP, PI / 4)).orthonormalized().get_euler() * (180.0 / PI)
 		for g: float in [-1.0, 1.0]:
-			k.paint([D.TURK, F.CREAM, D.LAPIS][i % 3], 0.4).push(t.origin + Vector3(t.basis.x.x, 0, t.basis.x.z).normalized() * g * 0.83 + Vector3.UP * 0.35, Vector3(0, rad_to_deg(atan2(t.basis.z.x, t.basis.z.z)) + 45, 0)).rbox(Vector3(0.16, 0.04, 0.16), 0.01, 1).pop()
+			k.paint([D.TURK, F.CREAM, D.LAPIS][i % 3], 0.4).push(t.origin + Vector3(t.basis.x.x, 0, t.basis.x.z).normalized() * g * 0.83 + Vector3.UP * 0.35, tl).rbox(Vector3(0.16, 0.04, 0.16), 0.01, 1).pop()
 	r.posts(k, D.STONE, D.BRICK, 1.7, 0.95, 0.17)
 	# Teich in der Mitte mit Quelle, Palmen und einem trinkenden Kamel
 	k.push(Vector3(0.2, 0, -1.3))

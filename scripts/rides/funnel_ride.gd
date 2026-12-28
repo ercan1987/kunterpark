@@ -18,6 +18,7 @@ func _build() -> void:
 	steer = "Nach links oder rechts drücken: den Krug drehen"
 	cam_off = Vector3(0, 1.30, -0.50)
 	cam_tilt = -0.26
+	snap = Vector3(0.9, 1.75, 1.9)
 	part("funnel_base")
 	_lion = Node3D.new()
 	_lion.position = MID + Vector3(0, _up, 0)

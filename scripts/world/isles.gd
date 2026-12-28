@@ -22,12 +22,12 @@ const STORM := {"sand": "Ein Sandsturm! Putzi muss die Wege freifegen.", "snow":
 
 const MISSIONS := {
 	"desert": [
-		{"k": "build", "id": "caravan", "need": 1, "reward": 3000, "text": "Baue die Kamelkarawane", "tip": "Willkommen in der Wüste! Unter den Fahrgeschäften findest du etwas ganz Neues."},
-		{"k": "drinks", "need": 4, "reward": 2500, "text": "Hab 4 Buden mit etwas zu trinken", "tip": "Limo, Dattelmilch, Minztee und Obst löschen den Durst. Hier haben alle doppelt so viel davon!"},
+		{"k": "build", "id": "caravan", "need": 1, "reward": 3000, "text": "Baue die Kamelkarawane", "tip": "Willkommen in der Wüste! Unter den Fahrgeschäften findest du etwas ganz Neues. Und siehst du den Kaktus? Der hüpft!"},
+		{"k": "drinks", "need": 4, "reward": 2500, "text": "Hab 4 Buden mit etwas zu trinken", "tip": "Limo, Dattelmilch, Minztee und Obst löschen den Durst. Und hör mal, die Flöte: Der Schlangentanz ist jetzt da!"},
 		{"k": "guests", "need": 120, "reward": 4000, "text": "Hab 120 Besucher auf einmal auf der Insel", "tip": "Neu für dich: der Skarabäus-Ritt! Viele verschiedene Bahnen locken Leute in die Wüste."},
-		{"k": "ridekinds", "need": 6, "reward": 5000, "text": "Hab 6 verschiedene Fahrgeschäfte", "tip": "Reib mal an der Wunderlampe, die gibt es jetzt auch! Danach wartet eine Überraschung, die fliegen kann."},
-		{"k": "build", "id": "carpet", "need": 1, "reward": 6000, "text": "Baue den Fliegenden Teppich", "tip": "Du hast den Teppich freigeschaltet! Du findest ihn bei „Hoch hinaus“."},
-		{"k": "deco", "need": 40, "reward": 5000, "text": "Mach die Wüste bunt: 40 Stück Deko", "tip": "Die Pyramidenbahn ist da! Und mit Kakteen und Brunnen mitten im Sand wird das eine Oase."},
+		{"k": "ridekinds", "need": 6, "reward": 5000, "text": "Hab 6 verschiedene Fahrgeschäfte", "tip": "Reib mal an der Wunderlampe und dreh dich im Sandwirbel, beide sind neu! Danach wartet eine Überraschung, die fliegen kann."},
+		{"k": "build", "id": "carpet", "need": 1, "reward": 6000, "text": "Baue den Fliegenden Teppich", "tip": "Du hast den Teppich freigeschaltet! Du findest ihn bei „Hoch hinaus“. Und die Oasenboote schaukeln auch schon."},
+		{"k": "deco", "need": 40, "reward": 5000, "text": "Mach die Wüste bunt: 40 Stück Deko", "tip": "Die Pyramidenbahn ist da! Und pssst: In der Düne wohnen Fenneks. Mit Kakteen und Brunnen wird das hier eine richtige Oase."},
 		{"k": "mood", "need": 88, "with": 90, "reward": 8000, "text": "90 Besucher und 88 % gute Laune", "tip": "Saubere Wege und kurze Schlangen helfen."},
 		{"k": "guests", "need": 200, "reward": 15000, "text": "Hab 200 Besucher auf einmal auf der Insel", "tip": "Das letzte Ziel in der Wüste!"},
 	],
