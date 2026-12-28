@@ -46,7 +46,8 @@ func _ready() -> void:
 		Game.pack_bags(Saves.read())
 		Game.stars = 99
 	else:
-		Game.isle = "home"
+		var land: String = str((job.look if job.has("look") else job).get("isle", "home"))
+		Game.isle = land if land in Isles.LIST else "home"
 	add_child(world)
 	park.world = world
 	if Game.isle == "home":
@@ -100,14 +101,27 @@ func _ready() -> void:
 		_play()
 		if d.park.has("fresh"):
 			hud.map.arrive()
+	elif job.has("look"):
+		var isle := Game.isle
+		Game.reset("free")
+		Game.isle = isle
+		Game.day_auto = false
+		Game.day = 0.2
+		_forecourt()
+		hud.maker.open(job.look)
 	else:
+		var isle := Game.isle
 		Game.reset(job.mode)
+		Game.isle = isle
 		Game.difficulty = str(job.get("diff", "normal"))
 		Game.park_name = str(job.get("name", "Mein Park"))
 		if job.demo:
-			demo_park()
-			park.season.shift = 1
-			park.crowd.prefill(110)
+			if job.has("made"):
+				park.from_dict(job.made)
+			else:
+				demo_park()
+				park.crowd.prefill(110)
+			park.season.shift = 1 if Game.isle == "home" else 0
 			park.desk.level = 2
 			park.desk._apply()
 			park.desk.use_tips()
@@ -275,11 +289,11 @@ func demo_park() -> void:
 ## Vorplatz des Beispielparks: Zufahrt mit Kreisel, Parkplätze auf beiden Seiten, Bus, Hafen und Schmuck.
 func _forecourt() -> void:
 	var o := park.outside
-	o.from_dict({"road": 2})
+	o.from_dict({"road": 2 if Outside.side_ok("road") else 0})
 	for e: Array in [["bus", 20, 3, 0, 2], ["park", 22, 3, 0, 3], ["park", 24, 3, 0, 1], ["park", 22, 6, 2, 2], ["harbor", 11, 8, 0, 2], ["hangar", 8, 8, 0, 1], ["station", 5, 8, 0, 2],
 			["letters", 9, 1, 0, 1], ["fountain", 17, 0, 0, 1], ["statue", 12, 2, 0, 1], ["trees", 19, 1, 0, 1], ["trees", 11, 3, 0, 1], ["trees", 16, 7, 0, 1], ["trees", 20, 7, 0, 1], ["lights", 16, 3, 0, 1], ["lights", 13, 4, 0, 1], ["flags", 16, 4, 1, 1], ["flags", 16, 6, 1, 1], ["bed", 13, 3, 0, 1], ["bed", 13, 6, 0, 1], ["bed", 19, 2, 0, 1]]:
 		var c := Vector2i(e[1], e[2])
-		if o.fits(e[0], c, e[3]):
+		if Outside.side_ok(e[0]) and o.fits(e[0], c, e[3]):
 			var s := o.build(e[0], c, e[3], e[4], true)
 			if s.kind == "park" and s.level > 1:
 				s.gate = true

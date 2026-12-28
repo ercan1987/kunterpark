@@ -2,12 +2,16 @@ extends Node
 ## Testfahrer: spielt Szenen ab und macht Bilder. godot res://tests/shot.tscn -- <name>
 var main: Node3D
 var H := 0.05
+static var stufe2 := {}        ## Auftrag für den zweiten Teil einer Probe nach dem Neuladen
+static var merk := []
 var CHOICE := int(OS.get_environment("WAHL")) if OS.get_environment("WAHL") != "" else -1
 func _ready() -> void:
 	var a := OS.get_cmdline_user_args()
 	main = load("res://scenes/main.tscn").instantiate()
 	var trip := Meet.role in ["platz", "gast"]
-	if not trip: (load("res://scripts/main.gd") as GDScript).set("next", {} if a[0] == "menu" else {"mode": "story" if a[0] == "story" else "free", "demo": a[0] == "demo", "diff": OS.get_environment("DIFF") if OS.get_environment("DIFF") != "" else "normal"})
+	if not stufe2.is_empty(): (load("res://scripts/main.gd") as GDScript).set("next", stufe2); trip = true
+	elif a[0] == "look": (load("res://scripts/main.gd") as GDScript).set("next", {"look": {"isle": a[2], "size": int(a[3]), "seed": 4711}})
+	elif not trip: (load("res://scripts/main.gd") as GDScript).set("next", {} if a[0] == "menu" else {"mode": "story" if a[0] == "story" else "free", "demo": a[0] == "demo", "diff": OS.get_environment("DIFF") if OS.get_environment("DIFF") != "" else "normal"})
 	Look.mode = "test"; Look.level = int(OS.get_environment("STUFE")) if OS.get_environment("STUFE") != "" else 3
 	add_child(main)
 	Look.mode = "test"; Look.level = int(OS.get_environment("STUFE")) if OS.get_environment("STUFE") != "" else 3; main.hud.apply_quality()
@@ -3595,6 +3599,30 @@ func zimmer() -> void:
 func woistspuk() -> void:
 	await get_tree().create_timer(2.0).timeout
 	for b in main.park.buildings: if b.id in ["ghost", "fun"]: print(b.id, " ", main.rig.cam.unproject_position(b.global_position + Vector3.UP * 3.0))
+
+func wuerfel() -> void:
+	# free: viele Parks würfeln, Zeit und Inhalt messen. Nur auf der Heimatinsel (andere Länder: vorschau)
+	var pk: Park = main.park
+	for s in 4:
+		for n in 5:
+			for b in pk.buildings.duplicate(): pk.remove(b, false)
+			pk.path.fill(0); pk.paths_changed(); var t0 := Time.get_ticks_msec(); var m := ParkMaker.new(pk); m.make({"isle": "home", "size": s, "seed": 1000 + n * 37})
+			var ab := pk.buildings.filter(func(b): return b.def.cat in ["ride", "shop", "game", "hotel"] and not pk.connected(b)).map(func(b): return b.id)
+			print("Größe %d %-7s %5d ms " % [s, m.style, Time.get_ticks_msec() - t0], m.summary(), " alles ", pk.buildings.size(), " Wege ", m._ways.size(), " ohne Weg ", ab, " Strecken ", pk.buildings.filter(func(b): return b is Coaster).map(func(c): return [c.id, c.valid()]))
+			if n < 2: main.hud.root.visible = false; main.rig.jump(Vector3(0, 0, -Island.GROW[s] * 2.0), 0.0, 1.35, 88.0 + Island.GROW[s] * 4.0); await shot("wu_%d_%d" % [s, n], 6)
+
+func vorschau() -> void:
+	# look: Vorschau in einem Land, neu würfeln, nehmen, vergleichen. look vorschau <land> <größe>
+	var h: Hud = main.hud; var a := OS.get_cmdline_user_args(); await shot("vo_%s_%s" % [a[2], a[3]], 12); print("Inhalt ", h.maker.maker.summary(), " Gebäude ", main.park.buildings.size(), " Haltung ", main.park.staff.list.size())
+	var t0 := Time.get_ticks_msec(); h.maker.spec = ParkMaker.roll(a[2], int(a[3])); h.maker.build(); print("neu in ", Time.get_ticks_msec() - t0, " ms ", h.maker.maker.summary(), " Gebäude ", main.park.buildings.size(), " Personal ", main.park.staff.list.size()); await shot("vn_%s_%s" % [a[2], a[3]], 12)
+	var c := []; h.wants_new.connect(func(j): c.push_back(j)); h.maker._take(); await shot("vt_%s" % a[2], 5)
+	var job := {"mode": "free", "demo": true, "isle": a[2], "name": "Testland", "made": JSON.parse_string(JSON.stringify(main.park.to_dict()))}; job.made["guests"] = 80
+	merk = [main.park.buildings.map(func(b): return [b.id, b.origin, b.rot, b.level]), main.park.path.duplicate()]; stufe2 = job; get_tree().reload_current_scene(); await get_tree().create_timer(60.0).timeout
+
+func vorschau_da() -> void:
+	var a := OS.get_cmdline_user_args(); var pk: Park = main.park
+	print("übernommen gleich: Gebäude ", merk[0] == pk.buildings.map(func(b): return [b.id, b.origin, b.rot, b.level]), " Wege ", merk[1] == pk.path, " Insel ", Game.isle, " Land ", Park.land, " Gäste ", pk.crowd.list.size(), " Spielart ", Game.mode)
+	await shot("vs_%s_%s" % [a[2], a[3]], 12); main.rig.jump(Vector3(0, 0, 58), 0.3, 0.6, 60.0); await shot("vf_%s" % a[2], 8); main.hud.map.open(); await shot("vk_%s" % a[2], 6); main.hud.saves.close(); sim(60); print("nach 60 s Gäste ", pk.crowd.list.size(), " Laune ", snappedf(Game.happiness, 1), " Fahrten ", pk.buildings.filter(func(b): return b is Ride and b.visits > 0).size()); print("gespeichert ", Game.to_dict().park.b.size(), " ", Share.from_save(Game.to_dict()).length())
 
 func rennbude() -> void:
 	# Die neuen Buden im Park, Gäste spielen daran, Renntiere laufen

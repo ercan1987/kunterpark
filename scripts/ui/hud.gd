@@ -75,6 +75,7 @@ var map := MapUi.new(self)
 var team := TeamUi.new(self)
 var watch := WatchUi.new(self)
 var rooms := RoomsUi.new(self)
+var maker := MakerUi.new(self)
 var play := PlayUi.new(self)       ## Abenteuer im Besuchermodus
 var town := TownUi.new(self)
 var track := TrackUi.new(self)
