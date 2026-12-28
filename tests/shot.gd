@@ -3489,6 +3489,28 @@ func rennfeld() -> void:
 	var f: Vector3 = b.global_transform.basis.z.rotated(Vector3.UP, 0.2); main.rig.set_process(false)
 	main.rig.cam.global_transform = Transform3D(Basis.IDENTITY, b.position + f * 10.0 + Vector3.UP * 5.0).looking_at(b.position + Vector3.UP * 2.9, Vector3.UP); await shot("rf_0", 4)
 
+func hausfahrt() -> void:
+	# free: Fahrt durch die Zimmer. hausfahrt <ghost|fun> <zimmer,zimmer,...> [alle x sekunden] [abstand z]
+	var a := OS.get_cmdline_user_args(); var k := a[2]; var pk: Park = main.park; var h: Hud = main.hud; Game.money = 90000; Game.stars = 40
+	var r: HouseRide = pk.place(k, Vector2i(14, 18), 0, true)
+	if a.size() > 3 and a[3] != "alle": r.rooms = Array(a[3].split(","))
+	elif a.size() > 3: r.rooms = HouseRooms.of(k)
+	h._enter_ride(r); await get_tree().process_frame
+	r._start(); r.state = Ride.RUN; r.run_t = 0.0; Game.speed = 0.0; main.rig._blend = 1.0
+	print("Zimmer ", r.rooms.size(), " Dauer ", snappedf(r.duration / Ride.CALM[0], 0.1), " s, Tour ", r._planned)
+	var every := float(a[4]) if a.size() > 4 else 0.0; var next := HouseRide.IN + 0.2; var last := -1; var n := 0
+	if every == 0.0: h.root.visible = false
+	while r.run_t < r.duration:
+		r.run_t += 0.08; r._run(0.08)
+		if every > 0.0:
+			if r.run_t >= next: next += every; await shot("hf_%02d" % n, 3); n += 1
+		elif r.tour:
+			# je Zimmer zwei Bilder: kurz hinter der Tür und vor der Szene
+			var z := r.tour._z - r.tour.room * 14.0; var id: String = r.rooms[r.tour.room]; var st: float = HouseRooms.LIST[id].stop
+			var q := r.tour.room * 2 + (0 if z < (st if st > 0.0 else 7.0) - 0.1 else 1)
+			if q != last and z > 1.2: last = q; n += 1; if n in [2, 4]: print("Lichter ", get_tree().root.find_children("*", "Light3D", true, false).filter(func(l): return l.is_visible_in_tree()).map(func(l): return [l.get_class(), l.light_energy, l.shadow_enabled]))
+			if q == last and not FileAccess.file_exists("/tmp/s/hr_%s_%d.png" % [id, q % 2]): await shot("hr_%s_%d" % [id, q % 2], 3)
+
 func rennbude() -> void:
 	# Die neuen Buden im Park, Gäste spielen daran, Renntiere laufen
 	main.hud.root.visible = false; var pk: Park = main.park; sim(60)

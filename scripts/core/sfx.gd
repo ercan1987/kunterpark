@@ -13,7 +13,7 @@ const TAKES := {
 	"giggle": 10, "cheer": 4, "whee": 5, "ooh": 2, "clap": 3, "sick": 5, "flush": 5, "splash": 3, "hammer": 4, "clank": 3, "clack": 4,
 	"break": 2, "bell": 2, "horn": 2, "bus": 1, "coin": 3, "paper": 3, "camera": 1, "door": 2, "bin": 2, "bump": 3, "boom": 4, "step": 5,
 	"grass": 4, "cash": 1, "drawer": 1, "printer": 1, "key": 3, "click": 3, "pop": 2, "place": 3, "error": 1, "page": 2, "swish": 2,
-	"whistle": 3, "star": 3, "fixed": 2, "fanfare": 2, "sweep": 3, "boo": 2, "hello": 1,
+	"whistle": 3, "star": 3, "fixed": 2, "fanfare": 2, "sweep": 3, "boo": 2, "hello": 1, "pups": 3,
 	"birds": 5, "sea": 3, "crickets": 2, "crowd": 3, "rain": 3,
 }
 ## So viele Sekunden bleibt ein Ton danach mindestens still.

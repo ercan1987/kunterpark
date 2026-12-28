@@ -262,6 +262,7 @@ var _last_yaw := 0.0
 var _whirl := 0.0                  ## wie schnell sich der Sitz dreht
 var _nod := 0.0
 var _seen: Ride
+var _jumps := 0
 var _q := Quaternion.IDENTITY      ## so sitzt man gerade im Wagen
 var _was := Vector3.ZERO           ## wo der Sitz im letzten Bild war
 var _vel := Vector3.ZERO           ## wohin die Fahrt gerade geht
@@ -273,6 +274,10 @@ const TURN := 3.9                  ## schneller dreht sich der Blick nie, in Bog
 ## Blick beim Mitfahren: Die Kamera sitzt fest im Wagen, ein Stück hinter dem eigenen Kopf, und
 ## zeigt immer genau dorthin, wohin es gerade geht, auch kopfüber im Looping.
 func _seat_view(r: Ride, i: int) -> Transform3D:
+	if r.jumped != _jumps:             # durch die Tür in die Innenwelt oder zurück
+		_jumps = r.jumped
+		_seen = null
+		_blend = 1.0
 	if Look.calm or r is BumperCrabs:
 		return _calm_view(r, i)
 	var s := r.seat_transform(i).orthonormalized()
