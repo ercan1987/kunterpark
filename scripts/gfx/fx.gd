@@ -106,6 +106,7 @@ static func bubbles(parent: Node, pos: Vector3, dir: Vector3) -> void:
 
 
 static var _soap_mat: StandardMaterial3D
+static var _fizz: ShaderMaterial
 
 static func _soap() -> StandardMaterial3D:
 	if _soap_mat == null:
@@ -230,6 +231,21 @@ static func burst(parent: Node, pos: Vector3, kind: String, size := 1.0) -> void
 			p.scale_amount_max = 1.6
 			p.color = Color("e2f8ff") if kind == "splash" else Color("ff9a3d")
 			p.material_override = _mat(kind == "lava")
+			if kind == "splash" and Catalog.land == "deep":      # Unter Wasser spritzt nichts: Luftblasen steigen auf
+				var q := QuadMesh.new()
+				q.size = Vector2(0.24, 0.24)
+				p.mesh = q
+				p.lifetime = 2.2
+				p.gravity = Vector3(0, 1.6, 0)
+				p.initial_velocity_min = 0.8
+				p.initial_velocity_max = 2.8 * sqrt(size)
+				p.damping_min = 1.0
+				p.damping_max = 2.0
+				p.color = Color.WHITE
+				if _fizz == null:
+					_fizz = ShaderMaterial.new()
+					_fizz.shader = preload("res://shaders/fizz.gdshader")
+				p.material_override = _fizz
 		_:
 			var q := QuadMesh.new()
 			q.size = Vector2(0.2, 0.14) if kind == "confetti" else Vector2(0.22, 0.22)

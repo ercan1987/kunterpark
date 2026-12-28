@@ -75,9 +75,9 @@ func price(i: int) -> int:
 func _fits(k: String) -> bool:
 	match k:
 		"power": return park.count_cat("ride") >= 3
-		"storm": return park.count_cat("ride") >= 4 and Game.isle != "cloud"
-		"pipe": return park.count("toilet") >= 1 and Game.isle != "cloud"
-		"gulls": return park.count_cat("shop") >= 4
+		"storm": return park.count_cat("ride") >= 4 and not Game.isle in ["cloud", "deep"]
+		"pipe": return park.count("toilet") >= 1 and not Game.isle in ["cloud", "deep"]
+		"gulls": return park.count_cat("shop") >= 4 and Game.isle != "deep"
 		"strike": return park.staff.list.filter(func(h: Staff.Helper) -> bool: return h.type != "guard").size() >= 4
 		"rival": return Game.stars >= 8 and not park.league.on
 	return false

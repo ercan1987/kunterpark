@@ -19,7 +19,7 @@ const TAKES := {
 	"creak": 5, "slosh": 4, "paddle": 2, "stream": 3, "plunge": 3, "bubble": 5, "buzz": 4, "motor": 4, "brakes": 2, "steam": 4, "toot": 4, "burner": 3,
 	"fire": 3, "washer": 4, "propeller": 3, "bikebell": 5, "clink": 5, "ice": 4, "gulls": 2, "evil": 4, "clocktick": 3, "crow": 3, "robo": 1, "beeps": 5,
 	"rattle": 4, "laughs": 5, "gasp": 3, "snap": 3, "can": 4, "sip": 3, "sizzle": 3, "cutlery": 2, "velcro": 3, "typing": 3, "keys": 2, "cow": 3,
-	"sheep": 3, "pig": 3, "hen": 3, "duck": 1, "wind": 4, "jungle": 4, "cicada": 3, "churchbell": 2, "snowstep": 5, "sandstep": 5, "skate": 1,
+	"sheep": 3, "pig": 3, "hen": 3, "duck": 1, "wind": 4, "jungle": 4, "deep": 4, "cicada": 3, "churchbell": 2, "snowstep": 5, "sandstep": 5, "skate": 1,
 	"alarm": 2, "done": 5, "sparkle": 3, "tada": 3, "drumroll": 1, "uh": 2, "disco": 1, "boing": 4, "slideup": 3, "slidedown": 3, "troet": 3,
 	"whalecall": 2, "womp": 1,
 }
@@ -29,7 +29,7 @@ const WAIT := {
 	"clack": 0.5, "break": 3.0, "bell": 9.0, "horn": 20.0, "bus": 8.0, "coin": 2.2, "paper": 2.0, "camera": 4.0, "door": 1.0, "bin": 2.0,
 	"bump": 1.4, "boom": 0.35, "step": 0.2, "grass": 0.2, "boo": 8.0, "sweep": 1.2, "pop": 1.5, "place": 1.5, "fixed": 3.0, "cash": 6.0, "drawer": 4.0, "printer": 6.0,
 	"sneeze": 6.0, "eat": 2.0, "pour": 2.5, "snore": 3.5, "cry": 3.5, "sigh": 5.0, "tap": 3.0, "knock": 4.0, "bark": 2.5, "meow": 2.5, "croak": 5.0, "rooster": 60.0,
-	"wind": 9.0, "jungle": 9.0, "gulls": 14.0, "stream": 5.0, "fire": 5.0, "motor": 3.0, "washer": 3.2, "propeller": 3.0, "steam": 2.6, "disco": 6.0, "evil": 7.0, "laughs": 7.0, "toot": 7.0, "whalecall": 7.0,
+	"wind": 9.0, "jungle": 9.0, "deep": 9.0, "gulls": 14.0, "stream": 5.0, "fire": 5.0, "motor": 3.0, "washer": 3.2, "propeller": 3.0, "steam": 2.6, "disco": 6.0, "evil": 7.0, "laughs": 7.0, "toot": 7.0, "whalecall": 7.0,
 	"cow": 9.0, "sheep": 9.0, "pig": 8.0, "hen": 8.0, "duck": 5.0, "crow": 10.0, "clocktick": 9.0, "churchbell": 60.0, "robo": 8.0, "troet": 4.5, "slideup": 5.0, "slidedown": 4.0, "sizzle": 4.0, "typing": 4.0, "can": 2.0,
 	"honk": 6.0, "car": 5.0, "plane": 12.0, "saw": 2.2, "drill": 2.4, "chime": 9.0, "zip": 1.0, "whoosh": 1.8, "robot": 3.0, "whistle": 5.0,
 }
@@ -95,7 +95,7 @@ func _ready() -> void:
 	_space(_roll)
 	add_child(_mouth)
 	_mouth.finished.connect(_next_word)
-	for n: String in ["birds", "sea", "crickets", "crowd", "rain", "wind", "jungle", "cicada"]:
+	for n: String in ["birds", "sea", "crickets", "crowd", "rain", "wind", "jungle", "cicada", "deep"]:
 		var p := AudioStreamPlayer.new()
 		p.volume_db = -60.0
 		add_child(p)
@@ -301,7 +301,7 @@ func _free_flat() -> AudioStreamPlayer:
 ## Fassungen wie Karten ziehen: erst alle einmal, nie zweimal dieselbe hintereinander.
 func _take(name: String) -> AudioStream:
 	if name == "grass":
-		name = {"snow": "snowstep", "desert": "sandstep"}.get(Game.isle, name)
+		name = {"snow": "snowstep", "desert": "sandstep", "deep": "sandstep"}.get(Game.isle, name)
 	var n: int = TAKES.get(name, 1)
 	var bag: Array = _bag.get(name, [])
 	if bag.is_empty():
@@ -451,12 +451,13 @@ func _nature(dt: float, run: bool) -> void:
 	else:
 		coast = 0.5
 	var want := {
-		"birds": 0.0 if dark or raining else lerpf(0.22, 0.3, far) * float({"desert": 0.25, "snow": 0.4, "jungle": 0.5, "cloud": 0.0}.get(Game.isle, 1.0)),
-		"crickets": 0.3 * float({"snow": 0.0, "cloud": 0.0}.get(Game.isle, 1.0)) if dark and not raining else 0.0,
-		"wind": float({"desert": 0.34, "snow": 0.4, "cloud": 0.36}.get(Game.isle, 0.06)) * lerpf(0.7, 1.0, far),
+		"birds": 0.0 if dark or raining else lerpf(0.22, 0.3, far) * float({"desert": 0.25, "snow": 0.4, "jungle": 0.5, "cloud": 0.0, "deep": 0.0}.get(Game.isle, 1.0)),
+		"crickets": 0.3 * float({"snow": 0.0, "cloud": 0.0, "deep": 0.0}.get(Game.isle, 1.0)) if dark and not raining else 0.0,
+		"wind": float({"desert": 0.34, "snow": 0.4, "cloud": 0.36, "deep": 0.0}.get(Game.isle, 0.06)) * lerpf(0.7, 1.0, far),
 		"jungle": 0.42 if Game.isle == "jungle" and not raining else 0.0,
 		"cicada": 0.2 if Game.isle in ["desert", "jungle"] and not raining else 0.0,
-		"sea": 0.5 * coast,
+		"deep": 0.5 if Game.isle == "deep" else 0.0,
+		"sea": 0.5 * coast * float(Game.isle != "deep"),
 		"crowd": 0.55 * clampf(people / 28.0, 0.0, 1.0) * lerpf(1.0, 0.45, far),
 		"rain": 0.42 if raining else 0.0,
 	}
@@ -469,7 +470,7 @@ func _nature(dt: float, run: bool) -> void:
 			continue
 		a.t -= dt * (1.0 if v > 0.02 else 0.0)
 		if a.t <= 0.0:
-			a.t = {"birds": randf_range(7.0, 24.0), "sea": randf_range(2.0, 9.0), "crickets": randf_range(5.0, 14.0), "crowd": randf_range(3.0, 10.0), "rain": 0.05, "wind": randf_range(3.0, 12.0), "jungle": randf_range(2.0, 8.0), "cicada": randf_range(8.0, 22.0)}[n]
+			a.t = {"birds": randf_range(7.0, 24.0), "sea": randf_range(2.0, 9.0), "crickets": randf_range(5.0, 14.0), "crowd": randf_range(3.0, 10.0), "rain": 0.05, "wind": randf_range(3.0, 12.0), "jungle": randf_range(2.0, 8.0), "cicada": randf_range(8.0, 22.0), "deep": randf_range(1.0, 5.0)}[n]
 			p.stream = _take(n)
 			p.pitch_scale = randf_range(0.94, 1.06)
 			p.volume_db = linear_to_db(maxf(0.001, v))

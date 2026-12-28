@@ -634,7 +634,7 @@ const DOORS := {
 
 
 static func side_ok(kind: String) -> bool:
-	return not (kind in ["road", "street", "park", "bus"] and Game.isle == "cloud")
+	return not (kind in ["road", "street", "park", "bus"] and Game.isle == "cloud" or kind in ["road", "street", "park", "bus", "hangar"] and Game.isle == "deep")
 
 
 func half() -> float:
@@ -646,7 +646,7 @@ func half() -> float:
 ## Warum geht das nicht? Leer heißt: es geht.
 func why_not(kind: String) -> String:
 	if not side_ok(kind):
-		return "Bis zur Wolkeninsel reicht keine Straße."
+		return "Bis zur Wolkeninsel reicht keine Straße." if Game.isle == "cloud" else "Unter Wasser fährt kein Auto, und fliegen kann hier auch niemand."
 	if not Game.free_mode() and Game.stars < int(T[kind].stars):
 		return "%s gibt es ab %d Sternen." % [T[kind].names[0], T[kind].stars]
 	if kind in ["bus", "park", "street"] and road == 0:

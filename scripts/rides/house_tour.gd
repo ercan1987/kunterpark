@@ -5,8 +5,8 @@ extends Node3D
 
 const DEEP := -300.0
 const HALL := 5.0                  ## Gang vor dem ersten Zimmer
-const PACE := {"ghost": 1.75, "fun": 1.55, "fennek": 1.7, "iglu": 1.7, "temple": 1.7, "dreamland": 1.65}
-const PEEK := {"ghost": "house_peek%d", "fun": "house_nose%d", "fennek": "fen_peek%d", "iglu": "pin_peek%d", "temple": "jng_peek%d", "dreamland": "drm_peek%d"}      ## wer sich versteckt: gewöhnlich, golden
+const PACE := {"ghost": 1.75, "fun": 1.55, "fennek": 1.7, "iglu": 1.7, "temple": 1.7, "dreamland": 1.65, "wreck": 1.65}
+const PEEK := {"ghost": "house_peek%d", "fun": "house_nose%d", "fennek": "fen_peek%d", "iglu": "pin_peek%d", "temple": "jng_peek%d", "dreamland": "drm_peek%d", "wreck": "wrk_peek%d"}      ## wer sich versteckt: gewöhnlich, golden
 
 var kind := "ghost"
 var ids: Array = []
@@ -111,7 +111,7 @@ func _ready() -> void:
 	global_transform = Transform3D(Basis.IDENTITY, Vector3(0, DEEP, 0))
 	mat = Game.park.world.toy.duplicate()
 	mat.set_shader_parameter("swept", 1.0)
-	var fun: int = {"ghost": 0, "fun": 1, "fennek": 2, "iglu": 3, "temple": 4, "dreamland": 5}[kind]
+	var fun: int = {"ghost": 0, "fun": 1, "fennek": 2, "iglu": 3, "temple": 4, "dreamland": 5, "wreck": 6}[kind]
 	_mesh("house_hall%d" % fun, self)
 	var end := _mesh("house_end%d" % fun, self)
 	var fall := 0.0
@@ -130,7 +130,7 @@ func _ready() -> void:
 	back.position = end.position
 	back.rotation.y = PI
 	_cart.light_color = Color("ffd9a8") if fun != 1 else Color("fff4e4")
-	_cart.light_energy = [2.0, 0.45, 1.3, 1.2, 1.3, 1.0][fun]
+	_cart.light_energy = [2.0, 0.45, 1.3, 1.2, 1.3, 1.0, 1.1][fun]
 	_cart.omni_range = 7.0
 	_cart.omni_attenuation = 0.9
 	add_child(_cart)
@@ -184,7 +184,7 @@ func _open_room(i: int) -> void:
 		var o := OmniLight3D.new()
 		o.position = l[0]
 		o.light_color = l[1]
-		o.light_energy = l[2] * float({"ghost": 1.35, "fun": 0.6, "fennek": 1.0, "iglu": 1.0, "temple": 1.0, "dreamland": 0.8}[kind])
+		o.light_energy = l[2] * float({"ghost": 1.35, "fun": 0.6, "fennek": 1.0, "iglu": 1.0, "temple": 1.0, "dreamland": 0.8, "wreck": 0.9}[kind])
 		o.omni_range = l[3]
 		o.omni_attenuation = 0.8
 		n.add_child(o)
@@ -263,7 +263,7 @@ func _go(dt: float) -> void:
 			d["snd"] = true
 			Sfx.at("door", global_position + Vector3(0, 1.5, d.z), 0.8)
 	var r: Dictionary = HouseRooms.LIST[ids[room]]
-	Game.park.world.inside = {"air": r.air, "night": {"ghost": 1.0, "fun": 0.3, "fennek": 0.8, "iglu": 0.7, "temple": 0.7, "dreamland": 0.5}[kind]}
+	Game.park.world.inside = {"air": r.air, "night": {"ghost": 1.0, "fun": 0.3, "fennek": 0.8, "iglu": 0.7, "temple": 0.7, "dreamland": 0.5, "wreck": 0.6}[kind]}
 	if r.get("music", false):
 		_play_tune(dt)
 	var cam := get_viewport().get_camera_3d()

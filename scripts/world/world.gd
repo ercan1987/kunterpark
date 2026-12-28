@@ -4,6 +4,7 @@ extends Node3D
 
 const SEA := -0.9
 const SKY := {"desert": [Color("5aa9ea"), Color("ffe3b0")], "jungle": [Color("49b6c9"), Color("dcf7d8")], "cloud": [Color("8f8df0"), Color("ffd9ec")]}
+const DEEP := [Color("7fdcec"), Color("3d9fcd"), Color("16407e"), Color("12305f")]      ## unter Wasser: oben und Ferne, am Tag und in der Nacht
 
 var sun := DirectionalLight3D.new()
 var env := Environment.new()
@@ -32,6 +33,7 @@ var park_snow := 0.0
 var crowd: Crowd
 var meadow: Meadow
 var outside: Outside
+var life: DeepLife                ## nur in der Unterwasserwelt
 var _ferry_mesh: MeshInstance3D
 
 
@@ -44,6 +46,10 @@ func _ready() -> void:
 	_light()
 	_terrain()
 	var biome: int = Isles.now().nr
+	RenderingServer.global_shader_parameter_set("deep", 1.0 if Game.isle == "deep" else 0.0)
+	if Game.isle == "deep":
+		life = DeepLife.new()
+		add_child(life)
 	ground_mat.set_shader_parameter("biome", biome)
 	_water_mat.set_shader_parameter("biome", biome)
 	set_land(0)
@@ -148,11 +154,16 @@ func set_land(l: int) -> void:
 	_ground.mesh = load("res://assets/meshes/island%d.res" % l)
 	_shape(Island.shape(l), 1.0)
 	_scatter()
+	if life:
+		life.settle(l)
 
 
 func _shape(s: Vector3, k: float) -> void:
 	env.fog_depth_begin = 90.0 + land * 45.0
 	env.fog_depth_end = 420.0 + land * 110.0
+	if Game.isle == "deep":
+		env.fog_depth_begin = 34.0 + land * 16.0
+		env.fog_depth_end = 300.0 + land * 80.0
 	var full := Island.shape(land)
 	_ground.scale = Vector3((s.x + Island.R) / (full.x + Island.R), 1.0, (s.y + Island.R) / (full.y + Island.R))
 	_ground.position.z = s.z
@@ -181,7 +192,9 @@ func grow_land(l: int) -> void:
 		for n in _nature:
 			n.position.y = -9.0
 			var t1 := n.create_tween()
-			t1.tween_property(n, "position:y", 0.0, 1.1).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_BACK))
+			t1.tween_property(n, "position:y", 0.0, 1.1).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_BACK)
+		if life:
+			life.settle(l))
 
 
 func _scatter() -> void:
@@ -243,7 +256,7 @@ func _scatter() -> void:
 		f.push_back(Transform3D(Basis(Vector3.UP, -PI * 0.5), Vector3(p.x - 1.25, 0, p.z)))
 		f.push_back(Transform3D(Basis(Vector3.UP, PI * 0.5), Vector3(-p.x + 1.25, 0, p.z)))
 	var look: Array = {"home": ["world_tree", "world_pine", "world_rock"], "desert": ["isle_cactus", "isle_palm", "isle_mesa"], "snow": ["world_pine", "isle_crystal", "world_rock"],
-		"jungle": ["isle_jtree", "isle_palm", "world_rock"], "cloud": ["isle_candy", "isle_puff", "isle_puff"]}[Game.isle]
+		"jungle": ["isle_jtree", "isle_palm", "world_rock"], "cloud": ["isle_candy", "isle_puff", "isle_puff"], "deep": ["isle_reef", "isle_kelp", "isle_stone"]}[Game.isle]
 	if Game.isle == "desert":
 		trees = trees.slice(0, trees.size() / 3)
 		pines = pines.slice(0, pines.size() / 4)
@@ -251,11 +264,13 @@ func _scatter() -> void:
 		pines = pines.slice(0, pines.size() / 3)
 	elif Game.isle == "cloud":
 		trees = trees.slice(0, trees.size() / 2)
+	elif Game.isle == "deep":
+		trees = trees.slice(0, trees.size() * 2 / 5)
 	if Game.isle != "home":
-		_nature.push_back(prop("isle_back_" + Game.isle, {"desert": Vector3(-34, 1, -72 - g * 2.0), "snow": Vector3(20, 0, -74 - g * 2.0), "jungle": Vector3(-30, 0, -70 - g * 2.0), "cloud": Vector3(0, -3, -96 - g * 2.0)}[Game.isle], {"desert": 0.5, "jungle": 0.35}.get(Game.isle, 0.0), 1.25))
+		_nature.push_back(prop("isle_back_" + Game.isle, {"desert": Vector3(-34, 1, -72 - g * 2.0), "snow": Vector3(20, 0, -74 - g * 2.0), "jungle": Vector3(-30, 0, -70 - g * 2.0), "cloud": Vector3(0, -3, -96 - g * 2.0), "deep": Vector3(6, -1, -80 - g * 2.0)}[Game.isle], {"desert": 0.5, "jungle": 0.35}.get(Game.isle, 0.0), 1.25))
 	for e: Array in [[look[0], trees], [look[1], pines], [look[2], rocks], ["world_fence", f]]:
 		var n := multi(Catalog.mesh(e[0]), e[1])
-		if e[0] in ["world_tree", "world_pine", "isle_palm", "isle_jtree"]:
+		if e[0] in ["world_tree", "world_pine", "isle_palm", "isle_jtree", "isle_kelp"]:
 			n.material_override = leaf if e[0] == "world_tree" else pine
 		_nature.push_back(n)
 
@@ -303,6 +318,8 @@ func _props() -> void:
 	fm.mesh = Catalog.mesh("world_ferry")
 	fm.material_override = toy
 	ferry.add_child(fm)
+	if Game.isle == "deep":         # Hier ziehen Fische statt Wolken
+		return
 	for i in 9:
 		var a := TAU * i / 9.0 + 0.3
 		var c := prop("world_cloud", Vector3(cos(a) * (130 + i % 3 * 30), 46 + (i * 7 % 4) * 7, sin(a) * (130 + i % 3 * 30)), a, 2.4 + (i % 3) * 0.9)
@@ -426,6 +443,15 @@ func _update_day() -> void:
 	var dir := Vector3(sin(az) * cos(el), sin(el), cos(az) * cos(el))
 	sun.basis = Basis.looking_at(-dir, Vector3.UP)
 	_film_light(night, sc)
+	if Game.isle == "deep":
+		var up: Color = DEEP[0].lerp(DEEP[2], night)
+		var out: Color = DEEP[1].lerp(DEEP[3], night)
+		sky_mat.set_shader_parameter("top", up)
+		sky_mat.set_shader_parameter("horizon", out)
+		env.fog_light_color = out
+		sun.light_color = sun.light_color.lerp(Color("d9f6ff"), 0.55)
+		sun.light_energy *= 0.88
+		sun.shadow_blur = 4.0
 	sky_mat.set_shader_parameter("sun_dir", dir)
 	sky_mat.set_shader_parameter("sun_col", sc * lerpf(1.0, 0.35, night))
 

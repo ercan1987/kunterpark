@@ -1,8 +1,8 @@
 class_name Isles
 extends RefCounted
-## Die fünf Inseln: Aussehen, Regeln, Preise für die Überfahrt und die Aufgaben auf jeder Insel.
+## Die sechs Länder: Aussehen, Regeln, Preise für die Überfahrt und die Aufgaben auf jeder Insel.
 
-const LIST := ["home", "desert", "snow", "jungle", "cloud"]
+const LIST := ["home", "desert", "snow", "jungle", "cloud", "deep"]
 ## stars, cost: ab wann und für wie viel man dorthin darf. mess: was der Wind auf die Wege weht.
 ## need: so viel schneller wachsen Bedürfnisse.
 const T := {
@@ -16,9 +16,11 @@ const T := {
 		"rule": "Überall wachsen Urwaldbäume. Wo du baust, wird gerodet. Aber Vorsicht: Viel Grün macht alle froh!"},
 	"cloud": {"name": "Wolkeninsel", "icon": "cloud", "stars": 44, "cost": 250000, "need": {}, "season": "spring", "nr": 4, "mess": "puff",
 		"rule": "Der Boden ist aus weichen Wolken. Hohe Bahnen machen hier viel mehr Spaß."},
+	"deep": {"name": "Unterwasserwelt", "icon": "fish", "stars": 52, "cost": 400000, "need": {"hunger": 1.45, "tired": 0.35}, "season": "spring", "nr": 5, "mess": "kelp",
+		"rule": "Alle tragen eine Luftblase um den Kopf und schweben: Das macht nicht müde, aber hungrig! Die Strömung spült Algen auf die Wege."},
 }
 const STORM := {"sand": "Ein Sandsturm! Putzi muss die Wege freifegen.", "snow": "Es hat geschneit! Putzi muss die Wege freischaufeln.",
-	"vine": "Über Nacht sind Ranken über die Wege gewachsen!", "puff": "Kleine Wölkchen sind auf den Wegen gelandet!"}
+	"vine": "Über Nacht sind Ranken über die Wege gewachsen!", "puff": "Kleine Wölkchen sind auf den Wegen gelandet!", "kelp": "Die Strömung hat Algen auf die Wege gespült!"}
 
 const MISSIONS := {
 	"desert": [
@@ -59,7 +61,17 @@ const MISSIONS := {
 		{"k": "build", "id": "dream", "need": 1, "reward": 15000, "text": "Baue den Wolkenwalzer", "tip": "Du findest ihn bei „Rundherum“."},
 		{"k": "levels", "need": 5, "reward": 30000, "text": "Bring 5 Gebäude auf Mega", "tip": "Der Himmel soll leuchten! Der Drache ist gelandet, und unter der Bettdecke beginnt das Traumland."},
 		{"k": "mood", "need": 92, "with": 150, "reward": 30000, "text": "150 Besucher und 92 % gute Laune", "tip": "Der schönste Park der Welt braucht glückliche Leute."},
-		{"k": "guests", "need": 210, "reward": 60000, "text": "Hab 210 Besucher auf einmal auf der Insel", "tip": "Das allerletzte Ziel. Danach gehört dir der Himmel!"},
+		{"k": "guests", "need": 210, "reward": 60000, "text": "Hab 210 Besucher auf einmal auf der Insel", "tip": "Das letzte Ziel hier oben. Danach gehört dir der Himmel! Und tief unten im Meer blubbert schon etwas …"},
+	],
+	"deep": [
+		{"k": "build", "id": "moby", "need": 1, "reward": 15000, "text": "Baue die Walbahn", "tip": "Blubb! Wir sind unter Wasser! Keine Angst, jeder bekommt eine Luftblase um den Kopf. Der große Wal wartet schon auf dich, und die Seepferdchen sind gesattelt!"},
+		{"k": "food", "need": 6, "reward": 15000, "text": "Hab 6 Buden mit etwas zu essen", "tip": "Schwimmen macht hungrig! Der Quallenlift und der Perlentanz sind neu für dich."},
+		{"k": "guests", "need": 130, "reward": 18000, "text": "Hab 130 Besucher auf einmal unter Wasser", "tip": "Schau mal nach oben, da segelt etwas! Du kannst jetzt den Rochenflug bauen."},
+		{"k": "ridekinds", "need": 10, "reward": 20000, "text": "Hab 10 verschiedene Fahrgeschäfte", "tip": "Piks! Der Kugelfisch pustet sich auf, und die Krake hat ein kleines Schiff gefunden. Danach heißt es: Luke zu!"},
+		{"k": "build", "id": "subs", "need": 1, "reward": 22000, "text": "Baue die Tauchboot-Reise", "tip": "Du findest sie bei den Schienen. Und die Schildkröten kennen eine Strömung, die euch trägt."},
+		{"k": "clean", "need": 90, "reward": 25000, "text": "Lass 90 Algenhaufen wegfegen", "tip": "Mehr Putzis schaffen es schneller. Und stell dir vor: Auf dem Grund liegt ein versunkenes Schiff! Was wohl darin ist?"},
+		{"k": "world", "need": 5, "reward": 40000, "text": "Bring eine Themenwelt auf 5 Sterne", "tip": "Die Unterwasserstadt passt hier besonders gut hin."},
+		{"k": "guests", "need": 215, "reward": 80000, "text": "Hab 215 Besucher auf einmal unter Wasser", "tip": "Das allerletzte Ziel. Danach gehört dir das ganze Meer!"},
 	],
 }
 
@@ -77,7 +89,13 @@ static func need(what: String) -> float:
 const HERE := {"desert": ["coaster", "ferris", "carousel", "cups", "bumper", "train", "slide", "fun", "stage", "puppet"],
 	"snow": ["coaster", "ferris", "carousel", "cups", "bumper", "train", "slide", "fun", "stage", "puppet"],
 	"jungle": ["coaster", "ferris", "carousel", "cups", "bumper", "train", "slide", "fun", "stage", "puppet", "flume", "raft"],
-	"cloud": ["coaster", "ferris", "cups", "bumper", "train", "slide", "fun", "stage", "puppet"]}
+	"cloud": ["coaster", "ferris", "cups", "bumper", "train", "slide", "fun", "stage", "puppet"],
+	"deep": ["coaster", "ferris", "cups", "bumper", "train", "slide", "fun", "stage", "puppet"]}
+
+
+## "auf der Wolkeninsel", aber "in der Unterwasserwelt"
+static func where(id: String) -> String:
+	return ("in der " if id == "deep" else "auf der ") + str(T[id].name)
 
 
 static var old := false             ## ein geteilter Park von früher wird aufgebaut: seine Bahnen dürfen bleiben
@@ -85,7 +103,7 @@ static var old := false             ## ein geteilter Park von früher wird aufge
 static func forbids(id: String) -> String:
 	var d := Catalog.item(id)
 	if d.has("isle") and d.isle != Game.isle:
-		return "%s gibt es nur auf der %s!" % [d.name, T[d.isle].name]
+		return "%s gibt es nur %s!" % [d.name, where(d.isle)]
 	if d.cat == "ride" and not d.has("isle") and not old and HERE.has(Game.isle) and not id in HERE[Game.isle]:
 		return "%s gibt es hier nicht. Dafür hat jedes Land eigene Bahnen!" % d.name
 	if Game.isle == "snow" and Catalog.item(id).get("group", "") == "water":

@@ -1,5 +1,6 @@
 shader_type sky;
 global uniform float night;
+#include "res://shaders/deep.gdshaderinc"
 uniform vec3 top : source_color = vec3(0.25, 0.62, 0.98);
 uniform vec3 horizon : source_color = vec3(0.80, 0.94, 1.0);
 uniform vec3 sun_dir = vec3(0.3, 0.6, 0.4);
@@ -29,6 +30,14 @@ void sky() {
 		float st = hash(i);
 		float d = length(fract(q) - 0.5);
 		c += step(0.985, st) * smoothstep(0.35, 0.05, d) * (night - 0.2) * (0.6 + 0.4 * sin(TIME * 2.0 + st * 900.0));
+	}
+	if (deep > 0.5) {   // von unten gegen die Wasseroberfläche geschaut
+		float hh = clamp(EYEDIR.y, 0.0, 1.0);
+		c = mix(horizon, top, pow(hh, 0.55));
+		vec2 q = EYEDIR.xz / (hh + 0.22) * 9.0;
+		float net = caustic(q, TIME * 0.35) * smoothstep(0.10, 0.55, hh);
+		c += vec3(0.75, 0.95, 0.95) * net * 0.55 * (1.0 - night * 0.8);
+		c += sun_col * (pow(s, 9.0) * 0.42 + pow(s, 40.0) * 0.55) * (1.0 - night * 0.6);
 	}
 	COLOR = c * (1.0 + 0.30 * (1.0 - night));
 }

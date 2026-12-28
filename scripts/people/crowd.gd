@@ -5,7 +5,7 @@ extends Node3D
 const MAX := 500                   ## Platz in den Zeichenlisten, die echte Grenze steht in cap()
 const ROOM := [260, 340, 420, 500] ## so viele passen auf die Insel, je Ausbaustufe
 const SOFT := 200.0
-const HATS := 21
+const HATS := 22
 const STYLES := 9                  ## Frisuren, siehe ModelsFolk
 const NEAR := 210.0                ## bis hier (Abstand im Quadrat) sind die Leute fein gezeichnet
 const HELD := ["ice", "fries", "cup", "pizza", "burger", "donut", "floss", "popcorn", "pretzel", "fruit", "plush", "umbrella", "duck", "pinwheel", "lolly", "pokal", "trash", "map", "camera", "bigbear", "horse", "sword"]
@@ -28,6 +28,7 @@ var _far: MultiMesh                ## neuer Look: weiter weg reichen einfache K�
 var _shadow: MultiMesh
 var _hair: Array[MultiMesh] = []
 var _balloon: MultiMesh
+var _helm: MultiMesh               ## Luftblasen um die Köpfe, nur unter Wasser
 var _bubble: MultiMesh
 var _held := {}
 var _hats: Array[MultiMesh] = []
@@ -62,6 +63,17 @@ func _ready() -> void:
 	for h in STYLES * 2:       # erst alle Frisuren für die Nähe, dann dieselben für die Ferne
 		_hair.push_back(_mm(("guest_hair%d" if h < STYLES else "guest_hairfar%d") % (h % STYLES), m, false))
 	_balloon = _mm("guest_balloon", m, true)
+	if Game.isle == "deep":
+		var hm := ShaderMaterial.new()
+		hm.shader = preload("res://shaders/helm.gdshader")
+		var ball := SphereMesh.new()
+		ball.radius = 0.40
+		ball.height = 0.80
+		ball.radial_segments = 20
+		ball.rings = 10
+		_helm = _mm("guest_shadow", hm, false)
+		_helm.mesh = ball
+		(get_child(-1) as MultiMeshInstance3D).sorting_offset = 1.0
 	for h: String in HELD:
 		if not h in FOOD:
 			_held[h] = _mm("held_" + h, m, false)
@@ -709,6 +721,14 @@ func draw() -> void:
 	_far.visible_instance_count = fn
 	_shadow.buffer = buf
 	_shadow.visible_instance_count = n
+	if _helm:                      # die Kugel sitzt auf Kopfhöhe
+		for i in n:
+			var o := i * 20
+			buf[o + 3] += buf[o + 1] * 0.86
+			buf[o + 7] += buf[o + 5] * 0.86
+			buf[o + 11] += buf[o + 9] * 0.86
+		_helm.buffer = buf
+		_helm.visible_instance_count = n
 	for h in STYLES * 2:
 		var mm := _hair[h]
 		if hn[h] > 0:              # Listen wachsen nur, wenn nötig

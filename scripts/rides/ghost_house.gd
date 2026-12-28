@@ -27,7 +27,7 @@ func _build() -> void:
 		g.position = Vector3(-3.0 + i * 1.5, -1.3, -3.45 if i % 2 == 0 else -1.75)
 		g.rotation.y = 0.0 if i % 2 == 0 else PI
 		add_child(g)
-		part(_skin().pop, g)
+		part(_skin().pop, g).scale = Vector3.ONE * float(_skin().get("size", 1.0))
 		_spooks.push_back(g)
 	_place()
 

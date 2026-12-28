@@ -7,6 +7,7 @@ global uniform float gtime;
 global uniform float spring;
 global uniform float autumn;
 global uniform float snow;
+#include "res://shaders/deep.gdshaderinc"
 uniform float swept = 0.0;   // Straßen und Parkplätze sind geräumt
 uniform float leafy = 0.0;      // Bäume: Laub färbt sich mit der Jahreszeit
 uniform float hue : hint_range(-1.0, 1.0) = 0.0;
@@ -100,6 +101,10 @@ void fragment() {
 	ROUGHNESS = mix(0.95, 0.32, gloss);
 	SPECULAR = mix(0.15, 0.5, gloss);
 	ALBEDO *= 1.0 + ROUGHNESS;   // weiches Licht macht sonst dunkler
+	if (deep > 0.5) {   // Lichtnetz auf allem, was nach oben zeigt, und ein Hauch Blau
+		EMISSION += a * vec3(0.7, 1.0, 1.0) * caustic(wp.xz + wp.y * 0.4, gtime * 0.45) * clamp(wn.y, 0.0, 1.0) * 0.45 * (1.0 - night * 0.7);
+		ALBEDO *= vec3(0.90, 0.99, 1.03);
+	}
 	if (ghost > 0.5) {
 		ALBEDO = mix(ALBEDO, ghost_col, 0.55);
 		EMISSION = ghost_col * (0.18 + 0.12 * sin(TIME * 5.0));

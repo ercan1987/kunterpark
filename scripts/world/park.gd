@@ -349,7 +349,14 @@ static func make(id: String) -> Building:
 		"bumper": return BumperCrabs.new()
 		"slide": return TowerSlide.new()
 		"ghost": return GhostHouse.new()
-		"flume", "raft", "splash", "mouse", "train", "cycle", "caravan", "bob", "zip", "comet", "pyramid", "oasis", "husky", "skate", "skilift", "ape", "croc", "falls", "storm", "drake": return PathRide.new()
+		"flume", "raft", "splash", "mouse", "train", "cycle", "caravan", "bob", "zip", "comet", "pyramid", "oasis", "husky", "skate", "skilift", "ape", "croc", "falls", "storm", "drake", "moby", "turtles", "subs": return PathRide.new()
+		"seahorses": return SeahorseRide.new()
+		"medusa": return MedusaRide.new()
+		"clams": return ClamRide.new()
+		"manta": return MantaRide.new()
+		"puffer": return PufferRide.new()
+		"kraken": return KrakenRide.new()
+		"wreck": return WreckCave.new()
 		"scarab": return ScarabRide.new()
 		"genie": return LampRide.new()
 		"snake": return SnakeRide.new()
@@ -606,7 +613,7 @@ func clean(c: Vector2i) -> void:
 		wet[c] = 11.0
 
 
-const WIND := ["sand", "snow", "vine", "puff"]
+const WIND := ["sand", "snow", "vine", "puff", "kelp"]
 var swept := 0                     ## weggefegte Haufen von Sand, Schnee, Ranken oder Wölkchen
 const BIN_MAX := 10
 
@@ -805,7 +812,7 @@ func _draw_deco() -> void:
 			mm.set_instance_transform(i, list[i])
 
 
-const LITTER := ["cup", "paper", "peel", "sick", "pee", "sand", "snow", "vine", "puff"]
+const LITTER := ["cup", "paper", "peel", "sick", "pee", "sand", "snow", "vine", "puff", "kelp"]
 
 func _draw_litter() -> void:
 	var by := {"litter_stink": [], "work_wet": [], "bin_pile": []}

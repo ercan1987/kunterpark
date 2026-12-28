@@ -79,7 +79,7 @@ static func at(isle: String) -> int:
 
 
 static func beats() -> Array:
-	return BEATS[Game.isle]
+	return BEATS.get(Game.isle, [])
 
 
 ## Nächste Szene auf dieser Insel, {} wenn alles erzählt ist.

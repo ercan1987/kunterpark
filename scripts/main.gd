@@ -53,7 +53,7 @@ func _ready() -> void:
 	Catalog.land = Game.isle
 	add_child(world)
 	park.world = world
-	if Game.isle in ["home", "cloud"]:
+	if Game.isle in ["home", "cloud", "deep"]:
 		meadow = Meadow.new()
 		add_child(meadow)
 		meadow.setup(park)

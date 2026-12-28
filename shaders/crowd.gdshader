@@ -8,6 +8,7 @@ render_mode diffuse_lambert_wrap, specular_schlick_ggx;
 // 10 reicht hin, 11 muss dringend (steht), 12 muss dringend (geht), 13 beugt sich vor, 14 fotografiert, 16/17 trägt und beißt ab
 global uniform float gtime;
 global uniform float night;
+global uniform float deep;
 varying float mat;
 varying vec4 cust;
 varying vec3 lp;
@@ -89,7 +90,7 @@ void vertex() {
 	float sd = (part == 1.0 || part == 4.0) ? 1.0 : -1.0;
 	float hop = 0.0;
 	if (st == 1.0) {
-		hop = abs(sin(t)) * 0.045;
+		hop = abs(sin(t)) * (0.045 + 0.09 * deep);
 		if (part == 1.0 || part == 2.0) { piv = vec3(0.0, hip, 0.0); r = rx(sin(t) * 0.85 * sd); }
 		if (part == 3.0 || part == 4.0) { piv = vec3(0.0, sho, 0.0); r = rx(sin(t) * 0.7 * sd); }
 		if (part == 5.0) { piv = vec3(0.0, nek, 0.0); r = rz(sin(t) * 0.07); }
