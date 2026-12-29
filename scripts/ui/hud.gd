@@ -16,23 +16,21 @@ var _guests: Label
 var _mood: Label
 var _mood_icon: TextureRect
 var _stars: Label
-var _speed: Button
+var _speed: HBoxContainer
 var _hello: Building               ## zuletzt begrüßte Bahn
 var _info_gone := -9               ## Bild, in dem die Infotafel zuletzt verschwand
 var _fulls: Array[Button] = []     ## Vollbildknöpfe: im Bau, zu Fuß und im Startmenü
 var _top: Control
 var _left: Control
 var _bottom: Control
-var _tray: PanelContainer
-var _tray_box: HBoxContainer
+var _tray: PanelContainer          ## Fenster „Bauen“, siehe BuildUi
+var _tray_box: VBoxContainer
 var _tray_scroll: ScrollContainer
 var _cat := ""
 var _main := {}                    ## die großen Knöpfe unten
 var _tabs := {}                    ## Reiter im Baumenü
 var _bar: HBoxContainer
-var _tab_row: HBoxContainer
 var _tray_close: Button
-var _tray_title: Label
 var _last_cat := "ride"
 var hammer_btn: Button
 var _bommel: Control
@@ -60,9 +58,7 @@ var _day_bar: ProgressBar
 var _day_icon: TextureRect
 var _day_panel: Control
 var _groups := {"shop": "food", "ride": "spin", "deco": "park", "out": "way"}   ## gewählte Untergruppe im Baumenü
-var _chips: HBoxContainer
-var _arrow_l: Button
-var _arrow_r: Button
+var _chips: HFlowContainer
 var _guest: Control                ## Anzeige im Besuchermodus
 var _guest_ui := {}
 var _acts: Array = [{}, {}, {}, {}]
@@ -71,6 +67,10 @@ var _mini: MiniGame
 var _pages: ParkBook
 var _guide: Guide
 var _lost_card: Button
+var build := BuildUi.new(self)
+var find := FindUi.new(self)
+var alarm := AlarmUi.new(self)
+var fun := FunUi.new(self)
 var friends := FriendsUi.new(self)
 var days := DayUi.new(self)
 var saves := SavesUi.new(self)
@@ -108,6 +108,7 @@ func _ready() -> void:
 	_build_top()
 	_build_bottom()
 	_build_bommel()
+	alarm.setup()
 	_toasts = UiKit.col(8)
 	_toasts.set_anchors_preset(Control.PRESET_CENTER_TOP)
 	_toasts.grow_horizontal = Control.GROW_DIRECTION_BOTH
@@ -163,11 +164,11 @@ func _fit() -> void:
 		w.content_scale_size = base
 	var narrow := base.x < 1000
 	for c: String in _main:
-		(_main[c] as Button).custom_minimum_size = Vector2(132, 104) if narrow else Vector2(126, 100)
-	_bommel.offset_top = 150.0 if narrow else 80.0
+		(_main[c] as Button).custom_minimum_size = Vector2(114, 92) if narrow else Vector2(98, 84)
 	_toasts.offset_top = (330.0 if narrow else 90.0) + (130.0 if _guide else 0.0)
 	_fit_day()
-	_tray_size.call_deferred()
+	if build.search:
+		build.place.call_deferred()
 
 
 ## Der Tag steht gleich neben den Zahlen, auf schmalen Bildschirmen darunter.
@@ -175,10 +176,10 @@ func _fit_day() -> void:
 	if _day_btn == null:
 		return
 	var narrow := root.size.x < 1000.0
-	var dw := 236.0
-	_day_btn.offset_top = 80.0 if narrow else 12.0
+	var dw := 206.0
+	_day_btn.offset_top = 82.0 if narrow else 12.0
 	_day_btn.offset_bottom = _day_btn.offset_top + 58.0
-	_day_btn.offset_left = 14.0 if narrow else _left.size.x + 24.0
+	_day_btn.offset_left = 14.0 if narrow else _left.size.x + 22.0
 	_day_btn.custom_minimum_size.x = dw
 	_day_btn.offset_right = _day_btn.offset_left + dw
 
@@ -198,66 +199,88 @@ func _build_top() -> void:
 	_top.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_top.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	root.add_child(_top)
-	var left := UiKit.panel(UiKit.PAPER, 30, 8)
+	var left := UiKit.panel(UiKit.PINK, 16, 4)
 	_safe(left, Control.PRESET_TOP_LEFT, 14, 12, 14, 12)
 	_top.add_child(left)
 	_left = left
 	left.resized.connect(_fit_day)
-	var r := UiKit.row(8)
+	var r := UiKit.row(2)
 	left.add_child(r)
-	r.add_child(UiKit.icon("coin", 40))
-	_money = UiKit.label("8.000", 28, UiKit.INK, UiKit.bold)
-	_money.custom_minimum_size.x = 86
-	r.add_child(_money)
-	r.add_child(UiKit.icon("people", 38))
-	_guests = UiKit.label("0", 26, UiKit.INK, UiKit.bold)
-	_guests.custom_minimum_size.x = 44
-	r.add_child(_guests)
-	_mood_icon = UiKit.icon("smile", 38)
-	r.add_child(_mood_icon)
-	_mood = UiKit.label("80 %", 26, UiKit.INK, UiKit.bold)
-	_mood.custom_minimum_size.x = 66
-	r.add_child(_mood)
-	r.add_child(UiKit.icon("star", 38))
-	_stars = UiKit.label("0", 26, UiKit.INK, UiKit.bold)
-	_stars.custom_minimum_size.x = 34
-	r.add_child(_stars)
+	_money = _figure(r, "coin", 78, "Geld: Einnahmen und Ausgaben", func() -> void: open_park_book("money"))
+	_guests = _figure(r, "people", 44, "Besucher: Wie es heute läuft", func() -> void: open_park_book("today"))
+	_mood = _figure(r, "smile", 62, "Laune: Was die Besucher sagen", func() -> void: open_park_book("mood"))
+	_mood_icon = _mood.get_meta("icon")
+	_stars = _figure(r, "star", 34, "Sterne: Deine Aufgaben", open_day)
 
 	_day_btn = Button.new()
-	UiKit.style_button(_day_btn, UiKit.PAPER, 28, 8)
-	_day_btn.custom_minimum_size = Vector2(276, 58)
+	UiKit.style_button(_day_btn, UiKit.PINK, 16, 8)
+	_day_btn.custom_minimum_size = Vector2(206, 58)
 	_day_btn.offset_bottom = 70
+	_day_btn.tooltip_text = "Tagesziel"
 	_day_btn.pressed.connect(func() -> void:
 		Sfx.ui("click")
 		open_day())
 	_top.add_child(_day_btn)
 	var dr := UiKit.row(8)
 	dr.set_anchors_preset(Control.PRESET_FULL_RECT)
-	dr.offset_left = 12
-	dr.offset_right = -10
-	dr.offset_bottom = -6
+	dr.offset_left = 14
+	dr.offset_right = -14
+	dr.offset_bottom = -5
 	_day_btn.add_child(dr)
-	_day_icon = UiKit.icon("calendar", 38)
+	_day_icon = UiKit.icon("calendar", 30, UiKit.GOLD)
 	dr.add_child(_day_icon)
-	_day_text = UiKit.label("Tag 1", 22, UiKit.INK, UiKit.bold)
+	_day_text = UiKit.label("Tag 1", 22, UiKit.CREAM, UiKit.bold)
 	dr.add_child(_day_text)
-	_day_bar = UiKit.bar(0, UiKit.BLUE, 110, 16)
+	_day_bar = UiKit.bar(0, UiKit.YELLOW, 70, 14)
+	_day_bar.add_theme_stylebox_override("background", UiKit.box(Color("7c1c1e"), 7, 0, false))
 	_day_bar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	dr.add_child(_day_bar)
 
-	var right := UiKit.row(8)
-	_right = right
+	var right := UiKit.panel(UiKit.PINK, 16, 5)
+	_right = UiKit.row(4)
+	right.add_child(_right)
 	right.set_anchors_preset(Control.PRESET_TOP_RIGHT)
 	right.grow_horizontal = Control.GROW_DIRECTION_BEGIN
 	right.offset_right = -14
 	right.offset_left = -14
 	right.offset_top = 12
 	_top.add_child(right)
-	_speed = UiKit.button("", "play", UiKit.PAPER, func() -> void: set_speed({1.0: 3.0, 3.0: 0.0}.get(Game.speed, 1.0)), Vector2(64, 58), 20, "Tempo: normal, schnell, Pause")
-	right.add_child(_speed)
-	right.add_child(_full_btn())
-	right.add_child(UiKit.button("", "menu", UiKit.PAPER, open_more, Vector2(64, 58), 20, "Menü"))
+	_speed = UiKit.row(4)
+	_right.add_child(_speed)
+	for e: Array in [[0.0, "pause", "Pause"], [1.0, "play", "Normal"], [3.0, "fast", "Schnell"]]:
+		var b := UiKit.button("", e[1], UiKit.PINK, func() -> void: set_speed(e[0]), Vector2(46, 44), 20, e[2])
+		b.set_meta("speed", e[0])
+		_speed.add_child(b)
+	_right.add_child(_full_btn(Vector2(46, 44)))
+	_right.add_child(UiKit.button("", "menu", UiKit.PINK, open_more, Vector2(46, 44), 20, "Menü"))
+	for b: Button in _right.get_children().filter(func(c: Node) -> bool: return c is Button):
+		UiKit.bare(b)
 	set_speed(1.0)
+
+
+## Eine Zahl auf dem Schild oben links. Antippen führt zur passenden Seite.
+func _figure(r: Container, icon: String, w: float, tip: String, cb: Callable) -> Label:
+	var b := Button.new()
+	b.tooltip_text = tip
+	b.focus_mode = Control.FOCUS_NONE
+	b.custom_minimum_size = Vector2(w + 54.0, 44)
+	UiKit.bare(b)
+	b.pressed.connect(func() -> void:
+		Sfx.ui("click")
+		if not guest_only():
+			cb.call())
+	var h := UiKit.row(6)
+	h.set_anchors_preset(Control.PRESET_FULL_RECT)
+	h.offset_left = 9
+	b.add_child(h)
+	var i := UiKit.icon(icon, 28, UiKit.GOLD)
+	h.add_child(i)
+	var l := UiKit.label("0", 24, UiKit.CREAM, UiKit.bold)
+	l.custom_minimum_size.x = w
+	h.add_child(l)
+	l.set_meta("icon", i)
+	r.add_child(b)
+	return l
 
 
 ## Vollbild an oder aus, ein Klick genügt. iPhones erlauben das nur für Spiele vom Startbildschirm.
@@ -269,8 +292,8 @@ func full_screen() -> void:
 	DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_WINDOWED if on else DisplayServer.WINDOW_MODE_FULLSCREEN)
 
 
-func _full_btn() -> Button:
-	var b := UiKit.button("", "full", UiKit.PAPER, full_screen, Vector2(64, 58), 20, "Vollbild an und aus")
+func _full_btn(size := Vector2(56, 54)) -> Button:
+	var b := UiKit.button("", "full", UiKit.PINK, full_screen, size, 20, "Vollbild an und aus")
 	_fulls.push_back(b)
 	b.tree_exiting.connect(func() -> void: _fulls.erase(b))
 	_full_icon.call_deferred()
@@ -281,13 +304,16 @@ func _full_btn() -> Button:
 func _full_icon() -> void:
 	var on := DisplayServer.window_get_mode() in [DisplayServer.WINDOW_MODE_FULLSCREEN, DisplayServer.WINDOW_MODE_EXCLUSIVE_FULLSCREEN]
 	for b in _fulls:
-		b.icon = Catalog.icon("window" if on else "full")
+		UiKit.put_icon(b, "window" if on else "full")
 
 
 func set_speed(v: float) -> void:
 	Game.speed = v
-	_speed.icon = Catalog.icon({0.0: "pause", 1.0: "play"}.get(v, "fast"))
-	UiKit.style_button(_speed, UiKit.PAPER if v == 1.0 else UiKit.YELLOW)
+	for b: Button in _speed.get_children():
+		var on: bool = is_equal_approx(float(b.get_meta("speed")), v)
+		UiKit.style_button(b, UiKit.YELLOW if on else UiKit.PINK, 10, 4)
+		if not on:
+			UiKit.bare(b)
 
 
 func _on_money(_a: int, delta: int) -> void:
@@ -308,63 +334,30 @@ func _on_money(_a: int, delta: int) -> void:
 func _on_stats() -> void:
 	_guests.text = str(Game.guests)
 	_mood.text = "%d %%" % int(round(Game.happiness))
-	_mood_icon.texture = Catalog.icon("smile" if Game.happiness > 62 else "meh" if Game.happiness > 38 else "sad")
+	UiKit.put(_mood_icon, "smile" if Game.happiness > 62 else "meh" if Game.happiness > 38 else "sad", UiKit.GOLD)
 	_stars.text = "alle" if Game.free_mode() and not (meet.building() and not Game.helper.free) else str(Game.helper.get("stars", Game.stars))
 	_refresh_mission()
 	_refresh_day()
 
 
-## Menü: alles, was man nicht ständig braucht, auf großen Kacheln.
+## Menü: Einstellungen, Speichern, Vollbild, Hauptmenü. Alles zum Spielen steht unter „Erleben“.
 func open_more() -> void:
 	close_tray()
 	show_building(null)
 	if meet.building():
 		meet.open()
 		return
-	var wide := root.size.x > 900.0
-	var v := saves.page("Menü", 690 if wide else 600)
-	if Tale.active():
-		var line := tale.line_now()
-		v.add_child(UiKit.button("Geschichte" + (":  " + line if wide and line != "" else ""), "letter", Color("ffd9ec"), tale.open_book, Vector2(690 if wide else 600, 60), 20 if wide else 22))
-	var g := GridContainer.new()
-	g.columns = 3
-	g.add_theme_constant_override("h_separation", 12)
-	g.add_theme_constant_override("v_separation", 12)
-	v.add_child(g)
-	var tile := func(text: String, icon: String, c: Color, cb: Callable) -> void:
-		var b := Button.new()
-		b.custom_minimum_size = Vector2(222 if wide else 192, 124)
-		UiKit.style_button(b, c)
-		var k := UiKit.col(2)
-		k.set_anchors_preset(Control.PRESET_FULL_RECT)
-		k.offset_bottom = -8
-		k.alignment = BoxContainer.ALIGNMENT_CENTER
-		var ic := UiKit.icon(icon, 62)
-		ic.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-		k.add_child(ic)
-		var l := UiKit.label(text, 20, Color.WHITE if c.get_luminance() < 0.72 else UiKit.INK, UiKit.bold)
-		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		k.add_child(l)
-		b.add_child(k)
-		b.pressed.connect(func() -> void:
-			Sfx.ui("click")
-			saves.close()
-			cb.call())
-		g.add_child(b)
-	tile.call("Feiern", "party", UiKit.PINK, open_party)
-	tile.call("Weltkarte", "map", UiKit.BLUE, map.open)
-	tile.call("Insel größer", "island", UiKit.GREEN, func() -> void: _pick_card("land"))
-	tile.call("Sammelalbum", "album", UiKit.YELLOW, open_park_book.bind("album"))
-	if Game.mode != "visit":
-		tile.call("Freunde treffen", "globe", Color("c07bf0"), meet.open)
-	tile.call("Einstellungen", "wrench", UiKit.PAPER, open_settings)
-	var r := UiKit.row(12)
-	r.alignment = BoxContainer.ALIGNMENT_CENTER
-	v.add_child(r)
-	r.add_child(UiKit.button("Hauptmenü", "home", UiKit.GREY, func() -> void:
+	var v := saves.page("Menü", 420)
+	var go := func(cb: Callable) -> Callable: return func() -> void:
+		saves.close()
+		cb.call()
+	v.add_child(UiKit.button("Weiterspielen", "play", UiKit.GREEN, saves.close, Vector2(420, 68), 25))
+	v.add_child(UiKit.button("Einstellungen", "gear", UiKit.PAPER, go.call(open_settings), Vector2(420, 60), 22))
+	v.add_child(UiKit.button("Speichern", "save", UiKit.PAPER, go.call(func() -> void: toast("Gespeichert!" if Game.save_game() else "Speichern geht hier leider nicht.", "save")), Vector2(420, 60), 22))
+	v.add_child(UiKit.button("Vollbild", "full", UiKit.PAPER, go.call(full_screen), Vector2(420, 60), 22))
+	v.add_child(UiKit.button("Hauptmenü", "home", UiKit.GREY, func() -> void:
 		Game.save_game()
-		wants_menu.emit(), Vector2(250, 62), 21))
-	r.add_child(UiKit.button("Weiterspielen", "play", UiKit.GREEN, saves.close, Vector2(290, 62), 23))
+		wants_menu.emit(), Vector2(420, 60), 22))
 
 
 ## Feiern: Feuerwerk, Parade und die tägliche Abendparade.
@@ -372,7 +365,7 @@ func open_party() -> void:
 	close_tray()
 	show_building(null)
 	var v := saves.page("Lass uns feiern!", 420)
-	v.add_child(UiKit.button("Feuerwerk   200", "firework", Color("6f6ad6"), func() -> void:
+	v.add_child(UiKit.button("Feuerwerk   200", "firework", Color("3f4a86"), func() -> void:
 		_firework()
 		saves.close(), Vector2(400, 64), 22))
 	v.add_child(UiKit.button("Parade   %s" % UiKit.num(park.parade.cost()), "parade", UiKit.PINK, _start_parade, Vector2(400, 64), 22))
@@ -417,66 +410,44 @@ func _build_bottom() -> void:
 	_bottom.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_bottom.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	root.add_child(_bottom)
-	var bar := UiKit.row(12)
-	bar.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
-	bar.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	var bar := UiKit.row(8)
+	bar.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
 	bar.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	bar.offset_left = 14
 	bar.offset_bottom = -14
 	bar.offset_top = -14
 	_bottom.add_child(bar)
 	_bar = bar
-	for e: Array in [["build", "Bauen", "hammer", UiKit.PINK], ["path", "Wege", "path", Color("d9a05f")], ["staff", "Helfer", "staff", UiKit.BLUE], ["book", "Parkbuch", "chart", UiKit.GREEN], ["walk", "Besuchen", "scooter", Color("c07bf0")]]:
+	for e: Array in [["build", "Bauen", "hammer", "Alles, was man hinstellt (1)"], ["staff", "Team", "people", "Deine Helfer (2)"], ["book", "Parkbuch", "chart", "Wie es läuft (3)"], ["fun", "Erleben", "ticket", "Alles zum Spielen (4)"], ["find", "Finden", "search", "Ein Wort genügt (5)"], ["walk", "Besuchen", "walk", "Selbst in den Park gehen (6)"]]:
+		if e[0] == "walk":
+			var gap := Control.new()
+			gap.custom_minimum_size.x = 8
+			gap.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			bar.add_child(gap)
 		var b := Button.new()
-		b.custom_minimum_size = Vector2(126, 100)
-		UiKit.style_button(b, e[3], 28)
+		b.custom_minimum_size = Vector2(98, 84)
+		b.tooltip_text = e[3]
 		b.pressed.connect(func() -> void:
 			Sfx.ui("click")
 			_on_cat(e[0]))
 		var v := UiKit.col(0)
 		v.set_anchors_preset(Control.PRESET_FULL_RECT)
-		v.offset_bottom = -8
-		v.offset_top = 4
+		v.offset_bottom = -7
+		v.offset_top = 3
 		v.alignment = BoxContainer.ALIGNMENT_CENTER
-		var ic := UiKit.icon(e[2], 56)
+		var ic := UiKit.icon(e[2], 38)
 		ic.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 		v.add_child(ic)
-		var l := UiKit.label(e[1], 19, Color.WHITE, UiKit.bold)
+		var l := UiKit.label(e[1], 19, UiKit.CREAM, UiKit.bold)
 		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		v.add_child(l)
 		b.add_child(v)
+		b.set_meta("ic", ic)
+		b.set_meta("tx", l)
 		bar.add_child(b)
 		_main[e[0]] = b
-	_tray = UiKit.panel(UiKit.PAPER, 28, 12)
-	_tray.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
-	_tray.grow_horizontal = Control.GROW_DIRECTION_BOTH
-	_tray.grow_vertical = Control.GROW_DIRECTION_BEGIN
-	_tray.offset_bottom = -12
-	_tray.offset_top = -12
-	_tray_scroll = ScrollContainer.new()
-	_tray_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	_tray_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_NEVER
-	var tv := UiKit.col(8)
-	_tray.add_child(tv)
-	_tab_row = UiKit.row(6)
-	tv.add_child(_tab_row)
-	_chips = UiKit.row(6)
-	_chips.alignment = BoxContainer.ALIGNMENT_CENTER
-	tv.add_child(_chips)
-	var th := UiKit.row(6)
-	tv.add_child(th)
-	_arrow_l = UiKit.button("", "minus", UiKit.PAPER, func() -> void: _scroll_tray(-1), Vector2(44, 120), 20)
-	_arrow_r = UiKit.button("", "minus", UiKit.PAPER, func() -> void: _scroll_tray(1), Vector2(44, 120), 20)
-	_arrow_l.icon = null
-	_arrow_r.icon = null
-	_arrow_l.text = "<"
-	_arrow_r.text = ">"
-	th.add_child(_arrow_l)
-	th.add_child(_tray_scroll)
-	th.add_child(_arrow_r)
-	_tray_box = UiKit.row(10)
-	_tray_scroll.add_child(_tray_box)
-	_tray.visible = false
-	_bottom.add_child(_tray)
+		_dock(b, false)
+	build.setup()
 	_action = Control.new()
 	_action.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_action.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -485,6 +456,17 @@ func _build_bottom() -> void:
 	_special.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_special.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	root.add_child(_special)
+
+
+## Große Knöpfe unten: oben rund wie ein Kassenhäuschen, der offene leuchtet gold.
+func _dock(b: Button, on: bool) -> void:
+	var c := UiKit.YELLOW if on else UiKit.BLUE if b == _main.get("walk") else UiKit.PINK
+	UiKit.style_button(b, c, 14, 8)
+	for s: String in ["normal", "hover", "pressed"]:
+		(b.get_theme_stylebox(s) as Enamel).arch = 34
+	var ink := Color("8f1f1a") if on else UiKit.CREAM
+	(b.get_meta("ic") as TextureRect).self_modulate = ink if on else UiKit.GOLD
+	(b.get_meta("tx") as Label).add_theme_color_override("font_color", ink)
 
 
 func _on_cat(c: String) -> void:
@@ -501,8 +483,17 @@ func _on_cat(c: String) -> void:
 			open_park_book("today")
 		"walk":
 			_enter_walk()
+		"fun":
+			fun.open()
+		"find":
+			find.open()
+		"staff":
+			team.open("list" if not park.staff.list.is_empty() else "hire")
 		"build":
-			open_tray(_last_cat)
+			if _tray.visible:
+				close_tray()
+			else:
+				open_tray(_last_cat)
 		_:
 			if tools.tool != BuildTools.NONE:
 				tools.set_tool(BuildTools.NONE)
@@ -512,7 +503,7 @@ func _on_cat(c: String) -> void:
 ## Welcher Knopf führt zu dieser Art Bau? Für Bommels Zeigehand.
 func aim_for(cat: String) -> Control:
 	if cat in ["staff", "crew", "lab"]:
-		return _main.staff if not _tray.visible else _tray_close
+		return _main.staff
 	if _tray.visible:
 		return _tabs.get(cat, _tray_close)
 	return _main.build
@@ -524,128 +515,22 @@ func cat_open(k: String) -> bool:
 		return true
 	if k == "out":
 		return Game.stars >= int(Outside.T.road.stars) or park.outside.road > 0 or not park.outside.sites.is_empty()
-	return Catalog.ids(k).any(func(id: String) -> bool: return Game.is_unlocked(id) and Isles.forbids(id) == "")
+	if k == "path":
+		return true
+	return Catalog.ids("ride" if k == "track" else k).any(func(id: String) -> bool: return Game.is_unlocked(id) and Isles.forbids(id) == "" and (not k in ["ride", "track"] or build.tab_of(id) == k))
 
 
 func close_tray() -> void:
-	_tray.visible = false
-	_bar.visible = true
-	_cat = ""
+	if _tray == null:
+		return
+	build.close()
+	_dock(_main.build, false)
 
 
 func open_tray(c: String) -> void:
-	var fresh := not _tray.visible     # nur beim Öffnen aufploppen, nicht bei jedem Reiter
-	_cat = c
-	_bar.visible = false
-	for box: Container in [_tray_box, _chips, _tab_row]:
-		for k in box.get_children():
-			k.queue_free()
-			box.remove_child(k)
-	_tabs.clear()
-	var wide := root.size.x > 900.0
-	if c == "staff":
-		var t := UiKit.label("Wer soll dir helfen?", 24, UiKit.INK, UiKit.bold)
-		t.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		_tab_row.add_child(t)
-	else:
-		_last_cat = c
-		for k: String in Catalog.CATS:
-			if not cat_open(k) and k != c or k == "out" and meet.building():
-				continue
-			var d: Dictionary = Catalog.CATS[k]
-			var tab := UiKit.button(d.name if wide else "", d.icon, d.color if k == c else UiKit.PAPER, open_tray.bind(k), Vector2(UiKit.bold.get_string_size(d.name, HORIZONTAL_ALIGNMENT_LEFT, -1, 18).x + 66.0 if wide else 74.0, 52), 18, d.name)
-			_tab_row.add_child(tab)
-			_tabs[k] = tab
-		var gap := Control.new()
-		gap.custom_minimum_size.x = 10
-		gap.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		_tab_row.add_child(gap)
-		_tab_row.add_child(UiKit.button("", "trash", UiKit.PAPER, _on_cat.bind("trash"), Vector2(56, 52), 18, "Abreißen"))
-	_tray_close = UiKit.button("", "cancel", UiKit.PAPER, close_tray, Vector2(56, 52), 18, "Zu")
-	_tab_row.add_child(_tray_close)
-	var groups: Dictionary = {"shop": Catalog.GROUPS, "ride": Catalog.RIDE_GROUPS, "deco": Catalog.DECO_GROUPS, "out": Outside.GROUPS}.get(c, {})
-	if c == "ride":   # Fächer, in denen es in diesem Land nichts gibt, weglassen
-		var here := {}
-		for id: String in Catalog.ids("ride"):
-			if Isles.forbids(id) == "":
-				here[Catalog.item(id).group] = true
-		groups = groups.duplicate()
-		for g: String in Catalog.RIDE_GROUPS:
-			if not here.has(g):
-				groups.erase(g)
-		if not here.has(_groups.ride):
-			_groups.ride = "spin"
-	_chips.custom_minimum_size.y = 42   # die Zeile bleibt stehen, auch wenn es nichts zu wählen gibt
-	for g: String in groups:
-		if c == "deco" and Themes.T.has(g):
-			_chips.add_child(_world_chip(g, wide))
-			continue
-		var chip := UiKit.button(groups[g], "", UiKit.YELLOW if g == _groups[c] else UiKit.PAPER, func() -> void:
-			_groups[c] = g
-			open_tray(c), Vector2(112, 42) if wide else Vector2(96, 42), 18 if wide else 15)
-		chip.set_meta("group", g)
-		_chips.add_child(chip)
-	if c == "out":
-		for k: String in Outside.T:
-			if Outside.T[k].has("deco") == (_groups.out == "deco"):
-				_tray_box.add_child(town.card(k))
-	var ids := Catalog.ids(c) + (["cam"] + Catalog.ids("crew") + Catalog.ids("lab") if c == "staff" else [])
-	if not groups.is_empty():
-		ids = ids.filter(func(k: String) -> bool: return Catalog.item(k).get("group", "park") == _groups[c])
-	ids = ids.filter(func(k: String) -> bool: return Isles.forbids(k) == "")
-	var worth := func(k: String) -> int: return int(Catalog.item(k).get("stars", 0))
-	ids.sort_custom(func(x: String, y: String) -> bool: return worth.call(x) < worth.call(y))
-	var mine := ids.filter(func(k: String) -> bool: return Game.is_unlocked(k))
-	# eigene Inselbauten zuerst; von den gesperrten nur die nächsten drei zeigen
-	var own := mine.filter(func(k: String) -> bool: return Catalog.item(k).get("isle", "") == Game.isle)
-	var shut := ids.filter(func(k: String) -> bool: return not Game.is_unlocked(k))
-	if c == "staff":
-		_tray_box.add_child(team.crew_card())
-		if not park.cams.list.is_empty():
-			_tray_box.add_child(watch.card())
-	for id: String in own + mine.filter(func(k: String) -> bool: return not k in own) + shut.slice(0, 3):
-		_tray_box.add_child(_card(id))
-	if shut.size() > 3:
-		var m := UiKit.label("und %d\nweitere" % (shut.size() - 3), 17, UiKit.SOFT)
-		m.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		m.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-		m.custom_minimum_size.x = 84
-		_tray_box.add_child(m)
-	_tray.visible = true
-	_tray_scroll.scroll_horizontal = 0
-	_tray_size()
-	if fresh:
-		UiKit.bounce.call_deferred(_tray)
-
-
-## Themenwelten als Bildknopf, nur die gewählte zeigt ihren Namen. Gesperrte sieht man erst, wenn sie nahe sind.
-func _world_chip(g: String, wide: bool) -> Control:
-	var on: bool = g == _groups["deco"]
-	var far := int(Catalog.item("mark_" + g).stars) > Game.stars + 6 and not Game.free_mode() and not on
-	var b := UiKit.button("", Themes.T[g].icon, UiKit.YELLOW if on else UiKit.PAPER, func() -> void:
-		_groups["deco"] = g
-		open_tray("deco"), Vector2(54, 42), 17, Themes.T[g].name)
-	b.set_meta("group", g)
-	b.visible = not far
-	return b
-
-
-func _tray_size() -> void:
-	if _tray == null or not _tray.visible:
-		return
-	# immer gleich breit, die Pfeile haben ihren Platz auch dann, wenn alles hineinpasst
-	var room := minf(root.size.x - 60.0, 1180.0) - 112.0
-	var more := _tray_box.get_combined_minimum_size().x > room
-	for a: Button in [_arrow_l, _arrow_r]:
-		a.modulate.a = 1.0 if more else 0.0
-		a.disabled = not more
-	_tray_scroll.custom_minimum_size = Vector2(room, 176.0)
-	_tray.reset_size()
-
-
-func _scroll_tray(d: int) -> void:
-	var tw := create_tween()
-	tw.tween_property(_tray_scroll, "scroll_horizontal", _tray_scroll.scroll_horizontal + d * int(_tray_scroll.size.x * 0.8), 0.3).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	build.open(c, str(_groups.get(c, "")) if c == "deco" and Themes.T.has(_groups.get(c, "")) else "")
+	_groups["deco"] = "park"
+	_dock(_main.build, _tray.visible)
 
 
 ## Wie viele davon stehen schon im Park oder vor dem Tor?
@@ -666,7 +551,9 @@ func tick(b: Button, id: String) -> void:
 		b.remove_meta("tick")
 	if n == 0:
 		return
-	var t := UiKit.panel(UiKit.PAPER, 14, 4)
+	var t := UiKit.bubble(3, Color("e4f1dc"))
+	(t.get_theme_stylebox("panel") as StyleBoxFlat).shadow_size = 0
+	(t.get_theme_stylebox("panel") as StyleBoxFlat).set_corner_radius_all(9)
 	t.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	t.set_anchors_preset(Control.PRESET_TOP_RIGHT)
 	t.grow_horizontal = Control.GROW_DIRECTION_BEGIN
@@ -675,8 +562,8 @@ func tick(b: Button, id: String) -> void:
 	t.offset_top = 5
 	var r := UiKit.row(3)
 	r.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	r.add_child(UiKit.icon("ok", 20))
-	r.add_child(UiKit.label(str(n), 18, UiKit.INK, UiKit.bold))
+	r.add_child(UiKit.icon("ok", 14))
+	r.add_child(UiKit.label(str(n), 15, UiKit.INK, UiKit.bold))
 	t.add_child(r)
 	t.set_meta("n", n)
 	b.add_child(t)
@@ -684,80 +571,12 @@ func tick(b: Button, id: String) -> void:
 
 
 func _refresh_cards() -> void:
-	if not _tray.visible:
-		return
-	for b in _tray_box.get_children():
-		if b.has_meta("id"):
-			tick(b as Button, b.get_meta("id"))
-		if b.has_meta("price"):
-			(b.get_meta("price") as Label).add_theme_color_override("font_color", UiKit.INK if Game.can_pay(b.get_meta("cost")) else Color("e2455a"))
+	if _tray and _tray.visible:
+		build.refresh()
 
 
 func _card(id: String) -> Control:
-	var d := Catalog.item(id)
-	var free := Game.is_unlocked(id)
-	var cost := _cost(id)
-	var owned := id == "land" and Park.land >= 3
-	var b := Button.new()
-	b.custom_minimum_size = Vector2(142, 172)
-	b.set_meta("id", id)
-	b.mouse_filter = Control.MOUSE_FILTER_PASS
-	UiKit.style_button(b, Color("eaf6ff") if free else Color("e4e0ec"), 22, 6)
-	b.tooltip_text = d.get("text", "")
-	var v := UiKit.col(0)
-	v.set_anchors_preset(Control.PRESET_FULL_RECT)
-	v.offset_top = 4
-	v.offset_bottom = -9
-	v.alignment = BoxContainer.ALIGNMENT_CENTER
-	var p := UiKit.pic(Catalog.pic(id), 104)
-	p.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	v.add_child(p)
-	var n := UiKit.label(d.name, 17, UiKit.INK, UiKit.bold)
-	n.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	v.add_child(n)
-	var r := UiKit.row(4)
-	r.alignment = BoxContainer.ALIGNMENT_CENTER
-	if free and owned:
-		r.add_child(UiKit.icon("ok", 22))
-		r.add_child(UiKit.label("Fertig", 18, UiKit.INK, UiKit.bold))
-	elif free:
-		r.add_child(UiKit.icon("coin", 22))
-		var pr := UiKit.label(UiKit.num(cost), 18, UiKit.INK if Game.can_pay(cost) else Color("e2455a"), UiKit.bold)
-		r.add_child(pr)
-		b.set_meta("price", pr)
-		b.set_meta("cost", cost)
-		if d.cat == "staff":
-			pr.text = "%d im Team" % park.staff.count(id) if park.staff.count(id) > 0 else "Bewerber"
-			r.get_child(0).visible = false
-			b.remove_meta("price")
-	elif d.has("isle"):
-		p.modulate = Color(0.25, 0.2, 0.4, 0.45)
-		r.add_child(UiKit.icon("lock", 22))
-		r.add_child(UiKit.icon(Isles.T[d.isle].icon, 26))
-	elif d.has("tale"):
-		p.modulate = Color(0.25, 0.2, 0.4, 0.45)
-		r.add_child(UiKit.icon("lock", 22))
-		r.add_child(UiKit.label("Geschichte", 16, UiKit.SOFT, UiKit.bold))
-	else:
-		p.modulate = Color(0.25, 0.2, 0.4, 0.45)
-		r.add_child(UiKit.icon("lock", 22))
-		r.add_child(UiKit.label("ab %d" % d.stars, 18, UiKit.SOFT, UiKit.bold))
-		r.add_child(UiKit.icon("star", 22))
-	v.add_child(r)
-	b.add_child(v)
-	if park.director.trend == id and free:
-		var tl := UiKit.panel(UiKit.PINK, 12, 4)
-		tl.position = Vector2(6, 4)
-		tl.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		tl.add_child(UiKit.label("Trend!", 15, Color.WHITE, UiKit.bold))
-		b.add_child(tl)
-	tick(b, id)
-	b.pressed.connect(func() -> void:
-		if _tray_scroll.get_meta("dragging", false):
-			return
-		Sfx.ui("click")
-		_pick_card(id))
-	return b
+	return build.card(id)
 
 
 func _cost(id: String) -> int:
@@ -797,6 +616,7 @@ func _pick_card(id: String) -> void:
 		_ask_fixed(id)
 		return
 	close_tray()
+	BuildUi.remember(id)
 	tools.set_tool(BuildTools.PLACE, id)
 
 
@@ -864,7 +684,7 @@ func _on_tool() -> void:
 			_bar_done = UiKit.button("Fertig" if park.lifted == null else "Lieber nicht", "", UiKit.PINK, done, Vector2(110 if park.lifted == null else 150, 76))
 			bar.add_child(_bar_done)
 		BuildTools.PATH:
-			bar.add_child(_hint("Wege", "Ziehe mit dem Finger über die Wiese." if Game.touch else "Halte die Maus gedrückt und ziehe einen Weg.", Catalog.icon("path")))
+			bar.add_child(_hint("Wege", "Ziehe mit dem Finger über die Wiese." if Game.touch else "Halte die Maus gedrückt und ziehe einen Weg.", null, "path"))
 			var lay := UiKit.button("Malen", "path", UiKit.YELLOW if not tools.erase else UiKit.PAPER, func() -> void:
 				tools.erase = false
 				_on_tool(), Vector2(140, 76))
@@ -877,7 +697,7 @@ func _on_tool() -> void:
 		BuildTools.AREA:
 			team.area_bar(bar)
 		BuildTools.TRASH:
-			bar.add_child(_hint("Abreißen", "Tippe auf Deko, Buden oder Wege.", Catalog.icon("trash")))
+			bar.add_child(_hint("Abreißen", "Tippe auf Deko, Buden oder Wege.", null, "trash"))
 			bar.add_child(UiKit.button("Fertig", "ok", UiKit.GREEN, done, Vector2(140, 76)))
 		BuildTools.SITE:
 			bar.add_child(_hint(Outside.T[tools.item].names[0], "Schieb es zurecht, dann auf Bauen!" if Game.touch else "Klick zum Bauen, rechte Maustaste dreht.", town.thumb(tools.item, 1)))
@@ -898,11 +718,11 @@ func _on_tool() -> void:
 			track.build(_action)
 
 
-func _hint(title: String, text: String, t: Texture2D) -> Control:
+func _hint(title: String, text: String, t: Texture2D, sign := "") -> Control:
 	var p := UiKit.panel(UiKit.PAPER, 24, 10)
 	var r := UiKit.row(10)
 	p.add_child(r)
-	r.add_child(UiKit.pic(t, 58))
+	r.add_child(UiKit.icon(sign, 50) if sign != "" else UiKit.pic(t, 58))
 	var v := UiKit.col(0)
 	v.alignment = BoxContainer.ALIGNMENT_CENTER
 	v.add_child(UiKit.label(title, 22, UiKit.INK, UiKit.bold))
@@ -914,11 +734,13 @@ func _hint(title: String, text: String, t: Texture2D) -> Control:
 # --- Bommel und Aufgaben ------------------------------------------------------------
 
 func _build_bommel() -> void:
-	_bommel = UiKit.row(6)
-	_safe(_bommel, Control.PRESET_TOP_LEFT, 10, 80, 10, 80)
+	_bommel = UiKit.row(2)
+	_bommel.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
+	_bommel.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	_bommel.grow_vertical = Control.GROW_DIRECTION_BEGIN
 	root.add_child(_bommel)
-	var face := UiKit.pic(load("res://assets/thumbs/bommel.png"), 84)
-	face.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	var face := UiKit.pic(load("res://assets/thumbs/bommel.png"), 104)
+	face.size_flags_vertical = Control.SIZE_SHRINK_END
 	face.mouse_filter = Control.MOUSE_FILTER_STOP
 	face.gui_input.connect(func(e: InputEvent) -> void:
 		if e is InputEventMouseButton and e.pressed:
@@ -928,17 +750,18 @@ func _build_bommel() -> void:
 				say(Game.missions()[Game.mission].tip, true)
 			else:
 				say(["Hihi, das kitzelt!", "Bau doch mal ein Feuerwerk!", "Ich hab heute schon drei Eis gegessen.", "Tippe auf „Besuchen“, dann läufst du selbst durch den Park!"].pick_random(), true))
-	_bommel.add_child(face)
-	_bubble = UiKit.panel(UiKit.PAPER, 22, 11)
-	_bubble.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	_bubble = UiKit.bubble(12)
+	(_bubble.get_theme_stylebox("panel") as StyleBoxFlat).corner_radius_bottom_right = 4
+	_bubble.size_flags_vertical = Control.SIZE_SHRINK_END
 	_bommel.add_child(_bubble)
+	_bommel.add_child(face)
 	var v := UiKit.col(6)
 	_bubble.add_child(v)
 	_bubble_text = UiKit.label("", 18)
 	_bubble_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_bubble_text.custom_minimum_size.x = 236
 	v.add_child(_bubble_text)
-	_spot_btn = UiKit.button("Zeig mir, wo!", "search", UiKit.YELLOW, func() -> void: show_spot(_spot), Vector2(200, 46), 18)
+	_spot_btn = UiKit.button("Zeig mir, wo!", "pin", UiKit.YELLOW, func() -> void: show_spot(_spot), Vector2(200, 46), 18)
 	_spot_btn.visible = false
 	v.add_child(_spot_btn)
 	_mission_row = UiKit.row(8)
@@ -947,6 +770,42 @@ func _build_bommel() -> void:
 	_mission_row.add_child(_mission_bar)
 	_mission_num = UiKit.label("0/1", 18, UiKit.SOFT, UiKit.bold)
 	_mission_row.add_child(_mission_num)
+
+
+## Er steht unten rechts und macht Platz, wenn dort eine Tafel oder eine Werkzeugleiste ist.
+func _place_bommel() -> void:
+	var narrow := root.size.x < 900.0
+	var right := 12.0
+	var low := 12.0
+	if _info and is_instance_valid(_info):
+		right = _info.size.x + 24.0
+		low = 116.0
+	elif tools.tool != BuildTools.NONE or narrow:
+		low = 122.0
+	_bommel.offset_right = -right
+	_bommel.offset_left = -right
+	_bommel.offset_bottom = -low
+	_bommel.offset_top = -low
+	_bommel.modulate.a = 0.0 if narrow and _tray.visible else 1.0
+	if narrow:
+		_toasts.offset_top = maxf(148.0, alarm.panel.position.y + alarm.panel.size.y + 14.0 if alarm.panel.visible else 148.0) + (130.0 if _guide else 0.0)
+	_bommel.reset_size()
+	var a := _free_strip()
+	var x := (a.x + a.y) * 0.5 - root.size.x * 0.5
+	_toasts.offset_left = x
+	_toasts.offset_right = x
+
+
+## Von wo bis wo ist oben in der Mitte Platz für Meldungen?
+func _free_strip() -> Vector2:
+	if root.size.x < 900.0:
+		return Vector2(0, root.size.x)
+	var r := root.size.x
+	if _info and is_instance_valid(_info):
+		r = _info.position.x
+	elif alarm.panel.visible:
+		r = alarm.panel.position.x
+	return Vector2(_tray.position.x + _tray.size.x if _tray.visible else root.size.x - r, r)
 
 
 ## Bommel sagt eins nach dem anderen. Kommt etwas Neues, während er noch redet, wartet es, bis er fertig ist.
@@ -1098,9 +957,11 @@ func toast(text: String, icon: String, secs := 3.0, at: Variant = Game.toast_at)
 	p.add_child(r)
 	r.add_child(UiKit.icon(icon, 34))
 	var l := UiKit.label(text, 20)
-	if root.size.x < 900:
+	var strip := _free_strip()
+	var room := strip.y - strip.x - (230.0 if SpotMark.place(at) != null else 110.0)
+	if UiKit.semi.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 20).x > room:
 		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		l.custom_minimum_size.x = 520
+		l.custom_minimum_size.x = maxf(200.0, room)
 	r.add_child(l)
 	if SpotMark.place(at) != null:
 		secs = 7.0
@@ -1108,9 +969,9 @@ func toast(text: String, icon: String, secs := 3.0, at: Variant = Game.toast_at)
 		p.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 		r.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		l.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		var go := UiKit.label("Zeig mir!", 18, Color("2f7fd0"), UiKit.bold)
+		var go := UiKit.label("Zeig mir!", 18, UiKit.BAD, UiKit.bold)
 		go.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		r.add_child(UiKit.icon("point", 26))
+		r.add_child(UiKit.icon("pin", 26, UiKit.BAD))
 		r.add_child(go)
 		p.gui_input.connect(func(e: InputEvent) -> void:
 			if e is InputEventMouseButton and e.pressed:
@@ -1136,8 +997,8 @@ func _new_info() -> VBoxContainer:
 	_info.anchor_right = 1.0
 	_info.offset_left = -14
 	_info.offset_right = -14
-	_info.offset_top = 84
-	_info.offset_bottom = 84
+	_info.offset_top = 86
+	_info.offset_bottom = 86
 	_info.grow_horizontal = Control.GROW_DIRECTION_BEGIN
 	root.add_child(_info)
 	var v := UiKit.col(7)
@@ -1282,7 +1143,7 @@ func show_building(b: Building) -> void:
 	elif b.level < Catalog.MAX_LEVEL:
 		up.add_child(UiKit.button("%s-Umbau  %s" % [["Super", "Mega"][b.level - 1], UiKit.num(b.upgrade_cost())], "level", UiKit.YELLOW if b.level == 1 else UiKit.PINK, func() -> void: _ask_upgrade(b), Vector2(0, 54), 20))
 	else:
-		var top := UiKit.button("Höchste Stufe", "level", Color("efebf5"), func() -> void: pass, Vector2(0, 54), 20)
+		var top := UiKit.button("Höchste Stufe", "level", Color("f1e4c8"), func() -> void: pass, Vector2(0, 54), 20)
 		top.disabled = true
 		up.add_child(top)
 	var pr := _slot(v, 52)             # 3. Preis
@@ -1327,7 +1188,7 @@ func show_building(b: Building) -> void:
 		il.text = UiKit.num(b.income))
 	var tools_ := _slot(v, 54)         # 6. immer dieselben vier Knöpfe
 	var tile := func(icon: String, tip: String, c: Color, cb: Callable, ok := true) -> Button:
-		var t := UiKit.button("", icon, c if ok else Color("efebf5"), cb, Vector2(0, 54), 18, tip)
+		var t := UiKit.button("", icon, c if ok else Color("f1e4c8"), cb, Vector2(0, 54), 18, tip)
 		t.disabled = not ok
 		if not ok:
 			t.modulate.a = 0.35
@@ -1528,7 +1389,7 @@ func _price_row(b: Building) -> Control:
 	_info_live.push_back(func() -> void:
 		l.text = "gratis" if b.price == 0 else str(b.price)
 		var fair := (Guest.fair_price(b as Ride) / (1.0 + 0.3 * (park.director.level() - 1.0))) if b is Ride else float(b.def.price) * (1.4 + 0.7 * (b.level - 1)) / (1.0 + 0.25 * (park.director.level() - 1.0))
-		ic.texture = Catalog.icon("smile" if b.price <= fair * 1.1 else "meh" if b.price <= fair * 1.6 else "sad"))
+		UiKit.put(ic, "smile" if b.price <= fair * 1.1 else "meh" if b.price <= fair * 1.6 else "sad"))
 	return p
 
 
@@ -1592,7 +1453,7 @@ func show_guest(g: Guest) -> void:
 	var a := _stat_row(v, "Laune", UiKit.PINK)
 	var b := _stat_row(v, "Satt", UiKit.ORANGE)
 	var c := _stat_row(v, "Kein Durst", UiKit.BLUE)
-	var d := _stat_row(v, "Klo", Color("b388ff"))
+	var d := _stat_row(v, "Klo", Color("6b3563"))
 	var e := _stat_row(v, "Ausgeruht", UiKit.GREEN)
 	var mr := UiKit.row(6)
 	mr.add_child(UiKit.icon("coin", 28))
@@ -1606,7 +1467,7 @@ func show_guest(g: Guest) -> void:
 		if g.state == Guest.GONE:
 			show_building(null)
 			return
-		ic.texture = Catalog.icon("smile" if g.happy > 62 else "meh" if g.happy > 38 else "sad")
+		UiKit.put(ic, "smile" if g.happy > 62 else "meh" if g.happy > 38 else "sad")
 		th.text = "„%s“" % g.thought()
 		fc.text = "Gefühl: %s" % Guest.FACE_NAME[g.face]
 		a.value = g.happy / 100.0
@@ -1712,7 +1573,7 @@ func _build_guest() -> void:
 	g.add_theme_constant_override("h_separation", 6)
 	g.add_theme_constant_override("v_separation", 5)
 	p.add_child(g)
-	for e: Array in [["happy", "smile", UiKit.PINK], ["hunger", "burger", UiKit.ORANGE], ["thirst", "drink", UiKit.BLUE], ["toilet", "toilet", Color("b388ff")], ["tired", "bed", UiKit.GREEN]]:
+	for e: Array in [["happy", "smile", UiKit.PINK], ["hunger", "burger", UiKit.ORANGE], ["thirst", "drink", UiKit.BLUE], ["toilet", "toilet", Color("6b3563")], ["tired", "bed", UiKit.GREEN]]:
 		g.add_child(UiKit.icon(e[1], 32))
 		var b := UiKit.bar(0.5, e[2], 58, 15)
 		g.add_child(b)
@@ -1819,7 +1680,11 @@ func _refresh_guest() -> void:
 	play.refresh()
 	_guest_ui.trash.visible = p.held != ""
 	if p.held != "":
-		_guest_ui.trash.texture = Catalog.icon("trash") if p.held == "trash" else Catalog.thing_pic(Catalog.thing_id(p.held, p.size) if p.held in Crowd.FOOD else p.held)
+		if p.held == "trash":
+			UiKit.put(_guest_ui.trash, "trash")
+		else:
+			_guest_ui.trash.texture = Catalog.thing_pic(Catalog.thing_id(p.held, p.size) if p.held in Crowd.FOOD else p.held)
+			_guest_ui.trash.self_modulate = Color.WHITE
 	if root.size.x >= 900.0:
 		_guest_ui.bag.text = "Rucksack %d" % Game.bag_count()
 	if _stall and (not is_instance_valid(_stall_shop) or not _stall_shop.is_open() or Vector2(p.pos.x - _stall_shop.position.x, p.pos.z - _stall_shop.position.z).length() > 5.0):
@@ -1870,7 +1735,7 @@ func _place_acts(all: Array) -> void:
 		b.mouse_filter = Control.MOUSE_FILTER_IGNORE if a.is_empty() else Control.MOUSE_FILTER_STOP
 		if a.is_empty():
 			continue
-		b.icon = Catalog.icon(a.icon)
+		UiKit.put_icon(b, a.icon)
 		b.text = a.text if Game.touch else "%s   [%s]" % [a.text, KEYS[i]]
 		b.add_theme_font_size_override("font_size", (20 if i == 0 else 18) if b.text.length() < 26 else 16 if b.text.length() < 34 else 14)
 
@@ -2148,7 +2013,7 @@ func _lost_found(f: Family, g: Guest, who: String) -> void:
 
 func _invented(id: String) -> void:
 	Sfx.ui("fanfare")
-	var p := UiKit.panel(Color("fff1c4"), 34, 22)
+	var p := UiKit.panel(Color("ffedb8"), 34, 22)
 	p.set_anchors_preset(Control.PRESET_CENTER)
 	p.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	p.grow_vertical = Control.GROW_DIRECTION_BOTH
@@ -2183,52 +2048,41 @@ func open_park_book(tab: String) -> void:
 	if _pages == null:
 		_pages = ParkBook.new(self)
 	_ledger = _dim()
-	var width := minf(root.size.x - 36.0, 980.0)
-	var p := UiKit.panel(UiKit.PAPER, 32, 18)
+	var slim := root.size.x < 900.0
+	var width := minf(root.size.x - 24.0, 1130.0)
+	var high := minf(660.0, root.size.y - 20.0) if not slim else root.size.y - 180.0
+	var tabs: Array = ParkBook.FUN if ParkBook.FUN.any(func(e: Array) -> bool: return e[0] == tab) else ParkBook.TABS
+	var p := Booth.new("Parkbuch" if tabs == ParkBook.TABS else "Album und Freunde", 14, close_park_book)
+	_book_close = p.x
 	p.set_anchors_preset(Control.PRESET_CENTER)
 	p.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	p.grow_vertical = Control.GROW_DIRECTION_BOTH
-	p.custom_minimum_size = Vector2(width, minf(640.0, root.size.y - 24.0) if width >= 820.0 else root.size.y - 200.0)
+	p.custom_minimum_size = Vector2(width, high)
 	_ledger.add_child(p)
-	var v := UiKit.col(12)
-	p.add_child(v)
-	var tr := UiKit.row(8)
-	tr.alignment = BoxContainer.ALIGNMENT_CENTER
-	v.add_child(tr)
-	var slim := width < 820.0
-	for e: Array in ParkBook.TABS:
+	var r := UiKit.row(14)
+	p.add_child(r)
+	var rail := UiKit.col(5)
+	rail.custom_minimum_size.x = 60 if slim else 148
+	r.add_child(rail)
+	for e: Array in tabs:
 		var here: bool = e[0] == tab
-		if slim:
-			tr.add_child(UiKit.button("", e[2], UiKit.YELLOW if here else UiKit.PAPER, open_park_book.bind(e[0]), Vector2(54, 56), 19, e[1]))
-			continue
-		# jeder Reiter ist gleich breit und immer beschriftet: Bild oben, Name darunter
-		var b := UiKit.button("", "", UiKit.YELLOW if here else UiKit.PAPER, open_park_book.bind(e[0]), Vector2((width - 170.0) / ParkBook.TABS.size(), 68), 15)
-		var k := UiKit.col(0)
-		k.set_anchors_preset(Control.PRESET_FULL_RECT)
-		k.offset_bottom = -6
-		k.alignment = BoxContainer.ALIGNMENT_CENTER
-		b.add_child(k)
-		var ic := UiKit.icon(e[2], 34)
-		ic.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-		k.add_child(ic)
-		var nl := UiKit.label(e[1], 14, UiKit.INK, UiKit.bold)
-		nl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		k.add_child(nl)
-		tr.add_child(b)
-	_book_close = UiKit.button("", "cancel", UiKit.PAPER, close_park_book, Vector2(56, 56))
-	tr.add_child(_book_close)
-	if slim:
-		var t := UiKit.label(str(ParkBook.TABS.filter(func(e: Array) -> bool: return e[0] == tab)[0][1]), 28, UiKit.INK, UiKit.bold)
-		t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		v.add_child(t)
+		var b := UiKit.button("" if slim else e[1], e[2], UiKit.PINK if here else UiKit.PAPER, open_park_book.bind(e[0]), Vector2(60 if slim else 148, 54), 18, e[1])
+		b.add_theme_constant_override("icon_max_width", 28)
+		if not slim:
+			b.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		if not here:
+			UiKit.bare(b)
+		rail.add_child(b)
 	var sc := ScrollContainer.new()
 	sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	v.add_child(sc)
+	sc.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	sc.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	BuildUi.style_scroll(sc)
+	r.add_child(sc)
 	var page := UiKit.col(10)
 	page.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	sc.add_child(page)
-	_pages.fill(page, tab, width)
-	sc.custom_minimum_size = Vector2(width - 36.0, minf(page.get_combined_minimum_size().y + 4.0, minf(640.0, root.size.y - 24.0) - 124.0 if not slim else root.size.y - 340.0))
+	_pages.fill(page, tab, width - (60.0 if slim else 148.0) - 70.0)
 	if fresh:
 		Sfx.ui("page")
 		UiKit.bounce.call_deferred(p)
@@ -2313,7 +2167,7 @@ func open_stall(shop: Shop) -> void:
 		var id: String = m[4]
 		var c := Button.new()
 		c.custom_minimum_size = Vector2(158 if menu.size() < 5 else 118, 204 if shop.def.need in ["hunger", "thirst"] else 176)
-		UiKit.style_button(c, Color("fff1c4"), 24, 6)
+		UiKit.style_button(c, Color("ffedb8"), 24, 6)
 		var cv := UiKit.col(0)
 		cv.set_anchors_preset(Control.PRESET_FULL_RECT)
 		cv.offset_top = 4
@@ -2325,7 +2179,7 @@ func open_stall(shop: Shop) -> void:
 			pic = UiKit.pic(Catalog.icon("shirt_white"), 88)
 			pic.modulate = Guest.SHIRTS[int(id.right(1))]
 		elif id in ["tiger", "wash"]:
-			pic = UiKit.pic(Catalog.icon("palette" if id == "tiger" else "bubbles"), 88)
+			pic = UiKit.icon("palette" if id == "tiger" else "bubbles", 88)
 		else:
 			pic = UiKit.pic(Catalog.thing_pic(id), [62.0, 84.0, 104.0][Catalog.portion(id)[1] - 1] if shop.def.need in ["hunger", "thirst"] else 86.0)
 		pic.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
@@ -2380,7 +2234,7 @@ func _go_home() -> void:
 
 
 func _thing_card(id: String, n: int, big: int, dim := false) -> PanelContainer:
-	var c := UiKit.panel(Color("efebf5") if dim else Color("ffe9a8"), 18, 6)
+	var c := UiKit.panel(Color("f1e4c8") if dim else Color("ffedb8"), 18, 6)
 	var cv := UiKit.col(0)
 	c.add_child(cv)
 	var pic := UiKit.pic(Catalog.thing_pic(id), big)
@@ -2545,12 +2399,14 @@ func open_book(tab: String) -> void:
 	if _book:
 		_book.queue_free()
 	_book = _dim()
-	var p := UiKit.panel(UiKit.PAPER, 32, 18)
+	var p := Booth.new("Mein Heft", 12, func() -> void:
+		_book.queue_free()
+		_book = null)
 	p.set_anchors_preset(Control.PRESET_CENTER)
 	p.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	p.grow_vertical = Control.GROW_DIRECTION_BOTH
 	# immer gleich groß und an derselben Stelle, damit die Reiter nicht wandern
-	p.custom_minimum_size = Vector2(minf(1090.0, root.size.x - 24.0), minf(612.0, root.size.y - 24.0) if root.size.x > 900.0 else root.size.y - 200.0)
+	p.custom_minimum_size = Vector2(minf(1090.0, root.size.x - 24.0), minf(680.0, root.size.y - 16.0) if root.size.x > 900.0 else root.size.y - 160.0)
 	_book.add_child(p)
 	var v := UiKit.col(12)
 	p.add_child(v)
@@ -2559,10 +2415,7 @@ func open_book(tab: String) -> void:
 	v.add_child(tr)
 	var slim := root.size.x < 900.0
 	for e: Array in [["hero", "Held", "spark"], ["bag", "Rucksack", "backpack"], ["room", "Zimmer", "home"], ["stamps", "Stempel", "stamp"], ["pals", "Sammlung", "star"], ["wall", "Preise", "ticket"], ["photos", "Fotos", "album"], ["look", "Figur", "shirt"]]:
-		tr.add_child(UiKit.button("" if slim else e[1], e[2], UiKit.YELLOW if e[0] == tab else UiKit.PAPER, open_book.bind(e[0]), Vector2(minf(62.0, (root.size.x - 170.0) / 8.0) if slim else 116, 56), 15, e[1]))
-	tr.add_child(UiKit.button("", "cancel", UiKit.PAPER, func() -> void:
-		_book.queue_free()
-		_book = null, Vector2(56, 56)))
+		tr.add_child(UiKit.button("" if slim else e[1], e[2], UiKit.YELLOW if e[0] == tab else UiKit.PAPER, open_book.bind(e[0]), Vector2(minf(62.0, (root.size.x - 110.0) / 8.0) if slim else 122, 54), 15, e[1]))
 	var cols := 10 if root.size.x > 900 else 6
 	close_stall()
 	match tab:
@@ -2580,7 +2433,7 @@ func open_book(tab: String) -> void:
 			for id: String in Catalog.ids("ride") + Catalog.ids("game") + Catalog.ids("shop"):
 				n += 1
 				var got: bool = Game.stamps.has(id)
-				var c := UiKit.panel(Color("ffe9a8") if got else Color("efebf5"), 16, 4)
+				var c := UiKit.panel(Color("ffedb8") if got else Color("f1e4c8"), 16, 4)
 				var pic := UiKit.pic(Catalog.pic(id), 82)
 				pic.modulate = Color.WHITE if got else Color(0.3, 0.25, 0.45, 0.25)
 				c.add_child(pic)
@@ -2624,9 +2477,9 @@ func open_book(tab: String) -> void:
 func _refresh_day() -> void:
 	var d := park.director
 	_day_text.text = "Tag %d" % d.day_no
-	_day_icon.texture = Catalog.icon(park.season.icon() if d.weather in ["sun", "snow"] else d.weather)
+	UiKit.put(_day_icon, {"sun": "sun", "snow": "winter"}.get(d.weather, d.weather), UiKit.GOLD)
 	_day_bar.value = 1.0 if d.medal >= 3 else clampf(float(d.goal_progress()) / maxf(1.0, float(d.goal_need())), 0.0, 1.0)
-	_day_bar.add_theme_stylebox_override("fill", UiKit.box([UiKit.BLUE, Color("d98a4a"), Color("aab4c8"), UiKit.YELLOW][d.medal], 8, 0, false))
+	_day_bar.add_theme_stylebox_override("fill", UiKit.box([Color("fff3d6"), Color("d98a4a"), Color("d5dbe6"), UiKit.YELLOW][d.medal], 8, 0, false))
 
 
 func _line(v: VBoxContainer, icon: String, text: String, size := 21) -> void:
@@ -2642,16 +2495,13 @@ func _line(v: VBoxContainer, icon: String, text: String, size := 21) -> void:
 func _day_window(title: String) -> VBoxContainer:
 	if _day_panel:
 		_day_panel.queue_free()
-	_day_panel = UiKit.panel(UiKit.PAPER, 32, 22)
+	_day_panel = Booth.new(title, 20, _close_day)
 	_day_panel.set_anchors_preset(Control.PRESET_CENTER)
 	_day_panel.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	_day_panel.grow_vertical = Control.GROW_DIRECTION_BOTH
 	root.add_child(_day_panel)
 	var v := UiKit.col(10)
 	_day_panel.add_child(v)
-	var l := UiKit.label(title, 34, UiKit.INK, UiKit.bold)
-	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	v.add_child(l)
 	UiKit.bounce.call_deferred(_day_panel)
 	return v
 
@@ -2792,16 +2642,15 @@ func open_settings() -> void:
 	if _settings:
 		return
 	_settings = _dim()
-	var p := UiKit.panel(UiKit.PAPER, 32, 24)
+	var p := Booth.new("Einstellungen", 20, func() -> void:
+		_settings.queue_free()
+		_settings = null)
 	p.set_anchors_preset(Control.PRESET_CENTER)
 	p.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	p.grow_vertical = Control.GROW_DIRECTION_BOTH
 	_settings.add_child(p)
 	var v := UiKit.col(12)
 	p.add_child(v)
-	var t := UiKit.label("Einstellungen", 34, UiKit.INK, UiKit.bold)
-	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	v.add_child(t)
 	_loud(v, "Musik", "music", func() -> int: return Sfx.music, Sfx.set_music)
 	_loud(v, "Geräusche", "sound", func() -> int: return Sfx.sound, Sfx.set_sound)
 	_toggle(v, "Bommel spricht", "talk", func() -> bool: return Sfx.talk, func(on: bool) -> void:
@@ -2836,7 +2685,7 @@ func open_settings() -> void:
 	r.add_child(UiKit.button("Tag", "sun", UiKit.YELLOW, func() -> void:
 		Game.day = 0.22
 		Game.day_auto = false, Vector2(130, 62), 21))
-	r.add_child(UiKit.button("Nacht", "moon", Color("6f6ad6"), func() -> void:
+	r.add_child(UiKit.button("Nacht", "moon", Color("3f4a86"), func() -> void:
 		Game.day = 0.74
 		Game.day_auto = false, Vector2(130, 62), 21))
 	r.add_child(UiKit.button("Wechsel", "clock", UiKit.PAPER, func() -> void: Game.day_auto = true, Vector2(150, 62), 21))
@@ -2943,7 +2792,7 @@ func _keep_info() -> void:
 func _place_lost() -> void:
 	if _lost_card == null or not is_instance_valid(_lost_card):
 		return
-	_lost_card.visible = _mini == null and _ledger == null and rig.mode in [CamRig.ORBIT, CamRig.WALK] and not _tray.visible and not (_info_g and _info_g.fam and _info_g.fam.lost == _info_g)
+	_lost_card.visible = _mini == null and _ledger == null and rig.mode == CamRig.WALK and not (_info_g and _info_g.fam and _info_g.fam.lost == _info_g)
 	var y := (-98.0 if root.size.x >= 900.0 else -250.0) if rig.mode == CamRig.WALK else -134.0
 	_lost_card.offset_bottom = y
 	_lost_card.offset_top = y - 62.0
@@ -2951,7 +2800,9 @@ func _place_lost() -> void:
 
 func _process(dt: float) -> void:
 	_place_lost()
-	days.place()
+	_place_bommel()
+	build.tick()
+	alarm.tick(dt)
 	trouble.tick()
 	meet.tick(get_process_delta_time())
 	tale.tick(dt)
@@ -2996,6 +2847,12 @@ func _unhandled_key_input(e: InputEvent) -> void:
 				close_park_book()
 			else:
 				open_park_book("today")
+			return
+		var k: int = e.physical_keycode - KEY_1
+		if k >= 0 and k < 6 and tools.tool == BuildTools.NONE and _guide == null and _ledger == null and not is_instance_valid(saves._page):
+			var c: String = ["build", "staff", "book", "fun", "find", "walk"][k]
+			if (_main[c] as Button).visible:
+				_on_cat(c)
 			return
 		if e.physical_keycode == KEY_ESCAPE and _ledger:
 			close_park_book()

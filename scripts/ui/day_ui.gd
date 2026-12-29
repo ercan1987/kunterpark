@@ -30,15 +30,16 @@ func _late_result() -> void:
 		_news = []
 
 
-# --- kleine Knöpfe unten in der Mitte ----------------------------------------------------------
+# --- Meldungen, die eine Antwort brauchen, stehen bei „Was ist los?“ ----------------------------------------------------------
 
 func note(key: String, text: String, icon: String, c: Color, cb: Callable) -> void:
 	drop(key)
-	var b := UiKit.button(text, icon, c, cb, Vector2(330, 58), 19)
-	b.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
-	b.grow_horizontal = Control.GROW_DIRECTION_BOTH
-	hud.root.add_child(b)
-	hud.root.move_child(b, hud._toasts.get_index())
+	var b := UiKit.button(text, icon, UiKit.YELLOW if key in ["trouble", "tale"] else UiKit.PAPER, cb, Vector2(278, 50), 17)
+	b.clip_text = true
+	b.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	b.alignment = HORIZONTAL_ALIGNMENT_LEFT
+	b.tooltip_text = text
+	hud.alarm.top.add_child(b)
 	notes[key] = b
 	UiKit.bounce.call_deferred(b)
 
@@ -47,21 +48,6 @@ func drop(key: String) -> void:
 	if notes.has(key) and is_instance_valid(notes[key]):
 		notes[key].queue_free()
 	notes.erase(key)
-
-
-func place() -> void:
-	if notes.is_empty():
-		return
-	var show: bool = hud._mini == null and hud._ledger == null and hud._day_panel == null and hud.rig.mode == CamRig.ORBIT and not hud._tray.visible and hud._top.visible and hud._info_g == null and hud.tools.tool != BuildTools.TRACK
-	var y := -132.0
-	if hud._lost_card and is_instance_valid(hud._lost_card) and hud._lost_card.visible:
-		y -= 70.0
-	for k: String in notes:
-		var b: Button = notes[k]
-		b.visible = show
-		b.offset_bottom = y
-		b.offset_top = y - 58.0
-		y -= 66.0
 
 
 # --- Ziele -------------------------------------------------------------------------------------
@@ -77,7 +63,7 @@ func _goals(v: VBoxContainer) -> void:
 		var mine: bool = o.text == d.goal.text
 		var b := Button.new()
 		b.custom_minimum_size = Vector2(268, 190) if wide else Vector2(480, 96)
-		UiKit.style_button(b, Color("d8f5cf") if mine else Color("eaf6ff"), 24, 8)
+		UiKit.style_button(b, Color("e4f1dc") if mine else Color("ffffff"), 24, 8)
 		var c: BoxContainer = UiKit.col(4) if wide else UiKit.row(10)
 		c.set_anchors_preset(Control.PRESET_FULL_RECT)
 		c.offset_left = 10
@@ -177,7 +163,7 @@ func report(rep: Dictionary) -> void:
 		sr.add_child(s)
 	v.add_child(sr)
 	if not _news.is_empty():
-		var p := UiKit.panel(Color("ffe08a") if _news[0] else Color("e4e0ec"), 22, 8)
+		var p := UiKit.panel(Color("ffd36a") if _news[0] else Color("efe0c0"), 22, 8)
 		v.add_child(p)
 		var pr := UiKit.row(10)
 		p.add_child(pr)
@@ -226,7 +212,7 @@ func _wish_news() -> void:
 		drop("wish")
 		return
 	Sfx.ui("hello")
-	note("wish", "Zwei Wünsche! Wer hat recht?", "scale", Color("d9c8ff"), open_wish)
+	note("wish", "Zwei Wünsche! Wer hat recht?", "scale", Color("ffd36a"), open_wish)
 
 
 func open_wish() -> void:
@@ -243,7 +229,7 @@ func open_wish() -> void:
 	for k in 2:
 		var who: Array = w.a if k == 0 else w.b
 		var fx: Dictionary = w.fa if k == 0 else w.fb
-		var p := UiKit.panel(Color("eaf6ff") if k == 0 else Color("fff1c4"), 26, 14)
+		var p := UiKit.panel(Color("ffffff") if k == 0 else Color("ffedb8"), 26, 14)
 		p.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		box.add_child(p)
 		var c := UiKit.col(6)
@@ -262,7 +248,7 @@ func open_wish() -> void:
 			var r := UiKit.row(6)
 			r.add_child(UiKit.icon("plus" if e[2] else "minus", 22))
 			r.add_child(UiKit.icon(e[1], 26))
-			r.add_child(UiKit.label(e[0], 17, Color("2c8a4a") if e[2] else Color("c23b52")))
+			r.add_child(UiKit.label(e[0], 17, Color("34803f") if e[2] else Color("c23b52")))
 			c.add_child(r)
 		var b := UiKit.button("Ja, so machen wir es", "check", UiKit.GREEN, func() -> void:
 			hud.saves.close()
@@ -289,7 +275,7 @@ func _result(won: bool, text: String) -> void:
 	Sfx.ui("fanfare" if won else "womp")
 	Game.bommel(text)
 	var g := park.league
-	var p := UiKit.panel(Color("fff1c4") if won else Color("e4e0ec"), 34, 22)
+	var p := UiKit.panel(Color("ffedb8") if won else Color("efe0c0"), 34, 22)
 	p.set_anchors_preset(Control.PRESET_CENTER_TOP)
 	p.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	p.offset_top = 90

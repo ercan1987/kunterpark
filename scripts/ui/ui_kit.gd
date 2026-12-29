@@ -2,19 +2,71 @@ class_name UiKit
 extends RefCounted
 ## Gemeinsame Bausteine für die Oberfläche: große, runde, freundliche Knöpfe.
 
-const INK := Color("41305e")
-const SOFT := Color("8b7ba6")
-const PAPER := Color("fffdf8")
-const GREEN := Color("4ecb71")
-const PINK := Color("ff6b8b")
-const BLUE := Color("4aa8f0")
-const YELLOW := Color("ffc93c")
-const GREY := Color("c9c3d8")
-const ORANGE := Color("ff9f45")
+const INK := Color("3b1c33")
+const SOFT := Color("7b5560")
+const PAPER := Color("fff6e0")
+const CARD := Color("ffffff")
+const GREEN := Color("34803f")
+const PINK := Color("c4322a")
+const BLUE := Color("2b7583")
+const YELLOW := Color("ffd36a")
+const GREY := Color("e6cfa2")
+const ORANGE := Color("c5651a")
+const PLUM := Color("6b3563")
+const GOLD := Color("ffd36a")
+const CREAM := Color("fff3d6")
+const BAD := Color("c4322a")
 
-static var bold: Font = preload("res://assets/fonts/fredoka-latin-700-normal.woff2")
-static var semi: Font = preload("res://assets/fonts/fredoka-latin-600-normal.woff2")
-static var medium: Font = preload("res://assets/fonts/fredoka-latin-500-normal.woff2")
+static var bold: Font = preload("res://assets/fonts/lilita-one-latin-400-normal.woff2")
+static var heavy: Font = preload("res://assets/fonts/nunito-latin-900-normal.woff2")
+static var semi: Font = preload("res://assets/fonts/nunito-latin-800-normal.woff2")
+static var medium: Font = semi
+
+## Zeichen auf hellem Grund: was eine eigene Farbe hat, sonst Holzbraun
+const TINT := {"coin": Color("c98412"), "money": Color("34803f"), "star": Color("e09a14"), "wish": Color("e09a14"), "heart": Color("c4322a"), "ok": Color("34803f"), "check": Color("34803f"), "cancel": Color("c4322a"), "plus": Color("34803f"), "minus": Color("c4322a"),
+	"smile": Color("34803f"), "cool": Color("34803f"), "meh": Color("c5651a"), "sad": Color("c4322a"), "cry": Color("2b7583"), "sick": Color("6b8a1e"), "scream": Color("c4322a"), "sleepy": Color("6b3563"), "gold": Color("d99a10"), "silver": Color("8a8f9c"), "bronze": Color("b0693a"),
+	"sun": Color("e09a14"), "summer": Color("e09a14"), "rain": Color("2b7583"), "winter": Color("2b7583"), "spring": Color("c4322a"), "autumn": Color("c5651a"), "droplet": Color("2b7583"), "warn": Color("c5651a"), "fire": Color("c5651a"), "trophy": Color("c98412"), "crown": Color("c98412"), "level": Color("c98412"), "spark": Color("e09a14"), "idea": Color("c98412")}
+static var _glyphs := {}
+
+
+## Eigenes Zeichen (weiß, wird eingefärbt) oder null, wenn es davon nur ein buntes Bild gibt.
+static func glyph(name: String) -> Texture2D:
+	if not _glyphs.has(name):
+		var f := "res://assets/glyphs/%s.png" % name
+		_glyphs[name] = load(f) if ResourceLoader.exists(f) else null
+	return _glyphs[name]
+
+
+static func tint(name: String) -> Color:
+	return TINT.get(name, Color("8a4a2c"))
+
+
+## Zeichen oder Bild in ein Bildfeld setzen, passend eingefärbt.
+static func put(r: TextureRect, name: String, c := Color.TRANSPARENT) -> void:
+	var g := glyph(name)
+	r.texture = g if g else Catalog.icon(name)
+	r.self_modulate = Color.WHITE if g == null else c if c.a > 0.0 else tint(name)
+
+
+static func put_icon(b: Button, name: String) -> void:
+	var g := glyph(name)
+	b.icon = g if g else Catalog.icon(name)
+	b.set_meta("glyph", name if g else "")
+	_ink_icon(b, b.get_meta("face", PAPER))
+
+
+static func _ink_icon(b: Button, c: Color) -> void:
+	var g: String = b.get_meta("glyph", "")
+	var i := Color.WHITE
+	if g != "":
+		i = GOLD if dark(c) else Color("8f1f1a") if c.is_equal_approx(YELLOW) else tint(g)
+	for k: String in ["icon_normal_color", "icon_hover_color", "icon_pressed_color", "icon_focus_color", "icon_hover_pressed_color"]:
+		b.add_theme_color_override(k, i)
+	b.add_theme_color_override("icon_disabled_color", Color(i, 0.4))
+
+
+static func dark(c: Color) -> bool:
+	return c.get_luminance() < 0.62
 
 
 static func box(c: Color, radius := 24, pad := 12, shadow := true, edge := 0) -> StyleBoxFlat:
@@ -24,7 +76,7 @@ static func box(c: Color, radius := 24, pad := 12, shadow := true, edge := 0) ->
 	s.corner_detail = 10
 	s.set_content_margin_all(pad)
 	if shadow:
-		s.shadow_color = Color(0.2, 0.12, 0.35, 0.22)
+		s.shadow_color = Color(0.2, 0.08, 0.1, 0.24)
 		s.shadow_size = 8
 		s.shadow_offset = Vector2(0, 4)
 	if edge > 0:
@@ -33,9 +85,27 @@ static func box(c: Color, radius := 24, pad := 12, shadow := true, edge := 0) ->
 	return s
 
 
+## Tafel: Papierfarbe bekommt einen Holzrahmen, andere helle Farben sind Zettel, dunkle sind Schilder.
 static func panel(c := PAPER, radius := 26, pad := 14) -> PanelContainer:
 	var p := PanelContainer.new()
-	p.add_theme_stylebox_override("panel", box(c, radius, pad))
+	var r := mini(radius, 18)
+	if c.is_equal_approx(PAPER):
+		p.add_theme_stylebox_override("panel", Enamel.make(Enamel.BOARD, c, r, pad + 2, 5.0))
+	elif dark(c):
+		var s := Enamel.make(Enamel.SIGN, c, r, pad, 4.0)
+		s.content_margin_bottom = pad + 4
+		p.add_theme_stylebox_override("panel", s)
+	else:
+		var s := Enamel.make(Enamel.SLIP, c, r, pad, 3.0)
+		s.content_margin_bottom = pad + 3
+		p.add_theme_stylebox_override("panel", s)
+	return p
+
+
+## Sprechblase oder weiße Fläche ohne Rahmen.
+static func bubble(pad := 12, c := CARD) -> PanelContainer:
+	var p := PanelContainer.new()
+	p.add_theme_stylebox_override("panel", box(c, 16, pad))
 	return p
 
 
@@ -44,13 +114,15 @@ static func label(text: String, size := 22, color := INK, font: Font = null) -> 
 	l.text = text
 	l.add_theme_font_size_override("font_size", size)
 	l.add_theme_color_override("font_color", color)
-	l.add_theme_font_override("font", font if font else semi)
+	l.add_theme_font_override("font", semi if font == null else heavy if font == bold and size < 19 else font)
 	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	return l
 
 
-static func icon(name: String, size := 36) -> TextureRect:
-	return pic(Catalog.icon(name), size)
+static func icon(name: String, size := 36, c := Color.TRANSPARENT) -> TextureRect:
+	var r := pic(null, size)
+	put(r, name, c)
+	return r
 
 
 static func pic(t: Texture2D, size := 36) -> TextureRect:
@@ -66,19 +138,27 @@ static func pic(t: Texture2D, size := 36) -> TextureRect:
 
 
 static func style_button(b: Button, c: Color, radius := 22, pad := 10) -> void:
-	b.add_theme_stylebox_override("normal", box(c, radius, pad, true, 6))
-	b.add_theme_stylebox_override("hover", box(c.lightened(0.12), radius, pad, true, 6))
-	var p := box(c.darkened(0.06), radius, pad, false, 2)
-	p.expand_margin_top = -4
-	b.add_theme_stylebox_override("pressed", p)
-	var d := box(Color("e4e0ec"), radius, pad, false, 4)
+	var r := mini(radius, 14)
+	var k := Enamel.SIGN if dark(c) or c.is_equal_approx(YELLOW) else Enamel.SLIP
+	var e := 5.0 if k == Enamel.SIGN else 4.0
+	var face := CARD if c.is_equal_approx(PAPER) else c
+	for st: Array in [["normal", face, false], ["hover", face.lightened(0.10) if dark(c) else face.lerp(Color("ffe9b4"), 0.55), false], ["pressed", face.darkened(0.06), true]]:
+		var s := Enamel.make(k, st[1], r, pad, e)
+		s.down = st[2]
+		s.content_margin_bottom = pad + (e if not st[2] else 1.0)
+		s.content_margin_top = pad + (0.0 if not st[2] else e - 1.0)
+		b.add_theme_stylebox_override(st[0], s)
+	var d := Enamel.make(Enamel.SLIP, Color("efe0c0"), r, pad, 3.0)
+	d.content_margin_bottom = pad + 3
 	b.add_theme_stylebox_override("disabled", d)
 	b.add_theme_stylebox_override("focus", StyleBoxEmpty.new())
-	var ink := Color.WHITE if c.get_luminance() < 0.72 else INK
-	for k: String in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color", "font_hover_pressed_color"]:
-		b.add_theme_color_override(k, ink)
-	b.add_theme_color_override("font_disabled_color", SOFT)
-	b.add_theme_font_override("font", bold)
+	var ink := CREAM if dark(c) else Color("8f1f1a") if c.is_equal_approx(YELLOW) else INK
+	for n: String in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color", "font_hover_pressed_color"]:
+		b.add_theme_color_override(n, ink)
+	b.add_theme_color_override("font_disabled_color", Color("a88f78"))
+	b.add_theme_font_override("font", heavy if b.has_theme_font_size_override("font_size") and b.get_theme_font_size("font_size") < 18 else bold)
+	b.set_meta("face", c)
+	_ink_icon(b, c)
 	b.focus_mode = Control.FOCUS_NONE
 
 
@@ -87,16 +167,53 @@ static func button(text: String, icon_name: String, c: Color, cb: Callable, min_
 	var b := Button.new()
 	b.text = text
 	if icon_name != "":
-		b.icon = Catalog.icon(icon_name)
+		put_icon(b, icon_name)
 		b.expand_icon = true
 		b.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER if text == "" else HORIZONTAL_ALIGNMENT_LEFT
-		b.add_theme_constant_override("icon_max_width", int(min_size.y * 0.62))
+		b.add_theme_constant_override("icon_max_width", int(min_size.y * (0.56 if b.get_meta("glyph") != "" else 0.62)))
 		b.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	b.custom_minimum_size = min_size
 	b.add_theme_font_size_override("font_size", font_size)
 	b.add_theme_constant_override("h_separation", 10)
 	b.tooltip_text = tip
 	style_button(b, c)
+	b.pressed.connect(func() -> void:
+		Sfx.ui("click")
+		cb.call())
+	return b
+
+
+## Knopf ohne eigenes Schild, weil er schon auf einem liegt.
+static func bare(b: Button) -> void:
+	for e: Array in [["normal", 0.0], ["hover", 0.14], ["pressed", 0.24]]:
+		var s := box(Color(1, 0.9, 0.7, e[1]), 10, 6, false)
+		b.add_theme_stylebox_override(e[0], s)
+	b.add_theme_stylebox_override("focus", StyleBoxEmpty.new())
+
+
+## Große Kachel: Zeichen, Name und, wenn es sich lohnt, ein Satz dazu.
+static func tile(text: String, more: String, icon_name: String, c: Color, cb: Callable, size: Vector2) -> Button:
+	var b := Button.new()
+	b.custom_minimum_size = size
+	style_button(b, c)
+	var k := col(0)
+	k.set_anchors_preset(Control.PRESET_FULL_RECT)
+	k.offset_left = 8
+	k.offset_right = -8
+	k.offset_bottom = -6
+	k.alignment = BoxContainer.ALIGNMENT_CENTER
+	var ic := icon(icon_name, 52, GOLD if dark(c) else Color.TRANSPARENT)
+	ic.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	k.add_child(ic)
+	for e: Array in [[text, 22 if text.length() < 15 or size.x > 250.0 else 18, bold], [more, 15, semi]]:
+		if e[0] == "":
+			continue
+		var l := label(e[0], e[1], CREAM if dark(c) else INK, e[2])
+		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		l.clip_text = true
+		l.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+		k.add_child(l)
+	b.add_child(k)
 	b.pressed.connect(func() -> void:
 		Sfx.ui("click")
 		cb.call())
@@ -124,7 +241,7 @@ static func bar(value: float, c: Color, w := 150, h := 18) -> ProgressBar:
 	p.value = value
 	p.custom_minimum_size = Vector2(w, h)
 	p.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	p.add_theme_stylebox_override("background", box(Color("ece6f5"), h / 2, 0, false))
+	p.add_theme_stylebox_override("background", box(Color("ead6ae"), h / 2, 0, false))
 	p.add_theme_stylebox_override("fill", box(c, h / 2, 0, false))
 	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	return p

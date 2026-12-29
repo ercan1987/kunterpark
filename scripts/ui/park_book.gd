@@ -2,7 +2,8 @@ class_name ParkBook
 extends RefCounted
 ## Das Parkbuch: Heute, Kasse, Geld, Hitliste und Stimmung, mit Bildern statt Zahlenwüste.
 
-const TABS := [["today", "Heute", "sun"], ["desk", "Kasse", "ticket"], ["money", "Geld", "coin"], ["lab", "Erfinden", "idea"], ["league", "Parkliga", "medal"], ["friends", "Freunde", "letter"], ["album", "Album", "album"], ["top", "Hitliste", "trophy"], ["mood", "Stimmung", "smile"], ["buzz", "Ruf", "megaphone"]]
+const TABS := [["today", "Heute", "sun"], ["mood", "Stimmung", "smile"], ["desk", "Kasse", "ticket"], ["money", "Geld", "coin"], ["buzz", "Ruf", "megaphone"], ["lab", "Erfinden", "idea"], ["top", "Hitliste", "trophy"]]
+const FUN := [["album", "Album", "album"], ["friends", "Stammgäste", "mailbox"], ["league", "Parkliga", "medal"]]   ## gehört zu „Erleben“
 const IN := [["gate", "Eintritt", "ticket"], ["ride", "Bahnen", "ride"], ["food", "Buden", "burger"], ["game", "Spielbuden", "target"], ["hotel", "Hotels", "bed"], ["prize", "Belohnungen", "medal"], ["travel", "Parken", "ticket"], ["loan", "Geliehen", "pig"], ["post", "Inselpost", "mail"]]
 const OUT := [["build", "Bauen", "hammer"], ["wages", "Löhne", "staff"], ["upkeep", "Unterhalt", "wrench"], ["ads", "Werbung", "megaphone"], ["lab", "Erfindungen", "idea"], ["loan", "Kreditrate", "pig"], ["other", "Feiern", "party"]]
 const WISH := {
@@ -62,7 +63,6 @@ func refresh() -> void:
 func _tile(to: Container, icon: String, text: String, get_: Callable, c: Color) -> void:
 	var p := UiKit.panel(c, 22, 12)
 	p.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	(p.get_theme_stylebox("panel") as StyleBoxFlat).shadow_size = 0
 	to.add_child(p)
 	var r := UiKit.row(10)
 	p.add_child(r)
@@ -77,14 +77,13 @@ func _tile(to: Container, icon: String, text: String, get_: Callable, c: Color) 
 		var o: Array = get_.call()
 		n.text = o[0]
 		if o.size() > 1:
-			ic.texture = Catalog.icon(o[1])
+			UiKit.put(ic, o[1])
 	f.call()
 	live.push_back(f)
 
 
 func _advice(v: VBoxContainer) -> void:
-	var p := UiKit.panel(Color("fff1c4"), 22, 12)
-	(p.get_theme_stylebox("panel") as StyleBoxFlat).shadow_size = 0
+	var p := UiKit.panel(Color("ffedb8"), 22, 12)
 	v.add_child(p)
 	var r := UiKit.row(12)
 	p.add_child(r)
@@ -145,17 +144,17 @@ func _today(v: VBoxContainer, width: float) -> void:
 	g.add_theme_constant_override("v_separation", 10)
 	v.add_child(g)
 	var d := park.director
-	_tile(g, "people", "Besucher im Park", func() -> Array: return [str(Game.guests)], Color("dff1ff"))
-	_tile(g, "smile", "gute Laune", func() -> Array: return ["%d %%" % int(round(Game.happiness)), "smile" if Game.happiness > 62 else "meh" if Game.happiness > 38 else "sad"], Color("fff1c4"))
+	_tile(g, "people", "Besucher im Park", func() -> Array: return [str(Game.guests)], Color("e0efec"))
+	_tile(g, "smile", "gute Laune", func() -> Array: return ["%d %%" % int(round(Game.happiness)), "smile" if Game.happiness > 62 else "meh" if Game.happiness > 38 else "sad"], Color("ffedb8"))
 	_tile(g, "ride", "Mal gefahren", func() -> Array:
 		var n := 0
 		for b in park.buildings:
 			if b is Ride:
 				n += b.visits - b.visits0
-		return [UiKit.num(n)], Color("ffe3ea"))
+		return [UiKit.num(n)], Color("fde0d2"))
 	_tile(g, "coin", "heute übrig", func() -> Array:
 		var n := Director.total(d.today.get("in")) - Director.total(d.today.get("out"))
-		return [("+" if n > 0 else "") + UiKit.num(n)], Color("e2f7e4"))
+		return [("+" if n > 0 else "") + UiKit.num(n)], Color("e4f1dc"))
 	v.add_child(UiKit.label("So viele Besucher waren heute da", 20, UiKit.INK, UiKit.bold))
 	var c := Chart.new("day", Vector2(0, 210 if wide else 230))
 	c.steps = int(Director.DAY / Director.CURVE)
@@ -175,8 +174,7 @@ func _desk(v: VBoxContainer, width: float) -> void:
 	var d := park.desk
 	for id: String in Desk.TICKETS:
 		var t: Dictionary = Desk.TICKETS[id]
-		var p := UiKit.panel(Color("f7f3fd"), 20, 8)
-		(p.get_theme_stylebox("panel") as StyleBoxFlat).shadow_size = 0
+		var p := UiKit.panel(Color("ffffff"), 20, 8)
 		v.add_child(p)
 		var box: BoxContainer = UiKit.row(10) if wide else UiKit.col(4)
 		p.add_child(box)
@@ -225,7 +223,7 @@ func _desk(v: VBoxContainer, width: float) -> void:
 		var f := func() -> void:
 			var m := d.mood(id)
 			num.text = str(d.price[id])
-			face.texture = Catalog.icon(FACE[m])
+			UiKit.put(face, FACE[m])
 			word.text = WORD[m]
 			sub.text = "%s  Heute: %d" % [t.text, int(d.today.get(id, 0))]
 			var on: bool = d.on[id]
@@ -276,7 +274,7 @@ func _money(v: VBoxContainer, width: float) -> void:
 		return d.history[-1] if not d.history.is_empty() else {}
 	var cols: BoxContainer = UiKit.row(16) if wide else UiKit.col(8)
 	v.add_child(cols)
-	for side: Array in [["in", "Das kam rein", IN, Color("2f7fd6")], ["out", "Das ging raus", OUT, Color("e2793a")]]:
+	for side: Array in [["in", "Das kam rein", IN, Color("2b7583")], ["out", "Das ging raus", OUT, Color("e2793a")]]:
 		var c := UiKit.col(5)
 		c.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		cols.add_child(c)
@@ -314,8 +312,7 @@ func _money(v: VBoxContainer, width: float) -> void:
 				b.value = x / big
 				r.visible = x > 0 or e in side[2].slice(0, 3)
 				n.text = UiKit.num(x))
-	var p := UiKit.panel(Color("e2f7e4"), 20, 8)
-	(p.get_theme_stylebox("panel") as StyleBoxFlat).shadow_size = 0
+	var p := UiKit.panel(Color("e4f1dc"), 20, 8)
 	v.add_child(p)
 	var pr := UiKit.row(10)
 	pr.alignment = BoxContainer.ALIGNMENT_CENTER
@@ -326,7 +323,7 @@ func _money(v: VBoxContainer, width: float) -> void:
 	pr.add_child(left)
 	live.push_back(func() -> void:
 		var n := Director.total(get_.call().get("in")) - Director.total(get_.call().get("out"))
-		face.texture = Catalog.icon("smile" if n >= 0 else "meh")
+		UiKit.put(face, "smile" if n >= 0 else "meh")
 		left.text = ("Übrig geblieben: %s Münzen" if n >= 0 else "Mehr ausgegeben als eingenommen: %s Münzen") % UiKit.num(absi(n)))
 	hud.team.bank_page(v, wide)
 	v.add_child(UiKit.label("Was an den letzten Tagen übrig blieb", 19, UiKit.INK, UiKit.bold))
@@ -348,7 +345,7 @@ func _lab(v: VBoxContainer, width: float) -> void:
 		var p := UiKit.pic(load("res://assets/thumbs/lab.png"), 190)
 		p.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 		c.add_child(p)
-		var l := UiKit.label("Professor Uhu braucht zuerst eine Werkstatt.\nDu findest sie bei den Helfern%s." % ("" if Game.is_unlocked("lab") else ", ab 2 Sternen"), 21)
+		var l := UiKit.label("Professor Uhu braucht zuerst eine Werkstatt.\nDu findest sie unter „Team“ bei den Häusern%s." % ("" if Game.is_unlocked("lab") else ", ab 2 Sternen"), 21)
 		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		c.add_child(l)
 		if Game.is_unlocked("lab"):
@@ -412,7 +409,7 @@ func _lab(v: VBoxContainer, width: float) -> void:
 
 
 func _inv_pic(id: String, size: int) -> TextureRect:
-	var p := UiKit.pic(Catalog.icon(Research.IDEAS[id][1]) if Research.IDEAS.has(id) else Catalog.pic(id), size)
+	var p := UiKit.icon(Research.IDEAS[id][1], size) if Research.IDEAS.has(id) else UiKit.pic(Catalog.pic(id), size)
 	p.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	return p
 
@@ -420,7 +417,7 @@ func _inv_pic(id: String, size: int) -> TextureRect:
 func _inv_card(id: String) -> Button:
 	var b := Button.new()
 	b.custom_minimum_size = Vector2(286, 272) if wide else Vector2(400, 128)
-	UiKit.style_button(b, Color("fff1c4") if Research.IDEAS.has(id) else Color("eaf6ff"), 26, 10)
+	UiKit.style_button(b, Color("ffedb8") if Research.IDEAS.has(id) else Color("ffffff"), 26, 10)
 	var box: BoxContainer = UiKit.col(4) if wide else UiKit.row(12)
 	box.set_anchors_preset(Control.PRESET_FULL_RECT)
 	box.offset_left = 10
@@ -443,7 +440,7 @@ func _inv_card(id: String) -> Button:
 	c.alignment = BoxContainer.ALIGNMENT_CENTER
 	t.add_child(c)
 	c.add_child(UiKit.icon("coin", 24))
-	c.add_child(UiKit.label(UiKit.num(Research.cost(id)), 20, UiKit.INK if Game.can_pay(Research.cost(id)) else Color("e2455a"), UiKit.bold))
+	c.add_child(UiKit.label(UiKit.num(Research.cost(id)), 20, UiKit.INK if Game.can_pay(Research.cost(id)) else Color("c4322a"), UiKit.bold))
 	b.pressed.connect(func() -> void:
 		if park.research.start(id):
 			Sfx.ui("star")
@@ -469,7 +466,7 @@ func _league(v: VBoxContainer, _width: float) -> void:
 	for i in g.table.size():
 		var id: String = g.table[i]
 		var me := id == "me"
-		var p := UiKit.panel(UiKit.YELLOW if me else (Color("ffe3c2") if g.on and id == g.foe else Color("eef4fb")), 14, 4)
+		var p := UiKit.panel(UiKit.YELLOW if me else (Color("ffe3c2") if g.on and id == g.foe else Color("ffffff")), 14, 4)
 		p.custom_minimum_size.x = 330 if wide else 460
 		var r := UiKit.row(8)
 		p.add_child(r)
@@ -585,7 +582,7 @@ func _top(v: VBoxContainer, width: float) -> void:
 		c.alignment = BoxContainer.ALIGNMENT_CENTER
 		r.add_child(c)
 		c.add_child(UiKit.label(b.title(), 20, UiKit.INK, UiKit.bold))
-		var bar := UiKit.bar(0.0, Color("2f7fd6"), 120, 14)
+		var bar := UiKit.bar(0.0, Color("2b7583"), 120, 14)
 		bar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		c.add_child(bar)
 		var n := UiKit.label("", 18)
@@ -644,7 +641,7 @@ func _mood(v: VBoxContainer, width: float) -> void:
 		var a := int(round(20.0 * n[0] / all))
 		var b := mini(20 - a, int(ceil(20.0 * n[1] / all)))
 		for i in 20:
-			faces[i].texture = Catalog.icon("smile" if i < a else "meh" if i < a + b else "sad")
+			UiKit.put(faces[i], "smile" if i < a else "meh" if i < a + b else "sad")
 		l.text = "%d sind fröhlich, %d geht so, %d sind traurig" % n
 	f.call()
 	live.push_back(f)
@@ -711,8 +708,7 @@ func _say(v: VBoxContainer) -> void:
 	var two: Container = UiKit.row(10) if wide else UiKit.col(8)
 	v.add_child(two)
 	for nice: bool in [true, false]:
-		var p := UiKit.panel(Color("e2f7e4") if nice else Color("ffe3ea"), 20, 12)
-		(p.get_theme_stylebox("panel") as StyleBoxFlat).shadow_size = 0
+		var p := UiKit.panel(Color("e4f1dc") if nice else Color("fde0d2"), 20, 12)
 		p.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		two.add_child(p)
 		var c := UiKit.col(5)
@@ -742,11 +738,8 @@ func _say(v: VBoxContainer) -> void:
 
 func _post(e: Dictionary) -> Control:
 	var p := UiKit.panel(Color("ffffff"), 20, 10)
-	var box := p.get_theme_stylebox("panel") as StyleBoxFlat
-	box.shadow_size = 0
 	if e.get("new", false):
-		box.border_color = UiKit.YELLOW
-		box.set_border_width_all(3)
+		p = UiKit.panel(Color("ffedb8"), 20, 10)
 	var r := UiKit.row(12)
 	p.add_child(r)
 	var n := int(e.stars)
@@ -774,8 +767,7 @@ func _ads(v: VBoxContainer) -> void:
 	v.add_child(_para("Werbung holt für kurze Zeit mehr Leute. Dieselbe Werbung direkt noch mal wirkt schwächer."))
 	var w := b.warning()
 	if w != "":
-		var wp := UiKit.panel(Color("ffe3ea"), 20, 10)
-		(wp.get_theme_stylebox("panel") as StyleBoxFlat).shadow_size = 0
+		var wp := UiKit.panel(Color("fde0d2"), 20, 10)
 		v.add_child(wp)
 		var wr := UiKit.row(10)
 		wp.add_child(wr)
@@ -786,8 +778,7 @@ func _ads(v: VBoxContainer) -> void:
 	for k: String in Buzz.ADS:
 		var a: Array = Buzz.ADS[k]
 		var on := b.running(k)
-		var p := UiKit.panel(Color("fff1c4") if on else Color("ffffff"), 20, 12)
-		(p.get_theme_stylebox("panel") as StyleBoxFlat).shadow_size = 0
+		var p := UiKit.panel(Color("ffedb8") if on else Color("ffffff"), 20, 12)
 		v.add_child(p)
 		var r := UiKit.row(12)
 		p.add_child(r)
@@ -846,7 +837,7 @@ func _come(v: VBoxContainer, _width: float) -> void:
 	v.add_child(g)
 	for e: Array in [["smile", "Laune", o.mood], ["ticket", "Eintritt", o.gate], ["star", "Ruf", o.fame], ["megaphone", "Werbung", o.ads], ["party", "Feste und mehr", o.more]]:
 		var pc := int(round((float(e[2]) - 1.0) * 100.0))
-		_tile(g, e[0], e[1], func() -> Array: return [("+" if pc > 0 else "") + "%d %%" % pc], Color("e2f7e4") if pc > 0 else Color("ffe3ea") if pc < 0 else Color("f3ecdd"))
+		_tile(g, e[0], e[1], func() -> Array: return [("+" if pc > 0 else "") + "%d %%" % pc], Color("e4f1dc") if pc > 0 else Color("fde0d2") if pc < 0 else Color("f3ecdd"))
 	var full: bool = int(o.want) >= int(o.cap)
 	v.add_child(_para("Zusammen möchten %d Leute hier sein, Platz ist für %d. Jetzt sind %d da." % [int(o.want), int(o.cap), Game.guests]))
 	var tip := "Dein Park ist voll! " + ("Eine größere Insel macht Platz für mehr." if Park.land < 3 and Look.level > 1 else "Auf diesem Gerät ist hier Schluss, damit alles flüssig bleibt." if park.crowd.cap() < Crowd.ROOM[clampi(Park.land, 0, 3)] else "Mehr passen wirklich nicht hinein. Jetzt zählen gute Laune und Einnahmen.") if full else ""

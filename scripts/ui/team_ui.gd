@@ -44,8 +44,7 @@ func open_hire(type: String) -> void:
 	var list := park.staff.applicants(type)
 	for i in list.size():
 		var a: Dictionary = list[i]
-		var p := UiKit.panel(Color("eaf6ff"), 24, 12)
-		(p.get_theme_stylebox("panel") as StyleBoxFlat).shadow_size = 0
+		var p := UiKit.panel(Color("ffffff"), 24, 12)
 		box.add_child(p)
 		var c: BoxContainer = UiKit.col(6) if wide else UiKit.row(14)
 		c.custom_minimum_size.x = 244 if wide else 560
@@ -88,31 +87,6 @@ func open_hire(type: String) -> void:
 	v.add_child(UiKit.button("Zurück", "", UiKit.PAPER, func() -> void:
 		hud.saves.close()
 		hud.open_tray("staff"), Vector2(220, 52), 20))
-
-
-## Karte „Mein Team“ in der Helferleiste.
-func crew_card() -> Button:
-	park = hud.park
-	var b := Button.new()
-	b.custom_minimum_size = Vector2(142, 172)
-	b.mouse_filter = Control.MOUSE_FILTER_PASS
-	UiKit.style_button(b, Color("d8f5cf"), 22, 6)
-	var v := UiKit.col(4)
-	v.set_anchors_preset(Control.PRESET_FULL_RECT)
-	v.offset_bottom = -9
-	v.alignment = BoxContainer.ALIGNMENT_CENTER
-	var ic := UiKit.icon("staff", 84)
-	ic.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	v.add_child(ic)
-	for t: String in ["Mein Team", "%d Helfer" % park.staff.list.size()]:
-		var l := UiKit.label(t, 18, UiKit.INK, UiKit.bold)
-		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		v.add_child(l)
-	b.add_child(v)
-	b.pressed.connect(func() -> void:
-		Sfx.ui("click")
-		open_list())
-	return b
 
 
 # --- Arbeitsbereich ----------------------------------------------------------------------------------
@@ -162,11 +136,109 @@ func area_bar(bar: Container) -> void:
 # --- Übersicht -----------------------------------------------------------------------------------
 
 func open_list() -> void:
+	open("list")
+
+
+const TABS := [["list", "Mein Team", "people"], ["hire", "Einstellen", "plus"], ["watch", "Kameras", "camera"], ["house", "Häuser", "home"]]
+var tab := ""
+var cards := {}                    ## Beruf oder Bauteil -> Karte
+var _tab_btn := {}
+
+
+## „Team“: alle, die helfen, an einem Ort.
+func open(t: String) -> void:
+	if hud.guest_only():
+		return
 	park = hud.park
 	hud.close_tray()
 	hud.show_building(null)
+	tab = t
+	cards.clear()
+	_tab_btn.clear()
 	var wide := hud.root.size.x > 900.0
-	var v := hud.saves.page("Mein Team", 880 if wide else 620)
+	var v := hud.saves.page("Team", 900 if wide else 640)
+	var r := UiKit.row(8)
+	v.add_child(r)
+	for e: Array in TABS:
+		var b := UiKit.button(e[1], e[2], UiKit.PINK if e[0] == t else UiKit.PAPER, open.bind(e[0]), Vector2(0, 50), 18 if wide else 16)
+		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		r.add_child(b)
+		_tab_btn[e[0]] = b
+	var c := UiKit.col(10)
+	c.custom_minimum_size.y = 430.0 if wide else 720.0
+	v.add_child(c)
+	match t:
+		"list": _list(c, wide)
+		"hire": _shelf(c, Catalog.ids("staff"), "Wen brauchst du? Tippe jemanden an, dann stellen sich drei Bewerber vor.")
+		"watch":
+			_shelf(c, ["cam"], "Kameras helfen den Wachis, Frechdachse zu finden.")
+			if not park.cams.list.is_empty():
+				c.add_child(UiKit.button("Kamerabilder ansehen  (%d)" % park.cams.list.size(), "tv", UiKit.BLUE, func() -> void:
+					hud.saves.close()
+					Sfx.ui("camera", 0.7)
+					hud.watch.open(0), Vector2(360, 60), 21))
+		"house": _shelf(c, Catalog.ids("crew") + Catalog.ids("lab"), "Hier ruht sich dein Team aus, geht zur Schule und erfindet Neues.")
+
+
+## Karten nebeneinander: Berufe und die Häuser fürs Team.
+func _shelf(v: VBoxContainer, ids: Array, text: String) -> void:
+	hud.saves.note(v, text, 18)
+	var g := HFlowContainer.new()
+	g.alignment = FlowContainer.ALIGNMENT_CENTER
+	g.add_theme_constant_override("h_separation", 12)
+	g.add_theme_constant_override("v_separation", 12)
+	v.add_child(g)
+	for id: String in ids:
+		if Isles.forbids(id) != "":
+			continue
+		var d := Catalog.item(id)
+		var free := Game.is_unlocked(id)
+		var b := BuildUi._blank(UiKit.PAPER if free else Color("efe0c0"))
+		b.custom_minimum_size = Vector2(276, 160)
+		var r := UiKit.row(10)
+		r.set_anchors_preset(Control.PRESET_FULL_RECT)
+		r.offset_left = 10
+		r.offset_right = -10
+		r.offset_bottom = -6
+		b.add_child(r)
+		var p := UiKit.pic(Catalog.pic(id), 96)
+		p.modulate = Color.WHITE if free else Color(0.3, 0.18, 0.22, 0.42)
+		r.add_child(p)
+		var c := UiKit.col(2)
+		c.alignment = BoxContainer.ALIGNMENT_CENTER
+		c.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		r.add_child(c)
+		c.add_child(UiKit.label(d.name, 21 if str(d.name).length() < 12 else 17, UiKit.INK, UiKit.bold))
+		var l := UiKit.label(str(DOES.get(id, d.get("text", ""))), 14, UiKit.SOFT)
+		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		l.max_lines_visible = 3
+		l.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+		l.custom_minimum_size.x = 130
+		c.add_child(l)
+		var n := park.staff.count(id) if d.cat == "staff" else hud.built(id)
+		if not free:
+			c.add_child(UiKit.label("ab %d Sternen" % int(d.stars), 16, UiKit.BAD, UiKit.heavy))
+		elif d.cat == "staff":
+			c.add_child(UiKit.label("%d im Team" % n if n > 0 else "noch niemand", 16, UiKit.GREEN if n > 0 else UiKit.BAD, UiKit.heavy))
+		else:
+			c.add_child(UiKit.label("%s Münzen%s" % [UiKit.num(int(d.cost)), ", %d gebaut" % n if n > 0 else ""], 16, UiKit.INK, UiKit.heavy))
+		b.pressed.connect(func() -> void:
+			Sfx.ui("click")
+			hud.saves.close()
+			hud._pick_card(id))
+		g.add_child(b)
+		cards[id] = b
+
+
+## Wohin die Hand zeigen soll, um jemanden einzustellen oder ein Haus fürs Team zu bauen.
+func aim(id: String) -> Control:
+	if not is_instance_valid(hud.saves._page) or _tab_btn.is_empty() or not is_instance_valid(_tab_btn.list):
+		return hud._main.staff
+	var t := {"staff": "hire", "crew": "house", "lab": "house"}.get(Catalog.item(id).cat, "hire") as String
+	return cards.get(id) if tab == t else _tab_btn[t]
+
+
+func _list(v: VBoxContainer, wide: bool) -> void:
 	if park.staff.list.is_empty():
 		hud.saves.note(v, "Noch hilft dir niemand. Such dir jemanden aus!", 21)
 	else:
@@ -186,7 +258,7 @@ func open_list() -> void:
 		b.custom_minimum_size = Vector2(0, 88 if not h.turf.is_empty() and h.type != "guard" else 74)
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		b.mouse_filter = Control.MOUSE_FILTER_PASS
-		UiKit.style_button(b, Color("eaf6ff"), 20, 6)
+		UiKit.style_button(b, Color("ffffff"), 20, 6)
 		var r := UiKit.row(10)
 		r.set_anchors_preset(Control.PRESET_FULL_RECT)
 		r.offset_left = 10
@@ -222,20 +294,16 @@ func open_list() -> void:
 			hud.saves.close()
 			show_helper(h))
 		g.add_child(b)
-	sc.custom_minimum_size.y = minf(g.get_combined_minimum_size().y, hud.root.size.y - 290.0)
+	sc.custom_minimum_size.y = minf(g.get_combined_minimum_size().y, hud.root.size.y - 330.0)
 	var r2 := UiKit.row(12)
 	r2.alignment = BoxContainer.ALIGNMENT_CENTER
 	v.add_child(r2)
-	r2.add_child(UiKit.button("Einstellen", "plus", UiKit.BLUE, func() -> void:
-		hud.saves.close()
-		hud.open_tray("staff"), Vector2(230, 58), 21))
 	if park.staff.list.any(func(h: Staff.Helper) -> bool: return h.type != "guard"):
 		r2.add_child(UiKit.button("Park aufteilen", "magic", UiKit.YELLOW, func() -> void:
 			var n := park.staff.share_out()
 			hud.saves.close()
 			Sfx.ui("star")
 			hud.toast("Jeder hat jetzt seinen eigenen Teil vom Park." if n > 0 else "Dafür brauchst du mindestens zwei Helfer mit demselben Beruf.", "staff", 5.0), Vector2(240, 58), 21, "Jeder Helfer bekommt einen eigenen Bereich"))
-	r2.add_child(UiKit.button("Fertig", "ok", UiKit.GREEN, hud.saves.close, Vector2(170 if wide else 160, 58), 21))
 
 
 static func doing(h: Staff.Helper) -> String:
@@ -301,7 +369,7 @@ func show_helper(h: Staff.Helper) -> void:
 				learn_btn = plus
 	if h.type != "guard":
 		hud.tools.turf.show_for(h)
-		var ab := UiKit.button("Bereich: überall", "map", Color("d9efff"), edit_area.bind(h), Vector2(286, 52), 18, "Wo soll %s arbeiten?" % h.name)
+		var ab := UiKit.button("Bereich: überall", "map", Color("e0efec"), edit_area.bind(h), Vector2(286, 52), 18, "Wo soll %s arbeiten?" % h.name)
 		v.add_child(ab)
 		area_btn = ab
 		hud._info_live.push_back(func() -> void: ab.text = "Bereich: %s" % {"Ganzer Park": "überall", "Eigenes Feld": "eigenes Feld"}.get(area_text(h), area_text(h)))
@@ -370,8 +438,7 @@ func ask_loan(i: int, why := "") -> void:
 func bank_page(v: VBoxContainer, wide: bool) -> void:
 	if Game.free_mode():
 		return
-	var p := UiKit.panel(Color("ffe9f0"), 22, 12)
-	(p.get_theme_stylebox("panel") as StyleBoxFlat).shadow_size = 0
+	var p := UiKit.panel(Color("fde0d2"), 22, 12)
 	v.add_child(p)
 	var c := UiKit.col(8)
 	p.add_child(c)

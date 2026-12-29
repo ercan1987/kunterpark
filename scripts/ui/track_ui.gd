@@ -43,7 +43,7 @@ class Art extends Control:
 		draw_polyline(p, tint.darkened(0.25), side * 0.15, true)
 		draw_polyline(p, tint, side * 0.09, true)
 		if kind == "home":
-			draw_texture_rect(Catalog.icon("home"), Rect2(off + Vector2(0.02, 0.02) * side, Vector2(0.56, 0.56) * side), false)
+			draw_texture_rect(UiKit.glyph("home"), Rect2(off + Vector2(0.02, 0.02) * side, Vector2(0.56, 0.56) * side), false, UiKit.tint("home"))
 		elif kind != "loop":
 			var a := p[-1]
 			var d := (p[-1] - p[-4]).normalized()
@@ -59,7 +59,7 @@ class Side extends Control:
 		queue_redraw()
 
 	func _draw() -> void:
-		draw_style_box(UiKit.box(Color("dff1ff"), 14, 0, false), Rect2(Vector2.ZERO, size))
+		draw_style_box(UiKit.box(Color("e0efec"), 14, 0, false), Rect2(Vector2.ZERO, size))
 		if co == null or not is_instance_valid(co) or co.track == null or co.points.size() < 1:
 			return
 		var t := co.track
@@ -170,7 +170,7 @@ func build(to: Control) -> void:
 	r = UiKit.row(6)
 	r.alignment = BoxContainer.ALIGNMENT_CENTER
 	lines.add_child(r)
-	wand = UiKit.button("", "wand", Color("b388ff"), tools.track_magic, Vector2(68, h), 20, "Zauberstab: baut dir eine fertige Strecke, jedes Mal eine andere")
+	wand = UiKit.button("", "wand", Color("6b3563"), tools.track_magic, Vector2(68, h), 20, "Zauberstab: baut dir eine fertige Strecke, jedes Mal eine andere")
 	r.add_child(wand)
 	_undo = UiKit.button("", "undo", UiKit.ORANGE, tools.track_undo, Vector2(68, h), 20, "Einen Schritt zurück")
 	r.add_child(_undo)
@@ -184,7 +184,7 @@ func _tile(text: String, art: Control, on: bool, tip: String, cb: Callable, w :=
 	var b := Button.new()
 	b.custom_minimum_size = Vector2(w, 82)
 	b.tooltip_text = tip
-	UiKit.style_button(b, UiKit.YELLOW if on else Color("eaf6ff"), 20, 4)
+	UiKit.style_button(b, UiKit.YELLOW if on else Color("ffffff"), 20, 4)
 	var v := UiKit.col(0)
 	v.set_anchors_preset(Control.PRESET_FULL_RECT)
 	v.offset_top = 5
@@ -263,7 +263,7 @@ func refresh() -> void:
 					_say("Such dir etwas aus und tippe dann auf die Schiene.")
 					for e: Array in EXTRAS:
 						if e[0] != "loop" or c.style() == "coaster":
-							var a: Control = _art(e[2]) if e[2] != "" else UiKit.pic(Catalog.icon("trash"), 44)
+							var a: Control = _art(e[2]) if e[2] != "" else UiKit.icon("trash", 44)
 							_row.add_child(_tile(e[1], a, pen.extra == e[0], e[1], func() -> void:
 								pen.extra = e[0]
 								Sfx.ui("click")
@@ -290,7 +290,7 @@ func refresh() -> void:
 	_stats.add_child(side)
 	if c.track.bad_count > 0:
 		_stats.add_child(UiKit.label("Rot: Da ist etwas im Weg.", 16, Color("d8354f"), UiKit.bold))
-		heal_btn = UiKit.button("Zauber-Hilfe", "magic", Color("b388ff"), tools.track_heal, Vector2(206, 46), 18)
+		heal_btn = UiKit.button("Zauber-Hilfe", "magic", Color("6b3563"), tools.track_heal, Vector2(206, 46), 18)
 		_stats.add_child(heal_btn)
 		return
 	var fun := c.track.fun if pen.closed() or c.finished_track else 0.0
@@ -318,7 +318,7 @@ func refresh() -> void:
 	_stats.add_child(r2)
 	var r3 := r2
 	r3.add_child(UiKit.icon("coin", 24))
-	r3.add_child(UiKit.label(UiKit.num(c.rest_price()), 17, UiKit.INK if Game.can_pay(c.rest_price()) else Color("e2455a"), UiKit.bold))
+	r3.add_child(UiKit.label(UiKit.num(c.rest_price()), 17, UiKit.INK if Game.can_pay(c.rest_price()) else Color("c4322a"), UiKit.bold))
 
 
 ## Müde, grüne und langsame Gesichter schweben über den Stellen, die man verbessern sollte.

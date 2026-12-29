@@ -1167,11 +1167,13 @@ func einst() -> void:
 
 func fuehrung() -> void:
 	# spielt den Einstieg durch, indem es genau dorthin tippt, wohin die Hand zeigt
+	await tale_skip()
+	if main.hud._guide == null: main.hud.start_guide()
 	var g: Guide = main.hud._guide; var n := 0; var last := -1
 	if OS.get_cmdline_user_args().size() > 2: g._go(int(OS.get_cmdline_user_args()[2]))
 	while main.hud._guide and n < 260:
 		n += 1
-		for i in 45: await get_tree().process_frame
+		await ruhe(45)
 		g = main.hud._guide
 		if g == null: break
 		if g.step != last:
@@ -1724,7 +1726,7 @@ func lehre() -> void:
 		var last := -1; var n := 0; var seen := false
 		while n < 70:
 			n += 1
-			for i in 40: await get_tree().process_frame
+			await ruhe(40)
 			var g: Guide = h._guide
 			if g == null:
 				if seen: break
@@ -3631,7 +3633,7 @@ func anzahl() -> void:
 	for c in ["ride", "shop", "deco", "out", "staff", "hotel", "game"]:
 		if not Catalog.CATS.has(c) and c != "staff": print("fehlt ", c); continue
 		h.open_tray(c); await shot("an_" + c, 5)
-		print(c, " ", h._tray_box.get_children().filter(func(b): return b.has_meta("id")).map(func(b): return [b.get_meta("id"), h.built(b.get_meta("id"))]))
+		print(c, " ", h.build.cards.keys().map(func(k): return [k, h.built(k)]))
 
 func wueste() -> void:
 	# free: Kreisel mit Straßen direkt darüber und darunter, Zebrastreifen, auf Wüstenboden mit Raster
@@ -4376,3 +4378,69 @@ func leer() -> void:
 	sim(60); Game.day = 0.36; main.world._update_day(); main.hud.root.visible = false
 	main.rig.jump(Vector3(4, 0, 12), 0.35, 0.62, 40.0); await shot("leer_a", 5)
 	main.rig.jump(Vector3(-2, 0, 20), -0.3, 0.55, 30.0); await shot("leer_b", 5)
+
+func jahrmarkt() -> void:
+	# demo jahrmarkt [a|b|c]: die Fenster der neuen Oberfläche; VOLL/LAND wie sonst, W und H für schmale Bildschirme
+	var h: Hud = main.hud; var t := OS.get_environment("TAG"); var part := OS.get_environment("TEIL")
+	sim(70); h._say_t = 0.01; if h._guide: h._guide.queue_free(); h._guide = null
+	Lessons._pause = 9999.0; h._close_day(); h.saves.close(); await ruhe(4)
+	var ride: Ride = main.park.buildings.filter(func(b): return b is Ride)[3]; ride.break_down()
+	for i in 40: main.park.add_litter(Vector2i(14 + i % 9, 20), Park.pos_of(Vector2i(14 + i % 9, 20)), "cup")
+	if part in ["", "a"]:
+		h.say("Neben dem Riesenrad ist noch viel Platz!", true); await ruhe(80); await shot(t + "ja_1", 6)
+		h.open_tray("ride"); await ruhe(12); await shot(t + "ja_2", 6)
+		h.open_tray("deco"); await ruhe(30); await shot(t + "ja_3", 6)
+		h.open_tray("out"); await ruhe(12); await shot(t + "ja_4", 6)
+		h.build.search.text = "klo"; h.build.query = "klo"; h.build.fill(); await ruhe(8); await shot(t + "ja_5", 6); h.close_tray()
+		h.show_building(ride); await ruhe(8); await shot(t + "ja_6", 6); h.show_building(null)
+	if part in ["", "b"]:
+		for e in ["list", "hire", "watch", "house"]: h.team.open(e); await ruhe(6); await shot(t + "jb_" + e, 6)
+		h.saves.close()
+		for e in ["today", "desk", "money", "buzz", "top", "album"]: h.open_park_book(e); await ruhe(30); await shot(t + "jb_" + e, 6)
+		h.close_park_book()
+	if part in ["", "c"]:
+		h.fun.open(); await ruhe(6); await shot(t + "jc_1", 6); h.saves.close()
+		h.find.open(); await ruhe(6); await shot(t + "jc_2", 6)
+		h.find._q = "klo"; h.find._field.text = "klo"; h.find._fill(); await ruhe(4); await shot(t + "jc_3", 6)
+		for q in ["teuer", "müll", "achterb", "laut", "dieb", "pipi"]: h.find._q = q; print(q, " ", h.find._find().slice(0, 5).map(func(e): return [e[0], e[1], e[5]]))
+		h.saves.close(); h.open_more(); await ruhe(6); await shot(t + "jc_4", 6); h.saves.close()
+		h.open_settings(); await ruhe(6); await shot(t + "jc_5", 6); h._settings.queue_free(); h._settings = null
+		h.open_day(); await ruhe(6); await shot(t + "jc_6", 6); h._close_day()
+		h.open_party(); await ruhe(6); await shot(t + "jc_7", 6); h.saves.close()
+		h.tools.set_tool(BuildTools.PATH); await ruhe(6); await shot(t + "jc_8", 6); h.tools.set_tool(BuildTools.NONE)
+
+func markt2() -> void:
+	# demo markt2: Startmenü ausgenommen, alle übrigen Tafeln im neuen Kleid
+	var h: Hud = main.hud; var t := OS.get_environment("TAG"); var p: Park = main.park
+	sim(40); h._say_t = 0.01; if h._guide: h._guide.queue_free(); h._guide = null
+	Lessons._pause = 9999.0; h._close_day(); h.saves.close(); await ruhe(4)
+	var go := func(n: String) -> void: await ruhe(8); await shot(t + "mk_" + n, 6)
+	h.team.open_hire("cleaner"); await go.call("wahl"); h.saves.close()
+	h.team.show_helper(p.staff.list[0]); await go.call("helfer"); h.show_building(null)
+	h.map.open(); await go.call("karte"); h.saves.close()
+	h.friends.open_egg(); await go.call("ei"); h.saves.close()
+	h.friends.open_parade(); await go.call("parade"); h.saves.close()
+	h.meet.open(); await go.call("treffen"); h.saves.close()
+	h.saves.open_list(); await go.call("parks"); h.saves.close()
+	h._ask_upgrade(p.buildings.filter(func(b): return b is Ride and b.level < 3)[0]); await go.call("frage"); h._confirm.queue_free(); h._confirm = null
+	h.open_park_book("lab"); await go.call("lab"); h.open_park_book("league"); await go.call("liga"); h.open_park_book("mood"); await go.call("stimmung"); h.close_park_book()
+	h.show_building(p.buildings.filter(func(b): return b.def.cat == "deco")[0]); await go.call("deko"); h.show_building(null)
+	h.tools.set_tool(BuildTools.PLACE, "carousel"); await go.call("bauen"); h.tools.set_tool(BuildTools.NONE)
+	p.trouble.start("strike") if p.trouble.has_method("start") else null; await go.call("not"); h.saves.close()
+	h.days.report(p.director.history[-1] if not p.director.history.is_empty() else p.director.today); await go.call("bericht"); h._close_day(); h.saves.close()
+	h._enter_walk(); main.rig._blend = 1.0; await go.call("gast")
+	h.rig.player.pos = Vector3(-6, 0, 21); await go.call("gast2")
+	for s in ["hero", "bag", "stamps", "look", "wall", "pals"]: h.open_book(s); await go.call("heft_" + s)
+	h._book.queue_free(); h._book = null
+	h.open_stall(p.buildings.filter(func(b): return b.id == "ice")[0]); await shot(t + "mk_bude", 3); h.close_stall()
+	h.play.toggle_tray(); await go.call("spielzeug"); h.play.toggle_tray(); h.open_pause(); await go.call("pause"); h.saves.close()
+
+func markt3() -> void:
+	# story markt3: Erzählung, Meldungen, Notfall, Tagesbericht im neuen Kleid
+	var h: Hud = main.hud; var t := OS.get_environment("TAG"); var p: Park = main.park
+	await ruhe(10); await shot(t + "mx_guide", 6)
+	await tale_skip(); if h._guide: h._guide.queue_free(); h._guide = null; h.show_main([]); h.guide_layout()
+	Lessons._pause = 9999.0; Game.money = 90000; Game.stars = 12; Game.mission = 20; sim(30); h._close_day(); h.saves.close(); await ruhe(8); await shot(t + "mx_spiel", 6)
+	h.fun.open(); await ruhe(8); await shot(t + "mx_erleben", 6); h.saves.close()
+	h.open_tray("ride"); await ruhe(10); await shot(t + "mx_bauen", 6); h.close_tray()
+	h.tale.start(); await ruhe(60); await shot(t + "mx_szene", 8)

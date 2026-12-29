@@ -85,7 +85,7 @@ func _fill() -> void:
 				spec = ParkMaker.roll(spec.isle, i)
 				_go(build), Vector2(84, 52), 18))
 	var s := maker.summary()
-	var card := UiKit.panel(Color("eaf6ff"), 22, 10)
+	var card := UiKit.panel(Color("ffffff"), 22, 10)
 	_box.add_child(card)
 	var cv := UiKit.col(4)
 	card.add_child(cv)

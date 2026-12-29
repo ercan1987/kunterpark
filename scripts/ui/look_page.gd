@@ -28,7 +28,7 @@ func _ready() -> void:
 	var left := UiKit.col(8)
 	left.alignment = BoxContainer.ALIGNMENT_CENTER
 	add_child(left)
-	var frame := UiKit.panel(Color("d9eefb"), 28, 0)
+	var frame := UiKit.panel(Color("f6e8cb"), 28, 0)
 	frame.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	left.add_child(frame)
 	_doll = Doll.new(Vector2i(400, 340) if _narrow else Vector2i(300, int(_s * 7.6) - 20), false)
@@ -44,11 +44,11 @@ func _ready() -> void:
 	add_child(v)
 	_line(v, [["Haut", "skin", range(5).map(func(i: int) -> Array: return [i, Color(0.98, 0.80, 0.67).lerp(Color(0.60, 0.41, 0.31), Guest.SKINS[i])]), "dot"],
 		["Augen", "eyes", range(3).map(func(i: int) -> Array: return [i, EYES[i]]), "eye"]])
-	_line(v, [["Frisur", "style", range(6).map(func(i: int) -> Array: return [i, Color("e6f3fb")]), "head"]])
+	_line(v, [["Frisur", "style", range(6).map(func(i: int) -> Array: return [i, Color("fdf3da")]), "head"]])
 	_line(v, [["Haare", "hair", range(Guest.HAIRS.size()).map(func(i: int) -> Array: return [i, Guest.HAIRS[i]]), "dot"]])
 	_line(v, [["Pulli", "shirt", range(Guest.SHIRTS.size()).map(func(i: int) -> Array: return [i, Guest.SHIRTS[i]]), "dot"]])
-	_line(v, [["Muster", "pattern", range(4).map(func(i: int) -> Array: return [i, Color("f3eefb")]), "pattern"]])
-	_line(v, [["Hose", "pants", TROUSERS, "dot"], ["", "short", [[0, Color("f3eefb")], [1, Color("f3eefb")]], "legs"]])
+	_line(v, [["Muster", "pattern", range(4).map(func(i: int) -> Array: return [i, Color("fdeecb")]), "pattern"]])
+	_line(v, [["Hose", "pants", TROUSERS, "dot"], ["", "short", [[0, Color("fdeecb")], [1, Color("fdeecb")]], "legs"]])
 	_line(v, [["Schuhe", "shoes", range(3).map(func(i: int) -> Array: return [i, SHOES[i]]), "dot"]])
 	_show()
 
@@ -206,7 +206,7 @@ class Doll extends SubViewportContainer:
 		env.background_mode = Environment.BG_COLOR
 		env.background_color = Color(0, 0, 0, 0)
 		env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-		env.ambient_light_color = Color("dfe8f2")
+		env.ambient_light_color = Color("f1e4c8")
 		env.ambient_light_energy = 0.12
 		env.reflected_light_source = Environment.REFLECTION_SOURCE_DISABLED
 		we.environment = env

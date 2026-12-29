@@ -35,7 +35,7 @@ func setup(h: Hud, what := "") -> void:
 		{"text": "Jetzt das Beste: Geh selbst in deinen Park! Tippe auf „Besuchen“.", "aim": func() -> Vector2: return _mid(hud._main.walk), "done": func() -> bool: return hud.rig.mode == CamRig.WALK},
 		{"text": "Lauf ein Stück! Hier kannst du alles, was deine Gäste auch können: fahren, essen, spielen.", "aim": _aim_walk, "done": _walked},
 		{"text": "Zurück zum Bauen geht es mit „Parkchef“.", "aim": func() -> Vector2: return _mid(hud._guest_ui.get("chef")), "done": func() -> bool: return hud.rig.mode == CamRig.ORBIT},
-		{"text": "Du kannst es! Oben links steht immer deine nächste Aufgabe. Zum Start schenke ich dir 500 Münzen.", "next": "Juhu!"},
+		{"text": "Du kannst es! Unten rechts sage ich dir immer deine nächste Aufgabe. Und wenn du etwas suchst, tippe auf „Finden“! Zum Start schenke ich dir 500 Münzen.", "next": "Juhu!"},
 	]
 	if topic != "":
 		_steps = Lessons.steps(self, topic)
@@ -76,7 +76,7 @@ func _go(i: int) -> void:
 	_dots.text = "Schritt %d von %d" % [i + 1, _steps.size()] if _steps.size() > 1 else ""
 	if topic == "":
 		# am Anfang nur die Knöpfe zeigen, die schon dran waren
-		hud.show_main([[], ["build"], ["build"], ["build"], ["build", "staff"], ["build", "staff"], ["build", "staff"], ["build", "staff", "book", "walk"]][mini(i, 7)] if i < _steps.size() - 1 else [])
+		hud.show_main([["-"], ["build"], ["build"], ["build"], ["build", "staff"], ["build", "staff"], ["build", "staff"], ["build", "staff", "book", "walk"]][mini(i, 7)] if i < _steps.size() - 1 else [])
 	if s.has("follow"):
 		hud.rig.follow_helper = s.follow
 		hud.rig.dist = 18.0
@@ -131,6 +131,8 @@ func _dodge() -> void:
 	var x := (size.x - _panel.size.x) * 0.5
 	if hud._info and is_instance_valid(hud._info) and size.x > 1000.0:
 		x = minf(x, hud._info.position.x - _panel.size.x - 12.0)
+	if hud._tray.visible and size.x > 1000.0:
+		x = minf(hud._tray.position.x + hud._tray.size.x + 12.0, size.x - _panel.size.x - 8.0)
 	_panel.position.x = maxf(8.0, x)
 
 
@@ -188,17 +190,12 @@ func _aim_build(id: String) -> Vector2:
 		return _mid(hud._bar_done)
 	if hud.team.pick_btn and is_instance_valid(hud.team.pick_btn):
 		return _mid(hud.team.pick_btn)
-	var cat: String = "staff" if d.cat in ["crew", "lab"] else d.cat
+	if d.cat in ["staff", "crew", "lab"]:
+		return _mid(hud.team.aim(id))
+	var cat := hud.build.tab_of(id)
 	if not hud._tray.visible or hud._cat != cat:
-		return _mid(hud.aim_for(d.cat))
-	if hud._cat != "staff" and hud._groups.has(d.cat) and hud._groups[d.cat] != d.get("group", "park"):
-		for b in hud._chips.get_children():
-			if b.get_meta("group", "") == d.get("group", "park"):
-				return _mid(b)
-	for b in hud._tray_box.get_children():
-		if b.get_meta("id", "") == id:
-			return _mid(b)
-	return Vector2(-999, -999)
+		return _mid(hud.aim_for(cat))
+	return _mid(hud.build.card_of(id))
 
 
 ## Ein guter Bauplatz nah am Hauptweg.

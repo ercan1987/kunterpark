@@ -40,7 +40,7 @@ func album(v: VBoxContainer) -> void:
 	for s in 9:
 		var ids := range(s * 6, mini(s * 6 + 6, Pals.count()))
 		var full: bool = ids.all(func(i: int) -> bool: return Pals.have(i) > 0)
-		var p := UiKit.panel(Color("fff1c4") if full else Color("f3eff9"), 20, 8)
+		var p := UiKit.panel(Color("ffedb8") if full else Color("ffffff"), 20, 8)
 		list.add_child(p)
 		var c := UiKit.col(4)
 		p.add_child(c)
@@ -76,7 +76,7 @@ func _cell(i: int, px: float) -> Control:
 	var r := Pals.rarity(i)
 	var b := Button.new()
 	b.custom_minimum_size = Vector2(px, px)
-	UiKit.style_button(b, Color(Pals.RARE[r][1]).lightened(0.62) if got else Color("e4dfee"), 16, 4)
+	UiKit.style_button(b, Color(Pals.RARE[r][1]).lightened(0.62) if got else Color("f6e8cb"), 16, 4)
 	b.mouse_filter = Control.MOUSE_FILTER_PASS
 	var p := UiKit.pic(Pals.pic(i), px - 12.0)
 	p.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -157,7 +157,7 @@ func wall(v: VBoxContainer) -> void:
 		var b := Button.new()
 		b.custom_minimum_size = Vector2(142, 176)
 		b.mouse_filter = Control.MOUSE_FILTER_PASS
-		UiKit.style_button(b, Color("eaf6ff") if can else Color("e9e5f1"), 20, 5)
+		UiKit.style_button(b, Color("ffffff") if can else Color("f9efd6"), 20, 5)
 		var c := UiKit.col(0)
 		c.set_anchors_preset(Control.PRESET_FULL_RECT)
 		c.offset_top = 6
@@ -183,7 +183,7 @@ func wall(v: VBoxContainer) -> void:
 		r.alignment = BoxContainer.ALIGNMENT_CENTER
 		c.add_child(r)
 		r.add_child(UiKit.icon("ticket", 24))
-		r.add_child(UiKit.label(str(e[1]), 19, UiKit.INK if can else Color("e2455a"), UiKit.bold))
+		r.add_child(UiKit.label(str(e[1]), 19, UiKit.INK if can else Color("c4322a"), UiKit.bold))
 		b.pressed.connect(_buy.bind(id))
 		g.add_child(b)
 	sc.custom_minimum_size = Vector2(0, minf(g.get_combined_minimum_size().y, hud.root.size.y - 330.0))

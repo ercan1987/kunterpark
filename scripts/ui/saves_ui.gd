@@ -13,10 +13,10 @@ func _init(h: Hud) -> void:
 
 
 ## Seite in der Mitte mit Überschrift. Gibt die Spalte für den Inhalt zurück.
-func page(title: String, width := 0.0) -> VBoxContainer:
+func page(title: String, width := 0.0, shut := true) -> VBoxContainer:
 	close()
 	_page = hud._dim()
-	var p := UiKit.panel(UiKit.PAPER, 32, 20)
+	var p := Booth.new(title, 20, close if shut else Callable())
 	p.set_anchors_preset(Control.PRESET_CENTER)
 	p.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	p.grow_vertical = Control.GROW_DIRECTION_BOTH
@@ -24,9 +24,6 @@ func page(title: String, width := 0.0) -> VBoxContainer:
 	var v := UiKit.col(10)
 	v.custom_minimum_size.x = minf(width, hud.root.size.x - 80.0)
 	p.add_child(v)
-	var l := UiKit.label(title, 30, UiKit.INK, UiKit.bold)
-	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	v.add_child(l)
 	return v
 
 
@@ -120,7 +117,7 @@ func open_list() -> void:
 	var v := page("Meine Parks", 760 if wide else 560)
 	for n in range(1, Saves.SLOTS + 1):
 		var d := Saves.info(n)
-		var card := UiKit.panel(Color("eaf6ff") if not d.is_empty() else Color("f3eee2"), 22, 10)
+		var card := UiKit.panel(Color("ffffff") if not d.is_empty() else Color("f3eee2"), 22, 10)
 		v.add_child(card)
 		var box: BoxContainer = UiKit.row(10) if wide else UiKit.col(6)
 		card.add_child(box)

@@ -47,7 +47,7 @@ func _post_news() -> void:
 	if n == 0:
 		hud.days.drop("post")
 		return
-	hud.days.note("post", "Post von Familie %s!" % Game.post[0].from if n == 1 else "%d neue Postkarten!" % n, "letter", Color("ffd3e4"), func() -> void: open_card(_first_new()))
+	hud.days.note("post", "Post von Familie %s!" % Game.post[0].from if n == 1 else "%d neue Postkarten!" % n, "letter", Color("fde0d2"), func() -> void: open_card(_first_new()))
 	Sfx.ui("page")
 
 
@@ -69,11 +69,11 @@ func open_card(i: int) -> void:
 	v.add_child(p)
 	var box: BoxContainer = UiKit.row(18) if wide else UiKit.col(8)
 	p.add_child(box)
-	var pic := UiKit.panel(Color("bfe6ff"), 10, 6)
+	var pic := UiKit.panel(Color("e0efec"), 10, 6)
 	pic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	pic.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	box.add_child(pic)
-	pic.add_child(UiKit.pic(Catalog.pic(c.pic) if Catalog.ITEMS.has(c.pic) else Catalog.icon("heart"), 210 if wide else 150))
+	pic.add_child(UiKit.pic(Catalog.pic(c.pic), 210 if wide else 150) if Catalog.ITEMS.has(c.pic) else UiKit.icon("heart", 210 if wide else 150))
 	var t := UiKit.col(8)
 	t.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	box.add_child(t)
@@ -86,7 +86,7 @@ func open_card(i: int) -> void:
 	var l := UiKit.label(c.text, 22)
 	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	t.add_child(l)
-	var by := UiKit.label("Eure Familie %s" % c.from, 20, Color("b0457a"), UiKit.bold)
+	var by := UiKit.label("Eure Familie %s" % c.from, 20, Color("c4322a"), UiKit.bold)
 	by.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	t.add_child(by)
 	var f := Regulars.find(int(c.id))
@@ -130,12 +130,12 @@ func page_friends(v: VBoxContainer, wide: bool) -> void:
 	g.add_theme_constant_override("v_separation", 8)
 	v.add_child(g)
 	for f: Dictionary in all:
-		var p := UiKit.panel(Color("fff0f5"), 18, 9)
+		var p := UiKit.panel(Color("ffffff"), 18, 9)
 		p.custom_minimum_size.x = 302 if wide else 262
 		g.add_child(p)
 		var r := UiKit.row(8)
 		p.add_child(r)
-		r.add_child(UiKit.pic(Catalog.pic(f.fav) if str(f.fav) != "" else Catalog.icon("people"), 60))
+		r.add_child(UiKit.pic(Catalog.pic(f.fav), 60) if str(f.fav) != "" else UiKit.icon("people", 60))
 		var c := UiKit.col(-2)
 		r.add_child(c)
 		c.add_child(UiKit.label("Fam. %s" % f.name, 17, UiKit.INK, UiKit.bold))
@@ -145,7 +145,7 @@ func page_friends(v: VBoxContainer, wide: bool) -> void:
 			h.modulate = Color.WHITE if k < int(f.hearts) else Color(0.4, 0.35, 0.5, 0.25)
 			hr.add_child(h)
 		c.add_child(hr)
-		c.add_child(UiKit.label("%d-mal da" % f.visits if str(f.wish) == "" else "Wunsch: %s" % Catalog.item(f.wish).name, 14, UiKit.SOFT if str(f.wish) == "" else Color("b0457a")))
+		c.add_child(UiKit.label("%d-mal da" % f.visits if str(f.wish) == "" else "Wunsch: %s" % Catalog.item(f.wish).name, 14, UiKit.SOFT if str(f.wish) == "" else Color("c4322a")))
 	if Game.post.is_empty():
 		return
 	v.add_child(UiKit.label("Postkasten", 21, UiKit.INK, UiKit.bold))
@@ -156,7 +156,7 @@ func page_friends(v: VBoxContainer, wide: bool) -> void:
 	v.add_child(pg)
 	for i in Game.post.size():
 		var c: Dictionary = Game.post[i]
-		var b := UiKit.button("", "letter", Color("ffd3e4") if c.new else UiKit.PAPER, open_card.bind(i), Vector2(98, 74), 14, "Familie %s, Tag %d" % [c.from, c.day])
+		var b := UiKit.button("", "letter", Color("fde0d2") if c.new else UiKit.PAPER, open_card.bind(i), Vector2(98, 74), 14, "Familie %s, Tag %d" % [c.from, c.day])
 		if Catalog.ITEMS.has(c.pic) and not c.new:
 			b.icon = Catalog.pic(c.pic)
 		pg.add_child(b)
@@ -177,7 +177,7 @@ func page_album(v: VBoxContainer, wide: bool) -> void:
 		var got := Game.album.has(id)
 		var b := Button.new()
 		b.custom_minimum_size = Vector2(124 if wide else 142, 128)
-		UiKit.style_button(b, Color("fff1c4") if got else Color("e9e5f0"), 18, 5)
+		UiKit.style_button(b, Color("ffedb8") if got else Color("f6e8cb"), 18, 5)
 		var c := UiKit.col(0)
 		c.set_anchors_preset(Control.PRESET_FULL_RECT)
 		c.offset_top = 3
@@ -222,7 +222,7 @@ func open_egg() -> void:
 		var b := Button.new()
 		b.custom_minimum_size = Vector2(158, 178)
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		UiKit.style_button(b, Color("eaf6ff"), 24, 6)
+		UiKit.style_button(b, Color("ffffff"), 24, 6)
 		var c := UiKit.col(0)
 		c.set_anchors_preset(Control.PRESET_FULL_RECT)
 		c.offset_bottom = -10
@@ -305,7 +305,7 @@ func open_parade() -> void:
 		var b := Button.new()
 		b.custom_minimum_size = Vector2(152, 122)
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		UiKit.style_button(b, Color("d8f5cf") if i >= 0 else Color("eaf6ff") if ok else Color("e4e0ec"), 20, 5)
+		UiKit.style_button(b, Color("e4f1dc") if i >= 0 else Color("ffffff") if ok else Color("efe0c0"), 20, 5)
 		b.tooltip_text = "" if ok else "Kommt mit dem Wahrzeichen dieser Themenwelt"
 		var c := UiKit.col(0)
 		c.set_anchors_preset(Control.PRESET_FULL_RECT)

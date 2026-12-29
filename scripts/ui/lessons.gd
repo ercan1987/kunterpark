@@ -99,10 +99,7 @@ static func steps(g: Guide, k: String) -> Array:
 					return g._screen(Outside.frame(t.item, f.cell, f.rot).origin + Vector3.UP * 1.2) if not f.is_empty() else NO
 				if not h._tray.visible or h._cat != "out":
 					return g._mid(h.aim_for("out"))
-				for c in h._tray_box.get_children():
-					if c.get_meta("id", "") == kind:
-						return g._mid(c)
-				return NO
+				return g._mid(h.build.card_of(kind))
 			return [
 				{"text": "Hier baust du vor dem Tor! Zuerst braucht deine Insel eine Straße zum Festland.", "aim": func() -> Vector2: return tab.call("road"), "done": func() -> bool: return o.road > 0 or o.road_works > 0.0},
 				{"text": "Die Bauarbeiter legen los. Hilf ihnen mit „Mithämmern“!", "aim": func() -> Vector2: return g._mid(h.hammer_btn), "done": func() -> bool: return o.road > 0},

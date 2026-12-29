@@ -813,7 +813,8 @@ func _text(p: Vector2, s: String, fs: int, c := UiKit.INK) -> void:
 
 
 func _pic(n: String, p: Vector2, s: float, mod := Color.WHITE) -> void:
-	draw_texture_rect(Catalog.icon(n), Rect2(p - Vector2(s, s) * 0.5, Vector2(s, s)), false, mod)
+	var g := UiKit.glyph(n)
+	draw_texture_rect(g if g else Catalog.icon(n), Rect2(p - Vector2(s, s) * 0.5, Vector2(s, s)), false, mod * UiKit.tint(n) if g else mod)
 
 
 func _clock(left: float, all: float) -> void:
