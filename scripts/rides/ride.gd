@@ -151,7 +151,7 @@ func tick(dt: float) -> void:
 				grave = true
 				Fx.burst(park, global_position + Vector3.UP * 2.5, "dust", 3.0)
 				Sfx.at("break", global_position)
-				Game.toast.emit("%s: Der Schaden ist jetzt groß!" % title(), "warn")
+				Game.news("%s: Der Schaden ist jetzt groß!" % title(), "warn", self)
 			elif grave and randf() < dt * 0.5:
 				Fx.burst(park, global_position + Vector3(randf_range(-1.5, 1.5), 1.6, randf_range(-1.5, 1.5)), "sparks")
 
@@ -347,7 +347,7 @@ func break_down() -> void:
 	state = BROKEN
 	timer = 0.0
 	Sfx.at("break", global_position)
-	Game.toast.emit("%s ist kaputt!" % def.name, "repair")
+	Game.news("%s ist kaputt!" % def.name, "repair", self)
 	if _smoke == null:
 		_smoke = Fx.smoke()
 		_smoke.position = Vector3(0, minf(def.h * 0.4, 3.0), -1)

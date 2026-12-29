@@ -4290,3 +4290,32 @@ func ruhe(n: int) -> void:
 	RenderingServer.render_loop_enabled = false
 	for i in n: await get_tree().process_frame
 	RenderingServer.render_loop_enabled = true
+
+
+func tipps() -> void:
+	# demo tipps: Bommel redet nacheinander, gleiche Meldung erst nach 5 Minuten, "Zeig mir, wo!" fliegt hin, Emojis bleiben 10 Sekunden
+	var h: Hud = main.hud; if h._guide: h._guide.queue_free(); h._guide = null
+	h._close_day(); h._say_t = 0.0; h._queue.clear(); var pk: Park = main.park; h._heard.clear(); Game._told.clear()
+	var said := []; var last := ""
+	var ride: Ride = pk.buildings.filter(func(b): return b is Ride)[3]; ride.break_down()
+	var c := Vector2i(20, 20); for y in range(16, 30): for x in range(12, 28): if pk.is_path(Vector2i(x, y)): c = Vector2i(x, y)
+	for i in 14: pk.add_litter(c, Park.pos_of(c) + Vector3(randf_range(-0.8, 0.8), 0.012, randf_range(-0.8, 0.8)), "cup")
+	print("tell ", Game.tell("trash", "Iih, hier liegt viel Müll! Stell noch einen Putzi ein oder bau Müllmonster auf.", pk.crowd._dirtiest()), " noch mal ", Game.tell("trash", "Iih, hier liegt viel Müll!", null))
+	Game.tell("broken", "Viele wollten mit einer Bahn fahren, die kaputt ist. Hämmere selbst mit, oder stell einen Schraubi mehr ein!", ride)
+	Game.tell("tired", "Viele Beine sind müde! Stell Bänke an die Wege. Sie passen jetzt auch direkt auf den Weg.", Vector3(4, 0, 4))
+	await shot("tp_0", 4); print("Müll bei ", pk.crowd._dirtiest(), " erwartet ", Park.pos_of(c))
+	h.show_spot(h._spot); await ruhe(50); await shot("tp_1", 4)
+	RenderingServer.render_loop_enabled = false
+	var t := 0.0; Engine.time_scale = 1.0
+	while t < 45.0:
+		await get_tree().process_frame; t += get_process_delta_time()
+		if h._bubble_text.text != last: last = h._bubble_text.text; said.push_back([snappedf(t, 0.1), last.left(40), h._spot_btn.visible, Sfx.talking()])
+	RenderingServer.render_loop_enabled = true
+	for s in said: print(s)
+	h.show_spot(ride); await ruhe(50); await shot("tp_2", 4)
+	var m := Mood.new(); m.show("smile"); var log_ := []
+	for i in 200:
+		if i == 5: m.show("trash")
+		if i == 60: m.show("heart")
+		m.tick(0.1); if log_.is_empty() or log_[-1][1] != (m.icon if m.t > 0 else ""): log_.push_back([i * 0.1, m.icon if m.t > 0 else ""])
+	print("Emoji ", log_)

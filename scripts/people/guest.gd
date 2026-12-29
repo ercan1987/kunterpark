@@ -71,7 +71,8 @@ var ride: Ride
 var seat := 0
 var ridden := {}
 var icon := ""
-var icon_t := 0.0
+var icon_t := 0.0                  ## so lange gilt es für das Verhalten; gezeigt wird mood
+var mood := Mood.new()
 var scale := 1.0
 var shirt := Color.WHITE
 var hair := Color.WHITE
@@ -165,6 +166,7 @@ func setup(p: Park, c: Crowd) -> void:
 
 
 func show(i: String, secs := 2.6) -> void:
+	mood.show(i, secs)
 	icon = i
 	icon_t = secs
 
@@ -181,7 +183,7 @@ func feel(d: float, i := "") -> void:
 
 ## Das fehlt oder nervt: für Bommels Hinweise und die eigene Bewertung.
 func miss(what: String, much := 1.0) -> void:
-	crowd.wish(what)
+	crowd.wish(what, Vector3(pos.x, 0.0, pos.z))
 	saw["-" + what] = float(saw.get("-" + what, 0.0)) + much
 
 
@@ -269,6 +271,7 @@ func tick(dt: float) -> void:
 	_munch(dt)
 	ate = maxf(0.0, ate - dt)
 	dizzy = maxf(0.0, dizzy - dt * 0.012)
+	mood.tick(dt)
 	if icon_t > 0.0:
 		icon_t -= dt
 	var bad := maxf(0.0, hunger - 75.0) + maxf(0.0, thirst - 75.0) + maxf(0.0, toilet - 75.0) + maxf(0.0, tired - 80.0) * 0.8

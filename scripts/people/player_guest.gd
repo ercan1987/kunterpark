@@ -82,6 +82,7 @@ func tick(dt: float) -> void:
 		toilet = minf(100.0, toilet + dt * 0.12)
 		if state != SIT:
 			tired = minf(100.0, tired + dt * (0.32 if move.length() > 0.1 else 0.08))
+		mood.tick(dt)
 		if icon_t > 0.0:
 			icon_t -= dt
 		ate = maxf(0.0, ate - dt)

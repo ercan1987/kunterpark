@@ -401,7 +401,7 @@ func _after_storm() -> void:
 			park.add_litter(c, Park.pos_of(c) + Vector3(randf_range(-0.4, 0.4), 0.012, randf_range(-0.4, 0.4)), "cup")
 	park.director._weather_t = 0.0
 	if broken > 0:
-		Game.say.emit("Puh, der Sturm ist vorbei. %d Bahnen quietschen und brauchen einen Schraubi!" % broken if broken > 1 else "Puh, der Sturm ist vorbei. Eine Bahn quietscht und braucht einen Schraubi!")
+		Game.tell("after", "Puh, der Sturm ist vorbei. %d Bahnen quietschen und brauchen einen Schraubi!" % broken if broken > 1 else "Puh, der Sturm ist vorbei. Eine Bahn quietscht und braucht einen Schraubi!", park.buildings.filter(func(b: Building) -> bool: return b is Ride and (b as Ride).wear >= 1.0).front())
 	end(broken == 0)
 
 

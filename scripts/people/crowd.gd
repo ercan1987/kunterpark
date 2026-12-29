@@ -489,8 +489,12 @@ func forget(b: Building) -> void:
 				g.target = g._spot(g.cell)
 
 
-func wish(what: String) -> void:
+func wish(what: String, at: Variant = null) -> void:
 	wishes[what] = int(wishes.get(what, 0)) + 1
+	if at is Vector3:
+		var l: Array = _where.get_or_add(what, [])
+		if l.size() < 80:
+			l.push_back(at)
 	park.director.note("wish", what)
 
 
@@ -574,19 +578,54 @@ func _hints() -> void:
 			bn = wishes[k]
 			best = k
 	wishes.clear()
+	var at: Variant = null
+	if _where.has(best):
+		at = _thick(_where[best])
+	_where.clear()
 	if park.litter_count() > 24 and park.staff.count("cleaner") < 1 + list.size() / 28:
-		Game.say.emit("Iih, hier liegt viel Müll! Stell noch einen Putzi ein oder bau Müllmonster auf.")
-		return
+		if Game.tell("trash", "Iih, hier liegt viel Müll! Stell noch einen Putzi ein oder bau Müllmonster auf.", _dirtiest()):
+			return
 	match best:
-		"thief": Game.say.emit("Die Besucher ärgern sich über Frechdachse. %s" % ("Mehr Wachis oder Kameras helfen!" if park.staff.count("watch") else "Ein Wachi passt auf!" if Game.is_unlocked("watch") else "Tippe sie an, dann laufen sie weg!"))
-		"broken": Game.say.emit("Viele wollten mit einer Bahn fahren, die kaputt ist. Hämmere selbst mit, oder stell einen Schraubi mehr ein!")
-		"tired": Game.say.emit("Viele Beine sind müde! Stell Bänke an die Wege. Sie passen jetzt auch direkt auf den Weg.")
-		"toilet": Game.say.emit("Oje, die Besucher zappeln schon! Es fehlt ein offenes Klohäuschen in der Nähe, sonst gibt es Pfützen.")
-		"thirst": Game.say.emit("Viele Besucher haben Durst. Bau %s Limobude!" % ("noch eine" if park.count("drink") else "doch eine"))
-		"hunger": Game.say.emit("Die Bäuche knurren! Eine Eis- oder Pommesbude hilft.")
-		"bored": Game.say.emit("Einigen Besuchern ist langweilig. Eine neue Bahn oder eine Spielbude wäre toll!")
-		"price": Game.say.emit("Manchen Besuchern ist etwas zu teuer. Im Parkbuch siehst du die Preise von Kasse, Bahnen und Buden.")
-		"line": Game.say.emit("Die Schlangen sind lang! %s" % ("Eine zweite Kasse am Tor hilft." if park.desk.waiting() > 12 and park.desk.level < 3 else "Noch eine Bahn verteilt die Leute besser."))
+		"thief": Game.tell(best, "Die Besucher ärgern sich über Frechdachse. %s" % ("Mehr Wachis oder Kameras helfen!" if park.staff.count("watch") else "Ein Wachi passt auf!" if Game.is_unlocked("watch") else "Tippe sie an, dann laufen sie weg!"), park.rascals.busiest(at))
+		"broken": Game.tell(best, "Viele wollten mit einer Bahn fahren, die kaputt ist. Hämmere selbst mit, oder stell einen Schraubi mehr ein!", _broken())
+		"tired": Game.tell(best, "Viele Beine sind müde! Stell Bänke an die Wege. Sie passen jetzt auch direkt auf den Weg.", at)
+		"toilet": Game.tell(best, "Oje, die Besucher zappeln schon! Es fehlt ein offenes Klohäuschen in der Nähe, sonst gibt es Pfützen.", at)
+		"thirst": Game.tell(best, "Viele Besucher haben Durst. Bau %s Limobude!" % ("noch eine" if park.count("drink") else "doch eine"), at)
+		"hunger": Game.tell(best, "Die Bäuche knurren! Eine Eis- oder Pommesbude hilft.", at)
+		"bored": Game.tell(best, "Einigen Besuchern ist langweilig. Eine neue Bahn oder eine Spielbude wäre toll!", at)
+		"price": Game.tell(best, "Manchen Besuchern ist etwas zu teuer. Im Parkbuch siehst du die Preise von Kasse, Bahnen und Buden.", at)
+		"line": Game.tell(best, "Die Schlangen sind lang! %s" % ("Eine zweite Kasse am Tor hilft." if park.desk.waiting() > 12 and park.desk.level < 3 else "Noch eine Bahn verteilt die Leute besser."), at)
+
+
+var _where := {}                    ## Wunsch -> Orte, an denen er zuletzt entstanden ist
+
+## Der Ort, um den herum die meisten anderen liegen.
+static func _thick(l: Array, r := 9.0) -> Variant:
+	var best: Variant = null
+	var bn := 0
+	for i in range(0, l.size(), maxi(1, l.size() / 24)):
+		var n := 0
+		for q: Vector3 in l:
+			n += int(q.distance_squared_to(l[i]) < r * r)
+		if n > bn:
+			bn = n
+			best = l[i]
+	return best
+
+
+## Wo liegt gerade am meisten Müll?
+func _dirtiest() -> Variant:
+	var l := []
+	for c: Vector2i in park.litter:
+		for k in mini(4, (park.litter[c] as Array).size()):
+			l.push_back(Park.pos_of(c))
+	return _thick(l, 7.0)
+
+
+func _broken() -> Variant:
+	var l := park.buildings.filter(func(b: Building) -> bool: return b is Ride and (b as Ride).state == Ride.BROKEN)
+	l.sort_custom(func(a: Ride, b: Ride) -> bool: return a.timer > b.timer)
+	return l[0] if not l.is_empty() else null
 
 
 func pick(cam: Camera3D, screen: Vector2) -> Guest:
@@ -695,21 +734,21 @@ func draw() -> void:
 		if g.balloon:
 			_put(bb, bn * 20, b, g.pos, g.balloon_col, g)
 			bn += 1
-		if g.icon_t > 0.0 and un < MAX and not g.hidden:
-			var a := minf(1.0, g.icon_t * 4.0)
+		if g.mood.t > 0.0 and un < MAX and not g.hidden:
+			var a := g.mood.size()
 			_bubble.set_instance_transform(un, Transform3D(Basis.IDENTITY.scaled(Vector3.ONE * a), g.pos + Vector3.UP * (1.25 * g.scale + 0.55)))
-			_bubble.set_instance_custom_data(un, Color(ICONS.find(g.icon), a, 0, 0))
+			_bubble.set_instance_custom_data(un, Color(maxi(0, ICONS.find(g.mood.icon)), minf(1.0, a), 0, 0))
 			un += 1
 	for h in park.staff.list:
-		if h.icon_t > 0.0 and un < MAX and not h.hidden:
-			var a := minf(1.0, h.icon_t * 4.0)
+		if h.mood.t > 0.0 and un < MAX and not h.hidden:
+			var a := h.mood.size()
 			_bubble.set_instance_transform(un, Transform3D(Basis.IDENTITY.scaled(Vector3.ONE * a), h.pos + Vector3.UP * 2.0))
-			_bubble.set_instance_custom_data(un, Color(maxi(0, ICONS.find(h.icon)), a, 0, 0))
+			_bubble.set_instance_custom_data(un, Color(maxi(0, ICONS.find(h.mood.icon)), minf(1.0, a), 0, 0))
 			un += 1
 	for r in park.rascals.list:
-		if r.icon_t > 0.0 and un < MAX:
-			_bubble.set_instance_transform(un, Transform3D(Basis.IDENTITY.scaled(Vector3.ONE * minf(1.0, r.icon_t * 4.0)), r.pos + Vector3.UP * 1.75))
-			_bubble.set_instance_custom_data(un, Color(maxi(0, ICONS.find(r.icon)), minf(1.0, r.icon_t * 4.0), 0, 0))
+		if r.mood.t > 0.0 and un < MAX:
+			_bubble.set_instance_transform(un, Transform3D(Basis.IDENTITY.scaled(Vector3.ONE * r.mood.size()), r.pos + Vector3.UP * 1.75))
+			_bubble.set_instance_custom_data(un, Color(maxi(0, ICONS.find(r.mood.icon)), minf(1.0, r.mood.size()), 0, 0))
 			un += 1
 	for h: String in _held:
 		_held[h].visible_instance_count = hc[h]

@@ -158,6 +158,7 @@ func _seat(k: int) -> int:
 
 func tick(dt: float) -> void:
 	_age += dt
+	mood.tick(dt)
 	if icon_t > 0.0:
 		icon_t -= dt
 	bite_t = maxf(0.0, bite_t - dt)
