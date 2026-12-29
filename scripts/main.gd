@@ -219,7 +219,7 @@ func _welcome(job: Dictionary) -> void:
 	if job.demo:
 		Game.say.emit("Willkommen! Hier ist schon alles aufgebaut. Tippe eine Bahn an und fahr mit!")
 	elif job.mode == "free":
-		Game.say.emit("Hallo, ich bin Bommel! Hier darfst du alles bauen, was du willst.")
+		Game.say.emit("Hallo, ich bin Theo! Hier darfst du alles bauen, was du willst.")
 	else:
 		hud.tale.begin()
 

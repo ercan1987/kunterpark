@@ -355,7 +355,7 @@ func _did(r: Rascal) -> void:
 	_flee(r)
 
 
-## Fürs Parkbuch zählen. Beim ersten Mal und danach selten sagt Bommel etwas.
+## Fürs Parkbuch zählen. Beim ersten Mal und danach selten sagt Theo etwas.
 func _tell(key: String, text: String, at: Variant = null) -> void:
 	park.director.note("extra", key)
 	if _news > 0.0:

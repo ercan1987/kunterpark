@@ -168,7 +168,7 @@ func start() -> void:
 		play(Tale.next())
 
 
-## Allererste Szene im neuen Abenteuer, danach kommt Bommels Einstieg.
+## Allererste Szene im neuen Abenteuer, danach kommt Theos Einstieg.
 func begin() -> void:
 	play(Tale.next(), false, hud.start_guide)
 
@@ -380,8 +380,8 @@ func _line(line: Array, again: bool) -> void:
 		Game.tale.picks[o.pick] = pick
 	if _cast.has("du"):
 		(_cast.du as Actor).pose = 4
-	if _cast.has("bommel"):                # ein liebes Wort hilft immer
-		_cast.bommel.mood = 2
+	if _cast.has("theo"):                # ein liebes Wort hilft immer
+		_cast.theo.mood = 2
 	if o.opts[pick][1] != "":
 		for a: Actor in _cast.values():
 			a.talking = a.who == who
@@ -400,8 +400,8 @@ func _speak(who: String, text: String, ask: bool) -> void:
 	_text.visible_ratio = 0.0
 	_next.visible = false
 	_opts.visible = false
-	if who == "bommel":
-		Game.bommel(text, true)
+	if who == "theo":
+		Game.theo(text, true)
 	else:
 		Sfx.hush()
 		Game.speak(text, w[3])

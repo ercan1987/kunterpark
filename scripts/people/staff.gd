@@ -756,7 +756,7 @@ static func _split(ways: Array[Vector2i], r: Rect2i, n: int) -> Array[Rect2i]:
 	return _split(ways.filter(func(c: Vector2i) -> bool: return a.has_point(c)), a, k) + _split(ways.filter(func(c: Vector2i) -> bool: return b.has_point(c)), b, n - k)
 
 
-## Haben alle einen Bereich und irgendwo ist trotzdem niemand zuständig, dann sagt Bommel Bescheid.
+## Haben alle einen Bereich und irgendwo ist trotzdem niemand zuständig, dann sagt Theo Bescheid.
 func _gaps() -> void:
 	for t: String in ["cleaner", "mechanic"]:
 		var team := list.filter(func(h: Helper) -> bool: return h.type == t)

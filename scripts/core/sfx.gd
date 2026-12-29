@@ -67,13 +67,13 @@ var _amb := {}                     ## Name -> {p, t, v}
 var _pause := 6.0
 var _song := 0
 var _started := false
-var talk := true                    ## Bommel spricht
+var talk := true                    ## Theo spricht
 var _mouth := AudioStreamPlayer.new()
 var _words: Array[String] = []
 var _said := ""
 var _said_t := -99.0
 var _jingle_t := -9.0
-var _cut := RegEx.create_from_string("[^.!?…]+(?:[.!?…]+[“\"]?|$)")
+var _cut := RegEx.create_from_string("(?:[^.!?…]|\\.(?=\\d))+(?:[.!?…]+[“\"]?|$)")
 var _bad := RegEx.create_from_string("Oje|Oh nein|kaputt|müde|teuer|lang|Sturm|Achtung|Frechdachs|verlaufen|nötig|quietsch|finden nicht|Durst|Problem|schnell")
 const CALLS := {"good": ["Juhu!", "Hurra!", "Jippie!", "Wow!", "Super!", "Hihihi!", "Klasse!"], "bad": ["Oh nein!", "Oje, oje!", "Achtung!", "Uiuiui!", "Ach du liebe Zeit!"], "hey": ["Oh!", "Guck mal!", "Schau mal!", "Na so was!", "Huhu!"]}
 
@@ -90,7 +90,7 @@ func _ready() -> void:
 	if c.load(CFG) == OK:
 		music = clampi(int(c.get_value("ton", "musik", music)), 0, 3)
 		sound = clampi(int(c.get_value("ton", "sound", sound)), 0, 3)
-		talk = bool(c.get_value("ton", "bommel", talk))
+		talk = bool(c.get_value("ton", "theo", c.get_value("ton", "bommel", talk)))
 	add_child(_music)
 	_space(_tune)
 	_space(_roll)
@@ -126,7 +126,7 @@ func remember() -> void:
 	var c := ConfigFile.new()
 	c.set_value("ton", "musik", music)
 	c.set_value("ton", "sound", sound)
-	c.set_value("ton", "bommel", talk)
+	c.set_value("ton", "theo", talk)
 	c.save(CFG)
 
 
@@ -162,7 +162,7 @@ func set_sound(v: int) -> void:
 		_roll.stop()
 
 
-## Bommel spricht. Jeder feste Satz ist fertig aufgenommen (tools/bommel.py); für Sätze mit Namen oder Zahlen ruft er etwas Passendes.
+## Theo spricht. Jeder feste Satz ist fertig aufgenommen (tools/theo.py); für Sätze mit Namen oder Zahlen ruft er etwas Passendes.
 ## Wahr, wenn er etwas sagt. Redet er schon, kommt der neue Satz danach dran; now unterbricht (Geschichte, Anleitung).
 func say(text: String, now := false) -> bool:
 	if not talk or sound == 0 or not _started:

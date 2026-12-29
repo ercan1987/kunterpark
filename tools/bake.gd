@@ -14,6 +14,7 @@ func _init() -> void:
 		ModelsWild.add(all)
 	elif not only.is_empty() and only.all(func(p: String) -> bool: return p.begins_with("tale_")):
 		ModelsTale.add(all)
+		ModelsTheo.add(all)
 		for name: String in all:
 			if (all[name] as MeshKit).has_meta("from"):
 				ModelsFolk.fit(all[name], all[name].get_meta("from"))
@@ -37,7 +38,7 @@ func _init() -> void:
 		if name == "guest_simple" or name.begins_with("guest_hairfar"):
 			ResourceSaver.save(MeshKit.simpler(k.commit().surface_get_arrays(0), 0.52), "res://assets/meshes/%s.res" % name)
 			continue
-		var err := ResourceSaver.save(k.commit_lods() if not (name.begins_with("guest") or name.begins_with("held_") or name.begins_with("hat") or name in ModelsTale.FIGURES.map(func(f: String) -> String: return "tale_" + f)) else k.commit(true), "res://assets/meshes/%s.res" % name)
+		var err := ResourceSaver.save(k.commit_lods() if not (name.begins_with("guest") or name.begins_with("held_") or name.begins_with("hat") or name in (ModelsTale.FIGURES + ["theo"]).map(func(f: String) -> String: return "tale_" + f)) else k.commit(true), "res://assets/meshes/%s.res" % name)
 		if err != OK:
 			push_error("%s: %s" % [name, err])
 		print("%-20s %6d Dreiecke" % [name, k.idx.size() / 3])

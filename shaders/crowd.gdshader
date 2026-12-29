@@ -96,7 +96,7 @@ void vertex() {
 				else if (f == 11) { p.y = eyey + (p.y - eyey) * 1.18; p.x += side * u * eyes.x * 0.15; }
 				p.y = min(p.y, eyey + top * eyes.y);
 				p.y = mix(p.y, eyey + (p.y - eyey) * 0.10, lid);
-			} else if (abs(UV.x - 0.6125) < 0.003 && mat < 0.5) {
+			} else if (abs(UV.x - 0.6125) < 0.003 && (mat < 0.5 || mat == 13.0)) {
 				// Augenbrauen: innen herunter ist wütend, innen hinauf traurig oder ängstlich
 				float u = clamp((abs(VERTEX.x) - eyex) / 0.032, -1.3, 1.3);
 				vec2 b = f == 4 ? vec2(-0.020, 0.026) : (f == 0 || f == 12) ? vec2(0.004, -0.022) : f == 7 ? vec2(0.022, -0.022) : f == 5 ? vec2(-0.004, -0.012)

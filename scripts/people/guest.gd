@@ -5,9 +5,9 @@ extends RefCounted
 enum { ARRIVE, WALK, QUEUE, BOARD, RIDE, LAND, SHOP, LEAVE, CHEER, SICK, GONE, FREE, SIT, EMOTE,
 	LINE, SERVE, INSIDE, PLAY, SPOT, OOPS, SLEEP, TICKET, LOST }  ## FREE, SIT, EMOTE nur für die eigene Figur; SHOP heißt: bekommt gerade etwas
 
-const NAMES := ["Mia", "Ben", "Lina", "Emil", "Yusuf", "Ayla", "Oskar", "Frida", "Leo", "Nele", "Can", "Ida", "Paul", "Zoe", "Mats", "Elif", "Jonas", "Clara", "Finn", "Mila", "Anton", "Rosa", "Theo", "Lotte", "Kofi", "Amira", "Henri", "Pia", "Bruno", "Greta", "Deniz", "Luise"]
+const NAMES := ["Mia", "Ben", "Lina", "Emil", "Yusuf", "Ayla", "Oskar", "Frida", "Leo", "Nele", "Can", "Ida", "Paul", "Zoe", "Mats", "Elif", "Jonas", "Clara", "Finn", "Mila", "Anton", "Rosa", "Till", "Lotte", "Kofi", "Amira", "Henri", "Pia", "Bruno", "Greta", "Deniz", "Luise"]
 const GIRLS := ["Mia", "Lina", "Ayla", "Frida", "Nele", "Ida", "Zoe", "Elif", "Clara", "Mila", "Rosa", "Lotte", "Amira", "Pia", "Greta", "Luise"]
-const BOYS := ["Ben", "Emil", "Yusuf", "Oskar", "Leo", "Can", "Paul", "Mats", "Jonas", "Finn", "Anton", "Theo", "Kofi", "Henri", "Bruno", "Deniz"]
+const BOYS := ["Ben", "Emil", "Yusuf", "Oskar", "Leo", "Can", "Paul", "Mats", "Jonas", "Finn", "Anton", "Till", "Kofi", "Henri", "Bruno", "Deniz"]
 const SHIRTS := [Color("ff6b6b"), Color("ffc93c"), Color("4fc3f7"), Color("7ed957"), Color("b388ff"), Color("ff8ac5"), Color("ff9f45"), Color("37d3c0"), Color("ffffff"), Color("5b8def")]
 const HAIRS := [Color("4a3123"), Color("2b2430"), Color("e8b04a"), Color("b5562e"), Color("8a5a3a"), Color("f2d38b"), Color("6b4a86")]
 
@@ -239,7 +239,7 @@ func feel(d: float, i := "") -> void:
 			Sfx.at("cry", pos, 0.35)
 
 
-## Das fehlt oder nervt: für Bommels Hinweise und die eigene Bewertung.
+## Das fehlt oder nervt: für Theos Hinweise und die eigene Bewertung.
 func miss(what: String, much := 1.0) -> void:
 	crowd.wish(what, Vector3(pos.x, 0.0, pos.z))
 	saw["-" + what] = float(saw.get("-" + what, 0.0)) + much

@@ -217,7 +217,7 @@ static func _pinguin(o: Dictionary) -> void:
 	for s: float in [-1.0, 1.0]:
 		_e(k, Vector3(s * 0.085, 0.825, 0.112), Vector3(0.115, 0.135, 0.098), Color("fffaf2"), Vector3(0, s * 12, 0), 12)
 	k.paint(Color("f0a04b"), 0.35).push(Vector3(0, 0.795, 0.2), Vector3(96, 0, 0)).lathe([Vector2(0.046, 0), Vector2(0.032, 0.055), Vector2(0, 0.105)], 9).pop()
-	# rote Bommelmütze und Schal
+	# rote Pudelmütze und Schal
 	k.paint(Color("d8574f"), 0.2).push(Vector3(0, 0.955, -0.02), Vector3(-6, 0, 0)).lathe([Vector2(0.245, 0), Vector2(0.215, 0.09), Vector2(0.12, 0.17), Vector2(0, 0.195)], 16).pop()
 	k.paint(Color("fff3e0"), 0.2).push(Vector3(0, 0.955, -0.02), Vector3(-6, 0, 0)).torus(0.236, 0.037, 18, 6).pop()
 	_e(k, Vector3(0, 1.17, -0.04), Vector3.ONE * 0.062, Color("fff3e0"), Vector3.ZERO, 9)

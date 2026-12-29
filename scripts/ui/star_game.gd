@@ -120,11 +120,11 @@ func _draw_more() -> void:
 		var s: float = 62.0 + 14.0 * k
 		draw_circle(p, s * 0.52, Color(LANES[n.lane], 1.0 if n.hit == 0 else 0.35), true, -1.0, true)
 		_pic("star", p, s * 0.9, Color(1, 1, 1, 1.0 if n.hit == 0 else 0.3))
-	# Bommel tanzt mit
+	# Theo tanzt mit
 	for s: float in [-1.0, 1.0]:
 		var c := Vector2(450 + s * 345, 400 - absf(sin(_t * 5.6)) * 16.0 - _jump * 26.0)
 		draw_set_transform_matrix(_base * Transform2D(sin(_t * 5.6) * 0.12 * s, c))
-		draw_texture_rect(Catalog.pic("bommel"), Rect2(-62, -62, 124, 124), false)
+		draw_texture_rect(Catalog.pic("theo"), Rect2(-62, -62, 124, 124), false)
 		draw_set_transform_matrix(_base)
 	if phase == PLAY:
 		_text(Vector2(105, 130), str(_score), 40, Color.WHITE)

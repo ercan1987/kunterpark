@@ -31,7 +31,7 @@ func _ready() -> void:
 	var pk := Park.new()
 	var mat := ShaderMaterial.new()
 	mat.shader = load("res://shaders/toy.gdshader")
-	var ids := Catalog.ITEMS.keys() + ["bommel"] + Catalog.THINGS.keys().map(func(k: String) -> String: return "thing_" + k) + ["out_road1", "out_road2", "out_road3", "out_park1", "out_park2", "out_park3", "out_bus1", "out_bus2", "out_bus3", "out_harbor1", "out_harbor2", "out_harbor3", "out_hangar1", "out_hangar2", "out_hangar3", "out_station1", "out_station2", "out_station3"] + ["pet_egg", "pet_dog", "pet_cat", "pet_dragon", "pet_penguin"] + ModelsFair.RACERS.values() + range(50).map(func(n: int) -> String: return "pal_%02d" % n) + Rares.LIST.keys().map(func(k: String) -> String: return "rare_" + k)
+	var ids := Catalog.ITEMS.keys() + Catalog.THINGS.keys().map(func(k: String) -> String: return "thing_" + k) + ["out_road1", "out_road2", "out_road3", "out_park1", "out_park2", "out_park3", "out_bus1", "out_bus2", "out_bus3", "out_harbor1", "out_harbor2", "out_harbor3", "out_hangar1", "out_hangar2", "out_hangar3", "out_station1", "out_station2", "out_station3"] + ["pet_egg", "pet_dog", "pet_cat", "pet_dragon", "pet_penguin"] + ModelsFair.RACERS.values() + range(50).map(func(n: int) -> String: return "pal_%02d" % n) + Rares.LIST.keys().map(func(k: String) -> String: return "rare_" + k)
 	var only := Array(OS.get_cmdline_user_args())
 	for id: String in ids:
 		if id in ["land", "thing_balloon"] or not only.is_empty() and not only.any(func(p: String) -> bool: return id.begins_with(p)):
@@ -39,7 +39,7 @@ func _ready() -> void:
 		var n := Node3D.new()
 		vp.add_child(n)
 		var box := AABB()
-		var d: Dictionary = Catalog.ITEMS.get(id, {"cat": "out" if id.begins_with("out_") else "thing" if id.begins_with("thing_") else "rare" if id.begins_with("rare_") else "bommel"})
+		var d: Dictionary = Catalog.ITEMS.get(id, {"cat": "out" if id.begins_with("out_") else "thing" if id.begins_with("thing_") else "rare" if id.begins_with("rare_") else "pal"})
 		match d.cat:
 			"ride":
 				var r := Park.make(id) as Ride
@@ -137,7 +137,7 @@ func _ready() -> void:
 				var m := MeshInstance3D.new()
 				var file: String = {"travel_bus": "travel_bus_car", "travel_train": "travel_train_car", "travel_ship": "world_ship", "travel_zeppelin": "zeppelin"}.get(id, id)
 				var th := id.trim_prefix("thing_")
-				m.mesh = Catalog.mesh((th if th.begins_with("hat") else "toss_" + th) if d.cat == "thing" else file if d.cat == "hotel" else {"shop": "shop_", "game": "", "deco": "deco_", "staff": "staff_", "bommel": ""}[d.cat] + id)
+				m.mesh = Catalog.mesh((th if th.begins_with("hat") else "toss_" + th) if d.cat == "thing" else file if d.cat == "hotel" else {"shop": "shop_", "game": "", "deco": "deco_", "staff": "staff_", "pal": ""}[d.cat] + id)
 				if id == "travel_bus":
 					m.rotation.y = PI * 0.5
 				if id == "toilet":
@@ -168,11 +168,11 @@ func _ready() -> void:
 				else:
 					n.add_child(m)
 				box = m.mesh.get_aabb()
-		var dir := Vector3(0.55, 0.5, 1.0).normalized() if d.cat not in ["staff", "bommel", "thing", "rare"] else Vector3(0.25, 0.12, 1.0).normalized()
+		var dir := Vector3(0.55, 0.5, 1.0).normalized() if d.cat not in ["staff", "pal", "thing", "rare"] else Vector3(0.25, 0.12, 1.0).normalized()
 		if id.begins_with("race_"):
 			dir = Vector3(0.12, 0.16, 1.0).normalized()
 		var c := box.get_center()
-		var rad := box.size.length() * 0.5 * (0.86 if d.cat != "bommel" else 0.8)
+		var rad := box.size.length() * 0.5 * (0.86 if d.cat != "pal" else 0.8)
 		cam.look_at_from_position(c + dir * rad / sin(deg_to_rad(14.0)), c)
 		for i in 3:
 			await get_tree().process_frame

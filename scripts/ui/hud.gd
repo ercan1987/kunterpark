@@ -33,7 +33,8 @@ var _bar: HBoxContainer
 var _tray_close: Button
 var _last_cat := "ride"
 var hammer_btn: Button
-var _bommel: Control
+var _theo: Control
+var _face: TheoFace
 var _bubble: PanelContainer
 var _bubble_text: Label
 var _mission_bar: ProgressBar
@@ -107,7 +108,7 @@ func _ready() -> void:
 	root.add_child(_dark)
 	_build_top()
 	_build_bottom()
-	_build_bommel()
+	_build_theo()
 	alarm.setup()
 	_toasts = UiKit.col(8)
 	_toasts.set_anchors_preset(Control.PRESET_CENTER_TOP)
@@ -500,7 +501,7 @@ func _on_cat(c: String) -> void:
 			open_tray(c)
 
 
-## Welcher Knopf führt zu dieser Art Bau? Für Bommels Zeigehand.
+## Welcher Knopf führt zu dieser Art Bau? Für Theos Zeigehand.
 func aim_for(cat: String) -> Control:
 	if cat in ["staff", "crew", "lab"]:
 		return _main.staff
@@ -600,7 +601,7 @@ func _pick_card(id: String) -> void:
 		Sfx.ui("error")
 		return
 	if not Game.is_unlocked(id):
-		toast("%s gibt es ab %d Sternen. Löse Bommels Aufgaben!" % [d.name, d.stars], "lock")
+		toast("%s gibt es ab %d Sternen. Löse Theos Aufgaben!" % [d.name, d.stars], "lock")
 		Sfx.ui("error")
 		return
 	if d.cat == "staff":
@@ -650,7 +651,7 @@ func _grow_island() -> void:
 	Sfx.ui("fanfare")
 	park.crowd.cheer_all()
 	toast("Deine Insel ist gewachsen!", "island", 6.0)
-	Game.bommel("Deine Insel ist gewachsen!")
+	Game.theo("Deine Insel ist gewachsen!")
 	Game.save_game()
 
 
@@ -731,16 +732,16 @@ func _hint(title: String, text: String, t: Texture2D, sign := "") -> Control:
 	return p
 
 
-# --- Bommel und Aufgaben ------------------------------------------------------------
+# --- Theo und Aufgaben ------------------------------------------------------------
 
-func _build_bommel() -> void:
-	_bommel = UiKit.row(2)
-	_bommel.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
-	_bommel.grow_horizontal = Control.GROW_DIRECTION_BEGIN
-	_bommel.grow_vertical = Control.GROW_DIRECTION_BEGIN
-	root.add_child(_bommel)
-	var face := UiKit.pic(load("res://assets/thumbs/bommel.png"), 104)
-	face.size_flags_vertical = Control.SIZE_SHRINK_END
+func _build_theo() -> void:
+	_theo = UiKit.row(2)
+	_theo.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
+	_theo.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	_theo.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	root.add_child(_theo)
+	_face = TheoFace.new(128)
+	var face := _face
 	face.mouse_filter = Control.MOUSE_FILTER_STOP
 	face.gui_input.connect(func(e: InputEvent) -> void:
 		if e is InputEventMouseButton and e.pressed:
@@ -753,8 +754,8 @@ func _build_bommel() -> void:
 	_bubble = UiKit.bubble(12)
 	(_bubble.get_theme_stylebox("panel") as StyleBoxFlat).corner_radius_bottom_right = 4
 	_bubble.size_flags_vertical = Control.SIZE_SHRINK_END
-	_bommel.add_child(_bubble)
-	_bommel.add_child(face)
+	_theo.add_child(_bubble)
+	_theo.add_child(face)
 	var v := UiKit.col(6)
 	_bubble.add_child(v)
 	_bubble_text = UiKit.label("", 18)
@@ -773,7 +774,7 @@ func _build_bommel() -> void:
 
 
 ## Er steht unten rechts und macht Platz, wenn dort eine Tafel oder eine Werkzeugleiste ist.
-func _place_bommel() -> void:
+func _place_theo() -> void:
 	var narrow := root.size.x < 900.0
 	var right := 12.0
 	var low := 12.0
@@ -782,14 +783,14 @@ func _place_bommel() -> void:
 		low = 116.0
 	elif tools.tool != BuildTools.NONE or narrow:
 		low = 122.0
-	_bommel.offset_right = -right
-	_bommel.offset_left = -right
-	_bommel.offset_bottom = -low
-	_bommel.offset_top = -low
-	_bommel.modulate.a = 0.0 if narrow and _tray.visible else 1.0
+	_theo.offset_right = -right
+	_theo.offset_left = -right
+	_theo.offset_bottom = -low
+	_theo.offset_top = -low
+	_theo.modulate.a = 0.0 if narrow and _tray.visible else 1.0
 	if narrow:
 		_toasts.offset_top = maxf(148.0, alarm.panel.position.y + alarm.panel.size.y + 14.0 if alarm.panel.visible else 148.0) + (130.0 if _guide else 0.0)
-	_bommel.reset_size()
+	_theo.reset_size()
 	var a := _free_strip()
 	var x := (a.x + a.y) * 0.5 - root.size.x * 0.5
 	_toasts.offset_left = x
@@ -808,7 +809,7 @@ func _free_strip() -> Vector2:
 	return Vector2(_tray.position.x + _tray.size.x if _tray.visible else root.size.x - r, r)
 
 
-## Bommel sagt eins nach dem anderen. Kommt etwas Neues, während er noch redet, wartet es, bis er fertig ist.
+## Theo sagt eins nach dem anderen. Kommt etwas Neues, während er noch redet, wartet es, bis er fertig ist.
 var _queue: Array[Dictionary] = []
 var _heard := {}                   ## Satz -> wann zuletzt gesagt
 var _spot: Variant = null          ## wovon er gerade spricht
@@ -877,11 +878,12 @@ func _speak(e: Dictionary) -> void:
 	_spot = e.at
 	_spot_btn.visible = SpotMark.place(_spot) != null
 	_bubble_text.text = text
+	_face.react(text, _say_t)
 	_mission_row.visible = false
 	_bubble.visible = true
 	_bubble.reset_size()
 	UiKit.bounce.call_deferred(_bubble)
-	Game.bommel(text)
+	Game.theo(text)
 
 
 func _refresh_mission() -> void:
@@ -1559,7 +1561,7 @@ func _enter_walk() -> void:
 func _build_guest() -> void:
 	_top.visible = false
 	_bottom.visible = false
-	_bommel.visible = false
+	_theo.visible = false
 	for c in _special.get_children():
 		c.queue_free()
 	_guest_ui.clear()
@@ -1776,8 +1778,8 @@ func _guest_said(who: String, text: String) -> void:
 	_special.add_child(p)
 	_guest_ui["talk"] = p
 	UiKit.bounce.call_deferred(p)
-	if who == "Bommel":
-		Game.bommel(text)
+	if who == "Theo":
+		Game.theo(text)
 	else:
 		Game.speak(text)
 	var tw := p.create_tween()
@@ -1903,7 +1905,7 @@ func show_main(names: Array) -> void:
 
 
 func guide_layout() -> void:
-	_bommel.visible = _guide == null and _top.visible
+	_theo.visible = _guide == null and _top.visible
 	_fit()
 
 
@@ -1938,7 +1940,7 @@ func _hunt_news(n: int, all: int) -> void:
 	Game.earn(600, "prize")
 	Sfx.ui("fanfare")
 	Fx.burst(park, rig.player.pos + Vector3.UP * 1.5, "confetti", 1.2)
-	_guest_said("Bommel", "Du hast alle %s gefunden! Dafür gibt es: %s und 600 Münzen für den Park." % [Season.T[se.now][4], Catalog.THINGS[id].name])
+	_guest_said("Theo", "Du hast alle %s gefunden! Dafür gibt es: %s und 600 Münzen für den Park." % [Season.T[se.now][4], Catalog.THINGS[id].name])
 
 
 # --- Verlorenes Kind ------------------------------------------------------------------------------
@@ -1947,7 +1949,7 @@ func _child_lost(f: Family) -> void:
 	_drop_lost()
 	Sfx.ui("hello")
 	var n := f.lost.name
-	Game.bommel("Oh nein! %s hat sich verlaufen. Hilfst du suchen?" % n)
+	Game.theo("Oh nein! %s hat sich verlaufen. Hilfst du suchen?" % n)
 	_lost_card = UiKit.button("%s hat sich verlaufen!" % n, "cry", UiKit.YELLOW, _show_lost, Vector2(330, 62), 20)
 	_lost_card.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
 	_lost_card.grow_horizontal = Control.GROW_DIRECTION_BOTH
@@ -1980,8 +1982,8 @@ func _lost_helped(f: Family) -> void:
 	var n := f.lost.name
 	if f.helper == "player":
 		toast("%s geht mit dir. Der Pfeil zeigt zu den Eltern!" % n, "hand", 5.0)
-	elif f.helper == "bommel":
-		toast("Bommel hat %s gefunden und hilft beim Suchen!" % n, "heart", 4.0)
+	elif f.helper == "theo":
+		toast("Theo hat %s gefunden und hilft beim Suchen!" % n, "heart", 4.0)
 	if f.helper != "player":
 		_drop_lost()
 	elif _lost_card:
@@ -2027,7 +2029,7 @@ func _invented(id: String) -> void:
 		v.add_child(l)
 	root.add_child(p)
 	UiKit.bounce.call_deferred(p)
-	Game.bommel("Erfunden! " + Research.title(id))
+	Game.theo("Erfunden! " + Research.title(id))
 	var tw := p.create_tween()
 	tw.tween_interval(3.4)
 	tw.tween_property(p, "modulate:a", 0.0, 0.5)
@@ -2519,7 +2521,7 @@ func open_day() -> void:
 func _special_ui(text: String) -> void:
 	_top.visible = false
 	_bottom.visible = false
-	_bommel.visible = false
+	_theo.visible = false
 	for c in _special.get_children():
 		c.queue_free()
 	var bar := UiKit.row(14)
@@ -2560,7 +2562,7 @@ func leave_special() -> void:
 		c.queue_free()
 	_top.visible = true
 	_bottom.visible = true
-	_bommel.visible = _guide == null
+	_theo.visible = _guide == null
 
 
 # --- Menüs -----------------------------------------------------------------------
@@ -2568,7 +2570,7 @@ func leave_special() -> void:
 func _show_game(on: bool) -> void:
 	_top.visible = on
 	_bottom.visible = on
-	_bommel.visible = on
+	_theo.visible = on
 	tools.enabled = on
 
 
@@ -2653,11 +2655,11 @@ func open_settings() -> void:
 	p.add_child(v)
 	_loud(v, "Musik", "music", func() -> int: return Sfx.music, Sfx.set_music)
 	_loud(v, "Geräusche", "sound", func() -> int: return Sfx.sound, Sfx.set_sound)
-	_toggle(v, "Bommel spricht", "talk", func() -> bool: return Sfx.talk, func(on: bool) -> void:
+	_toggle(v, "Theo spricht", "talk", func() -> bool: return Sfx.talk, func(on: bool) -> void:
 		Sfx.talk = on
 		Sfx.remember()
 		if on:
-			Game.bommel("Hallo! Ich bin Bommel!")
+			Game.theo("Hallo! Ich bin Theo!")
 		else:
 			Sfx.hush())
 	_toggle(v, "Alle Texte vorlesen", "letter", func() -> bool: return Game.voice, func(on: bool) -> void:
@@ -2800,7 +2802,7 @@ func _place_lost() -> void:
 
 func _process(dt: float) -> void:
 	_place_lost()
-	_place_bommel()
+	_place_theo()
 	build.tick()
 	alarm.tick(dt)
 	trouble.tick()

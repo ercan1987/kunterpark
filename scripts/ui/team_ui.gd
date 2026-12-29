@@ -9,7 +9,7 @@ var park: Park
 var shown: Staff.Helper
 var learn_btn: Button              ## erster „+1“-Knopf auf der Karte
 var area_btn: Button               ## „Bereich“ auf der Karte
-var pick_btn: Button               ## mittlerer Bewerber, darauf zeigt Bommels Hand
+var pick_btn: Button               ## mittlerer Bewerber, darauf zeigt Theos Hand
 
 
 func _init(h: Hud) -> void:

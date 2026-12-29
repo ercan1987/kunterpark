@@ -1,7 +1,7 @@
 class_name Play
 extends Node3D
 ## Das Spiel im Spiel: alles, was man erlebt, wenn man selbst durch den Park läuft.
-## Funkelspuren, goldene Bommel, Figuren mit Aufträgen, Spielzeug und Sterne beim Mitfahren.
+## Funkelspuren, goldene Fahrkarten, Figuren mit Aufträgen, Spielzeug und Sterne beim Mitfahren.
 ## Läuft nur, solange die eigene Figur im Park ist, und rechnet in echter Zeit (nicht im Parktempo).
 
 const TRAILS := 5                  ## so viele Funkelspuren liegen gleichzeitig
@@ -281,7 +281,7 @@ func _sparks(dt: float) -> void:
 	_spark_mm.visible_instance_count = n
 
 
-# --- Goldene Bommel --------------------------------------------------------------------------------------
+# --- Goldene Fahrkarten --------------------------------------------------------------------------------------
 
 ## Zehn Stück je Insel: fünf auf Dächern, der Rest versteckt hinter Bahnen und am Rand.
 func _place_gems() -> void:
@@ -343,12 +343,12 @@ func _find_gems() -> void:
 			Fx.burst(park, m.position + Vector3.UP * 0.5, "stars")
 			Sfx.ui("fanfare")
 			gain(25, true)
-			ui.card("Goldener Bommel!", "%d von %d auf dieser Insel gefunden." % [n, Hero.GEMS] if n < Hero.GEMS else "Alle %d gefunden! Du bist ein Meisterdetektiv." % n, "search" if n < Hero.GEMS else "trophy", 3 if n >= Hero.GEMS else 0)
+			ui.card("Goldene Fahrkarte!", "%d von %d auf dieser Insel gefunden." % [n, Hero.GEMS] if n < Hero.GEMS else "Alle %d gefunden! Du bist ein Meisterdetektiv." % n, "search" if n < Hero.GEMS else "trophy", 3 if n >= Hero.GEMS else 0)
 			if n >= Hero.GEMS:
 				p.money += 100
 
 
-## Der nächste noch versteckte Bommel, für den Hinweis im Pass.
+## Die nächste noch versteckte Fahrkarte, für den Hinweis im Pass.
 func near_gem() -> float:
 	var best := 9999.0
 	for m in _gems:

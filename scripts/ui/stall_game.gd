@@ -11,7 +11,7 @@ const GOAL := 30
 const TIP := {
 	"game_race": ["Schnipp die Kugel die Rampe hinauf.", "Vorne 1 Schritt, Mitte 2, ganz hinten 3.", "Hinten fährt das Loch: Ziel dorthin, wo es gleich ist!", "Wer zuerst im Ziel ist, gewinnt!"],
 	"game_rings": ["Zieh den Ring zurück wie eine Schleuder", "und lass ihn über eine Flasche fallen.", "Weiter hinten gibt es mehr Punkte.", "Du hast acht Ringe."],
-	"game_whack": ["Tippe auf jeden Krakel, der herausschaut.", "Mit Helm braucht er zwei Schläge.", "Goldene bringen 5 Punkte.", "Aber triff nicht Bommel: das kostet 4!"],
+	"game_whack": ["Tippe auf jeden Krakel, der herausschaut.", "Mit Helm braucht er zwei Schläge.", "Goldene bringen 5 Punkte.", "Aber triff nicht Theo: das kostet 4!"],
 	"game_claw": ["Bewege den Greifer und tippe zum Zupacken.", "Er pendelt, also warte einen Moment.", "Triff die Mitte, sonst rutscht die Kapsel weg.", "Du hast drei Versuche."],
 }
 
@@ -726,7 +726,7 @@ func _step_whack(dt: float) -> void:
 		if not empty.is_empty():
 			var h: Dictionary = _holes[empty.pick_random()]
 			var r := randf()
-			h.k = "gold" if r < 0.07 else "bommel" if r < 0.23 + lv * 0.012 else "helm" if r < 0.34 + lv * 0.015 else "krakel"
+			h.k = "gold" if r < 0.07 else "theo" if r < 0.23 + lv * 0.012 else "helm" if r < 0.34 + lv * 0.015 else "krakel"
 			h.hp = 2 if h.k == "helm" else 1
 			h.t = 0.0
 			h.stay = (0.72 if h.k == "gold" else 1.25) / (hurry * (0.8 + lv * 0.07)) + 0.25
@@ -762,7 +762,7 @@ func _whack(p: Vector2) -> void:
 			return
 		h.bonk = 1.0
 		h.stay = h.t
-		if h.k == "bommel":
+		if h.k == "theo":
 			_streak = 0
 			_score = maxi(0, _score - 4)
 			_pop(q, "Aua! -4", Color("e2455a"))
@@ -795,8 +795,8 @@ func _draw_whack() -> void:
 		if up_ > 0.02:
 			var y := p.y + 34.0 - up_ * 62.0
 			var sq: float = 0.72 if h.bonk > 0.0 else 1.0
-			if h.k == "bommel":
-				draw_texture_rect(load("res://assets/thumbs/bommel.png"), Rect2(Vector2(p.x - 60, y - 66 * sq), Vector2(120, 120 * sq)), false)
+			if h.k == "theo":
+				draw_texture_rect(load("res://assets/thumbs/theo.png"), Rect2(Vector2(p.x - 60, y - 66 * sq), Vector2(120, 120 * sq)), false)
 			else:
 				var c := Color("ffc22e") if h.k == "gold" else Color("6d3fc0")
 				for q in 5:
