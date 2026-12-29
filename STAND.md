@@ -158,7 +158,7 @@ Runde 17: nur vom Roboter gespielt. Funken, die man im Park von Freunden sammelt
 Strafen fürs Nichtspielen, Glückskisten, Countdowns, tägliche Pflichtbelohnungen, Chat und Konten.
 
 ## Vom Nutzer gewünscht, in dieser Reihenfolge offen (Stand 29.12.2026)
-1. Komplett neue, schönere und viel besser geordnete Oberfläche (er findet fast nie, was er sucht).
+1. Komplett neue, schönere und viel besser geordnete Oberfläche (er findet fast nie, was er sucht). Entwürfe A Jahrmarkt, B Eintrittskarte, C Spielzeug und die neue Ordnung (fünf feste Plätze: Bauen, Team, Parkbuch, Erleben, Finden; dazu „Was ist los?“) liegen auf https://claude.ai/artifact/BCw7vTk8i4FEcwoicowyqk; wartet auf seine Wahl, Zweig `oberflaeche`.
 2. Bis 2000 Besucher (danach ist Schluss), Park fünfmal statt dreimal vergrößerbar und immer teurer, dazu die ganze Balance neu durchdenken.
 3. Schreie bei Achterbahnen und mehr eigene Geräusche; je Level zehn einprägsame Musikstücke, Wechsel alle 5 Minuten.
 4. Alle Schienen- und Wasserbahnen selbst erweiterbar.

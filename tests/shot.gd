@@ -4370,3 +4370,9 @@ func gesichter() -> void:
 	for i in 13: l[i].pose = 1
 	Game.gtime += 0.33; main.park.crowd.draw(); RenderingServer.global_shader_parameter_set("gtime", Game.gtime)
 	await shot("ges_c", 3)
+
+func leer() -> void:
+	# demo leer: der Park ohne Oberfläche, als Grund für Entwürfe
+	sim(60); Game.day = 0.36; main.world._update_day(); main.hud.root.visible = false
+	main.rig.jump(Vector3(4, 0, 12), 0.35, 0.62, 40.0); await shot("leer_a", 5)
+	main.rig.jump(Vector3(-2, 0, 20), -0.3, 0.55, 30.0); await shot("leer_b", 5)
