@@ -4444,3 +4444,20 @@ func markt3() -> void:
 	h.fun.open(); await ruhe(8); await shot(t + "mx_erleben", 6); h.saves.close()
 	h.open_tray("ride"); await ruhe(10); await shot(t + "mx_bauen", 6); h.close_tray()
 	h.tale.start(); await ruhe(60); await shot(t + "mx_szene", 8)
+
+func sicht() -> void:
+	# demo sicht: Wie viel vom Park sieht man wirklich? Gäste und Bauten im Bild, Dreiecke und Aufrufe je Ansicht
+	sim(150); var pk: Park = main.park; var cam: Camera3D = main.rig.cam
+	var mess := func(n: String) -> void:
+		for i in 5: await get_tree().process_frame
+		var g := 0; var b := 0
+		for x in pk.crowd.list: g += int(cam.is_position_in_frustum(x.pos + Vector3.UP * 0.5))
+		for x in pk.buildings: b += int(cam.is_position_in_frustum(x.position + Vector3.UP))
+		var v := get_viewport().get_viewport_rid()
+		print("SICHT ", n, ": Gäste im Bild %d von %d, Bauten %d von %d, Dreiecke %.2f Mio, davon Schatten %.2f, Aufrufe %d" % [g, pk.crowd.list.size(), b, pk.buildings.size(), Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME) / 1e6, RenderingServer.viewport_get_render_info(v, RenderingServer.VIEWPORT_RENDER_INFO_TYPE_SHADOW, RenderingServer.VIEWPORT_RENDER_INFO_PRIMITIVES_IN_FRAME) / 1e6, Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME)])
+	main.rig.jump(Vector3(0, 0, 14), 0.3, 0.74, 70.0); await mess.call("Bauen, ganzer Park")
+	main.rig.jump(Vector3(0, 0, 14), 0.3, 0.74, 28.0); await mess.call("Bauen, nah")
+	var p: PlayerGuest = await _spieler()
+	for e in [[Vector3(0, 0, 30), PI], [Vector3(0, 0, 14), 0.0], [Vector3(-10, 0, 20), PI / 2]]:
+		p.pos = e[0]; main.rig.walk_yaw = e[1]; for i in 10: await get_tree().process_frame
+		await mess.call("Besuchen %s" % e[0])

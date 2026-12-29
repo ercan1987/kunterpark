@@ -160,7 +160,7 @@ Strafen fürs Nichtspielen, Glückskisten, Countdowns, tägliche Pflichtbelohnun
 
 ## Vom Nutzer gewünscht, in dieser Reihenfolge offen (Stand 29.12.2026)
 1. Neuer Helfer statt Bommel: anderes Aussehen, andere Stimme, vernünftiger Name (drei Entwürfe mit Hörprobe, dann seine Wahl überall umsetzen).
-2. Bis 2000 Besucher (danach ist Schluss), Park fünfmal statt dreimal vergrößerbar und immer teurer, dazu die ganze Balance neu durchdenken.
+2. Bis 2000 Besucher (danach ist Schluss), Park fünfmal statt dreimal vergrößerbar und immer teurer, dazu die ganze Balance neu durchdenken. Dabei: Gäste außerhalb des Bildes nicht in die MultiMesh-Puffer schreiben (gemessen mit `demo sicht`: beim Laufen nur 10 bis 97 von 250 im Bild), in der Ferne einfachere Figur; Verdeckungsprüfung von Godot fehlt in der Web-Vorlage und lohnt im offenen Park nicht.
 3. Schreie bei Achterbahnen und mehr eigene Geräusche; je Level zehn einprägsame Musikstücke, Wechsel alle 5 Minuten.
 4. Alle Schienen- und Wasserbahnen selbst erweiterbar.
 5. Je Level drei völlig verschiedene Achterbahn-Modelle nach Recherche echter Bahnen.
