@@ -6,7 +6,7 @@ extends RefCounted
 const F := preload("res://scripts/gfx/models_film.gd")
 const G := preload("res://scripts/gfx/models_grow.gd")
 
-const FIGURES := ["trudel", "gerti", "uhu", "fennek", "pinguin", "faultier", "schaf"]
+const FIGURES := ["trudel", "gerti", "uhu", "fennek", "pinguin", "faultier", "schaf", "krake", "rexi"]
 const HEAD := Vector2(5, 6)
 const TORSO := Vector2(0, 6)
 const LEFT := Vector2(3, 6)
@@ -33,6 +33,8 @@ static func add(o: Dictionary) -> void:
 	_pinguin(o)
 	_faultier(o)
 	_schaf(o)
+	_krake(o)
+	_rexi(o)
 	_things(o)
 	_tower(o)
 
@@ -279,6 +281,73 @@ static func _schaf(o: Dictionary) -> void:
 	_muzzle(k, Color("fbe5d4"), Color("e58f94"))
 
 
+## Rumpel: T-Rex-Kind mit riesigem Kopf, winzigen Ärmchen, Schwanz und einer Eierschale als Mütze
+static func _rexi(o: Dictionary) -> void:
+	var k := _fig(o, "rexi", true)
+	var c := Color("a2d98e")
+	var pale := Color("fff0c8")
+	k.part = TORSO
+	_e(k, Vector3(0, 0.40, 0.0), Vector3(0.215, 0.215, 0.195), c, Vector3.ZERO, 14)
+	_e(k, Vector3(0, 0.41, 0.055), Vector3(0.165, 0.185, 0.155), pale, Vector3.ZERO, 13)
+	_tail(k, [Vector3(0, 0.36, -0.10), Vector3(0, 0.22, -0.32), Vector3(0.03, 0.15, -0.52), Vector3(0.09, 0.19, -0.68)], [0.155, 0.115, 0.065, 0.015], c)
+	for i in 4:                                # Zacken
+		k.paint(Color("f3a13a"), 0.3).push([Vector3(0, 0.60, -0.15), Vector3(0, 0.47, -0.22), Vector3(0, 0.335, -0.33), Vector3(0.015, 0.235, -0.46)][i], Vector3(-50 - i * 9, 0, 0)).lathe([Vector2(0.050 - 0.006 * i, -0.02), Vector2(0, 0.10 - 0.012 * i)], 7).pop()
+	k.paint(Color("e8604a"), 0.2).push(Vector3(0, 0.632, 0.01), Vector3(6, 0, 0)).torus(0.125, 0.034, 16, 6).pop()          # Halstuch
+	k.push(Vector3(0, 0.6, 0.15), Vector3(188, 0, 0)).lathe([Vector2(0.075, 0), Vector2(0, 0.14)], 8).pop()
+	for s: float in [-1.0, 1.0]:
+		k.part = Vector2(1.0 if s < 0.0 else 2.0, 6)
+		_e(k, Vector3(s * 0.115, 0.055, 0.05), Vector3(0.105, 0.06, 0.145), c, Vector3.ZERO, 10)
+		for i in 3:
+			_e(k, Vector3(s * 0.115 + (i - 1) * 0.055, 0.035, 0.185), Vector3(0.026, 0.026, 0.034), Color("fff6dc"), Vector3.ZERO, 6)
+	k.part = HEAD
+	_e(k, Vector3(0, 0.79, 0.165), Vector3(0.205, 0.105, 0.155), c.lightened(0.10), Vector3.ZERO, 14)          # breite Schnauze
+	for s: float in [-1.0, 1.0]:
+		_e(k, Vector3(s * 0.070, 0.855, 0.285), Vector3(0.020, 0.016, 0.014), Color("4d6b30"), Vector3.ZERO, 6)
+		k.paint(Color.WHITE, 0.5).push(Vector3(s * 0.115, 0.752, 0.262), Vector3(180, 0, 0)).lathe([Vector2(0.022, 0), Vector2(0, 0.045)], 6).pop()
+	for e: Array in [[-0.17, 1.02, -0.10, 0.034], [0.19, 0.98, -0.07, 0.028], [0.12, 1.10, -0.13, 0.026]]:
+		_e(k, Vector3(e[0], e[1], e[2]), Vector3.ONE * float(e[3]), c.darkened(0.16), Vector3.ZERO, 7)
+	k.push(Vector3(0.05, 1.075, -0.045), Vector3(-10, 0, -13), Vector3.ONE * 0.80)          # Eierschale
+	DinoKit.half_egg(k, Vector3(0, 0.215, 0), 0.265, 0.235, Color("fff8e6"), Color("e8604a"), true, 7)
+	k.pop()
+	_brows(k, Color("5f8f3c"))
+
+
+## Olli: großer weicher Kopf, sechs Arme als Rock, zwei zum Winken. Rote Fliege, Matrosenmütze.
+static func _krake(o: Dictionary) -> void:
+	var k := _fig(o, "krake", true)
+	var c := Color("a98be0")
+	var pale := Color("f3c8e6")
+	k.part = TORSO
+	_e(k, Vector3(0, 0.40, 0), Vector3(0.215, 0.15, 0.20), c, Vector3.ZERO, 13)
+	for i in 6:
+		var a := TAU * (i + 0.5) / 6.0
+		var d := Vector3(cos(a), 0, sin(a))
+		var s := Vector3(-d.z, 0, d.x) * (1.0 if i % 2 else -1.0)
+		var pts := [d * 0.10 + Vector3(0, 0.40, 0), d * 0.21 + Vector3(0, 0.27, 0), d * 0.27 + Vector3(0, 0.11, 0), d * 0.36 + s * 0.02 + Vector3(0, 0.045, 0), d * 0.45 + s * 0.05 + Vector3(0, 0.075, 0), d * 0.47 + s * 0.09 + Vector3(0, 0.145, 0), d * 0.425 + s * 0.09 + Vector3(0, 0.155, 0)]
+		k.paint(c.darkened(0.04 * (i % 2)), 0.3).tube(pts, [0.092, 0.080, 0.066, 0.054, 0.042, 0.030, 0.018], 8)
+		for j in 4:                              # Saugnäpfe
+			var q: Vector3 = (pts[1] as Vector3).lerp(pts[3], j / 3.0)
+			_e(k, q + d * (0.062 - 0.006 * j) + Vector3(0, 0.022, 0), Vector3.ONE * (0.022 - 0.002 * j), pale, Vector3.ZERO, 6)
+	k.paint(Color("e8506a"), 0.25)
+	for s: float in [-1.0, 1.0]:                # Fliege
+		k.push(Vector3(s * 0.065, 0.585, 0.165), Vector3(0, 0, s * 90)).lathe([Vector2(0.018, 0), Vector2(0.055, 0.085), Vector2(0, 0.09)], 9).pop()
+	_e(k, Vector3(0, 0.585, 0.17), Vector3.ONE * 0.027, Color("ffd45a"), Vector3.ZERO, 8)
+	for s: float in [-1.0, 1.0]:
+		k.part = LEFT if s < 0.0 else RIGHT
+		for j in 3:
+			_e(k, Vector3(s * (0.262 + 0.010 * j), 0.45 - 0.055 * j, 0.052), Vector3.ONE * 0.020, pale, Vector3.ZERO, 6)
+	k.part = HEAD
+	_e(k, Vector3(0, 0.99, -0.055), Vector3(0.288, 0.275, 0.262), c, Vector3(-10, 0, 0), 16)
+	for e: Array in [[-0.16, 1.12, 0.12, 0.034], [-0.20, 1.02, 0.115, 0.022], [0.19, 1.06, 0.115, 0.030], [0.13, 0.98, 0.185, 0.018]]:
+		_e(k, Vector3(e[0], e[1], e[2]), Vector3(e[3], e[3], float(e[3]) * 0.6), pale, Vector3.ZERO, 7)
+	k.push(Vector3(0.09, 1.235, -0.03), Vector3(-8, 0, -16))      # Matrosenmütze
+	k.paint(Color("fffaf0"), 0.2).lathe([Vector2(0.125, 0), Vector2(0.140, 0.028), Vector2(0.175, 0.055), Vector2(0.165, 0.088), Vector2(0, 0.100)], 16)
+	k.paint(Color("3f78c8"), 0.25).push(Vector3(0, 0.022, 0)).torus(0.134, 0.016, 18, 5).pop()
+	k.paint(Color("e8506a"), 0.3).push(Vector3(0, 0.108, 0)).ball(0.026, 7).pop()
+	k.pop()
+	_brows(k, Color("7d5fb8"))
+
+
 # --- Dinge zum Suchen ---------------------------------------------------------------------------
 
 static func _things(o: Dictionary) -> void:
@@ -345,6 +414,46 @@ static func _things(o: Dictionary) -> void:
 	k.paint(Color("d8574f"), 0.3).push(Vector3(0, -0.02, 0.03)).prism(MeshKit.heart(0.07), 0.02).pop()
 	k.pop()
 	o["tale_letter"] = k
+	k = MeshKit.new()                      # Echostein: rund, mit leuchtender Spirale
+	DinoKit.boulder(k, Vector3(0, 0.17, 0), Vector3(0.20, 0.17, 0.15), Color("8f8290"), 2.0, Color(0, 0, 0, 0), 14)
+	var spiral := []
+	for i in 26:
+		var t := i / 25.0
+		spiral.push_back(Vector3(cos(t * TAU * 2.2) * (0.015 + 0.105 * t), 0.18 + sin(t * TAU * 2.2) * (0.015 + 0.095 * t), 0.150 - 0.035 * t * t))
+	k.paint(Color("ffb63a"), 0.6, 1.1).tube(spiral, 0.017, 6)
+	o["tale_find_echo"] = k
+	k = MeshKit.new()                      # das Urhorn: riesige Muschelspirale auf zwei Knochen
+	DinoKit.bone(k, Vector3(-0.34, 0.03, 0.10), Vector3(-0.12, 0.50, 0.0), 0.045)
+	DinoKit.bone(k, Vector3(-0.34, 0.03, -0.14), Vector3(-0.12, 0.50, 0.0), 0.045)
+	DinoKit.bone(k, Vector3(0.22, 0.03, 0.12), Vector3(0.10, 0.52, 0.0), 0.045)
+	k.paint(Color("f6dcae"), 0.45).tube([Vector3(-0.62, 0.86, 0), Vector3(-0.44, 0.66, 0), Vector3(-0.14, 0.58, 0), Vector3(0.16, 0.66, 0), Vector3(0.40, 0.86, 0)], [0.035, 0.060, 0.095, 0.140, 0.200], 16)
+	k.paint(Color("e2a35c"), 0.4)
+	for e: Array in [[-0.44, 0.66, 0.068, -30.0], [-0.14, 0.58, 0.103, 2.0], [0.16, 0.66, 0.148, 30.0]]:
+		k.push(Vector3(e[0], e[1], 0), Vector3(0, 0, float(e[3]) - 90.0)).torus(float(e[2]), 0.018, 16, 5).pop()
+	k.push(Vector3(0.40, 0.86, 0), Vector3(0, 0, -48)).paint(Color("fff0cc"), 0.45).lathe([Vector2(0.19, -0.02), Vector2(0.24, 0.10), Vector2(0.34, 0.20), Vector2(0.30, 0.20), Vector2(0.19, 0.10), Vector2(0, 0.02)], 20).pop()
+	o["tale_horn"] = k
+	k = MeshKit.new()                      # Singperle auf kleiner Muschel
+	for half: float in [0.0, 1.0]:           # unten flach, oben aufgeklappt
+		k.push(Vector3(0, 0.06, -0.10), Vector3(-6 - half * 66, 0, 0))
+		for i in 9:
+			var u := (i - 4) / 4.0
+			k.paint([Color("ff9a8a"), Color("ffcdb8")][i % 2], 0.35).push(Vector3(u * 0.10, 0.0, 0.0), Vector3(0, u * 58, 0)).push(Vector3(0, 0, 0.16)).sph(Vector3(0.058, 0.036, 0.19), 8, 6).pop().pop()
+		k.pop()
+	k.paint(Color("fff4fb"), 1.0, 0.45).push(Vector3(0, 0.19, 0.05)).ball(0.115, 14).pop()
+	o["tale_find_pearl"] = k
+	k = MeshKit.new()                      # die große Singmuschel, eine gewundene Schnecke mit rosa Trichter
+	k.push(Vector3(0, 0.30, 0), Vector3(0, 0, 14), Vector3.ONE * 0.66)
+	for i in 34:
+		var t := i / 33.0
+		var a := t * TAU * 2.7
+		var r := lerpf(0.30, 0.02, pow(t, 0.8))
+		k.paint(Color("ffe2bf").lerp(Color("ff9fae"), 0.5 + 0.5 * sin(t * 30.0)), 0.6).push(Vector3(0.12 - t * 0.62, sin(a) * r * 0.55, cos(a) * r * 0.55)).ball(lerpf(0.27, 0.05, t), 10).pop()
+	for i in 9:                            # Zacken
+		var t := i / 8.0
+		k.paint(Color("fff0d8"), 0.5).push(Vector3(0.10 - t * 0.55, lerpf(0.36, 0.10, t), 0), Vector3(0, 0, 14)).lathe([Vector2(0.05 - 0.03 * t, 0), Vector2(0, 0.16 - 0.10 * t)], 7).pop()
+	k.paint(Color("ff8fb4"), 0.8, 0.1).push(Vector3(0.20, -0.04, 0.06), Vector3(0, 0, -78)).lathe([Vector2(0.10, 0), Vector2(0.20, 0.12), Vector2(0.33, 0.24), Vector2(0.36, 0.30), Vector2(0.30, 0.27), Vector2(0.14, 0.12), Vector2(0, 0.05)], 20).pop()
+	k.pop()
+	o["tale_conch"] = k
 	for i in 4:                            # Lichtsplitter
 		k = MeshKit.new()
 		k.paint(SHARDS[i], 0.8, 0.75)

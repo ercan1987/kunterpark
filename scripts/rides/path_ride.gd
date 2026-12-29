@@ -46,6 +46,12 @@ const KINDS := {
 		"seats": [[-0.22, 0.74, -0.10], [0.22, 0.74, -0.10]]},
 	"subs": {"n": 4, "mesh": ["subs_car0", "subs_car1", "subs_car2"], "len": 3.0, "at": 3.4, "half": 0.7, "gap": 4.2, "laps": 1, "lift": 1.4, "cruise": 1.9, "pull": 4.0, "relax": 1.0,
 		"seats": [[-0.21, 0.62, 0.38], [0.21, 0.62, 0.38], [-0.21, 0.62, -0.44], [0.21, 0.62, -0.44]]},
+	"trex": {"n": 4, "mesh": ["trex_car0", "trex_car1", "trex_car2"], "len": 2.7, "at": 3.0, "half": 0.45, "gap": 3.8, "laps": 1, "lift": 1.8, "cruise": 2.8, "pull": 6.0, "relax": 0.7,
+		"seats": [[-0.21, 0.66, -0.16], [0.21, 0.66, -0.16]]},
+	"lavaboat": {"n": 3, "mesh": ["lavaboat_boat0", "lavaboat_boat1", "lavaboat_boat2"], "len": 3.4, "at": 3.6, "half": 0.8, "gap": 4.4, "laps": 1, "lift": 1.6, "cruise": 2.1, "pull": 6.0, "relax": 1.4,
+		"seats": [[-0.21, 0.46, 0.36], [0.21, 0.46, 0.36], [-0.21, 0.46, -0.40], [0.21, 0.46, -0.40]]},
+	"raptors": {"n": 4, "mesh": ["raptors_sled0", "raptors_sled1", "raptors_sled2"], "len": 0.0, "at": 0.0, "half": 0.6, "gap": 0.0, "laps": 2, "lift": 2.0, "cruise": 2.5, "pull": 1.6, "relax": 0.9,
+		"seats": [[-0.20, 0.40, -0.02], [0.20, 0.40, -0.02], [-0.20, 0.40, -0.62], [0.20, 0.40, -0.62]]},
 	"zip": {"n": 4, "mesh": ["zip_car0", "zip_car1", "zip_car2"], "len": 1.75, "at": 2.6, "half": 0.95, "gap": 3.4, "laps": 1, "lift": 1.7, "cruise": 2.3, "pull": 3.0, "relax": 0.7,
 		"seats": [[-0.25, -1.62, -0.08], [0.25, -1.62, -0.08]]},
 	"comet": {"n": 4, "mesh": ["comet_car0", "comet_car1", "comet_car2"], "len": 2.1, "at": 3.2, "half": 0.4, "gap": 3.4, "laps": 1, "lift": 1.8, "cruise": 2.6, "pull": 5.0, "relax": 0.6,
@@ -67,6 +73,7 @@ var _lid: Node3D                   ## Truhe an der Tauchboot-Strecke
 var _angler: Node3D
 var _flow: Array[Node3D] = []      ## strömendes Wasser am Wasserfall
 var _pals: Array[Node3D] = []      ## Huskys vor dem Schlitten, Pinguine hinter dem Schwan
+var _legs: Array[Node3D] = []      ## Beine der Flitzer
 var _goal := 0.0
 var _hit := 0.0
 var hits := 0
@@ -117,6 +124,19 @@ func _build() -> void:
 				_spin[i].add_child(a)
 				part("husky_dog%d" % ((i * 2 + int(x > 0.0)) % 3) if id == "husky" else "skate_pin%d" % (i % 3), a)
 				_pals.push_back(a)
+	if id == "raptors":
+		for i: int in _c.n:
+			var a := Node3D.new()
+			a.position = Vector3(0, 0.0, 1.98)
+			_spin[i].add_child(a)
+			part("raptors_runner%d" % (i % 3), a)
+			for g: float in [1.0, -1.0]:
+				var l := Node3D.new()
+				l.position = Vector3(g * 0.17, 0.66, -0.16)
+				a.add_child(l)
+				part("raptors_leg%d" % (i % 3), l)
+				_legs.push_back(l)
+			_pals.push_back(a)
 	if id == "turtles":
 		for i: int in _c.n:
 			for q in 4:                            # vorn rechts, vorn links, hinten rechts, hinten links
@@ -221,6 +241,12 @@ func _place() -> void:
 		elif id == "drake":                      # Flügelschlag, bergauf kräftiger
 			var up := clampf(_path.slope(_c.at + _s[0]) + 0.3, 0.1, 1.0)
 			_pals[i].rotation.z = (0.18 + sin(Game.gtime * lerpf(1.6, 4.2, up * _roll)) * lerpf(0.12, 0.48, _roll)) * (1.0 if i == 0 else -1.0)
+		elif id == "raptors":                    # rennt: Beine im Wechsel, Kopf nickt mit
+			var u := (_s[0] + i * 0.4) * 3.6
+			_pals[i].position.y = absf(cos(u)) * 0.09 * _roll
+			_pals[i].rotation.x = 0.10 * _roll + sin(u * 2.0) * 0.03 * _roll
+			_legs[i * 2].rotation.x = sin(u) * 0.75 * _roll
+			_legs[i * 2 + 1].rotation.x = -sin(u) * 0.75 * _roll
 		elif id == "husky":                      # Galopp: vorn und hinten im Wechsel hoch
 			var u := _s[0] * 3.4 + i * 1.9
 			_pals[i].position.y = absf(sin(u)) * 0.11 * _roll
@@ -289,7 +315,7 @@ func _run(dt: float) -> void:
 			arms_up = true
 			if not _down[i]:
 				_down[i] = true
-				if id in ["flume", "mouse", "bob", "pyramid", "oasis", "ape", "falls", "storm", "moby", "subs"]:
+				if id in ["flume", "mouse", "bob", "pyramid", "oasis", "ape", "falls", "storm", "moby", "subs", "trex", "lavaboat"]:
 					Sfx.at("whee", global_position, 0.5)
 		elif _down[i] and slope > -0.12:
 			_down[i] = false

@@ -88,6 +88,10 @@ func _multi(mesh_name: String) -> MultiMeshInstance3D:
 func rebuild() -> void:
 	track = CoasterTrack.new(style()).build(global_transform, points)
 	track.check(park, self)
+	if editing:
+		park.make_way(track.soft)
+		if park.world.wilds:
+			park.world.wilds.follow()
 	track.loose = editing and not shut
 	_rail.global_transform = Transform3D.IDENTITY
 	_rail.mesh = track.mesh()

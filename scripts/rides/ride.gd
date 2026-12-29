@@ -203,7 +203,7 @@ func _decorate() -> void:
 			if at:
 				_deco(Catalog.mesh(n + "_on"), at)
 	# Wagen bekommen Zierleisten und eine Fahne
-	if id in ["carousel", "ferris"]:
+	if id in ["carousel", "ferris", "eggs"]:
 		return
 	var w := _wagons()
 	for p: Node3D in w:

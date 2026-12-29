@@ -6,11 +6,22 @@ func _init() -> void:
 	var only := Array(OS.get_cmdline_user_args())     # nur Modelle, deren Name so anfängt
 	var all := {}
 	var wild := not only.is_empty() and only.all(func(p: String) -> bool: return p.begins_with("wild_") or p in ["deco_tree__", "deco_pine__", "deco_palm__", "deco_hedge__", "deco_mushroom__", "world_tree__"])
-	if wild:                                          # nur Landschaft: geht viel schneller
+	var file := OS.get_environment("DATEI")           # DATEI=models_dino: nur diese eine Modelldatei bauen, für schnelle Proben
+	if file != "":
+		wild = true
+		(load("res://scripts/gfx/%s.gd" % file) as GDScript).call("add", all)
+	elif wild:                                          # nur Landschaft: geht viel schneller
 		ModelsWild.add(all)
+	elif not only.is_empty() and only.all(func(p: String) -> bool: return p.begins_with("tale_")):
+		ModelsTale.add(all)
+		for name: String in all:
+			if (all[name] as MeshKit).has_meta("from"):
+				ModelsFolk.fit(all[name], all[name].get_meta("from"))
+	elif OS.get_environment("NURLAND") != "":
+		all = Models.all(OS.get_environment("NURLAND"))
 	else:
 		all = Models.all()
-		for land: String in ["desert", "snow", "jungle", "cloud", "deep"]:
+		for land: String in ["desert", "snow", "jungle", "cloud", "deep", "dino"]:
 			all.merge(Models.all(land))
 	var total := 0
 	var land_only := OS.get_environment("NURLAND")   # NURLAND=cloud: nur die Fassungen dieses Landes
@@ -30,8 +41,10 @@ func _init() -> void:
 		if err != OK:
 			push_error("%s: %s" % [name, err])
 		print("%-20s %6d Dreiecke" % [name, k.idx.size() / 3])
-	for l in (0 if wild else 4):
+	for l in (0 if wild and not "insel" in only else 4):
 		for isle: String in Island.STEEP:
+			if OS.has_environment("INSEL") and isle != OS.get_environment("INSEL"):      # nur der Boden eines Landes: INSEL=dino … -- insel
+				continue
 			Island.isle = isle
 			ResourceSaver.save(Island.build_island(l), "res://assets/meshes/island%d%s.res" % [l, "" if isle == "home" else "__" + isle])
 	print("gesamt %d Dreiecke in %d ms" % [total, Time.get_ticks_msec() - t])

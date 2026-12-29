@@ -286,7 +286,7 @@ func check_mission() -> void:
 		if mission < missions().size():
 			say.emit(missions()[mission].tip)
 		else:
-			say.emit("Du hast alle Aufgaben geschafft! Schau auf die Weltkarte: Dort warten neue Inseln!" if isle != "deep" else "Vom Wüstensand bis zum Meeresgrund: Du bist der beste Parkchef der Welt!")
+			say.emit("Du hast alle Aufgaben geschafft! Schau auf die Weltkarte: Dort warten neue Inseln!" if isle != Isles.LIST.back() else "Vom Wüstensand bis in die Urzeit: Du bist der beste Parkchef aller Zeiten!")
 
 
 # --- Vorlesen ----------------------------------------------------------------

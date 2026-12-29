@@ -1,12 +1,12 @@
 class_name MapUi
 extends RefCounted
-## Weltkarte: sechs Länder, Überfahrt, Ankunft.
+## Weltkarte: sieben Länder, Überfahrt, Ankunft.
 
 signal sail
 
-const SPOT := {"home": Vector2(0.10, 0.74), "desert": Vector2(0.27, 0.36), "snow": Vector2(0.43, 0.78), "jungle": Vector2(0.59, 0.32), "cloud": Vector2(0.75, 0.74), "deep": Vector2(0.90, 0.36)}
-const TALL := {"home": Vector2(0.24, 0.86), "desert": Vector2(0.7, 0.75), "snow": Vector2(0.28, 0.58), "jungle": Vector2(0.72, 0.43), "cloud": Vector2(0.28, 0.27), "deep": Vector2(0.74, 0.14)}
-const INK := {"home": Color("8fdc6a"), "desert": Color("f6cf82"), "snow": Color("e9f5ff"), "jungle": Color("4fb562"), "cloud": Color("f3dcff"), "deep": Color("4f9fd6")}
+const SPOT := {"home": Vector2(0.09, 0.74), "desert": Vector2(0.21, 0.33), "snow": Vector2(0.35, 0.78), "jungle": Vector2(0.49, 0.32), "cloud": Vector2(0.63, 0.76), "deep": Vector2(0.77, 0.33), "dino": Vector2(0.91, 0.74)}
+const TALL := {"home": Vector2(0.24, 0.86), "desert": Vector2(0.7, 0.75), "snow": Vector2(0.28, 0.58), "jungle": Vector2(0.72, 0.43), "cloud": Vector2(0.28, 0.27), "deep": Vector2(0.70, 0.17), "dino": Vector2(0.24, 0.11)}
+const INK := {"home": Color("8fdc6a"), "desert": Color("f6cf82"), "snow": Color("e9f5ff"), "jungle": Color("4fb562"), "cloud": Color("f3dcff"), "deep": Color("4f9fd6"), "dino": Color("e08a4a")}
 
 var hud: Hud
 var _pick := ""
@@ -120,7 +120,7 @@ func _detail(v: VBoxContainer) -> void:
 	if _pick == Game.isle:
 		b.add_child(UiKit.label("Hier bist du gerade.", 21, UiKit.SOFT))
 	elif done >= 0:
-		b.add_child(UiKit.button("Abtauchen" if _pick == "deep" else "Hinfahren", "boat", UiKit.GREEN, _go, Vector2(260, 64), 24))
+		b.add_child(UiKit.button("Abtauchen" if _pick == "deep" else "Ab in die Urzeit" if _pick == "dino" else "Hinfahren", "boat", UiKit.GREEN, _go, Vector2(260, 64), 24))
 	elif Game.stars < int(t.stars) and not Game.free_mode():
 		b.add_child(UiKit.icon("lock", 34))
 		b.add_child(UiKit.label("Ab %d Sternen (du hast %d)" % [t.stars, Game.stars], 21, UiKit.SOFT))

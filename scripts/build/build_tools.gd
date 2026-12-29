@@ -511,7 +511,7 @@ func _end_track() -> void:
 			Game.pay(cost)
 			coaster.paid += cost
 		coaster.evacuate()
-		park.update_low(coaster)
+		park.update_low(coaster, not co().on)
 	coaster = null
 	pen.hide()
 	_lever = false

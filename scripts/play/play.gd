@@ -836,7 +836,7 @@ func _peekers(r: HouseRide) -> void:
 			_seen += 3 if e.gold else 1
 			_stars.push_back(e)
 			if _stars.size() == 1 and _seen <= 3 and int(Game.stats.get("house", 0)) < 3 and ui:
-				ui.pop("Tipp die kleinen Geister an!" if r.kind() == "ghost" else "Tipp die kleinen Füchse an!" if r.kind() == "fennek" else "Tipp die kleinen Pinguine an!" if r.kind() == "iglu" else "Tipp die kleinen Frösche an!" if r.kind() == "temple" else "Tipp die kleinen Schäfchen an!" if r.kind() == "dreamland" else "Tipp die kleinen Krebse an!" if r.kind() == "wreck" else "Tipp die frechen Nasen an!", "star")
+				ui.pop(HouseRooms.WHO[r.kind()].tap, "star")
 				Game.count_stat("house")
 		r.tour.fresh.clear()
 	for s in _stars.duplicate():
