@@ -29,6 +29,8 @@ func _ready() -> void:
 	if job.is_empty() and _first:
 		# über einen geteilten Link gekommen: gleich in den Park
 		var link := Web.take_hash()
+		if link.begins_with("messen"):          # Riesenpark zum Messen: #messen am Ende der Adresse, Ergebnis in der Konsole
+			job = {"mode": "free", "demo": false, "messen": true}
 		var s := Share.read(link)
 		gift = Gifts.read(link)
 		if not s.is_empty() and Lands.have(Share.isle_of(s)):
@@ -135,6 +137,13 @@ func _ready() -> void:
 			park.desk.use_tips()
 		else:
 			park.start_layout()
+		if job.has("messen"):
+			ParkMaker.clear(park)
+			ParkMaker.new(park).make({"isle": Game.isle, "size": Park.LANDS, "seed": 1000})
+			park.crowd.prefill(Crowd.MOST)
+			park.meter = [0, 0, 0, Time.get_ticks_msec()]
+			_play()
+			return
 		_play()
 		_welcome(job)
 

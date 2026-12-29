@@ -35,6 +35,10 @@ func _init() -> void:
 		if not (name in ["deco_tree", "world_tree", "deco_pine", "world_pine", "isle_jtree"] or name.begins_with("world_cloud") or name.begins_with("wild_") or name.begins_with("pal_") or name.begins_with("cap_") or name.begins_with("held_") or name.begins_with("toss_") or name.begins_with("litter_") or name.begins_with("hat")):
 			k.bake_ao(1.2 if k.v.size() > 1500 else 0.7, not name.begins_with("carousel_s") or name == "carousel_base")
 		total += k.idx.size() / 3
+		if name == "guest_tiny":           # Farbe und Deckung tragen dort je Gast etwas anderes, die Schattierung zieht nach UV um
+			for i in k.v.size():
+				k.uv[i] = Vector2(k.c[i].a, 0.0)
+				k.c[i] = Color.WHITE
 		if name == "guest_simple" or name.begins_with("guest_hairfar"):
 			ResourceSaver.save(MeshKit.simpler(k.commit().surface_get_arrays(0), 0.52), "res://assets/meshes/%s.res" % name)
 			continue

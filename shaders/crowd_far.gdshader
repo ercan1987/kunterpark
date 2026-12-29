@@ -8,6 +8,7 @@ global uniform float night;
 uniform float since = 0.0;
 varying vec3 tint;
 varying vec3 hemi;
+varying float ao;
 
 const float HIP = 0.283;
 const float SHO = 0.531;
@@ -56,6 +57,7 @@ void vertex() {
 	p.z += dot(c2.xz, go) / s2;
 	VERTEX = p;
 
+	ao = UV.x;
 	vec3 a = COLOR.rgb;
 	float sk = INSTANCE_CUSTOM.z >= 2.0 ? INSTANCE_CUSTOM.z - 2.0 : INSTANCE_CUSTOM.z;
 	float pa = INSTANCE_CUSTOM.w > 1.5 ? fract(INSTANCE_CUSTOM.w) : INSTANCE_CUSTOM.w;
@@ -74,7 +76,7 @@ void vertex() {
 }
 
 void fragment() {
-	ALBEDO = tint * 1.62;
+	ALBEDO = tint * 1.62 * mix(0.55, 1.0, ao);
 	ROUGHNESS = 0.9;
-	EMISSION = tint * hemi * (1.0 - night * 0.6) + tint * night * 0.16;
+	EMISSION = tint * hemi * ao * (1.0 - night * 0.6) + tint * night * 0.16;
 }

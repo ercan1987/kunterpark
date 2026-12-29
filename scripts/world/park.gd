@@ -768,6 +768,8 @@ func litter_count() -> int:
 
 # --- Ablauf --------------------------------------------------------------------
 
+var meter: Array = []              ## [Mikrosekunden Rechnen, Zeichnen, Bilder, seit], nur beim Messen
+
 func _process(dt: float) -> void:
 	dt = minf(dt, 0.1) * Game.speed
 	var left := dt
@@ -784,8 +786,18 @@ func _process(dt: float) -> void:
 		themes.tick(h)
 		parade.tick(h)
 		research.tick(h)
+	var t0 := Time.get_ticks_usec()
 	crowd.tick(dt)
+	var t1 := Time.get_ticks_usec()
 	crowd.draw()
+	if not meter.is_empty():
+		meter[0] += t1 - t0
+		meter[1] += Time.get_ticks_usec() - t1
+		meter[2] += 1
+		var ms: int = Time.get_ticks_msec() - meter[3]
+		if ms > 4000:
+			print("MESSEN Gäste %d: Leute %.1f ms, Zeichnen %.1f ms, %.1f Bilder je Sekunde, Grafikstufe %d" % [crowd.list.size(), meter[0] / 1000.0 / meter[2], meter[1] / 1000.0 / meter[2], meter[2] * 1000.0 / ms, Look.level])
+			meter = [0, 0, 0, Time.get_ticks_msec()]
 	staff.draw()
 	rascals.draw()
 	cams.draw()

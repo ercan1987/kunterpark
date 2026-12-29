@@ -4425,6 +4425,15 @@ func wachstum() -> void:
 	print("WACHS  Ziele genau ", need, " Restweg ", dd, " Geld unter 20/40/60/mehr ", geld)
 	print("WACHS  Zustände ", st, " Bilder ", icons, " Wünsche ", pk.crowd.wishes, " Ziele ", pk.crowd.list.filter(func(g: Guest) -> bool: return g.state == Guest.WALK).reduce(func(a: Dictionary, g: Guest) -> Dictionary: var k: String = "folgt" if g.fam and g.fam.lead != g else "Fleck" if not g.spot.is_empty() else "bummelt" if g.goal == null else "Bahn" if g.goal is Ride else "Bude"; a[k] = a.get(k, 0) + 1; return a, {}), " weg ", pk.desk.today.get("away", 0), " echte Sekunden ", (Time.get_ticks_msec() - t0) / 1000)
 
+func riesig() -> void:
+	# free riesig: volle Riesenparks von nah bis fern, Kasse mit Automaten; Bilder rie_*
+	var pk: Park = main.park; ParkMaker.clear(pk); var m := ParkMaker.new(pk); m.make({"isle": Game.isle, "size": 5, "seed": 1000}); main.hud.root.visible = false
+	pk.desk.level = 5; pk.desk._apply(); sim(1); RenderingServer.render_loop_enabled = false; pk.crowd.prefill(1900); Game.guests = 900; sim(20); RenderingServer.render_loop_enabled = true; pk.set_process(false)
+	for e in [["kasse", Vector3(0, 0, 47), 0.5, 0.45, 17.0], ["weit", Vector3(0, 0, -30), 0.3, 0.62, 70.0], ["mitte", Vector3(0, 0, -10), 0.6, 0.5, 38.0], ["laufen", Vector3(0, 0, 14), 0.0, 0.16, 8.0]]:
+		main.rig.jump(e[1], e[2], e[3], e[4])
+		for i in 6: await get_tree().process_frame; pk.crowd.draw()
+		await shot("rie_" + e[0], 2); print("RIESIG ", e[0], " nah ", pk.crowd._close.size(), " Grenze ", pk.crowd._reach)
+
 func ruckeln() -> void:
 	# demo ruckeln <Gäste>: Springen die Leute in der Ferne, wenn sie neu eingetragen werden? Vergleicht die gezeigten Orte von Bild zu Bild
 	var a2 := OS.get_cmdline_user_args(); var pk: Park = main.park; var c: Crowd = pk.crowd; sim(60); c.prefill(int(a2[2]) if a2.size() > 2 else 250); main.set_process(false); pk.set_process(false)
