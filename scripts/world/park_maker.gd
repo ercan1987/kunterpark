@@ -46,8 +46,7 @@ static func clear(p: Park) -> void:
 	p.low.clear()
 	p.litter.clear()
 	p._litter_dirty = true
-	p.crowd.list.clear()
-	p.crowd.lost = null
+	p.crowd.drop_all()
 	while not p.staff.list.is_empty():
 		p.staff.dismiss(p.staff.list[0])
 	p.paths_changed()

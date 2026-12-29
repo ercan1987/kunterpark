@@ -385,7 +385,7 @@ func neue() -> void:
 	for id in (NEW if pick.is_empty() else pick):
 		var pk: Park = main.park
 		for b in pk.buildings.duplicate(): pk.remove(b, false)
-		pk.crowd.list.clear()
+		pk.crowd.drop_all()
 		road(4, 22, 35, 23)
 		var d := Catalog.item(id)
 		var r: Ride = pk.place(id, Vector2i(20 - d.w / 2, 22 - d.d), 0, true)
@@ -414,7 +414,7 @@ func pruef() -> void:
 		if id == "coaster": continue
 		var pk: Park = main.park
 		for b in pk.buildings.duplicate(): pk.remove(b, false)
-		pk.crowd.list.clear()
+		pk.crowd.drop_all()
 		road(4, 22, 35, 23)
 		var d := Catalog.item(id)
 		var r: Ride = pk.place(id, Vector2i(20 - d.w / 2, 22 - d.d), 0, true)
@@ -509,7 +509,7 @@ func stufen() -> void:
 		for lv in [1, 2, 3]:
 			var pk: Park = main.park
 			for b in pk.buildings.duplicate(): pk.remove(b, false)
-			pk.crowd.list.clear()
+			pk.crowd.drop_all()
 			road(4, 22, 35, 23)
 			var d := Catalog.item(id)
 			var r: Ride = pk.place(id, Vector2i(20 - d.w / 2, 22 - d.d), 0, true)
@@ -549,7 +549,7 @@ func stufenbild() -> void:
 		for lv in [1, 2, 3]:
 			var pk: Park = main.park
 			for b in pk.buildings.duplicate(): pk.remove(b, false)
-			pk.crowd.list.clear()
+			pk.crowd.drop_all()
 			road(4, 22, 35, 23)
 			var d := Catalog.item(id)
 			var r: Building = pk.place(id, Vector2i(20 - d.w / 2, 22 - d.d), 0, true)
@@ -668,7 +668,7 @@ func ruhig() -> void:
 	for id in (Catalog.ids("ride") if only.is_empty() else only):
 		var pk: Park = main.park
 		for b in pk.buildings.duplicate(): pk.remove(b, false)
-		pk.crowd.list.clear()
+		pk.crowd.drop_all()
 		road(4, 22, 35, 23)
 		var d := Catalog.item(id)
 		var r: Ride = pk.place(id, Vector2i(20 - d.w / 2, 22 - d.d), 0, true)
@@ -2677,7 +2677,7 @@ func richtung() -> void:
 	for id in (Catalog.ids("ride") if only.is_empty() else only):
 		var pk: Park = main.park
 		for b in pk.buildings.duplicate(): pk.remove(b, false)
-		pk.crowd.list.clear()
+		pk.crowd.drop_all()
 		road(4, 22, 35, 23)
 		var d := Catalog.item(id)
 		var r: Ride = pk.place(id, Vector2i(20 - d.w / 2, 22 - d.d), 0, true)
@@ -2714,7 +2714,7 @@ func sitzblick() -> void:
 	for id in (Catalog.ids("ride") if only.is_empty() else only):
 		var pk: Park = main.park
 		for b in pk.buildings.duplicate(): pk.remove(b, false)
-		pk.crowd.list.clear()
+		pk.crowd.drop_all()
 		road(4, 22, 35, 23)
 		var d := Catalog.item(id)
 		var r: Ride = pk.place(id, Vector2i(20 - d.w / 2, 22 - d.d), 0, true)
@@ -2752,7 +2752,7 @@ func portionen() -> void:
 	await get_tree().process_frame
 	var p: PlayerGuest = main.rig.player
 	var pk: Park = main.park
-	pk.crowd.list = pk.crowd.list.filter(func(g: Guest) -> bool: return g.is_player)
+	pk.crowd.only(pk.crowd.list.filter(func(g: Guest) -> bool: return g.is_player))
 	pk.director.hold = true
 	p.pos = Vector3(-30, 0, 10); p.hidden = true
 	var i := 0
@@ -3040,7 +3040,7 @@ func fahrtfotos() -> void:
 	for id in (Catalog.ids("ride") if only.is_empty() else only):
 		if id in ["stage", "puppet"]: continue
 		for b in pk.buildings.duplicate(): pk.remove(b, false)
-		pk.crowd.list = [p] as Array[Guest]
+		pk.crowd.only([p] as Array[Guest])
 		road(4, 22, 35, 23)
 		var d := Catalog.item(id)
 		var r: Ride = pk.place(id, Vector2i(20 - d.w / 2, 22 - d.d), 0, true)
@@ -3711,7 +3711,7 @@ func ratlos() -> void:
 	main.hud.root.visible = true; main.rig.jump(Vector3(6, 0, 66), 0.0, 1.2, 84.0); await shot("ra_0", 6)
 	for y in Outside.H: for x in Outside.W: if o.at(Vector2i(x, y)) == Outside.PATH and not Outside.fixed(Vector2i(x, y)): o.ground[y * Outside.W + x] = Outside.GRASS
 	o._net(); print("abgeschnitten: ", o.sites.values().filter(func(s): return s.cut).map(func(s): return s.kind))
-	for g in main.park.crowd.list.duplicate(): if not g.is_player: main.park.crowd.list.erase(g)
+	for g in main.park.crowd.list.duplicate(): if not g.is_player: main.park.crowd.drop(g)
 	var says := []; Game.say.connect(func(t): says.push_back(t)); var most := 0; var m0: float = Game.happiness
 	for k in 1600:
 		sim(0.05); most = maxi(most, main.park.crowd.list.filter(func(g): return g.astray).size())
@@ -4092,7 +4092,7 @@ func neubahn() -> void:
 	for id in OS.get_cmdline_user_args().slice(2):
 		for l in ls:
 			for b in pk.buildings.duplicate(): pk.remove(b, false)
-			pk.crowd.list = [] as Array[Guest]
+			pk.crowd.only([] as Array[Guest])
 			road(8, 22, 31, 23)
 			var d := Catalog.item(id)
 			var r: Ride = pk.place(id, Vector2i(20 - d.w / 2, 22 - d.d), 0, true)
@@ -4193,7 +4193,7 @@ func nahbau() -> void:
 	main.hud.root.visible = false; var pk: Park = main.park; main.rig.set_process(false); main.rig.cam.projection = Camera3D.PROJECTION_PERSPECTIVE
 	for id in OS.get_cmdline_user_args().slice(2):
 		for b in pk.buildings.duplicate(): pk.remove(b, false)
-		pk.crowd.list.clear()
+		pk.crowd.drop_all()
 		var d := Catalog.item(id); var b: Building = pk.place(id, Vector2i(20 - d.w / 2, 20 - d.d), 0, true)
 		for i in range(2, 1 + (int(OS.get_environment("L")) if OS.get_environment("L") != "" else 1)): b.set_level(i)
 		if b is Ride:
@@ -4375,6 +4375,26 @@ func gesichter() -> void:
 	Game.gtime += 0.33; main.park.crowd.draw(); RenderingServer.global_shader_parameter_set("gtime", Game.gtime)
 	await shot("ges_c", 3)
 
+func ruckeln() -> void:
+	# demo ruckeln <Gäste>: Springen die Leute in der Ferne, wenn sie neu eingetragen werden? Vergleicht die gezeigten Orte von Bild zu Bild
+	var a2 := OS.get_cmdline_user_args(); var pk: Park = main.park; var c: Crowd = pk.crowd; sim(60); c.prefill(int(a2[2]) if a2.size() > 2 else 250); main.set_process(false); pk.set_process(false)
+	var was := {}; var n := 0; var big := {}; var worst := 0.0; var sumd := 0.0; var dt := 1.0 / 60.0; var ex := []
+	for i in 1200:
+		Game.gtime += dt; pk._process(dt)
+		if i < 300: continue
+		var now := {}
+		for g in c.list:
+			if g.near or g.slot < 0 or g.hidden: continue
+			var o := g.slot * 20; var b: PackedFloat32Array = c._tb; var w := Game.gtime - c._since
+			var p := Vector2(b[o + 3] + b[o + 1] * 20.0 * w, b[o + 11] + b[o + 9] * 20.0 * w); now[g] = [p, g.state]
+			if was.has(g) and g.state != Guest.RIDE and was[g][1] != Guest.RIDE:
+				var d: float = p.distance_to(was[g][0]); n += 1; sumd += d; worst = maxf(worst, d)
+				if d > 0.12:
+					big[g.state] = big.get(g.state, 0) + 1
+					if ex.size() < 24 and randf() < 0.05: ex.push_back([g.state, was[g][1], snappedf(d, 0.01), g.vel, g.over, g.pose])
+		was = now
+	print("RUCK Bilder ", n, " Weg je Bild im Mittel ", sumd / n, " größter ", worst, " Sprünge über 0.12 je Zustand ", big, " ", ex)
+
 func menge() -> void:
 	# demo menge <Gäste>: Was kostet ein Bild? Millisekunden je Teil des Parks, mit so vielen Gästen (headless rechnet nur, mit Bild auch das Zeichnen)
 	var a2 := OS.get_cmdline_user_args(); var want := int(a2[2]) if a2.size() > 2 else 250
@@ -4388,7 +4408,7 @@ func menge() -> void:
 	for i in 300: c.tick(0.05); for b in pk.buildings: if b is Ride or b is Shop: b.tick(0.05)
 	print("LAST eingelaufen in ", Time.get_ticks_msec() - tt)
 	var st := {}; for g in c.list: st[g.state] = st.get(g.state, 0) + 1
-	print("LAST Gäste ", c.list.size(), " Zustände ", st)
+	print("LAST Gäste ", c.list.size(), " Zustände ", st, " nah ", c._close.size(), " Fahrer ", c._riders.size(), " Blasen ", c._moods.size(), " Ballons ", c._balls.size(), " Stufe ", Look.level, " Schlag ", c.beat)
 	var parts := {"crowd": func() -> void: c.tick(0.05), "draw": func() -> void: c.draw(), "bauten": func() -> void: for b in pk.buildings: b.tick(0.05), "staff": func() -> void: pk.staff.tick(0.05), "staffdraw": func() -> void: pk.staff.draw(), "rascals": func() -> void: pk.rascals.tick(0.05), "cams": func() -> void: pk.cams.tick(0.05), "outside": func() -> void: pk.outside.tick(0.05), "rest": func() -> void: pk.themes.tick(0.05); pk.parade.tick(0.05); pk.research.tick(0.05)}
 	var sum := {}; var top := {}
 	for i in 200:

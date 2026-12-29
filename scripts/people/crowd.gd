@@ -7,6 +7,7 @@ const ROOM := [300, 500, 800, 1150, 1550, MOST]  ## so viele passen auf die Inse
 const MAX := 420                   ## Platz für die fein gezeichneten Leute in der Nähe, die Listen wachsen bei Bedarf
 const BEAT := 0.2                  ## in der Ferne denkt jeder nur so oft (Sekunden Spielzeit), dazwischen läuft er auf der Grafikkarte weiter
 const NIGH := [26.0, 34.0, 46.0, 58.0]  ## bis hier (Abstand) die großen Figuren, je Grafikstufe; dahinter guest_tiny
+const NIGH_MOST := [70, 120, 200, 300]     ## und höchstens so viele: Steht alles voll, rückt die Grenze näher heran
 const SOFT := 200.0
 const ICON_MAX := 460
 const HATS := 22
@@ -45,6 +46,7 @@ var _riders: Array[Guest] = []     ## sitzen weit weg in einer Bahn, müssen als
 var _moods: Array[Guest] = []      ## weit weg, aber mit Bild über dem Kopf
 var _balls: Array[Guest] = []      ## weit weg mit Ballon
 var _eye := Vector3.ZERO
+var _reach := 40.0                 ## Grenze zwischen nah und fern, siehe NIGH
 var _look := Basis.IDENTITY
 var _tan := Vector2.ONE
 var _seen := Basis.IDENTITY
@@ -550,7 +552,7 @@ func _live(dt: float) -> void:
 	clock += dt
 	beat = clampf(BEAT * sqrt(maxf(Game.speed, 1.0)) * (1.6 if Look.level < 2 else 1.0), BEAT, 0.45)
 	Guest.world_now(park)
-	for g in _close.duplicate():
+	for g: Guest in _close.duplicate():
 		if g.near:
 			_step(g)
 	var n := list.size()
@@ -579,9 +581,11 @@ func _step(g: Guest) -> void:
 	var owed := minf(clock - g.last, 1.2)
 	g.last = clock
 	while owed > 0.0001:
-		var h := minf(owed, 0.45)
+		var h := minf(owed, 0.1 if g.near else 0.45)
 		owed -= h
 		g.tick(h)
+		if not g.near and g.vel == Vector2.ZERO and g.state in [Guest.WALK, Guest.ARRIVE, Guest.LEAVE]:
+			g.tick(0.0)            # gerade angekommen: gleich die neue Richtung holen
 		if g.state == Guest.GONE:
 			_gone(g)
 			return
@@ -608,6 +612,13 @@ func drop_all() -> void:
 	for g in list.duplicate():
 		drop(g)
 	lost = null
+
+
+## Nur diese Leute bleiben (für Prüfungen).
+func only(l: Array[Guest]) -> void:
+	drop_all()
+	for g in l:
+		join(g)
 
 
 func tick(dt: float) -> void:
@@ -748,7 +759,9 @@ func _wants_near(g: Guest) -> bool:
 	var d := v.length_squared()
 	if d < 90.0 or spot != Vector3.ZERO and g.pos.distance_squared_to(spot) < NEAR:
 		return true
-	var far: float = NIGH[clampi(Look.level, 0, 3)] + (4.0 if g.near else 0.0)
+	if g.state == Guest.BOARD and d < 6400.0 and _close.size() < 420:      # der Hüpfer in den Sitz
+		return true
+	var far := _reach + (3.0 if g.near else 0.0)
 	if d > far * far:
 		return false
 	var z := -v.dot(_look.z)
@@ -776,6 +789,7 @@ func _leave_slot(g: Guest) -> void:
 		_tb[g.slot * 20 + k] = 0.0
 	_free.push_back(g.slot)
 	g.slot = -1
+	g.seen_t = -1.0
 	_tiny_dirty = true
 
 
@@ -805,25 +819,46 @@ func _enter_slot(g: Guest) -> void:
 		if not g.rides_far:
 			g.rides_far = true
 			_riders.push_back(g)
+		g.seen_t = -1.0
 		return
 	var c := cos(g.yaw) * g.scale
 	var s := sin(g.yaw) * g.scale
 	var away := g.hidden or Look.level < 2 and (g.slot % 2 == 1 if Look.level == 1 else g.slot % 3 > 0)     # schwache Geräte zeigen in der Ferne nur jeden zweiten oder dritten
 	var f := 0.0 if away else 1.0
+	# Gezeigt wird er von dort, wo er gerade zu sehen ist, dorthin, wo er beim nächsten Schritt sein wird. So springt niemand.
+	var p := far_pos(g)
+	var v := Vector2(g.pos.x - p.x, g.pos.z - p.z) / beat + g.vel
+	if g.seen_t < 0.0 or absf(g.pos.x - p.x) + absf(g.pos.z - p.z) > 2.2 or Game.gtime - g.seen_t > beat * 3.0:
+		p = g.pos
+		v = g.vel
+	elif v.length_squared() < 0.002:
+		v = Vector2.ZERO
+	p.y = g.pos.y
+	g.seen_at = p
+	g.seen_vel = v
+	g.seen_t = Game.gtime
+	v *= f
 	var w := Game.gtime - _since
 	_tb[o] = c * f
-	_tb[o + 1] = g.vel.x * 0.05 * f
+	_tb[o + 1] = v.x * 0.05
 	_tb[o + 2] = s * f
-	_tb[o + 3] = g.pos.x - g.vel.x * w
+	_tb[o + 3] = p.x - v.x * w
 	_tb[o + 4] = 0.0
 	_tb[o + 5] = g.scale * f
 	_tb[o + 6] = 0.0
-	_tb[o + 7] = g.pos.y
+	_tb[o + 7] = p.y
 	_tb[o + 8] = -s * f
-	_tb[o + 9] = g.vel.y * 0.05 * f
+	_tb[o + 9] = v.y * 0.05
 	_tb[o + 10] = c * f
-	_tb[o + 11] = g.pos.z - g.vel.y * w
+	_tb[o + 11] = p.z - v.y * w
 	_paint_slot(o, g)
+
+
+## Wo er in der Ferne gerade zu sehen ist.
+func far_pos(g: Guest) -> Vector3:
+	if g.seen_t < 0.0 or g.state == Guest.RIDE:
+		return g.pos
+	return g.seen_at + Vector3(g.seen_vel.x, 0, g.seen_vel.y) * (Game.gtime - g.seen_t)
 
 
 func _paint_slot(o: int, g: Guest) -> void:
@@ -883,6 +918,13 @@ func _camera() -> void:
 		return
 	_eye = cam.global_position
 	_look = cam.global_basis.orthonormalized()
+	var lv := clampi(Look.level, 0, 3)
+	var many: int = NIGH_MOST[lv]
+	if _close.size() > many:
+		_reach = maxf(13.0, _reach * (0.90 if _close.size() > many * 1.5 else 0.97))
+	elif _close.size() < many * 0.75:
+		_reach = minf(NIGH[lv], _reach + 0.4)
+	_reach = minf(_reach, NIGH[lv])
 	var px := get_viewport().get_visible_rect().size
 	var k := tan(deg_to_rad(cam.fov) * 0.5)
 	_tan = Vector2(k * px.x / maxf(1.0, px.y), k) if cam.keep_aspect == Camera3D.KEEP_HEIGHT else Vector2(k, k * px.y / maxf(1.0, px.x))
@@ -1084,7 +1126,7 @@ func i_far(bb: PackedFloat32Array, bn: int) -> void:
 		elif not g.hidden and (_bn + 1) * 20 <= bb.size():
 			var c := cos(g.yaw) * g.scale
 			var s := sin(g.yaw) * g.scale
-			var p := g.pos + Vector3(g.vel.x, 0, g.vel.y) * (clock - g.last)
+			var p := far_pos(g)
 			_put(bb, _bn * 20, Basis(Vector3(c, 0, -s), Vector3(0, g.scale, 0), Vector3(s, 0, c)), p, g.balloon_col, g)
 			bb[_bn * 20 + 16] = 0.0
 			bb[_bn * 20 + 17] = floorf(g.pose + 0.1) + fposmod(g.phase, 1.0) * 0.9
@@ -1103,7 +1145,7 @@ func _far_moods(un: int) -> int:
 			_moods.remove_at(i)
 		elif not g.hidden and un < ICON_MAX:
 			var a := g.mood.size()
-			var p := g.pos + Vector3(g.vel.x, 0, g.vel.y) * (clock - g.last)
+			var p := far_pos(g)
 			_bubble.set_instance_transform(un, Transform3D(Basis.IDENTITY.scaled(Vector3.ONE * a), p + Vector3.UP * (1.25 * g.scale + 0.55)))
 			_bubble.set_instance_custom_data(un, Color(maxi(0, ICONS.find(g.mood.icon)), minf(1.0, a), 0, 0))
 			un += 1

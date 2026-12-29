@@ -763,7 +763,6 @@ func _process(dt: float) -> void:
 		for b in buildings:
 			b.tick_works(h)
 			b.tick(h)
-		crowd.tick(h)
 		staff.tick(h)
 		rascals.tick(h)
 		cams.tick(h)
@@ -771,6 +770,7 @@ func _process(dt: float) -> void:
 		themes.tick(h)
 		parade.tick(h)
 		research.tick(h)
+	crowd.tick(dt)
 	crowd.draw()
 	staff.draw()
 	rascals.draw()

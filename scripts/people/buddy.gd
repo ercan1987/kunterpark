@@ -100,7 +100,7 @@ func quit() -> void:
 		plan = null
 	tag.queue_free()
 	crown.queue_free()
-	crowd.list.erase(self)
+	crowd.drop(self)
 
 
 static func _f(v: Variant, lo: float, hi: float) -> float:

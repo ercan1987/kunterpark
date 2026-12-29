@@ -137,6 +137,9 @@ var near := false                  ## wird fein gezeichnet und lebt jedes Bild, 
 var slot := -1                     ## Platz in der Fernliste
 var last := 0.0                    ## bis hierhin hat er gelebt (Crowd.clock)
 var vel := Vector2.ZERO            ## Tempo in x und z, damit er in der Ferne zwischen zwei Schritten weiterläuft
+var seen_at := Vector3.ZERO        ## wo er in der Ferne gezeigt wird, mit welchem Tempo und seit wann (Game.gtime)
+var seen_vel := Vector2.ZERO
+var seen_t := -1.0
 var over := 0.0                    ## Weg, der beim letzten Schritt übrig blieb
 var rides_far := false
 var flies_far := false
@@ -198,6 +201,13 @@ const FELT := {"heart": THRILLED, "star": THRILLED, "party": THRILLED, "smile": 
 const FACE_NAME := ["traurig", "zufrieden", "fröhlich", "begeistert", "wütend", "müde", "mir ist übel", "ängstlich", "ich muss dringend", "hungrig oder durstig", "gelangweilt", "staunend", "zum Weinen"]
 var face := GLAD
 var _face_t := 0.0
+
+
+func _make_face(dt: float) -> void:
+	_face_t -= dt
+	if _face_t <= 0.0:
+		_face_t = 0.4 if near else 1.0
+		face = _look_on_face()
 
 
 func _look_on_face() -> int:
@@ -364,10 +374,7 @@ func tick(dt: float) -> void:
 	ate = maxf(0.0, ate - dt)
 	dizzy = maxf(0.0, dizzy - dt * 0.012)
 	mood.tick(dt)
-	_face_t -= dt
-	if _face_t <= 0.0:
-		_face_t = 0.4 if near else 1.0
-		face = _look_on_face()
+	_make_face(dt)
 	if icon_t > 0.0:
 		icon_t -= dt
 	var bad := maxf(0.0, hunger - 75.0) + maxf(0.0, thirst - 75.0) + maxf(0.0, toilet - 75.0) + maxf(0.0, tired - 80.0) * 0.8
