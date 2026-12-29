@@ -37,7 +37,7 @@ func _init() -> void:
 		if name == "guest_simple" or name.begins_with("guest_hairfar"):
 			ResourceSaver.save(MeshKit.simpler(k.commit().surface_get_arrays(0), 0.52), "res://assets/meshes/%s.res" % name)
 			continue
-		var err := ResourceSaver.save(k.commit_lods() if not (name.begins_with("guest") or name.begins_with("held_") or name.begins_with("hat") or name in ModelsTale.FIGURES.map(func(f: String) -> String: return "tale_" + f)) else k.commit(true), "res://assets/meshes/%s.res" % name)
+		var err := ResourceSaver.save(k.commit_lods() if not (name.begins_with("guest") or name.begins_with("held_") or name.begins_with("hat") or name in (ModelsTale.FIGURES + ModelsHost.DRESS.keys()).map(func(f: String) -> String: return "tale_" + f)) else k.commit(true), "res://assets/meshes/%s.res" % name)
 		if err != OK:
 			push_error("%s: %s" % [name, err])
 		print("%-20s %6d Dreiecke" % [name, k.idx.size() / 3])

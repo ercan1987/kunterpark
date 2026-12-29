@@ -4373,6 +4373,31 @@ func gesichter() -> void:
 	Game.gtime += 0.33; main.park.crowd.draw(); RenderingServer.global_shader_parameter_set("gtime", Game.gtime)
 	await shot("ges_c", 3)
 
+func helfer3() -> void:
+	# demo helfer3: die drei Entwürfe für den Helfer im Park, jeder nah und in mehreren Haltungen (Helfer h3_<name>, Stimmungen h3_<name>_<n>)
+	seed(5); main.park.season.fix = "summer"; main.park.season.update(true); sim(40)
+	Game.day = 0.36; main.world._update_day(); main.hud.root.visible = false
+	Game.speed = 0.0; main.set_process(false); main.park.crowd.set_process(false)
+	for g: Guest in main.park.crowd.list:
+		g.mood.t = -1.0
+		if g.pos.distance_to(Vector3(-8.7, 0, 20.6)) < 6.0: g.hidden = true
+	main.park.crowd.draw()
+	var a: Array[Actor] = []
+	for w: String in ["theo", "flora", "oskar"]:
+		var q := Actor.new(w); main.park.add_child(q); a.push_back(q); q.position = Vector3(-12.3 + 1.25 * a.size(), 0, 20.2)
+	var tick := func(n: int) -> void:
+		RenderingServer.render_loop_enabled = false
+		for i in n: Game.gtime += 0.05; RenderingServer.global_shader_parameter_set("gtime", Game.gtime); await get_tree().process_frame
+		RenderingServer.render_loop_enabled = true
+	await tick.call(6)
+	for q in a:
+		for o in a: o.visible = o == q
+		q.position = Vector3(-9.8, 0, 20.2); main.rig.jump(Vector3(-9.8, 0.40, 20.2), 0.0, 0.16, 2.9)
+		q.face = 0.32; q.pose = 0; q.mood = 2; await tick.call(24); await shot("h3_" + q.who, 5)
+		var i := 0
+		for e in [[4, 3], [0, 0], [0, 7], [0, 11]]:
+			q.pose = e[0]; q.mood = e[1]; q.face = [0.25, 0.1, -0.1, 0.0][i]; await tick.call(16); i += 1; await shot("h3_%s_%d" % [q.who, i], 3)
+
 func leer() -> void:
 	# demo leer: der Park ohne Oberfläche, als Grund für Entwürfe
 	sim(60); Game.day = 0.36; main.world._update_day(); main.hud.root.visible = false

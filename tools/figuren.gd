@@ -13,7 +13,7 @@ func _ready() -> void:
 	e.background_color = Color("bfe0ee")
 	e.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	e.ambient_light_color = Color("dfe9ff")
-	e.ambient_light_energy = 0.20
+	e.ambient_light_energy = 0.20 if OS.get_environment("HELL") == "" else float(OS.get_environment("HELL"))
 	e.tonemap_mode = Environment.TONE_MAPPER_LINEAR
 	add_child(env)
 	var sun := DirectionalLight3D.new()
@@ -94,7 +94,7 @@ func _game(cam: Camera3D) -> void:
 		for n: String in a[i].get_slice(":", 0).split("+"):
 			var m := ShaderMaterial.new()
 			m.shader = load("res://shaders/crowd.gdshader")
-			m.set_shader_parameter("shirt", {"tale_gerti": Color("d86f9c"), "tale_uhu": Color("b08a5e"), "tale_fennek": Color("e9b878"), "tale_pinguin": Color("54607c"), "tale_faultier": Color("b59a7a"), "tale_schaf": Color("fbf5ea"), "rascal": Color("8f8a99"), "staff_mascot": Color("ff7fb0")}.get(n, Color("9fc4e8") if n.begins_with("staff") or n.begins_with("tale") else Color.WHITE))
+			m.set_shader_parameter("shirt", {"tale_gerti": Color("d86f9c"), "tale_uhu": Color("b08a5e"), "tale_fennek": Color("e9b878"), "tale_pinguin": Color("54607c"), "tale_faultier": Color("b59a7a"), "tale_schaf": Color("fbf5ea"), "rascal": Color("8f8a99"), "staff_mascot": Color("ff7fb0"), "tale_theo": Color("e8823a"), "tale_flora": Color("ff8ea6"), "tale_oskar": Color("dfa040")}.get(n, Color("9fc4e8") if n.begins_with("staff") or n.begins_with("tale") else Color.WHITE))
 			var mm := MultiMesh.new()
 			mm.transform_format = MultiMesh.TRANSFORM_3D
 			mm.use_colors = true
@@ -118,7 +118,8 @@ func _game(cam: Camera3D) -> void:
 	cam.position = Vector3((per - 1) * 0.475, 0.70 - (rows - 1) * 0.875 + 1.2, 12)
 	cam.look_at(cam.position + Vector3(0, -1.2, -12))
 	cam.make_current()
-	get_window().size = Vector2i(per * 230, int(rows * 1.75 / 0.95 * 230))
+	var px := int(OS.get_environment("PX")) if OS.get_environment("PX") != "" else 230
+	get_window().size = Vector2i(per * px, int(rows * 1.75 / 0.95 * px))
 	for q in 6:
 		await get_tree().process_frame
 	await RenderingServer.frame_post_draw

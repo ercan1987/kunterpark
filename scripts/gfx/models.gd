@@ -60,6 +60,7 @@ static func all(where := "") -> Dictionary:
 	ModelsFilm.add(o)
 	ModelsGrow.add(o)
 	ModelsTale.add(o)
+	ModelsHost.add(o)
 	ModelsWatch.add(o)
 	ModelsPlay.add(o)
 	ModelsFair.add(o)
