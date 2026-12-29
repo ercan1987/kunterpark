@@ -22,31 +22,6 @@ func on() -> bool:
 	return _ui != null
 
 
-## Karte „Kamerabilder“ in der Helferleiste.
-func card() -> Button:
-	var b := Button.new()
-	b.custom_minimum_size = Vector2(142, 172)
-	b.mouse_filter = Control.MOUSE_FILTER_PASS
-	UiKit.style_button(b, Color("e6dcff"), 22, 6)
-	var v := UiKit.col(4)
-	v.set_anchors_preset(Control.PRESET_FULL_RECT)
-	v.offset_bottom = -9
-	v.alignment = BoxContainer.ALIGNMENT_CENTER
-	var ic := UiKit.icon("tv", 84)
-	ic.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	v.add_child(ic)
-	var n := hud.park.cams.list.size()
-	for t: String in ["Kamerabilder", "%d Kamera%s" % [n, "s" if n > 1 else ""]]:
-		var l := UiKit.label(t, 18, UiKit.INK, UiKit.bold)
-		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		v.add_child(l)
-	b.add_child(v)
-	b.pressed.connect(func() -> void:
-		Sfx.ui("camera", 0.7)
-		open(0))
-	return b
-
-
 func open(i: int) -> void:
 	var n := hud.park.cams.list.size()
 	if n == 0 or hud.rig.mode != CamRig.ORBIT:

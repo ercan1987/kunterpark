@@ -28,7 +28,7 @@ func card(kind: String) -> Button:
 	b.set_meta("id", kind)
 	b.mouse_filter = Control.MOUSE_FILTER_PASS
 	b.tooltip_text = t.text
-	UiKit.style_button(b, Color("e4e0ec") if lock else Color("eaf6ff"), 22, 6)
+	UiKit.style_button(b, Color("efe0c0") if lock else Color("ffffff"), 22, 6)
 	var v := UiKit.col(0)
 	v.set_anchors_preset(Control.PRESET_FULL_RECT)
 	v.offset_top = 4
@@ -56,7 +56,7 @@ func card(kind: String) -> Button:
 		r.add_child(UiKit.label("braucht Straße", 16, UiKit.SOFT, UiKit.bold))
 	else:
 		r.add_child(UiKit.icon("coin", 22))
-		var pr := UiKit.label(UiKit.num(t.cost[0]), 18, UiKit.INK if Game.can_pay(t.cost[0]) else Color("e2455a"), UiKit.bold)
+		var pr := UiKit.label(UiKit.num(t.cost[0]), 18, UiKit.INK if Game.can_pay(t.cost[0]) else Color("c4322a"), UiKit.bold)
 		r.add_child(pr)
 		b.set_meta("price", pr)
 		b.set_meta("cost", int(t.cost[0]))
@@ -278,5 +278,5 @@ func _fee_row(s: Outside.Site) -> Control:
 	r.add_child(f)
 	hud._info_live.push_back(func() -> void:
 		l.text = str(s.fee)
-		f.texture = Catalog.icon("smile" if s.fee <= 5 else "meh" if s.fee <= 9 else "sad"))
+		UiKit.put(f, "smile" if s.fee <= 5 else "meh" if s.fee <= 9 else "sad"))
 	return r

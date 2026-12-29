@@ -2,7 +2,7 @@ class_name MeetUi
 extends RefCounted
 ## Fenster rund ums Treffen: Eltern fragen, Treffpunkt, Park öffnen, zum Freund reisen, Geschenke.
 
-const PARK := Color("c07bf0")
+const PARK := Color("6b3563")
 
 var hud: Hud
 var meet: Meet
@@ -135,7 +135,7 @@ func plaza() -> void:
 func _pics(v: VBoxContainer, code: Array, size := 92) -> void:
 	var r := _center(v)
 	for i in 4:
-		var p := UiKit.panel(Color("fff1c4") if i < code.size() else Color("ece6f5"), 24, 10)
+		var p := UiKit.panel(Color("ffedb8") if i < code.size() else Color("ead6ae"), 24, 10)
 		p.custom_minimum_size = Vector2(size + 24, size + 24)
 		if i < code.size():
 			p.add_child(UiKit.icon(Net.PICS[code[i]], size))
@@ -279,13 +279,13 @@ func refresh() -> void:
 		if meet.co.active():
 			t = "Ihr baut zusammen" + ("" if meet.co.party else "  ·  %d von %d" % [mini(meet.co.count(), Together.GOAL), Together.GOAL])
 		if not hud.days.notes.has("treffen") or (hud.days.notes.treffen as Button).text != t:
-			hud.days.note("treffen", t, "handshake" if meet.co.active() else "door", Color("cfeeff"), _party)
+			hud.days.note("treffen", t, "handshake" if meet.co.active() else "door", Color("e0efec"), _party)
 	else:
 		hud.days.drop("treffen")
 	var g := Gifts.all().size()
 	if g > 0 and Game.mode != "visit":
 		if not hud.days.notes.has("kiste"):
-			hud.days.note("kiste", "Du hast Geschenke bekommen!", "present", Color("ffe08a"), box)
+			hud.days.note("kiste", "Du hast Geschenke bekommen!", "present", Color("ffd36a"), box)
 	else:
 		hud.days.drop("kiste")
 	if _bar and is_instance_valid(_bar):
@@ -295,7 +295,7 @@ func refresh() -> void:
 
 ## Beim Aufbau der Besucheranzeige aufgerufen.
 func bar(parent: Control) -> void:
-	_bar = UiKit.button("Nur du", "handshake", Color("fff1c4"), _party, Vector2(270, 48), 18, "Wer ist hier?")
+	_bar = UiKit.button("Nur du", "handshake", Color("ffedb8"), _party, Vector2(270, 48), 18, "Wer ist hier?")
 	_bar.set_anchors_preset(Control.PRESET_CENTER_TOP)
 	_bar.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	var y := 80.0 if hud.root.size.x > 900.0 else 158.0
@@ -408,7 +408,7 @@ func _wishes() -> void:
 	var w: Dictionary = meet.co.wishes[0]
 	var t := "%s hat einen Bauwunsch" % Net.people.get(w.id, {"name": "Dein Freund"}).name
 	if not hud.days.notes.has("wunsch_bau") or (hud.days.notes.wunsch_bau as Button).text != t:
-		hud.days.note("wunsch_bau", t, "question", Color("ffe08a"), _wish)
+		hud.days.note("wunsch_bau", t, "question", Color("ffd36a"), _wish)
 
 
 func _wish() -> void:
@@ -442,7 +442,7 @@ func _co_changed() -> void:
 		_was_on = on
 		hud.close_tray()
 		hud.show_building(null)
-		for k: String in ["staff", "book"]:
+		for k: String in ["staff", "book", "find"]:
 			(hud._main[k] as Button).visible = not on
 		hud._day_btn.visible = not on
 		hud._speed.visible = not on
@@ -510,7 +510,7 @@ func _pic(icon: String, s: int) -> Control:
 var _what := "thing"
 var _greet := 0
 
-func _tile(g: GridContainer, tex: Texture2D, text: String, cb: Callable, c := Color("eaf6ff")) -> void:
+func _tile(g: GridContainer, tex: Texture2D, text: String, cb: Callable, c := Color("ffffff")) -> void:
 	var b := Button.new()
 	b.custom_minimum_size = Vector2(122, 116)
 	UiKit.style_button(b, c, 20, 5)
@@ -569,7 +569,7 @@ func _wrap(e: Dictionary) -> void:
 	hud.saves.note(v, Gifts.title(g), 21)
 	var gr := _center(v)
 	gr.add_child(UiKit.label("Dazu ein Gruß:", 19, UiKit.SOFT))
-	gr.add_child(UiKit.button("„%s“" % Gifts.GREET[_greet], "", Color("fff1c4"), func() -> void:
+	gr.add_child(UiKit.button("„%s“" % Gifts.GREET[_greet], "", Color("ffedb8"), func() -> void:
 		_greet = (_greet + 1) % Gifts.GREET.size()
 		_wrap(e), Vector2(400, 54), 18, "Antippen für einen anderen Gruß"))
 	var r := _center(v)

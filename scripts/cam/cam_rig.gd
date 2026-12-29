@@ -166,9 +166,13 @@ func _process(dt: float) -> void:
 		ORBIT:
 			var key := Input.get_vector("ui_left", "ui_right", "ui_up", "ui_down")
 			key += Vector2(float(Input.is_physical_key_pressed(KEY_D)) - float(Input.is_physical_key_pressed(KEY_A)), float(Input.is_physical_key_pressed(KEY_S)) - float(Input.is_physical_key_pressed(KEY_W)))
+			if get_viewport().gui_get_focus_owner() is LineEdit:      # beim Tippen fährt die Kamera nicht mit
+				key = Vector2.ZERO
 			if key != Vector2.ZERO:
 				pan(-key.limit_length(1.0) * dt * 900.0)
 			var q := float(Input.is_physical_key_pressed(KEY_E)) - float(Input.is_physical_key_pressed(KEY_Q))
+			if get_viewport().gui_get_focus_owner() is LineEdit:
+				q = 0.0
 			yaw += q * dt * 1.6 + auto_spin * dt
 			if follow and follow.state != Guest.GONE:
 				focus = follow.pos

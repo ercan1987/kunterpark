@@ -30,7 +30,7 @@ window/stretch/aspect="expand"
 
 [gui]
 
-theme/custom_font="res://assets/fonts/fredoka-latin-600-normal.woff2"
+theme/custom_font="res://assets/fonts/nunito-latin-800-normal.woff2"
 
 [input_devices]
 

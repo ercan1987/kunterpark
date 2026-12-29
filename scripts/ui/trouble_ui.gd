@@ -26,7 +26,7 @@ func _news() -> void:
 				_asking = false
 		return
 	if not hud.days.notes.has("trouble"):
-		hud.days.note("trouble", tr.note_text(), Trouble.icon(tr.info().icon), Color("ffb3c1"), _press)
+		hud.days.note("trouble", tr.note_text(), Trouble.icon(tr.info().icon), Color("fde0d2"), _press)
 	if _seen != tr.id:
 		_seen = tr.id
 		Sfx.ui("bell")
@@ -84,7 +84,7 @@ func open() -> void:
 		var cost := tr.price(k)
 		var b := Button.new()
 		b.custom_minimum_size = Vector2(276, 214) if wide else Vector2(540, 112)
-		UiKit.style_button(b, [Color("d8f5cf"), Color("dff1ff"), Color("fff1c4")][k], 24, 8)
+		UiKit.style_button(b, [Color("e4f1dc"), Color("e0efec"), Color("ffedb8")][k], 24, 8)
 		var c: BoxContainer = UiKit.col(4) if wide else UiKit.row(12)
 		c.set_anchors_preset(Control.PRESET_FULL_RECT)
 		c.offset_left = 12
@@ -112,9 +112,9 @@ func open() -> void:
 		c.add_child(pr)
 		if cost > 0:
 			pr.add_child(UiKit.icon("coin", 26))
-			pr.add_child(UiKit.label(UiKit.num(cost), 20, UiKit.INK if Game.can_pay(cost) else Color("e2455a"), UiKit.bold))
+			pr.add_child(UiKit.label(UiKit.num(cost), 20, UiKit.INK if Game.can_pay(cost) else Color("c4322a"), UiKit.bold))
 		else:
-			pr.add_child(UiKit.label("mehr Lohn" if tr.id == "strike" and k == 0 else "kostenlos", 17, Color("b06a00") if tr.id == "strike" and k == 0 else Color("2c8a4a"), UiKit.bold))
+			pr.add_child(UiKit.label("mehr Lohn" if tr.id == "strike" and k == 0 else "kostenlos", 17, Color("b06a00") if tr.id == "strike" and k == 0 else Color("34803f"), UiKit.bold))
 		b.pressed.connect(func() -> void:
 			if tr.id == "" or tr.stage != "ask":
 				hud.saves.close()

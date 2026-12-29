@@ -71,7 +71,7 @@ func _isle(id: String, at: Vector2) -> Button:
 			b.draw_circle(c + e[0], e[1], col)
 		if id == _pick:
 			b.draw_arc(c, 64.0, 0, TAU, 48, UiKit.PINK, 6.0, true))
-	var p := UiKit.icon(t.icon, 62)
+	var p := UiKit.pic(Catalog.icon(t.icon), 62)
 	p.position = Vector2(44, 28)
 	p.size = Vector2(62, 62)
 	p.modulate = Color.WHITE if ready else Color(0.3, 0.3, 0.45, 0.55)
@@ -153,7 +153,7 @@ func arrive() -> void:
 	Game.away.erase("")
 	var t: Dictionary = Isles.T[Game.isle]
 	var v := hud.saves.page("Willkommen auf der %s!" % t.name, 600)
-	var i := UiKit.icon(t.icon, 120)
+	var i := UiKit.pic(Catalog.icon(t.icon), 120)
 	i.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	v.add_child(i)
 	hud.saves.note(v, t.rule, 23)

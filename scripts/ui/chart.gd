@@ -3,10 +3,10 @@ extends Control
 ## Zwei einfache Bilder für Kinder: eine Tageskurve und Säulen für die letzten Tage.
 ## Immer nur eine Skala. Wer mit Maus oder Finger darüberfährt, sieht die genaue Zahl.
 
-const LINE_ := Color("2f7fd6")
-const PLUS := Color("2f7fd6")
-const MINUS := Color("e2455a")
-const GRID := Color("e6e0f0")
+const LINE_ := Color("2b7583")
+const PLUS := Color("2b7583")
+const MINUS := Color("c4322a")
+const GRID := Color("ead6ae")
 
 var kind := "day"                  ## day = Kurve, cols = Säulen
 var data: Array = []               ## Zahlen, bei cols: {day, v}
@@ -74,14 +74,14 @@ func _curve() -> void:
 	# Tageszeiten mit Bildern statt Uhrzeiten
 	for e: Array in [[0.04, "sun", "Morgen"], [0.34, "sun", "Mittag"], [0.62, "moon", "Abend"], [0.9, "sleepy", "Nacht"]]:
 		var x := r.position.x + r.size.x * float(e[0])
-		draw_texture_rect(Catalog.icon(e[1]), Rect2(x - 11, r.end.y + 9, 22, 22), false)
+		draw_texture_rect(UiKit.glyph(e[1]) if UiKit.glyph(e[1]) else Catalog.icon(e[1]), Rect2(x - 11, r.end.y + 9, 22, 22), false, UiKit.tint(e[1]) if UiKit.glyph(e[1]) else Color.WHITE)
 		_say(Vector2(x + 15, r.end.y + 20), e[2], 15, UiKit.SOFT)
 	var at := func(i: int, v: float) -> Vector2: return Vector2(r.position.x + r.size.x * i / float(steps - 1), r.end.y - r.size.y * v / top)
 	if before.size() > 1:
 		var old := PackedVector2Array()
 		for i in before.size():
 			old.push_back(at.call(i, before[i]))
-		draw_polyline(old, Color("cfc8de"), 3.0, true)
+		draw_polyline(old, Color("dfc79c"), 3.0, true)
 		if data.size() < before.size() - 4:
 			_say(old[-1] + Vector2(-2, -14), "gestern", 15, UiKit.SOFT, 2)
 	if data.is_empty():
@@ -101,7 +101,7 @@ func _curve() -> void:
 	var hover := _mouse_in()
 	if hover:
 		i = clampi(int(round((get_local_mouse_position().x - r.position.x) / r.size.x * (steps - 1))), 0, data.size() - 1)
-		draw_line(Vector2(line[i].x, r.position.y), Vector2(line[i].x, r.end.y), Color("b9b0cc"), 2.0)
+		draw_line(Vector2(line[i].x, r.position.y), Vector2(line[i].x, r.end.y), Color("c9ab84"), 2.0)
 	draw_circle(line[i], 9, UiKit.PAPER, true, -1.0, true)
 	draw_circle(line[i], 6.5, LINE_, true, -1.0, true)
 	var s := "%d %s" % [int(data[i]), unit]
@@ -144,4 +144,4 @@ func _columns() -> void:
 		if i == over or i == data.size() - 1 or i == best:
 			_say(Vector2(b.get_center().x, b.position.y - 12 if v >= 0.0 else b.end.y + 11), ("+" if v > 0.0 else "") + short(int(v)), 16, UiKit.INK, 1)
 		_say(Vector2(b.get_center().x, size.y - 12), "Tag %d" % data[i].day if w > 52 else str(data[i].day), 14, UiKit.SOFT, 1)
-	draw_line(Vector2(x0 - 6, zero), Vector2(x0 + w * data.size() + 6, zero), Color("b9b0cc"), 2.0)
+	draw_line(Vector2(x0 - 6, zero), Vector2(x0 + w * data.size() + 6, zero), Color("c9ab84"), 2.0)

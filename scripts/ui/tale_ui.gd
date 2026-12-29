@@ -395,7 +395,7 @@ func _line(line: Array, again: bool) -> void:
 func _speak(who: String, text: String, ask: bool) -> void:
 	var w: Array = Tale.WHO[who]
 	_name.text = w[0]
-	(_name_box.get_theme_stylebox("panel") as StyleBoxFlat).bg_color = w[2]
+	_name_box.add_theme_stylebox_override("panel", Enamel.make(Enamel.SIGN, (w[2] as Color).darkened(0.25) if not UiKit.dark(w[2]) else w[2], 12, 8, 3.0))
 	_text.text = text
 	_text.visible_ratio = 0.0
 	_next.visible = false
@@ -746,7 +746,10 @@ func _chapter(ch: int, w: float) -> Control:
 	c.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	b.add_child(c)
 	var p := TextureRect.new()
-	p.texture = load("res://assets/tale/ch%d.jpg" % (ch + 1)) if st > 0 else Catalog.icon("question")
+	if st > 0:
+		p.texture = load("res://assets/tale/ch%d.jpg" % (ch + 1))
+	else:
+		UiKit.put(p, "question")
 	p.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	p.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED if st > 0 else TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	p.custom_minimum_size = Vector2(w - 16.0, (w - 16.0) * 0.56)

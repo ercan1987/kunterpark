@@ -102,7 +102,7 @@ func _show_toy() -> void:
 		return
 	for e: Array in Hero.LEVELS:
 		if e[2] == Hero.data().toy:
-			_toy.icon = Catalog.icon(e[4])
+			UiKit.put_icon(_toy, e[4])
 
 
 func toggle_tray() -> void:
@@ -125,7 +125,7 @@ func toggle_tray() -> void:
 	g.add_theme_constant_override("v_separation", 8)
 	v.add_child(g)
 	for e: Array in Hero.toys():
-		var b := UiKit.button("", e[4], UiKit.YELLOW if Hero.data().toy == e[2] else Color("fff1c4"), func() -> void:
+		var b := UiKit.button("", e[4], UiKit.YELLOW if Hero.data().toy == e[2] else Color("ffedb8"), func() -> void:
 			toggle_tray()
 			play.use_toy(e[2])
 			_show_toy(), Vector2(74, 74), 18, e[3])
@@ -173,7 +173,7 @@ func refresh() -> void:
 		text = "Geh zu %s: %s" % [next.get_meta("name"), Quest.LIST[next.get_meta("quest")].title]
 	_feel.visible = play.p != null and (play.p.sick or play.p.patch > 0.0)
 	if _feel.visible:
-		_feel.texture = Catalog.icon("sick" if play.p.sick else "bandage")
+		UiKit.put(_feel, "sick" if play.p.sick else "bandage")
 		_feel.modulate.a = 1.0 if play.p.sick or play.p.patch > 10.0 or int(Game.gtime * 3.0) % 2 == 0 else 0.3
 	_task.visible = text != "" and not riding
 	if next and _task.visible:
@@ -181,13 +181,13 @@ func refresh() -> void:
 		_clock.visible = false
 		if _task_key != "next":
 			_task_key = "next"
-			_task_i.texture = Catalog.icon("talk")
+			UiKit.put(_task_i, "talk")
 			UiKit.bounce(_task)
 	if q and _task.visible:
 		_task_l.text = text
 		if _task_key != q.id:
 			_task_key = q.id
-			_task_i.texture = Catalog.icon(Quest.LIST[q.id].icon)
+			UiKit.put(_task_i, Quest.LIST[q.id].icon)
 			UiKit.bounce(_task)
 		_clock.visible = q.time >= 0.0
 		if q.time >= 0.0:
@@ -508,7 +508,7 @@ func page(v: VBoxContainer) -> void:
 	for k: String in Quest.LIST:
 		var q: Dictionary = Quest.LIST[k]
 		var done := int(d.done.get(k, 0))
-		var c := UiKit.panel(Color("fff1c4") if done > 0 else Color("efebf5"), 20, 8)
+		var c := UiKit.panel(Color("ffedb8") if done > 0 else Color("f1e4c8"), 20, 8)
 		c.custom_minimum_size = Vector2(158, 112)
 		gr.add_child(c)
 		var cv := UiKit.col(0)
