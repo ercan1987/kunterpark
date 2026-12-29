@@ -288,10 +288,19 @@ func dist(target: Vector2i) -> PackedInt32Array:
 			if a >= N and path[a - N] == 1 and d[a - N] < 0:
 				d[a - N] = v
 				q.push_back(a - N)
-	if _dist.size() > 170:
-		_dist.clear()
+	if _dist.size() > 420:
+		for k: Vector2i in _dist.keys().slice(0, 120):      # die ältesten raus, nicht alle auf einmal
+			_dist.erase(k)
 	_dist[target] = d
+	fresh += 1
 	return d
+
+
+var fresh := 0                     ## in diesem Bild neu gerechnete Karten, setzt Crowd zurück
+
+## Wie dist(), aber leer, wenn in diesem Bild schon genug gerechnet wurde. Sonst stockt es in großen Parks nach jedem neuen Weg.
+func dist_soon(target: Vector2i) -> PackedInt32Array:
+	return dist(target) if fresh < 5 or _dist.has(target) else PackedInt32Array()
 
 
 func step_toward(c: Vector2i, target: Vector2i) -> Vector2i:

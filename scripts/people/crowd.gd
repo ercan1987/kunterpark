@@ -576,6 +576,7 @@ func _live(dt: float) -> void:
 	clock += dt
 	beat = clampf(BEAT * sqrt(maxf(Game.speed, 1.0)) * (1.6 if Look.level < 2 else 1.0), BEAT, 0.45)
 	Guest.world_now(park)
+	park.fresh = 0
 	for g: Guest in _close.duplicate():
 		if g.near:
 			_step(g)

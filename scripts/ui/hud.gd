@@ -208,7 +208,7 @@ func _build_top() -> void:
 	var r := UiKit.row(2)
 	left.add_child(r)
 	_money = _figure(r, "coin", 78, "Geld: Einnahmen und Ausgaben", func() -> void: open_park_book("money"))
-	_guests = _figure(r, "people", 44, "Besucher: Wie es heute läuft", func() -> void: open_park_book("today"))
+	_guests = _figure(r, "people", 62, "Besucher: Wie es heute läuft", func() -> void: open_park_book("today"))
 	_mood = _figure(r, "smile", 62, "Laune: Was die Besucher sagen", func() -> void: open_park_book("mood"))
 	_mood_icon = _mood.get_meta("icon")
 	_stars = _figure(r, "star", 34, "Sterne: Deine Aufgaben", open_day)
@@ -333,7 +333,7 @@ func _on_money(_a: int, delta: int) -> void:
 
 
 func _on_stats() -> void:
-	_guests.text = str(Game.guests)
+	_guests.text = UiKit.num(Game.guests)
 	_mood.text = "%d %%" % int(round(Game.happiness))
 	UiKit.put(_mood_icon, "smile" if Game.happiness > 62 else "meh" if Game.happiness > 38 else "sad", UiKit.GOLD)
 	_stars.text = "alle" if Game.free_mode() and not (meet.building() and not Game.helper.free) else str(Game.helper.get("stars", Game.stars))

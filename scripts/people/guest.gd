@@ -899,7 +899,7 @@ func _choose() -> void:
 		if s:
 			goal = s
 			return
-		if want != "rain" and randf() < 0.35:
+		if want != "rain" and not _unsure and randf() < 0.35:
 			show({"toilet": "toilet", "thirst": "drink", "hunger": "burger"}[want])
 			miss(want)
 	# Extras: Karte, Taschengeld, Andenken, Spielbuden, Naschen
@@ -926,6 +926,7 @@ func _choose() -> void:
 	var l := park.director.level()
 	var best: Building = null
 	var bs := -14.0
+	var later := false
 	for b in park.buildings:
 		if not b is Ride or not b.is_open():
 			continue
@@ -935,7 +936,11 @@ func _choose() -> void:
 		if r.queue_full() or cost > money:
 			continue
 		var g := r.gate()
-		var d := park.dist(g)[Park.ix(cell)]
+		var m := park.dist_soon(g)
+		if m.is_empty():
+			later = true
+			continue
+		var d := m[Park.ix(cell)]
 		if d < 0:
 			continue
 		var fair := fair_price(r) / (1.0 + 0.3 * (l - 1.0))
@@ -964,7 +969,9 @@ func _choose() -> void:
 			best = r
 	goal = best
 	ride_next = false
-	if best == null and randf() < 0.05 * l:
+	if later:
+		think_t = 0.0
+	if best == null and not later and randf() < 0.05 * l:
 		show("sleepy")
 		miss("bored")
 		feel(-1.5 * l)
@@ -980,7 +987,10 @@ static func price_for(joy: float, l: int) -> float:
 
 
 ## Sucht die beste Bude für einen Wunsch: nah, beliebt, nicht schon dreimal dasselbe.
+var _unsure := false               ## noch nicht alle Wege gerechnet, also nicht meckern
+
 func _find_shop(need: String) -> Building:
+	_unsure = false
 	var best: Building = null
 	var bs := -60.0
 	var l := park.director.level()
@@ -996,7 +1006,11 @@ func _find_shop(need: String) -> Building:
 		if b.price > float(b.def.price) * (1.7 + 0.8 * (b.level - 1) + Themes.bonus(b) * 2.0 + (0.4 if park.research.has("recipe") else 0.0)) * park.director.fx("shop") / (1.0 + 0.25 * (l - 1.0)) + 1.0:
 			miss("price")
 			continue
-		var d := park.dist(b.gate())[Park.ix(cell)]
+		var m := park.dist_soon(b.gate())
+		if m.is_empty():
+			_unsure = true
+			continue
+		var d := m[Park.ix(cell)]
 		if d < 0:
 			continue
 		var sc := -d * (0.6 if knows_map else 1.0) + randf_range(0, 12) + (b as Shop).hot() * 6.0 - int(eaten.get(b.id, 0)) * 9.0 - (b as Shop).line.size() * 3.0
