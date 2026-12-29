@@ -46,7 +46,7 @@ func build() -> void:
 	ParkMaker.clear(hud.park)
 	maker = ParkMaker.new(hud.park)
 	maker.make(spec)
-	hud.park.crowd.prefill([50, 80, 110, 140][spec.size])
+	hud.park.crowd.prefill([50, 80, 120, 170, 240, 320][spec.size])
 	var g := Island.GROW[int(spec.size)] * 2.0
 	var wide := hud.root.size.x > 900.0
 	hud.rig.jump(Vector3(-13.0 - g * 0.3 if wide else 0.0, 0, 3.0 - g if wide else 14.0 - g * 0.6), 0.32, 0.92, (84.0 if wide else 112.0) + g * 2.5)
@@ -76,14 +76,17 @@ func _fill() -> void:
 					var s := ParkMaker.roll(id, spec.size)
 					hud.wants_new.emit({"look": s})), Vector2(64, 60), 20, Isles.T[id].name))
 	_head("Größe")
-	var q := UiKit.row(6)
-	q.alignment = BoxContainer.ALIGNMENT_CENTER
+	var q := GridContainer.new()
+	q.columns = 3
+	q.add_theme_constant_override("h_separation", 6)
+	q.add_theme_constant_override("v_separation", 6)
+	q.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	_box.add_child(q)
-	for i in 4:
+	for i in ParkMaker.SIZES.size():
 		q.add_child(UiKit.button(ParkMaker.SIZES[i], "", UiKit.YELLOW if i == int(spec.size) else UiKit.PAPER, func() -> void:
 			if i != int(spec.size):
 				spec = ParkMaker.roll(spec.isle, i)
-				_go(build), Vector2(84, 52), 18))
+				_go(build), Vector2(116, 46), 17))
 	var s := maker.summary()
 	var card := UiKit.panel(Color("ffffff"), 22, 10)
 	_box.add_child(card)

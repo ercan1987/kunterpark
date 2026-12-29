@@ -11,6 +11,8 @@ const DAY := 330.0
 const EASY_DAYS := 2            ## so viele Tage bleibt es gemütlich
 const STEP := {"easy": 0.06, "normal": 0.11, "hard": 0.18}
 
+const MOST := {"easy": 0.9, "normal": 1.6, "hard": 2.4}
+
 var park: Park
 var day_no := 1
 var t := 0.0
@@ -70,7 +72,9 @@ func _ready() -> void:
 func level() -> float:
 	if Game.free_mode():
 		return 1.0
-	return 1.0 + maxf(0.0, day_no - EASY_DAYS) * float(STEP[Game.difficulty])
+	# steigt am Anfang spürbar und nähert sich dann einer Grenze: Ein Riesenpark braucht viele Tage und muss trotzdem machbar bleiben
+	var most: float = MOST[Game.difficulty]
+	return 1.0 + most * (1.0 - exp(-maxf(0.0, day_no - EASY_DAYS) * float(STEP[Game.difficulty]) / most))
 
 
 func begin() -> void:
@@ -390,7 +394,7 @@ func bills() -> Dictionary:
 	rides.reverse()
 	for i in rides.size():
 		s += rides[i] * (1.0 if i < 8 else 0.25)
-	s += [2.0, 6.0, 14.0][park.desk.level - 1] + park.outside.upkeep()
+	s += float(Desk.UPKEEP[park.desk.level - 1]) + park.outside.upkeep()
 	var w := float(park.staff.wages())
 	var k := hardness(s + w)
 	return {"upkeep": int(s * k * fx("upkeep")), "wages": int(w * k * fx("wages"))}

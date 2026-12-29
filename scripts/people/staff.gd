@@ -113,7 +113,7 @@ func _ready() -> void:
 		var mi := MultiMeshInstance3D.new()
 		mi.multimesh = mm
 		mi.material_override = m
-		mi.custom_aabb = AABB(Vector3(-200, -10, -220), Vector3(400, 80, 400))
+		mi.custom_aabb = AABB(Vector3(-260, -10, -330), Vector3(520, 90, 560))
 		add_child(mi)
 		_mm[t] = mm
 
@@ -266,7 +266,7 @@ func tick(dt: float) -> void:
 			_mend(h, dt)
 			continue
 		if h.work > 0.0:
-			h.work -= dt * h.power() * _calm() * park.director.fx("team") * (1.5 if h.type == "cleaner" and park.research.has("broom") else 1.6 if h.type == "mechanic" and park.research.has("tool") else 1.0)
+			h.work -= dt * h.power() * park.roomy() * _calm() * park.director.fx("team") * (1.5 if h.type == "cleaner" and park.research.has("broom") else 1.6 if h.type == "mechanic" and park.research.has("tool") else 1.0)
 			if h.type == "cleaner":
 				_scrub(h, dt)
 			h.pose = 4 if h.type == "mascot" else 9 if h.type == "watch" else 5
@@ -299,7 +299,7 @@ func _calm() -> float:
 func _go(h: Helper, dt: float) -> bool:
 	var d := Vector2(h.target.x - h.pos.x, h.target.z - h.pos.z)
 	var l := d.length()
-	var s := h.pace() * dt
+	var s := h.pace() * dt * sqrt(park.roomy())       # auf großen Inseln sind alle etwas flotter unterwegs
 	if l <= s:
 		h.pos = h.target
 		return true
@@ -627,7 +627,7 @@ func _mine(h: Helper, c: Vector2i) -> bool:
 
 ## Im eigenen Bereich kennt er jede Ecke, ohne Bereich sieht er nur, was in der Nähe liegt.
 func _sees(h: Helper, c: Vector2i, d: int) -> bool:
-	return h.turf.has(c) if not h.turf.is_empty() else d <= SIGHT + h.skill
+	return h.turf.has(c) if not h.turf.is_empty() else d <= SIGHT + h.skill + Park.land * 2
 
 
 static func tint(h: Helper) -> Color:
@@ -933,7 +933,7 @@ func _mend(h: Helper, dt: float) -> void:
 		Fx.burst(park, h.pos + Vector3(sin(h.yaw) * 0.6, 0.7, cos(h.yaw) * 0.6), "sparks")
 	if h.site:
 		# jeder Helfer macht den Umbau schneller fertig
-		b.hurry(dt * h.power())
+		b.hurry(dt * h.power() * park.roomy())
 		if b.works <= 0.0 or h.energy < 8.0:
 			h.site = false
 			h.jobs += 1
@@ -942,7 +942,7 @@ func _mend(h: Helper, dt: float) -> void:
 			_kit(h, false)
 			h.way.assign([h.pos])
 		return
-	h.work -= dt * h.power() * _calm() * park.director.fx("team") * (1.6 if park.research.has("tool") else 1.0)
+	h.work -= dt * h.power() * park.roomy() * _calm() * park.director.fx("team") * (1.6 if park.research.has("tool") else 1.0)
 	b.fix = clampf(1.0 - h.work / h.total, 0.02, 1.0)
 	if h.work <= float(h.way.size() - 1) * h.each:
 		h.way.pop_front()

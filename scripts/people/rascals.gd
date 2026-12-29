@@ -67,7 +67,7 @@ func _ready() -> void:
 	var mi := MultiMeshInstance3D.new()
 	mi.multimesh = _mm
 	mi.material_override = m
-	mi.custom_aabb = AABB(Vector3(-200, -10, -220), Vector3(400, 80, 400))
+	mi.custom_aabb = AABB(Vector3(-260, -10, -330), Vector3(520, 90, 560))
 	add_child(mi)
 
 
@@ -82,7 +82,7 @@ func due() -> bool:
 
 ## So viele sind höchstens gleichzeitig da. Große, volle Parks locken mehr an.
 func most() -> int:
-	return clampi(1 + Game.guests / 55 + int((park.director.level() - 1.0) * 0.8), 1, MOST)
+	return clampi(1 + int(Game.guests / (55.0 * park.roomy())) + int((park.director.level() - 1.0) * 0.8), 1, MOST)
 
 
 func gap() -> float:

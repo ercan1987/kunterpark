@@ -106,14 +106,14 @@ window.KP = {
 </script>
 <script>
 {
-const cfg = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":130652208,"index.wasm":32012415},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
-const ALL = 52908705;
+const cfg = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":131683124,"index.wasm":32012415},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
+const ALL = 53317101;
 const $ = q => document.querySelector(q);
 const fail = m => { $('#t').textContent = m; $('#b').style.display = 'none'; };
 // Spiel und Daten liegen gepackt auf dem Server (tools/pack.py) und werden hier ausgepackt.
 const http = window.fetch.bind(window);
 let got = 0;
-const LANDS = {"cloud": 9015022, "deep": 12935393, "desert": 7976290, "dino": 11502957, "jungle": 9735916, "snow": 8357871};
+const LANDS = {"cloud": 9183202, "deep": 13104068, "desert": 8144958, "dino": 11671420, "jungle": 9904745, "snow": 8526550};
 const load = async (name, size) => {       // size: ein Landespaket, der Ladebalken ist dann schon weg
 	for (let go = 0; ; go++) {
 		const before = got;

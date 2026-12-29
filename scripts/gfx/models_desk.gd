@@ -10,6 +10,26 @@ static func add(o: Dictionary) -> void:
 	_register(o)
 	_keeper(o)
 	_gate(o)
+	_bot(o)
+
+
+## Kartenautomat: rundlich, mit freundlichem Bildschirm und einer Karte im Schlitz.
+static func _bot(o: Dictionary) -> void:
+	var k := MeshKit.new()
+	k.paint(M.STONE, 0.2).push(Vector3(0, 0.05, 0)).rbox(Vector3(0.92, 0.1, 0.7), 0.05, 2).pop()
+	k.paint(M.RED, 0.45).push(Vector3(0, 0.78, 0)).rbox(Vector3(0.78, 1.4, 0.52), 0.2, 4).pop()
+	k.paint(M.CREAM, 0.4).push(Vector3(0, 1.12, 0.235)).rbox(Vector3(0.62, 0.5, 0.08), 0.06, 2).pop()
+	k.paint(Color("2b6f8f"), 0.9, 0.25).push(Vector3(0, 1.12, 0.275)).rbox(Vector3(0.52, 0.4, 0.03), 0.04, 2).pop()
+	for s: float in [-1.0, 1.0]:
+		k.paint(Color("d8fff4"), 0.6, 0.8).push(Vector3(s * 0.12, 1.16, 0.293)).sph(Vector3(0.035, 0.06, 0.012), 10, 6).pop()
+	k.paint(Color("d8fff4"), 0.6, 0.8).tube([Vector3(-0.09, 1.04, 0.294), Vector3(0.0, 1.005, 0.294), Vector3(0.09, 1.04, 0.294)], [0.013, 0.015, 0.013], 6)
+	k.paint(M.GOLD.darkened(0.1), 0.8).push(Vector3(0, 0.72, 0.262)).rbox(Vector3(0.4, 0.07, 0.05), 0.02, 1).pop()
+	k.paint(M.SUN, 0.4).push(Vector3(0, 0.66, 0.31), Vector3(28, 0, 0)).rbox(Vector3(0.26, 0.15, 0.015), 0.006, 1).pop()
+	for i in 3:
+		k.paint([M.MINT, M.SUN, M.SKY][i], 0.6).push(Vector3(-0.17 + i * 0.17, 0.46, 0.26), Vector3(90, 0, 0)).cyl(0.05, 0.04, 0.012, 12).pop()
+	k.paint(M.CREAM, 0.5).push(Vector3(0, 1.49, 0)).rbox(Vector3(0.86, 0.1, 0.6), 0.05, 2).pop()
+	k.paint(M.GOLD, 0.8, 0.4).push(Vector3(0, 1.72, 0)).prism(MeshKit.star(5, 0.17, 0.08), 0.08).pop()
+	o["desk_bot"] = k
 
 
 static func _booth(o: Dictionary) -> void:

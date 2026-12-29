@@ -4,14 +4,15 @@ extends Node3D
 
 signal changed
 
-const N := 72                      ## so groß ist der Speicher, bebaubar ist nur „area“
-const OFF := Vector2i(16, 32)      ## Kachel (0, 0) ist die Ecke der Startinsel, neue Insel hat auch Minus-Kacheln
-const LAND_COST: Array[int] = [0, 60000, 200000, 600000]
+const N := 104                     ## so groß ist der Speicher, bebaubar ist nur „area“
+const OFF := Vector2i(32, 64)      ## Kachel (0, 0) ist die Ecke der Startinsel, neue Insel hat auch Minus-Kacheln
+const LANDS := 5                    ## so oft lässt sich die Insel vergrößern
+const LAND_COST: Array[int] = [0, 60000, 200000, 600000, 1500000, 3500000]
 const GATE_CELLS: Array[Vector2i] = [Vector2i(19, 39), Vector2i(20, 39)]
 const DIRS: Array[Vector2i] = [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]
 
 static var area := Rect2i(0, 0, 40, 40)
-static var land := 0               ## Inselstufe 0 bis 3
+static var land := 0               ## Inselstufe 0 bis LANDS
 
 var path := PackedByteArray()
 var occ: Array[Building] = []
@@ -117,21 +118,26 @@ static func cell_of(p: Vector3) -> Vector2i:
 	return Vector2i(floori(p.x * 0.5 + 20.0), floori(p.z * 0.5 + 20.0))
 
 
+## Wie viel länger bleiben die Gäste, weil die Insel größer ist? 1 bis 1.9
+func roomy() -> float:
+	return 1.0 + 0.18 * land
+
+
 static func pos_of(c: Vector2i) -> Vector3:
 	return Vector3((c.x + 0.5) * 2.0 - 40.0, 0, (c.y + 0.5) * 2.0 - 40.0)
 
 
 ## Platz einer Kachel in den Listen.
 static func ix(c: Vector2i) -> int:
-	return (c.y + 32) * N + c.x + 16
+	return (c.y + OFF.y) * N + c.x + OFF.x
 
 
 static func at_ix(i: int) -> Vector2i:
-	return Vector2i(i % N - 16, i / N - 32)
+	return Vector2i(i % N - OFF.x, i / N - OFF.y)
 
 
 static func set_land(l: int) -> void:
-	land = clampi(l, 0, 3)
+	land = clampi(l, 0, LANDS)
 	var g := Island.GROW[land]
 	area = Rect2i(-g, -2 * g, 40 + 2 * g, 40 + 2 * g)
 
@@ -145,6 +151,11 @@ static func clamp_free(p: Vector3) -> Vector3:
 static func clamp_pos(p: Vector3, edge := 3.0) -> Vector3:
 	var g := Island.GROW[land] * 2.0
 	return Vector3(clampf(p.x, -40.0 - g + edge, 40.0 + g - edge), p.y, clampf(p.z, -40.0 - g * 2.0 + edge, 40.0 - edge))
+
+
+## Kachel aus fremder Hand (Code, Mitspieler), sicher innerhalb des Speichers.
+static func safe(x: Variant, y: Variant) -> Vector2i:
+	return Vector2i(Share._n(x, -OFF.x, N - OFF.x - 1), Share._n(y, -OFF.y, N - OFF.y - 1))
 
 
 static func inside(c: Vector2i) -> bool:
@@ -277,10 +288,19 @@ func dist(target: Vector2i) -> PackedInt32Array:
 			if a >= N and path[a - N] == 1 and d[a - N] < 0:
 				d[a - N] = v
 				q.push_back(a - N)
-	if _dist.size() > 170:
-		_dist.clear()
+	if _dist.size() > 420:
+		for k: Vector2i in _dist.keys().slice(0, 120):      # die ältesten raus, nicht alle auf einmal
+			_dist.erase(k)
 	_dist[target] = d
+	fresh += 1
 	return d
+
+
+var fresh := 0                     ## in diesem Bild neu gerechnete Karten, setzt Crowd zurück
+
+## Wie dist(), aber leer, wenn in diesem Bild schon genug gerechnet wurde. Sonst stockt es in großen Parks nach jedem neuen Weg.
+func dist_soon(target: Vector2i) -> PackedInt32Array:
+	return dist(target) if fresh < 5 or _dist.has(target) else PackedInt32Array()
 
 
 func step_toward(c: Vector2i, target: Vector2i) -> Vector2i:
@@ -546,7 +566,7 @@ func update_low(co: Coaster, pay := false) -> void:
 
 ## Die Insel wächst um eine Stufe.
 func buy_land() -> bool:
-	if land >= 3 or not Game.can_pay(LAND_COST[land + 1]):
+	if land >= LANDS or not Game.can_pay(LAND_COST[land + 1]):
 		return false
 	Game.pay(LAND_COST[land + 1])
 	set_land(land + 1)
@@ -625,7 +645,7 @@ func add_litter(c: Vector2i, p: Vector3, kind: String, own := false) -> void:
 	if not litter.has(c):
 		litter[c] = []
 	if litter[c].size() < 5:
-		litter[c].push_back({"p": p, "kind": kind, "r": randf() * TAU})
+		litter[c].push_back({"p": p, "kind": kind if kind in LITTER else "paper", "r": randf() * TAU})
 		if own:
 			litter[c][-1]["own"] = true
 		_litter_dirty = true
@@ -748,6 +768,8 @@ func litter_count() -> int:
 
 # --- Ablauf --------------------------------------------------------------------
 
+var meter: Array = []              ## [Mikrosekunden Rechnen, Zeichnen, Bilder, seit], nur beim Messen
+
 func _process(dt: float) -> void:
 	dt = minf(dt, 0.1) * Game.speed
 	var left := dt
@@ -757,7 +779,6 @@ func _process(dt: float) -> void:
 		for b in buildings:
 			b.tick_works(h)
 			b.tick(h)
-		crowd.tick(h)
 		staff.tick(h)
 		rascals.tick(h)
 		cams.tick(h)
@@ -765,7 +786,18 @@ func _process(dt: float) -> void:
 		themes.tick(h)
 		parade.tick(h)
 		research.tick(h)
+	var t0 := Time.get_ticks_usec()
+	crowd.tick(dt)
+	var t1 := Time.get_ticks_usec()
 	crowd.draw()
+	if not meter.is_empty():
+		meter[0] += t1 - t0
+		meter[1] += Time.get_ticks_usec() - t1
+		meter[2] += 1
+		var ms: int = Time.get_ticks_msec() - meter[3]
+		if ms > 4000:
+			print("MESSEN Gäste %d: Leute %.1f ms, Zeichnen %.1f ms, %.1f Bilder je Sekunde, Grafikstufe %d" % [crowd.list.size(), meter[0] / 1000.0 / meter[2], meter[1] / 1000.0 / meter[2], meter[2] * 1000.0 / ms, Look.level])
+			meter = [0, 0, 0, Time.get_ticks_msec()]
 	staff.draw()
 	rascals.draw()
 	cams.draw()

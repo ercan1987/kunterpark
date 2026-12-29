@@ -236,7 +236,7 @@ func warning() -> String:
 	var c := park.crowd
 	if Game.guests >= c.cap() * 0.92:
 		return "Dein Park ist schon voll. Mehr Leute passen gerade gar nicht hinein!"
-	if park.desk.waiting() > 14:
+	if park.desk.waiting() > 14 + 12 * Park.land:
 		return "An der Kasse stehen schon %d Leute. Mit Werbung wird die Schlange noch länger." % park.desk.waiting()
 	if Game.happiness < 50.0:
 		return "Die Laune ist gerade nicht gut. Wer wegen der Werbung kommt und enttäuscht ist, schreibt böse Bewertungen."

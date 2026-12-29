@@ -385,7 +385,7 @@ func neue() -> void:
 	for id in (NEW if pick.is_empty() else pick):
 		var pk: Park = main.park
 		for b in pk.buildings.duplicate(): pk.remove(b, false)
-		pk.crowd.list.clear()
+		pk.crowd.drop_all()
 		road(4, 22, 35, 23)
 		var d := Catalog.item(id)
 		var r: Ride = pk.place(id, Vector2i(20 - d.w / 2, 22 - d.d), 0, true)
@@ -414,7 +414,7 @@ func pruef() -> void:
 		if id == "coaster": continue
 		var pk: Park = main.park
 		for b in pk.buildings.duplicate(): pk.remove(b, false)
-		pk.crowd.list.clear()
+		pk.crowd.drop_all()
 		road(4, 22, 35, 23)
 		var d := Catalog.item(id)
 		var r: Ride = pk.place(id, Vector2i(20 - d.w / 2, 22 - d.d), 0, true)
@@ -509,7 +509,7 @@ func stufen() -> void:
 		for lv in [1, 2, 3]:
 			var pk: Park = main.park
 			for b in pk.buildings.duplicate(): pk.remove(b, false)
-			pk.crowd.list.clear()
+			pk.crowd.drop_all()
 			road(4, 22, 35, 23)
 			var d := Catalog.item(id)
 			var r: Ride = pk.place(id, Vector2i(20 - d.w / 2, 22 - d.d), 0, true)
@@ -549,7 +549,7 @@ func stufenbild() -> void:
 		for lv in [1, 2, 3]:
 			var pk: Park = main.park
 			for b in pk.buildings.duplicate(): pk.remove(b, false)
-			pk.crowd.list.clear()
+			pk.crowd.drop_all()
 			road(4, 22, 35, 23)
 			var d := Catalog.item(id)
 			var r: Building = pk.place(id, Vector2i(20 - d.w / 2, 22 - d.d), 0, true)
@@ -668,7 +668,7 @@ func ruhig() -> void:
 	for id in (Catalog.ids("ride") if only.is_empty() else only):
 		var pk: Park = main.park
 		for b in pk.buildings.duplicate(): pk.remove(b, false)
-		pk.crowd.list.clear()
+		pk.crowd.drop_all()
 		road(4, 22, 35, 23)
 		var d := Catalog.item(id)
 		var r: Ride = pk.place(id, Vector2i(20 - d.w / 2, 22 - d.d), 0, true)
@@ -2677,7 +2677,7 @@ func richtung() -> void:
 	for id in (Catalog.ids("ride") if only.is_empty() else only):
 		var pk: Park = main.park
 		for b in pk.buildings.duplicate(): pk.remove(b, false)
-		pk.crowd.list.clear()
+		pk.crowd.drop_all()
 		road(4, 22, 35, 23)
 		var d := Catalog.item(id)
 		var r: Ride = pk.place(id, Vector2i(20 - d.w / 2, 22 - d.d), 0, true)
@@ -2714,7 +2714,7 @@ func sitzblick() -> void:
 	for id in (Catalog.ids("ride") if only.is_empty() else only):
 		var pk: Park = main.park
 		for b in pk.buildings.duplicate(): pk.remove(b, false)
-		pk.crowd.list.clear()
+		pk.crowd.drop_all()
 		road(4, 22, 35, 23)
 		var d := Catalog.item(id)
 		var r: Ride = pk.place(id, Vector2i(20 - d.w / 2, 22 - d.d), 0, true)
@@ -2752,7 +2752,7 @@ func portionen() -> void:
 	await get_tree().process_frame
 	var p: PlayerGuest = main.rig.player
 	var pk: Park = main.park
-	pk.crowd.list = pk.crowd.list.filter(func(g: Guest) -> bool: return g.is_player)
+	pk.crowd.only(pk.crowd.list.filter(func(g: Guest) -> bool: return g.is_player))
 	pk.director.hold = true
 	p.pos = Vector3(-30, 0, 10); p.hidden = true
 	var i := 0
@@ -3040,7 +3040,7 @@ func fahrtfotos() -> void:
 	for id in (Catalog.ids("ride") if only.is_empty() else only):
 		if id in ["stage", "puppet"]: continue
 		for b in pk.buildings.duplicate(): pk.remove(b, false)
-		pk.crowd.list = [p] as Array[Guest]
+		pk.crowd.only([p] as Array[Guest])
 		road(4, 22, 35, 23)
 		var d := Catalog.item(id)
 		var r: Ride = pk.place(id, Vector2i(20 - d.w / 2, 22 - d.d), 0, true)
@@ -3606,8 +3606,10 @@ func woistspuk() -> void:
 func wuerfel() -> void:
 	# free: viele Parks würfeln, Zeit und Inhalt messen. Nur auf der Heimatinsel (andere Länder: vorschau)
 	var pk: Park = main.park
-	for s in 4:
-		for n in 5:
+	var a := OS.get_cmdline_user_args(); var only := int(a[2]) if a.size() > 2 else -1       # free wuerfel <größe> [anzahl]
+	for s in 6:
+		if only >= 0 and s != only: continue
+		for n in (int(a[3]) if a.size() > 3 else 5):
 			for b in pk.buildings.duplicate(): pk.remove(b, false)
 			pk.path.fill(0); pk.paths_changed(); var t0 := Time.get_ticks_msec(); var m := ParkMaker.new(pk); m.make({"isle": "home", "size": s, "seed": 1000 + n * 37})
 			var ab := pk.buildings.filter(func(b): return b.def.cat in ["ride", "shop", "game", "hotel"] and not pk.connected(b)).map(func(b): return b.id)
@@ -3709,7 +3711,7 @@ func ratlos() -> void:
 	main.hud.root.visible = true; main.rig.jump(Vector3(6, 0, 66), 0.0, 1.2, 84.0); await shot("ra_0", 6)
 	for y in Outside.H: for x in Outside.W: if o.at(Vector2i(x, y)) == Outside.PATH and not Outside.fixed(Vector2i(x, y)): o.ground[y * Outside.W + x] = Outside.GRASS
 	o._net(); print("abgeschnitten: ", o.sites.values().filter(func(s): return s.cut).map(func(s): return s.kind))
-	for g in main.park.crowd.list.duplicate(): if not g.is_player: main.park.crowd.list.erase(g)
+	for g in main.park.crowd.list.duplicate(): if not g.is_player: main.park.crowd.drop(g)
 	var says := []; Game.say.connect(func(t): says.push_back(t)); var most := 0; var m0: float = Game.happiness
 	for k in 1600:
 		sim(0.05); most = maxi(most, main.park.crowd.list.filter(func(g): return g.astray).size())
@@ -4090,7 +4092,7 @@ func neubahn() -> void:
 	for id in OS.get_cmdline_user_args().slice(2):
 		for l in ls:
 			for b in pk.buildings.duplicate(): pk.remove(b, false)
-			pk.crowd.list = [] as Array[Guest]
+			pk.crowd.only([] as Array[Guest])
 			road(8, 22, 31, 23)
 			var d := Catalog.item(id)
 			var r: Ride = pk.place(id, Vector2i(20 - d.w / 2, 22 - d.d), 0, true)
@@ -4191,7 +4193,7 @@ func nahbau() -> void:
 	main.hud.root.visible = false; var pk: Park = main.park; main.rig.set_process(false); main.rig.cam.projection = Camera3D.PROJECTION_PERSPECTIVE
 	for id in OS.get_cmdline_user_args().slice(2):
 		for b in pk.buildings.duplicate(): pk.remove(b, false)
-		pk.crowd.list.clear()
+		pk.crowd.drop_all()
 		var d := Catalog.item(id); var b: Building = pk.place(id, Vector2i(20 - d.w / 2, 20 - d.d), 0, true)
 		for i in range(2, 1 + (int(OS.get_environment("L")) if OS.get_environment("L") != "" else 1)): b.set_level(i)
 		if b is Ride:
@@ -4372,6 +4374,133 @@ func gesichter() -> void:
 	for i in 13: l[i].pose = 1
 	Game.gtime += 0.33; main.park.crowd.draw(); RenderingServer.global_shader_parameter_set("gtime", Game.gtime)
 	await shot("ges_c", 3)
+
+func wachstum() -> void:
+	# free wachstum <größe 0-5> <ausbau 1-3> <anreise 0-3> [tage]: Wie voll wird so ein Park, was verdient er, wo klemmt es? DIFF=easy|normal|hard, TAG=Parktag
+	var a2 := OS.get_cmdline_user_args(); var sz := int(a2[2]); var lv := int(a2[3]); var ow := int(a2[4]); var days := float(a2[5]) if a2.size() > 5 else 1.0
+	var pk: Park = main.park; ParkMaker.clear(pk); var m := ParkMaker.new(pk); m.make({"isle": Game.isle, "size": sz, "seed": 1000}); Game.mode = "story"
+	pk.desk.level = [1, 2, 3, 4, 5, 5][sz] if OS.get_environment("KASSE") == "" else int(OS.get_environment("KASSE")); pk.desk._apply()
+	var worth := 0
+	for b in pk.buildings.duplicate():
+		if b is Ride: b.level = lv; b.price = int(round(Guest.fair_price(b)))
+		worth += int(b.def.cost)
+	var o: Outside = pk.outside
+	if ow > 0:
+		for q in o.sites.values().duplicate(): o.tear_down(q)
+		o.from_dict({"road": ow}); o._net()
+		for k: String in ["park", "bus", "harbor", "hangar", "station"].slice(0, 5 if ow == 3 else 3 if ow == 2 else 2):
+			for y in Outside.H:
+				for x in range(Outside.W - 1, -1, -1):
+					if o.has_kind(k) if o.has_method("has_kind") else o.sites.values().any(func(q: Outside.Site) -> bool: return q.kind == k): break
+					for r in 4:
+						if o.fits(k, Vector2i(x, y), r): var q: Outside.Site = o.build(k, Vector2i(x, y), r, ow, true); o._net(); break
+	for y in Outside.H: for x in Outside.W: if o.at(Vector2i(x, y)) == Outside.GRASS and o.site_at(Vector2i(x, y)) == null: o.ground[y * Outside.W + x] = Outside.PATH
+	o._net(); print("WACHS ohne Weg: ", o.sites.values().filter(func(q: Outside.Site) -> bool: return q.cut).size())
+	for t: String in ["cleaner", "mechanic", "guard", "mascot"]:
+		var soll := ceili([m.numbers()[0] / 3.5, m.numbers()[0] / 4.0, m.numbers()[0] / 12.0, m.numbers()[0] / 12.0][["cleaner", "mechanic", "guard", "mascot"].find(t)]) if m.has_method("numbers") else ceili(pk.count_cat("ride") / {"cleaner": 3.0, "mechanic": 4.0, "guard": 12.0, "mascot": 12.0}[t])
+		while pk.staff.list.filter(func(h: Staff.Helper) -> bool: return h.type == t).size() < soll: pk.staff.hire(t, true)
+	pk.director.day_no = int(OS.get_environment("TAG")) if OS.get_environment("TAG") != "" else 3 + sz * 5
+	pk.desk.use_tips(); Game.money = 10000000; Game.happiness = 65
+	sim(1); var q0 := pk.crowd.pulls()
+	if days <= 0.0: print("WACHS größe %d ausbau %d anreise %d: Bahnen %d (%d) Buden %d Deko %d Anreise %d Summe %d Tor %.2f -> will %d Platz %d, Bauwert %d, Eintritt %d" % [sz, lv, ow, pk.count_cat("ride"), q0.rides, q0.shops, q0.deco, q0.stay, q0.base, q0.gate, q0.want, q0.cap, worth, pk.desk.price.day]); return
+	pk.crowd.prefill(int(minf(q0.want, pk.crowd.cap()) * (0.7 if OS.get_environment("LEER") == "" else 0.1))); sim(330.0 * 0.8)
+	var t0 := Time.get_ticks_msec(); var st := {}; var n := 0; var g0 := 0; var hist0 := pk.director.day_no; var e0: int = Game.earned; var mood := 0.0; var line := 0; var full := 0; var came0: int = int(Game.stats.get("tickets", 0)); var out0 := Game.money; var walk := 0.0; var icons := {}
+	for i in int(33 * days):
+		sim(10); n += 1
+		if i % 8 == 0: print("WACHS t%03d Gäste %d davon Heimweg %d Kasse %d will %d Laune %d" % [i * 10, pk.crowd.list.size(), pk.crowd.list.size() - pk.crowd.staying(), pk.desk.waiting(), pk.crowd.wanted(), Game.happiness])
+		g0 += pk.crowd.list.size(); mood += Game.happiness; line += pk.desk.waiting()
+		for g in pk.crowd.list: st[g.state] = st.get(g.state, 0) + 1; icons[g.icon if g.icon_t > 0 else "-"] = icons.get(g.icon if g.icon_t > 0 else "-", 0) + 1
+		for b in pk.buildings: if b is Ride: full += b.queue.size()
+	var p := pk.crowd.pulls(); for k in st: st[k] = st[k] / n
+	for k in icons: icons[k] = icons[k] / n
+	var c: Dictionary = pk.director.bills()
+	print("WACHS größe %d ausbau %d anreise %d (%d Orte): Bahnen %.0f Buden %.0f Deko %.0f Anreise %.0f Summe %.0f | Laune %.2f Tor %.2f Ruf %.2f Werbung %.2f sonst %.2f -> will %d Platz %d | Gäste im Mittel %d Laune %d" % [sz, lv, ow, o.count(), p.rides, p.shops, p.deco, p.stay, p.base, p.mood, p.gate, p.fame, p.ads, p.more, p.want, p.cap, g0 / n, mood / n])
+	print("WACHS  je Tag: Einnahmen %d, Unterhalt+Löhne %d, Karten %d, an der Kasse %d, in Bahnschlangen %d, Eintritt %d, Bauwert %d, Personal %d, Müll %d, kaputt %d" % [(Game.earned - e0) / days, (c.upkeep + c.wages) * 5.5, (int(Game.stats.get("tickets", 0)) - came0) / days, line / n, full / n, pk.desk.price.day, worth, pk.staff.list.size(), pk.litter.size(), pk.buildings.filter(func(b: Building) -> bool: return b is Ride and b.state == Ride.BROKEN).size()])
+	var need := {}; var dd := {}; var geld := [0, 0, 0, 0]
+	for g in pk.crowd.list:
+		geld[clampi(g.money / 20, 0, 3)] += 1
+		if g.state == Guest.WALK and g.goal and (g.fam == null or g.fam.lead == g):
+			var k: String = "Bahn" if g.goal is Ride else str(g.goal.def.get("need", g.goal.def.cat)); need[k] = need.get(k, 0) + 1; dd[k] = dd.get(k, 0) + pk.dist(g.goal.gate())[Park.ix(g.cell)]
+	for k in dd: dd[k] = dd[k] / need[k]
+	print("WACHS  Ziele genau ", need, " Restweg ", dd, " Geld unter 20/40/60/mehr ", geld)
+	print("WACHS  Zustände ", st, " Bilder ", icons, " Wünsche ", pk.crowd.wishes, " Ziele ", pk.crowd.list.filter(func(g: Guest) -> bool: return g.state == Guest.WALK).reduce(func(a: Dictionary, g: Guest) -> Dictionary: var k: String = "folgt" if g.fam and g.fam.lead != g else "Fleck" if not g.spot.is_empty() else "bummelt" if g.goal == null else "Bahn" if g.goal is Ride else "Bude"; a[k] = a.get(k, 0) + 1; return a, {}), " weg ", pk.desk.today.get("away", 0), " echte Sekunden ", (Time.get_ticks_msec() - t0) / 1000)
+
+func riesig() -> void:
+	# free riesig: volle Riesenparks von nah bis fern, Kasse mit Automaten; Bilder rie_*
+	var pk: Park = main.park; ParkMaker.clear(pk); var m := ParkMaker.new(pk); m.make({"isle": Game.isle, "size": 5, "seed": 1000}); main.hud.root.visible = false
+	pk.desk.level = 5; pk.desk._apply(); sim(1); RenderingServer.render_loop_enabled = false; pk.crowd.prefill(1900); Game.guests = 900; sim(20); RenderingServer.render_loop_enabled = true; pk.set_process(false)
+	for e in [["kasse", Vector3(0, 0, 47), 0.5, 0.45, 17.0], ["weit", Vector3(0, 0, -30), 0.3, 0.62, 70.0], ["mitte", Vector3(0, 0, -10), 0.6, 0.5, 38.0], ["laufen", Vector3(0, 0, 14), 0.0, 0.16, 8.0]]:
+		main.rig.jump(e[1], e[2], e[3], e[4])
+		for i in 6: await get_tree().process_frame; pk.crowd.draw()
+		await shot("rie_" + e[0], 2); print("RIESIG ", e[0], " nah ", pk.crowd._close.size(), " Grenze ", pk.crowd._reach)
+
+func ruckeln() -> void:
+	# demo ruckeln <Gäste>: Springen die Leute in der Ferne, wenn sie neu eingetragen werden? Vergleicht die gezeigten Orte von Bild zu Bild
+	var a2 := OS.get_cmdline_user_args(); var pk: Park = main.park; var c: Crowd = pk.crowd; sim(60); c.prefill(int(a2[2]) if a2.size() > 2 else 250); main.set_process(false); pk.set_process(false)
+	var was := {}; var n := 0; var big := {}; var worst := 0.0; var sumd := 0.0; var dt := 1.0 / 60.0; var ex := []
+	for i in 1200:
+		Game.gtime += dt; pk._process(dt)
+		if i < 300: continue
+		var now := {}
+		for g in c.list:
+			if g.near or g.slot < 0 or g.hidden: continue
+			var o := g.slot * 20; var b: PackedFloat32Array = c._tb; var w := Game.gtime - c._since
+			var p := Vector2(b[o + 3] + b[o + 1] * 20.0 * w, b[o + 11] + b[o + 9] * 20.0 * w); now[g] = [p, g.state]
+			if was.has(g) and g.state != Guest.RIDE and was[g][1] != Guest.RIDE:
+				var d: float = p.distance_to(was[g][0]); n += 1; sumd += d; worst = maxf(worst, d)
+				if d > 0.12:
+					big[g.state] = big.get(g.state, 0) + 1
+					if ex.size() < 24 and randf() < 0.05: ex.push_back([g.state, was[g][1], snappedf(d, 0.01), g.vel, g.over, g.pose])
+		was = now
+	print("RUCK Bilder ", n, " Weg je Bild im Mittel ", sumd / n, " größter ", worst, " Sprünge über 0.12 je Zustand ", big, " ", ex)
+
+func menge() -> void:
+	# demo menge <Gäste>: Was kostet ein Bild? Millisekunden je Teil des Parks, mit so vielen Gästen (headless rechnet nur, mit Bild auch das Zeichnen)
+	var a2 := OS.get_cmdline_user_args(); var want := int(a2[2]) if a2.size() > 2 else 250
+	var pk: Park = main.park; var c: Crowd = pk.crowd; sim(60); main.set_process(false)
+	var spots := range(Park.N * Park.N).filter(func(i: int) -> bool: return pk.path[i] == 1)
+	while c.list.size() < want:
+		var g := c.spawn_any(4); g.state = Guest.WALK; g.cell = Park.at_ix(spots.pick_random()); g.prev = g.cell; g.pos = Park.pos_of(g.cell); g.target = g.pos; g.age = randf() * 60; g.ticket = "band"; g.stay = 900.0
+		if g.fam: c.fam_done()
+	pk.set_process(false)
+	var tt := Time.get_ticks_msec(); print("LAST Start nach ", tt)
+	for i in 300: c.tick(0.05); for b in pk.buildings: if b is Ride or b is Shop: b.tick(0.05)
+	print("LAST eingelaufen in ", Time.get_ticks_msec() - tt)
+	var st := {}; for g in c.list: st[g.state] = st.get(g.state, 0) + 1
+	print("LAST Gäste ", c.list.size(), " Zustände ", st, " nah ", c._close.size(), " Fahrer ", c._riders.size(), " Blasen ", c._moods.size(), " Ballons ", c._balls.size(), " Stufe ", Look.level, " Schlag ", c.beat)
+	var parts := {"crowd": func() -> void: c.tick(0.05), "draw": func() -> void: c.draw(), "bauten": func() -> void: for b in pk.buildings: b.tick(0.05), "staff": func() -> void: pk.staff.tick(0.05), "staffdraw": func() -> void: pk.staff.draw(), "rascals": func() -> void: pk.rascals.tick(0.05), "cams": func() -> void: pk.cams.tick(0.05), "outside": func() -> void: pk.outside.tick(0.05), "rest": func() -> void: pk.themes.tick(0.05); pk.parade.tick(0.05); pk.research.tick(0.05)}
+	var sum := {}; var top := {}
+	for i in 200:
+		for k: String in parts:
+			var t := Time.get_ticks_usec(); parts[k].call(); var d := Time.get_ticks_usec() - t; sum[k] = sum.get(k, 0) + d; top[k] = maxi(top.get(k, 0), d)
+		if i % 20 == 0: await get_tree().process_frame
+	for k: String in sum: print("LAST %-10s im Mittel %6.2f ms, höchstens %6.2f ms" % [k, sum[k] / 200000.0, top[k] / 1000.0])
+	var by := {}; var cnt := {}
+	for i in 60:
+		for g in c.list.duplicate():
+			var s0: int = g.state; var t := Time.get_ticks_usec(); g.tick(0.05); by[s0] = by.get(s0, 0) + Time.get_ticks_usec() - t; cnt[s0] = cnt.get(s0, 0) + 1
+	for k: int in by: print("LAST Zustand %d: %d mal, je %.1f µs" % [k, cnt[k], float(by[k]) / cnt[k]])
+
+func gross() -> void:
+	# free gross <größe> <gäste>: großer fertiger Park, Dreiecke und Zeichenaufrufe je Ansicht und wer sie verursacht. Bilder gr_<größe>_<ansicht>
+	var a2 := OS.get_cmdline_user_args(); var sz := int(a2[2]); var n := int(a2[3]); var pk: Park = main.park; ParkMaker.clear(pk)
+	var m := ParkMaker.new(pk); m.make({"isle": Game.isle, "size": sz, "seed": 1000}); main.hud.root.visible = false
+	pk.crowd.prefill(n); sim(20); Game.speed = 0.0; main.set_process(false)
+	var g := Island.GROW[sz] * 2.0; var v := get_viewport().get_viewport_rid()
+	var lese := func() -> Array:
+		for i in 3: await get_tree().process_frame
+		await RenderingServer.frame_post_draw
+		return [Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME) / 1e6, Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME), RenderingServer.viewport_get_render_info(v, RenderingServer.VIEWPORT_RENDER_INFO_TYPE_SHADOW, RenderingServer.VIEWPORT_RENDER_INFO_PRIMITIVES_IN_FRAME) / 1e6]
+	var groups := {"Bahnen": pk.buildings.filter(func(b: Building) -> bool: return b is Ride), "Buden": pk.buildings.filter(func(b: Building) -> bool: return b.def.cat in ["shop", "game", "hotel"]), "Dekogebäude": pk.buildings.filter(func(b: Building) -> bool: return b.def.cat == "deco"), "Dekolisten": pk._deco_mm.values(), "Gäste": [pk.crowd], "Personal": [pk.staff], "Vorplatz": [pk.outside], "Welt": [main.world]}
+	for e in [["alles", Vector3(0, 0, -g), 0.3, 0.9, 110.0 + g * 2.5], ["bauen", Vector3(0, 0, -g * 0.7), 0.3, 0.74, 60.0], ["nah", Vector3(0, 0, 10), 0.3, 0.6, 26.0], ["gehen", Vector3(0, 0, 18), 0.0, 0.18, 9.0]]:
+		main.rig.jump(e[1], e[2], e[3], e[4]); var all: Array = await lese.call(); await shot("gr_%d_%s" % [sz, e[0]], 1)
+		print("GROSS %s %s: %.2f Mio Dreiecke (Schatten %.2f), %d Aufrufe, Gäste %d, Bauten %d" % [sz, e[0], all[0], all[2], all[1], pk.crowd.list.size(), pk.buildings.size()])
+		if e[0] == "nah": continue
+		for k: String in groups:
+			var was := []
+			for x: Node3D in groups[k]: was.push_back(x.visible); x.visible = false
+			var r: Array = await lese.call(); print("GROSS    %-12s %.2f Mio, %d Aufrufe, Schatten %.2f" % [k, all[0] - r[0], all[1] - r[1], all[2] - r[2]])
+			for i in was.size(): groups[k][i].visible = was[i]
 
 func theo() -> void:
 	# demo theo: der Helfer überall, Sprechblase in fünf Stimmungen, Statue, Paradewagen, goldene Fahrkarte

@@ -7,7 +7,7 @@ const R := 55.0
 ## So viel höher ragt das Gelände hinter dem Zaun in den fernen Ländern auf (Heimat 1)
 const STEEP := {"home": 1.0, "desert": 1.9, "snow": 2.0, "jungle": 1.7, "cloud": 1.35, "deep": 1.7, "dino": 1.8}
 static var isle := "home"
-const GROW: Array[int] = [0, 4, 10, 16]          ## so viele Kacheln kommen je Stufe links und rechts dazu, nach Norden doppelt
+const GROW: Array[int] = [0, 4, 10, 16, 23, 31]          ## so viele Kacheln kommen je Stufe links und rechts dazu, nach Norden doppelt
 
 
 ## (halbe Breite, halbe Tiefe, Mitte in z), jeweils ohne die runde Ecke R

@@ -36,7 +36,7 @@ func setup(p: Park) -> void:
 	var mi := MultiMeshInstance3D.new()
 	mi.multimesh = _mm
 	mi.material_override = m
-	mi.custom_aabb = AABB(Vector3(-200, -10, -220), Vector3(400, 80, 400))
+	mi.custom_aabb = AABB(Vector3(-260, -10, -330), Vector3(520, 90, 560))
 	add_child(mi)
 
 

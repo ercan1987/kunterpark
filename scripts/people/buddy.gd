@@ -82,7 +82,7 @@ func _show_plan(m: Dictionary) -> void:
 			plan = null
 		_plan = t
 		return
-	var o := Vector2i(Share._n(g[0], 0, Park.N - 1), Share._n(g[1], 0, Park.N - 1))
+	var o := Park.safe(g[0], g[1])
 	var r := Share._n(g[2], 0, 3)
 	if plan == null or _plan != t:
 		if plan:
@@ -100,7 +100,7 @@ func quit() -> void:
 		plan = null
 	tag.queue_free()
 	crown.queue_free()
-	crowd.list.erase(self)
+	crowd.drop(self)
 
 
 static func _f(v: Variant, lo: float, hi: float) -> float:
@@ -135,7 +135,7 @@ func hear(m: Dictionary) -> void:
 	ride = null
 	state = FREE
 	if m.get("r") is Array and m.r.size() == 3:
-		var b := park.building_at(Vector2i(Share._n(m.r[0], 0, Park.N - 1), Share._n(m.r[1], 0, Park.N - 1)))
+		var b := park.building_at(Park.safe(m.r[0], m.r[1]))
 		if b is Ride and not (b as Ride).riders.is_empty():
 			ride = b
 			seat = _seat(Share._n(m.r[2], 0, 200) % ride.riders.size())

@@ -208,7 +208,7 @@ func _build_top() -> void:
 	var r := UiKit.row(2)
 	left.add_child(r)
 	_money = _figure(r, "coin", 78, "Geld: Einnahmen und Ausgaben", func() -> void: open_park_book("money"))
-	_guests = _figure(r, "people", 44, "Besucher: Wie es heute läuft", func() -> void: open_park_book("today"))
+	_guests = _figure(r, "people", 62, "Besucher: Wie es heute läuft", func() -> void: open_park_book("today"))
 	_mood = _figure(r, "smile", 62, "Laune: Was die Besucher sagen", func() -> void: open_park_book("mood"))
 	_mood_icon = _mood.get_meta("icon")
 	_stars = _figure(r, "star", 34, "Sterne: Deine Aufgaben", open_day)
@@ -333,7 +333,7 @@ func _on_money(_a: int, delta: int) -> void:
 
 
 func _on_stats() -> void:
-	_guests.text = str(Game.guests)
+	_guests.text = UiKit.num(Game.guests)
 	_mood.text = "%d %%" % int(round(Game.happiness))
 	UiKit.put(_mood_icon, "smile" if Game.happiness > 62 else "meh" if Game.happiness > 38 else "sad", UiKit.GOLD)
 	_stars.text = "alle" if Game.free_mode() and not (meet.building() and not Game.helper.free) else str(Game.helper.get("stars", Game.stars))
@@ -582,7 +582,7 @@ func _card(id: String) -> Control:
 
 func _cost(id: String) -> int:
 	if id == "land":
-		return Park.LAND_COST[mini(3, Park.land + 1)]
+		return Park.LAND_COST[mini(Park.LANDS, Park.land + 1)]
 	return Catalog.item(id).cost
 
 
@@ -607,7 +607,7 @@ func _pick_card(id: String) -> void:
 	if d.cat == "staff":
 		team.open_hire(id)
 		return
-	if id == "land" and Park.land >= 3:
+	if id == "land" and Park.land >= Park.LANDS:
 		toast("Größer geht die Insel nicht.", "ok")
 		return
 	if not Game.can_pay(_cost(id)):
@@ -624,7 +624,7 @@ func _pick_card(id: String) -> void:
 ## Neues Land: erst fragen, dann zuschauen, wie es entsteht.
 func _ask_fixed(id: String) -> void:
 	var g: int = 40 + 2 * Island.GROW[Park.land + 1]
-	_dialog("Insel vergrößern\nDie Insel wächst auf %d mal %d Felder.\nDas ist richtig viel neuer Platz!\n\nKostet %s Münzen" % [g, g, UiKit.num(_cost(id))], "island", "Kaufen!", func() -> void:
+	_dialog("Insel vergrößern (%d von %d)\nDie Insel wächst auf %d mal %d Felder.\nDann passen bis zu %s Besucher hinein.\n\nKostet %s Münzen" % [Park.land + 1, Park.LANDS, g, g, UiKit.num(Crowd.ROOM[Park.land + 1]), UiKit.num(_cost(id))], "island", "Kaufen!", func() -> void:
 		close_tray()
 		_grow_island(), true)
 

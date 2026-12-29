@@ -237,8 +237,8 @@ void fragment() {
 	col = mix(col, sc, sand);
 
 	vec2 t = p / 2.0 + 20.0;
-	vec2 uv = (t + vec2(16.0, 32.0)) / 72.0;
-	float inside = step(0.0, uv.x) * step(uv.x, 1.0) * step(0.0, uv.y) * step(uv.y, 1.017);
+	vec2 uv = (t + vec2(32.0, 64.0)) / 104.0;
+	float inside = step(0.0, uv.x) * step(uv.x, 1.0) * step(0.0, uv.y) * step(uv.y, 1.012);
 	vec3 neon = vec3(0.0);
 	vec4 zo = texture(zones, uv) * inside;
 	zo = smoothstep(0.34, 0.5, zo + (n2 - 0.5) * 0.34);

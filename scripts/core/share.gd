@@ -98,7 +98,7 @@ static func isle_of(d: Dictionary) -> String:
 
 ## Baut den fremden Park auf. Was nicht passt, wird ausgelassen.
 static func build(park: Park, d: Dictionary) -> void:
-	park.set_land(_n(d.get("l"), 0, 3))
+	park.set_land(_n(d.get("l"), 0, Park.LANDS))
 	park.world.set_land(park.land)
 	if d.get("e") is Array:
 		for e: Variant in (d.e as Array).slice(0, 5):
@@ -119,11 +119,10 @@ static func build(park: Park, d: Dictionary) -> void:
 		park.outside.from_dict(out)
 	var w: Array = d.w
 	for i in mini(w.size() / 3, 4000):
-		var y := _n(w[i * 3], 0, Park.N - 1)
-		var x := _n(w[i * 3 + 1], 0, Park.N - 1)
+		var o := Park.safe(w[i * 3 + 1], w[i * 3])
 		for k in _n(w[i * 3 + 2], 0, Park.N):
-			var c := Vector2i(x + k, y)
-			if x + k < Park.N and park.inside(c):
+			var c := Vector2i(o.x + k, o.y)
+			if park.inside(c):
 				park.path[Park.ix(c)] = 1
 	park.paths_changed()
 	Isles.old = true
@@ -155,7 +154,7 @@ static func build(park: Park, d: Dictionary) -> void:
 static func put(park: Park, id: String, e: Array) -> Building:
 	if e.size() < 4 or not Catalog.ITEMS.has(id) or Catalog.item(id).has("fixed") or not Catalog.item(id).cat in ["ride", "shop", "game", "deco", "hotel", "lab", "crew"]:
 		return null
-	var o := Vector2i(_n(e[1], 0, Park.N - 1), _n(e[2], 0, Park.N - 1))
+	var o := Park.safe(e[1], e[2])
 	var r := _n(e[3], 0, 3)
 	if park.can_place(id, o, r) != "" and not _over_path(park, id, o, r):
 		return null
@@ -200,4 +199,4 @@ static func _track(c: Coaster, pts: Array) -> void:
 	c.points = []
 	for q: Variant in pts.slice(0, 80):
 		if q is Array and q.size() == 4 and (q[0] is float or q[0] is int) and (q[1] is float or q[1] is int) and (q[2] is float or q[2] is int):
-			c.points.push_back({"p": Vector3(clampf(q[0], -150, 150), clampf(q[1], 0, 60), clampf(q[2], -150, 150)), "loop": bool(int(q[3]) if q[3] is float or q[3] is int else 0)})
+			c.points.push_back({"p": Vector3(clampf(q[0], -220, 220), clampf(q[1], 0, 60), clampf(q[2], -220, 220)), "loop": bool(int(q[3]) if q[3] is float or q[3] is int else 0)})

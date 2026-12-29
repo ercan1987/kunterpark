@@ -29,7 +29,7 @@ Ein 3D-Freizeitpark-Aufbauspiel für Kinder, gebaut mit Godot 4.8 (Compatibility
 - **Erfinderwerkstatt:** Professor Uhu erfindet, was das Kind aus drei Vorschlägen aussucht: gesperrte Bahnen und Buden vorzeitig oder eine von zwölf Ideen für den ganzen Park.
 - **Familien:** Etwa jeder dritte Neue gehört zu einer Familie. Sie zahlen, gehen, essen und fahren zusammen, Hand in Hand. Ab und zu verläuft sich ein Kind, dann hilft man als Parkchef oder als Besucher.
 - **Jahreszeiten und Feste:** Alle vier Parktage wechselt die Jahreszeit (Start nach dem echten Kalender), an zwei Tagen davon ist Fest mit Schmuck, Hüten, geschenktem Feuerwerk und acht versteckten Sachen. In den Einstellungen lässt sich eine Jahreszeit festhalten.
-- **Kasse am Tor:** Besucher stehen bei Kessy Känguru an, bezahlen und gehen durchs Drehkreuz. Vier Karten (Eintritt, Abendkarte, Familienkarte, Alles-drin-Band) mit eigenen Preisen. Ist es zu teuer, drehen die Leute um, und das spricht sich herum. Ausbau zur zweiten Kasse und Schnellkasse. **Selbst kassieren** mit Kassentasten, Schublade und Wechselgeld.
+- **Kasse am Tor:** Besucher stehen bei Kessy Känguru an, bezahlen und gehen durchs Drehkreuz. Vier Karten (Eintritt, Abendkarte, Familienkarte, Alles-drin-Band) mit eigenen Preisen. Ist es zu teuer, drehen die Leute um, und das spricht sich herum. Ausbau in fünf Stufen bis zu Kartenautomaten und Karten übers Telefon. **Selbst kassieren** mit Kassentasten, Schublade und Wechselgeld.
 - **Parkbuch** (Knopf unten oder Taste B): Heute, Kasse, Geld, Erfinden, Hitliste und Stimmung, dazu ein Rat von Theo.
 - **Töne am Ort:** Lachen, Jubel, Husten oder Hämmern hört man nur in der Nähe, links oder rechts, in wechselnden Fassungen und mit Pausen. Musik spielt ab und zu ein Lied, dazwischen ist Ruhe.
 - **Hotels:** Zeltplatz, Pilzpension und Schlosshotel. Wer müde ist, übernachtet und bleibt länger.
@@ -45,7 +45,7 @@ Ein 3D-Freizeitpark-Aufbauspiel für Kinder, gebaut mit Godot 4.8 (Compatibility
 - **Umbauten dauern:** Gerüst, Absperrung, Prozentschild. Schraubis helfen, man kann selbst mithämmern.
 - **Sparschwein-Bank:** Geld leihen und in fünf Tagen mit Zinsen zurückzahlen.
 - **Möbel auf Wegen:** Bänke, Mülleimer, Laternen und mehr stehen am Wegrand. Müde Gäste setzen sich hin.
-- **Insel vergrößern:** drei Stufen von 40 x 40 auf 72 x 72 Felder, für 60.000, 200.000 und 600.000 Münzen.
+- **Insel vergrößern:** fünf Stufen von 40 x 40 auf 102 x 102 Felder, für 60.000 bis 3.500.000 Münzen. Damit passen statt 300 bis zu 2.000 Besucher in den Park.
 - **Rucksack:** Gekauftes und Gewonnenes einpacken, essen, aufsetzen, verschenken oder mit nach Hause nehmen. Dort steht es in „Mein Zimmer“.
 - **Besuchermodus:** selbst durch den Park laufen, anstellen, mitfahren, einkaufen, essen, aufs Klo, auf Bänke setzen, tanzen, winken, mit Gästen reden, Müll aufheben, reparieren, Fotos machen, an Spielbuden spielen und Stempel sammeln.
 - **Parktage:** Tagesziel, Trend des Tages, Regen, Hitze und Schnee, Schulklassen, Prüfung durch Frau Penibel, Tagesbericht. Ab Tag 3 steigt die Schwierigkeit jeden Tag (Unterhalt, Ansprüche, Pannen, Geduld, Preise).

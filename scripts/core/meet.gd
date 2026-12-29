@@ -178,7 +178,7 @@ func _hear(id: String, m: Dictionary) -> void:
 				b.id = id
 				b.phase = randf()
 				b.dress_up(Net.people[id])
-				park.crowd.list.push_back(b)
+				park.crowd.join(b)
 				buddies[id] = b
 				changed.emit()
 			buddies[id].hear(m)
