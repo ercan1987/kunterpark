@@ -1,6 +1,8 @@
 shader_type spatial;
 render_mode diffuse_lambert_wrap, specular_schlick_ggx;
 // Bewegt alle Figuren direkt auf der Grafikkarte.
+// Gesicht (vor dem Komma von CUSTOM.x, Guest.FACE): 0 traurig, 1 zufrieden, 2 fröhlich, 3 begeistert, 4 wütend, 5 müde,
+// 6 übel, 7 ängstlich, 8 muss dringend, 9 hungrig oder durstig, 10 gelangweilt, 11 staunt, 12 weint
 // CUSTOM: x Phase, y Haltung, z Hautton, w Hosenfarbe
 // Haltung: 0 steht, 1 geht, 2 sitzt, 3 Arme hoch, 4 jubelt, 5 putzt, 6/7 trägt etwas, 8 tanzt, 9 winkt,
 // 26 schleicht auf Zehenspitzen
@@ -13,7 +15,7 @@ varying float mat;
 varying vec4 cust;
 varying vec3 lp;
 varying vec3 hemi;
-varying float mood;
+varying flat float mood;
 varying flat float idh;
 varying flat float cut;  // eigene Figur: Muster + 4*kurz + 8*Schuhe + 24*Augen, sonst -1 (Guest.cut_of)
 varying flat float body_part;
@@ -33,6 +35,8 @@ uniform float sho = 0.531;
 uniform float shx = 0.169;
 uniform float nek = 0.590;
 uniform float eyey = 0.845;
+uniform float eyex = 0.1322;                   // Augenabstand von der Mitte, Augengröße
+uniform vec2 eyes = vec2(0.032, 0.054);
 uniform float mow = 0.0543;                    // halbe Breite des Mundes
 
 mat3 rx(float a) { float c = cos(a); float s = sin(a); return mat3(vec3(1, 0, 0), vec3(0, c, s), vec3(0, -s, c)); }
@@ -43,8 +47,8 @@ void vertex() {
 	float part = floor(UV2.x + 0.5);
 	mat = UV2.y;
 	cust = INSTANCE_CUSTOM;
-	mood = floor(cust.x);          // 0 traurig, 1 zufrieden, 2 fröhlich
-	cust.x = fract(cust.x);
+	mood = floor(cust.x);
+	cust.x = (floor(fract(cust.x) * 64.0) + 0.5) / 64.0;     // grob, damit ein anderes Gesicht nicht das Hemdmuster verstellt
 
 	float st = floor(cust.y + 0.5);
 	float act = clamp((cust.y - st) / 0.9 + 0.5, 0.0, 1.0);   // wie weit ein Biss oder Schluck ist
@@ -69,30 +73,92 @@ void vertex() {
 	{
 		bool laugh = st == 3.0 || st == 4.0 || st == 8.0;
 		bool cry = st == 15.0;
-		if (part == 5.0 && UV.x > 0.85) {   // blinzeln, beim Lachen und Weinen kneifen
-			float w = fract(gtime * 0.23 + cust.x * 7.3);
-			float lid = max(step(0.965, w), cry ? 0.9 : laugh ? 0.45 : 0.0);
-			p.y = mix(p.y, eyey + (p.y - eyey) * 0.10, lid);
+		int f = int(mood);
+		if (cry) { f = 12; }
+		else if (laugh && f != 7 && f != 6) { f = 3; }
+		if (part == 5.0) {
+			float side = sign(VERTEX.x);
+			if (UV.x > 0.85) {
+				// Augen: blinzeln, zukneifen, Schlupflider, Strahlebogen
+				float u = clamp((abs(VERTEX.x) - eyex) / eyes.x, -1.2, 1.2);
+				float w = fract(gtime * 0.23 + cust.x * 7.3);
+				float lid = step(0.965, w);
+				float top = 9.0;
+				if (f == 3) { p.y = eyey + (p.y - eyey) * 0.30 + 0.020 - 0.042 * u * u; p.x += side * u * eyes.x * 0.25; lid = 0.0; }
+				else if (f == 4) { top = 0.05 + 0.62 * u; }
+				else if (f == 0) { top = 0.42 - 0.55 * u; }
+				else if (f == 12) { p.y = eyey + (p.y - eyey) * 0.26 - 0.014 + 0.026 * u * u; p.x += side * u * eyes.x * 0.2; lid = 0.0; }
+				else if (f == 5) { top = -0.15 - 0.75 * smoothstep(0.55, 0.75, sin(gtime * 0.7 + cust.x * 31.0)); }
+				else if (f == 10) { top = 0.0; }
+				else if (f == 6) { top = 0.15 - 0.35 * u; }
+				else if (f == 7) { p.y = eyey + (p.y - eyey) * 1.28; p.x += side * u * eyes.x * 0.28; lid = step(0.985, w); }
+				else if (f == 8) { p.y = eyey + (p.y - eyey) * 0.26 + 0.020 * u; p.x += side * u * eyes.x * 0.35; lid = 0.0; }
+				else if (f == 11) { p.y = eyey + (p.y - eyey) * 1.18; p.x += side * u * eyes.x * 0.15; }
+				p.y = min(p.y, eyey + top * eyes.y);
+				p.y = mix(p.y, eyey + (p.y - eyey) * 0.10, lid);
+			} else if (abs(UV.x - 0.6125) < 0.003 && mat < 0.5) {
+				// Augenbrauen: innen herunter ist wütend, innen hinauf traurig oder ängstlich
+				float u = clamp((abs(VERTEX.x) - eyex) / 0.032, -1.3, 1.3);
+				vec2 b = f == 4 ? vec2(-0.020, 0.026) : (f == 0 || f == 12) ? vec2(0.004, -0.022) : f == 7 ? vec2(0.022, -0.022) : f == 5 ? vec2(-0.004, -0.012)
+					: f == 6 ? vec2(-0.002, -0.018) : f == 8 ? vec2(-0.014, 0.018) : f == 10 ? vec2(side > 0.0 ? 0.010 : -0.014, 0.0) : (f == 3 || f == 11) ? vec2(0.022, 0.0) : f == 9 ? vec2(0.006, -0.014) : vec2(0.0);
+				p.y += b.x + b.y * u;
+				p.z += 0.007;
+				if (f != 1 && f != 2) { p += NORMAL * 0.0045; }
+				body_part = 5.25;
+			} else if (mat > 4.5 && mat < 5.5 && VERTEX.z > 0.10 && abs(abs(VERTEX.x) - 0.198) < 0.055 && abs(VERTEX.y - eyey + 0.076) < 0.045) {
+				// Wangen: glühen vor Wut, werden grün, oder kullern als Tränen
+				vec3 c = vec3(side * 0.198, eyey - 0.076, 0.0);
+				body_part = 5.5;
+				if (f == 12 || (f == 0 && fract(cust.x * 5.0) < 0.3)) {
+					float fall = fract(gtime * 0.8 + cust.x * 9.0 + side * 0.25);
+					p.x = side * (eyex + 0.012) + (p.x - c.x) * 0.62;
+					p.y = eyey - 0.050 - fall * 0.13 + (p.y - c.y) * (1.25 - fall * 0.4);
+					p.z += 0.026;
+					body_part = 5.75;
+				} else {
+					p.xy = c.xy + (p.xy - c.xy) * ((f == 4 || f == 8 || f == 3) ? 1.45 : f == 7 ? 0.5 : 1.0);
+				}
+			}
 		}
 		if (mat > 6.5 && mat < 7.5) {
-			float m = cry ? -1.0 : laugh ? 1.0 : (st == 11.0 || st == 12.0) ? -0.6 : mood < 0.5 ? -0.75 : mood < 1.5 ? 0.45 : 0.9;
+			bool need = st == 11.0 || st == 12.0;
 			float chat = smoothstep(0.35, 0.9, sin(gtime * 0.9 + cust.x * 50.0)) * (0.5 + 0.5 * sin(gtime * 7.0 + cust.x * 9.0));
-			float open = st == 24.0 ? 0.0 : st == 25.0 ? abs(sin(gtime * 9.0)) * 0.55 + abs(sin(gtime * 5.3)) * 0.4 : laugh ? 1.0 : cry ? 0.55 : st == 9.0 ? 0.7 : mood > 1.5 ? 0.45 + chat * 0.35 : chat * 0.3;
+			float yawn = f == 5 ? smoothstep(0.80, 0.95, sin(gtime * 0.55 + cust.x * 23.0)) : 0.0;
+			// Biegung, offen, Breite, Wellen
+			vec4 q = f == 0 ? vec4(-0.85, 0.0, 1.0, 0.0) : f == 1 ? vec4(0.45, chat * 0.3, 1.0, 0.0) : f == 2 ? vec4(0.9, 0.45 + chat * 0.35, 1.0, 0.0) : f == 3 ? vec4(1.0, 1.0, 1.15, 0.0)
+				: f == 4 ? vec4(-1.15, 0.0, 1.05, 0.0) : f == 5 ? vec4(-0.2, yawn, 1.0 - yawn * 0.35, 0.0) : f == 6 ? vec4(-0.35, 0.0, 1.25, 1.0) : f == 7 ? vec4(-0.7, 0.5, 0.8, 0.5)
+				: f == 8 ? vec4(-0.3, 0.42, 1.15, 0.0) : f == 9 ? vec4(0.15, 0.30 + 0.25 * sin(gtime * 2.2 + cust.x * 20.0), 0.75, 0.0) : f == 10 ? vec4(-0.05, 0.0, 0.85, 0.0) : f == 11 ? vec4(0.0, 1.0, 0.5, 0.0) : vec4(-1.0, 0.85, 1.1, 0.0);
+			if (need) { q = vec4(-0.3, 0.42, 1.15, 0.0); mood = 8.0; f = 8; }
+			if (f != 1 && f != 2 && st != 24.0 && st != 25.0) { q.z *= 1.35; q.x *= 1.35; }   // starke Gefühle liest man auch von weitem
+			if (st == 24.0) { q.y = 0.0; }
+			if (st == 25.0) { q.y = abs(sin(gtime * 9.0)) * 0.55 + abs(sin(gtime * 5.3)) * 0.4; }
+			if (st == 9.0) { q.y = max(q.y, 0.7); }
 			float u = p.x / mow;
-			p.x *= 1.0 - open * 0.14;
-			p.y += (u * u - 0.35) * mix(0.018, 0.011, open) * m - UV.y * open * 0.052;
-			p.z -= UV.y * open * 0.010;
-			tone = open;
+			p.x *= (1.0 - q.y * 0.14) * q.z;
+			p.y += (u * u - 0.35) * mix(0.018, 0.011, q.y) * q.x - UV.y * (q.y * 0.052 + ((f == 1 || f == 2) ? 0.0 : 0.010)) + sin(u * 8.0) * 0.0065 * q.w + (f == 10 ? u * 0.007 : 0.0);
+			p.z -= UV.y * q.y * 0.010;
+			tone = q.y;
+		}
+		// Kopfhaltung: hängen lassen, vorrecken, zittern, strahlend nach oben
+		if (part == 5.0) {
+			float soft = (st >= 27.0 || st == 15.0 || st == 14.0) ? 0.3 : 1.0;
+			float nod = f == 0 ? 0.17 : f == 4 ? 0.10 : f == 5 ? 0.12 + 0.08 * sin(gtime * 0.7 + cust.x * 31.0) : f == 6 ? 0.15 : f == 10 ? 0.06 : f == 12 ? 0.10 : (f == 3 || f == 11) ? -0.10 : 0.0;
+			float lean = f == 10 ? 0.20 : f == 7 ? sin(gtime * 34.0) * 0.025 : f == 6 ? sin(gtime * 1.3 + cust.x * 9.0) * 0.10 : 0.0;
+			mat3 h = rx(nod * soft) * rz(lean * soft);
+			vec3 b = vec3(0.0, nek, 0.0);
+			p = h * (p - b) + b;
+			NORMAL = h * NORMAL;
 		}
 	}
 	mat3 r = mat3(1.0);
 	vec3 piv = vec3(0.0);
 	float sd = (part == 1.0 || part == 4.0) ? 1.0 : -1.0;
 	float hop = 0.0;
+	float low = (mood == 0.0 || mood == 5.0 || mood == 6.0 || mood == 12.0) ? 0.35 : mood == 4.0 ? 1.35 : mood == 3.0 ? 1.25 : 1.0;   // schlurft, stampft oder hüpft
 	if (st == 1.0) {
-		hop = abs(sin(t)) * (0.045 + 0.09 * deep);
+		hop = abs(sin(t)) * (0.045 * low * (mood == 3.0 ? 1.7 : 1.0) + 0.09 * deep);
 		if (part == 1.0 || part == 2.0) { piv = vec3(0.0, hip, 0.0); r = rx(sin(t) * 0.85 * sd); }
-		if (part == 3.0 || part == 4.0) { piv = vec3(0.0, sho, 0.0); r = rx(sin(t) * 0.7 * sd); }
+		if (part == 3.0 || part == 4.0) { piv = vec3(0.0, sho, 0.0); r = rx(sin(t) * 0.7 * sd * low); }
 		if (part == 5.0) { piv = vec3(0.0, nek, 0.0); r = rz(sin(t) * 0.07); }
 	} else if (st == 2.0 || st == 3.0) {
 		if (part == 1.0 || part == 2.0) { piv = vec3(0.0, hip, 0.0); r = rx(-1.45); }
@@ -244,7 +310,14 @@ void fragment() {
 	{
 		float id = idh;
 		vec3 skin = mix(vec3(0.98, 0.80, 0.67), vec3(0.60, 0.41, 0.31), cust.z >= 2.0 ? cust.z - 2.0 : cust.z);
+		if (body_part > 4.9) {
+			// Gesichtsfarbe: grün vor Übelkeit, rot vor Wut, blass vor Angst
+			if (mood == 6.0) { skin = mix(skin, vec3(0.66, 0.84, 0.44), 0.42); }
+			else if (mood == 4.0) { skin = mix(skin, vec3(0.96, 0.36, 0.28), 0.34); }
+			else if (mood == 7.0) { skin = mix(skin, vec3(0.92, 0.95, 1.0), 0.30); }
+		}
 		if (bitten > 0.5) { a = eat_in; }
+		else if (body_part > 5.7) { a = vec3(0.56, 0.82, 1.0); }
 		else if (m == 0.0 || m == 10.0) {
 			// Stoff: etwas ruhiger, dazu Streifen, Farbblock oder Punkte
 			if (body_part < 4.5) {
@@ -260,7 +333,7 @@ void fragment() {
 				else if (k < 0.28) { a = mix(a, b, step(0.5, fract(lp.y * 11.0))); }
 				else if (k < 0.45) { a = mix(a, b, step(0.51, lp.y) * step(body_part, 0.5)); }
 				else if (k < 0.62 && body_part < 0.5) { vec2 q = fract(lp.xy * 13.0) - 0.5; a = mix(a, b, 1.0 - smoothstep(0.20, 0.26, length(q))); }
-			} else { a = mix(vec3(dot(a, vec3(0.3, 0.55, 0.15))), a, 0.74) * 0.80 + vec3(0.165, 0.135, 0.135); }
+			} else { a = mix(vec3(dot(a, vec3(0.3, 0.55, 0.15))), a, 0.74) * 0.80 + vec3(0.165, 0.135, 0.135); if (body_part > 5.2 && body_part < 5.4) { a *= 0.52; } }
 		}
 		else if (m == 1.0 && cust.z < 2.0) { a = skin; }
 		else if (m == 2.0 || m == 11.0) {
@@ -275,12 +348,13 @@ void fragment() {
 			a = q < 0.0 ? vec3(0.12, 0.09, 0.12) : q < 0.5 ? vec3(0.30, 0.16, 0.10) : q < 1.5 ? vec3(0.12, 0.30, 0.50) : vec3(0.15, 0.38, 0.20);
 		}
 		else if (m == 4.0) { a = vec3(1.0, 0.99, 0.96); }
-		else if (m == 5.0) { a = mix(skin, vec3(0.96, 0.48, 0.45), 0.55); }
+		else if (m == 5.0) { a = mix(skin, vec3(0.96, 0.48, 0.45), 0.55); if (mood == 6.0 && body_part > 5.4) { a = mix(skin, vec3(0.52, 0.72, 0.34), 0.5); } if ((mood == 4.0 || mood == 8.0) && body_part > 5.4) { a = mix(skin, vec3(0.98, 0.30, 0.25), 0.75); } }
 		else if (m == 8.0) { float q = cut > -0.5 ? floor(cut / 24.0) * 0.4 : h1(id + 8.0); a = q < 0.5 ? vec3(0.42, 0.25, 0.16) : q < 0.75 ? vec3(0.27, 0.47, 0.62) : vec3(0.36, 0.50, 0.30); }
 		else if (m == 6.0 || m == 13.0) { a = mix(vec3(dot(a, vec3(0.3, 0.55, 0.15))), a, 0.72) * vec3(0.96, 0.94, 0.91); }
 		else if (m == 7.0) {
 			a = vec3(0.48, 0.17, 0.19);
-			if (tone > 0.25) { a = (UV.y < 0.27 && UV.y > 0.02 && abs(lp.x) < mow * 0.6) ? vec3(1.0, 0.98, 0.94) : UV.y > 0.66 ? vec3(0.92, 0.48, 0.47) : vec3(0.42, 0.13, 0.17); }
+			if (mood == 8.0 || mood == 7.0) { a = (UV.y > 0.02 && abs(fract(lp.x / 0.021) - 0.5) < 0.43 && abs(UV.y - 0.45) > 0.04) ? vec3(1.0, 0.98, 0.94) : vec3(0.42, 0.13, 0.17); }   // beißt die Zähne zusammen
+			else if (tone > 0.25) { a = (UV.y < 0.27 && UV.y > 0.02 && abs(lp.x) < mow * 0.6) ? vec3(1.0, 0.98, 0.94) : UV.y > 0.66 ? vec3(0.92, 0.48, 0.47) : vec3(0.42, 0.13, 0.17); }
 		}
 	}
 	a = pow(a, vec3(2.2));

@@ -62,7 +62,9 @@ func _ready() -> void:
 	(get_child(-1) as MultiMeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
 	for h in STYLES * 2:       # erst alle Frisuren für die Nähe, dann dieselben für die Ferne
 		_hair.push_back(_mm(("guest_hair%d" if h < STYLES else "guest_hairfar%d") % (h % STYLES), m, false))
-	_balloon = _mm("guest_balloon", m, true)
+	var lm := ShaderMaterial.new()
+	lm.shader = preload("res://shaders/balloon.gdshader")
+	_balloon = _mm("guest_balloon", lm, true)
 	if Game.isle == "deep":
 		var hm := ShaderMaterial.new()
 		hm.shader = preload("res://shaders/helm.gdshader")
@@ -733,6 +735,11 @@ func draw() -> void:
 		hn[ht] += 1
 		if g.balloon:
 			_put(bb, bn * 20, b, g.pos, g.balloon_col, g)
+			var q := b.inverse() * _drift(g)
+			bb[bn * 20 + 16] = q.x
+			bb[bn * 20 + 17] = floorf(g.pose + 0.1) + fposmod(g.phase, 1.0) * 0.9
+			bb[bn * 20 + 18] = q.z
+			bb[bn * 20 + 19] = 0.9 if park.director.weather == "rain" else 0.4
 			bn += 1
 		if g.mood.t > 0.0 and un < MAX and not g.hidden:
 			var a := g.mood.size()
@@ -790,6 +797,29 @@ func _one(mm: MultiMesh, i: int, b: Basis, g: Guest, food := false) -> void:
 		mm.set_instance_custom_data(i, Color(g.phase, g.pose, g.skin, g.pants))
 
 
+## Der Ballon hängt an der Schnur und kommt nur träge hinterher: Beim Losgehen bleibt er zurück, beim Stehenbleiben schwingt er vor.
+func _drift(g: Guest) -> Vector3:
+	var t := Game.gtime
+	var dt := t - g.lag_t
+	g.lag_t = t
+	if dt <= 0.0:
+		return g.lag
+	if dt > 0.5 or g.pos.distance_squared_to(g.lag_p) > 6.0:
+		g.lag = Vector3.ZERO
+		g.lag_v = Vector3.ZERO
+		g.lag_p = g.pos
+		return g.lag
+	var go := (g.pos - g.lag_p) * Vector3(1, 0, 1)
+	g.lag_p = g.pos
+	g.lag -= go
+	var n := maxi(1, ceili(dt / 0.03))
+	for i in n:
+		g.lag_v += (-g.lag * 7.5 - g.lag_v * 1.5) * dt / n
+		g.lag += g.lag_v * dt / n
+	g.lag = g.lag.limit_length(0.85)
+	return g.lag
+
+
 static func _put(buf: PackedFloat32Array, o: int, b: Basis, p: Vector3, col: Color, g: Guest) -> void:
 	buf[o] = b.x.x
 	buf[o + 1] = b.y.x
@@ -807,7 +837,7 @@ static func _put(buf: PackedFloat32Array, o: int, b: Basis, p: Vector3, col: Col
 	buf[o + 13] = col.g
 	buf[o + 14] = col.b
 	buf[o + 15] = 1.0
-	buf[o + 16] = fposmod(g.phase, 1.0) + (0.0 if g.happy < 40.0 else 1.0 if g.happy < 62.0 else 2.0)
+	buf[o + 16] = fposmod(g.phase, 0.999) + g.face
 	buf[o + 17] = g.pose + ((g.act - 0.5) * 0.9 if g.pose >= 27 and g.pose <= 32 else 0.0)
 	buf[o + 18] = g.skin + (2.0 if g.painted else 0.0)
 	buf[o + 19] = g.pants + g.cut

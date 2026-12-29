@@ -1587,6 +1587,8 @@ func show_guest(g: Guest) -> void:
 	th.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	th.custom_minimum_size = Vector2(286, 58)
 	v.add_child(th)
+	var fc := UiKit.label("", 18, UiKit.SOFT)
+	v.add_child(fc)
 	var a := _stat_row(v, "Laune", UiKit.PINK)
 	var b := _stat_row(v, "Satt", UiKit.ORANGE)
 	var c := _stat_row(v, "Kein Durst", UiKit.BLUE)
@@ -1606,6 +1608,7 @@ func show_guest(g: Guest) -> void:
 			return
 		ic.texture = Catalog.icon("smile" if g.happy > 62 else "meh" if g.happy > 38 else "sad")
 		th.text = "„%s“" % g.thought()
+		fc.text = "Gefühl: %s" % Guest.FACE_NAME[g.face]
 		a.value = g.happy / 100.0
 		b.value = 1.0 - g.hunger / 100.0
 		c.value = 1.0 - g.thirst / 100.0
@@ -2063,7 +2066,10 @@ func _hunt_news(n: int, all: int) -> void:
 		toast("%d von %d gefunden!" % [n, all], Season.T[se.now][3])
 		return
 	var id := "hat%d" % se.hat()
-	Game.bag_add(id)
+	if park.crowd.player:
+		park.crowd.player.receive(id)
+	else:
+		Game.bag_add(id)
 	Game.earn(600, "prize")
 	Sfx.ui("fanfare")
 	Fx.burst(park, rig.player.pos + Vector3.UP * 1.5, "confetti", 1.2)
@@ -2132,7 +2138,7 @@ func _lost_found(f: Family, g: Guest, who: String) -> void:
 			p.money += 25
 			p.feel(25.0, "heart")
 			p.do_emote(4, 2.0)
-			Game.bag_add("lolly")
+			p.receive("lolly")
 		_guest_said("Familie %s" % f.name, "Danke, danke, danke! Hier sind 25 Münzen und ein Lolli für dich!")
 	else:
 		var r := 150 + int(50 * park.director.level())

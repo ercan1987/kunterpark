@@ -181,7 +181,7 @@ func tick(dt: float) -> void:
 			var p := q * Vector3((k % 2) * 1.5 - 0.75, 0.0, 0.0)
 			_mm.set_instance_transform(n, Transform3D(q.basis.scaled(Vector3.ONE * (1.05 if on else 0.0001)), p))
 			_mm.set_instance_color(n, Color.WHITE)
-			_mm.set_instance_custom_data(n, Color(fmod(n * 0.37, 1.0), 8.0 if k < 2 else 4.0, 0.15, 0.05))
+			_mm.set_instance_custom_data(n, Color(fmod(n * 0.37, 1.0) + 3.0, 8.0 if k < 2 else 4.0, 0.15, 0.05))
 			n += 1
 	if _bommel and is_instance_valid(_bommel):
 		_bommel.position.y = 1.2 + absf(sin(Game.gtime * 3.4)) * 0.16

@@ -1,45 +1,45 @@
 class_name Mood
 extends RefCounted
-## Das Bild über dem Kopf. Es bleibt mindestens zehn Sekunden stehen, damit man es in Ruhe sehen kann.
+## Das Bild über dem Kopf. Es bleibt zehn Sekunden stehen, damit man es in Ruhe sehen kann, und geht dann weg.
+## Wie es jemandem auf Dauer geht, steht im Gesicht (Guest.face). Dasselbe Bild kommt deshalb erst nach einer Pause wieder.
 ## Kommt inzwischen etwas Neues dazu, wechselt es, aber nie schneller als man hinschauen kann.
 
 const HOLD := 10.0
 const GLANCE := 1.6
+const REST := 8.0
 
 var icon := ""
-var t := 0.0
+var t := -REST
 var age := 9.0
 var next := ""
 
 
-func show(i: String, secs := 0.0) -> void:
+func show(i: String, _secs := 0.0) -> void:
 	if i == "":
 		return
-	if i == icon and t > 0.0:
-		t = maxf(t, maxf(HOLD, secs))
+	if i == icon and t > -REST:
 		next = ""
 	elif t > 0.0 and age < GLANCE:
 		next = i
 	else:
 		icon = i
-		t = maxf(HOLD, secs)
+		t = HOLD
 		age = 0.0
 		next = ""
 
 
 func tick(dt: float) -> void:
 	age += dt
-	if t > 0.0:
-		t -= dt
+	t -= dt
 	if next != "" and age >= GLANCE:
 		show(next)
 
 
 func clear() -> void:
-	t = 0.0
+	t = minf(t, 0.0)
 	next = ""
 
 
 ## Größe: springt beim Wechsel kurz auf und wird am Ende weich kleiner.
 func size() -> float:
-	return minf(1.0, t * 3.0) * (1.0 + 0.32 * sin(clampf(age / 0.35, 0.0, 1.0) * PI)) * minf(1.0, 0.35 + age * 5.0)
+	return clampf(t * 3.0, 0.0, 1.0) * (1.0 + 0.32 * sin(clampf(age / 0.35, 0.0, 1.0) * PI)) * minf(1.0, 0.35 + age * 5.0)

@@ -61,6 +61,8 @@ func quit() -> void:
 		Game.bag_add(Catalog.thing_id(held, size) if held in Crowd.FOOD else held)
 	if hat >= 0:
 		Game.bag_add("hat%d" % hat)
+	if balloon:
+		Game.bag_add("balloon")
 	if ride and is_instance_valid(ride):
 		ride.queue.erase(self)
 		for i in ride.riders.size():
@@ -83,6 +85,7 @@ func tick(dt: float) -> void:
 		if state != SIT:
 			tired = minf(100.0, tired + dt * (0.32 if move.length() > 0.1 else 0.08))
 		mood.tick(dt)
+		_make_face(dt)
 		if icon_t > 0.0:
 			icon_t -= dt
 		ate = maxf(0.0, ate - dt)
@@ -314,14 +317,25 @@ func thing_name() -> String:
 
 # --- Rucksack ------------------------------------------------------------------------
 
-## Legt ein Ding in die Hand oder, wenn sie voll ist, in den Rucksack.
+## Neues kommt sofort in die Hand, auf den Kopf oder an die Schnur, wenn dort nichts ist, sonst in den Rucksack.
 func receive(id: String) -> void:
 	var kind: String = Catalog.THINGS[id].kind
+	var what: String = Catalog.THINGS[id].name
 	if held == "" and kind in ["eat", "drink"]:
 		take_food(id, food_of(id))
-		Game.toast.emit("%s: %s" % [Catalog.THINGS[id].name, _bites_text()], "drink" if held == "cup" else "eat")
+		Game.toast.emit("%s: %s" % [what, _bites_text()], "drink" if held == "cup" else "eat")
+	elif kind == "balloon" and not balloon:
+		balloon = true
+		balloon_col = SHIRTS.pick_random()
+		Game.toast.emit("Dein Luftballon tanzt an der Schnur!", "balloon")
+	elif kind == "hat" and hat < 0:
+		hat = int(id.trim_prefix("hat"))
+		Game.toast.emit("%s sitzt schon auf deinem Kopf!" % what, "hat")
+	elif kind == "toy" and held == "":
+		held = id
+		Game.toast.emit("%s ist in deiner Hand." % what, "hand")
 	elif Game.bag_add(id):
-		Game.toast.emit("%s ist im Rucksack." % Catalog.THINGS[id].name, "backpack")
+		Game.toast.emit("%s ist im Rucksack." % what, "backpack")
 
 
 ## Aus dem Rucksack holen: essen, in die Hand nehmen, aufsetzen.
@@ -332,7 +346,7 @@ func use(id: String) -> void:
 		"hat":
 			if hat >= 0:
 				Game.bag_add("hat%d" % hat)
-			hat = int(id.right(1))
+			hat = int(id.trim_prefix("hat"))
 		"balloon":
 			balloon = true
 			balloon_col = SHIRTS.pick_random()
@@ -388,7 +402,7 @@ func give(id: String) -> void:
 	yaw = atan2(g.pos.x - pos.x, g.pos.z - pos.z)
 	do_emote(10, 0.8)
 	match Catalog.THINGS[id].kind:
-		"hat": g.hat = int(id.right(1))
+		"hat": g.hat = int(id.trim_prefix("hat"))
 		"balloon":
 			g.balloon = true
 			g.balloon_col = SHIRTS.pick_random()
@@ -881,8 +895,7 @@ func _play(s: Shop) -> void:
 func won(prize: Dictionary) -> void:
 	money += int(prize.get("money", 0))
 	for id: String in prize.get("things", []):
-		if Game.bag_add(id):
-			Game.toast.emit("%s ist im Rucksack." % Catalog.THINGS[id].name, "backpack")
+		receive(id)
 	if prize.get("win", false):
 		Game.count_stat("wins")
 		do_emote(4)

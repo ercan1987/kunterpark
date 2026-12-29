@@ -83,6 +83,10 @@ var phase := 0.0
 var cut := 0.0                     ## 0: Muster, Hosenlänge, Schuhe und Augen nach Zufall, sonst cut_of()
 var balloon := false
 var balloon_col := Color.WHITE
+var lag := Vector3.ZERO            ## so weit hängt der Ballon hinterher
+var lag_v := Vector3.ZERO
+var lag_p := Vector3.ZERO
+var lag_t := 0.0
 var ate := 0.0                     ## voller Bauch: steigt mit jedem Bissen, sinkt um 1 je Sekunde
 var dizzy := 0.0                   ## Drehwurm: wächst mit wilden Fahrten, lässt langsam nach
 var pose := 1                      ## Haltung für den Shader
@@ -169,6 +173,60 @@ func show(i: String, secs := 2.6) -> void:
 	mood.show(i, secs)
 	icon = i
 	icon_t = secs
+
+
+## Der Gemütszustand im Gesicht, so lange er anhält (Zahlen wie in crowd.gdshader). Emojis zeigen dagegen nur kurz, was gerade passiert ist.
+enum { SAD, CALM, GLAD, THRILLED, ANGRY, SLEEPY, QUEASY, SCARED, URGENT, HUNGRY, BORED, AMAZED, CRYING }
+const FELT := {"heart": THRILLED, "star": THRILLED, "party": THRILLED, "smile": GLAD, "music": THRILLED, "gift": THRILLED, "sad": SAD, "cry": CRYING, "trash": ANGRY, "money": ANGRY, "clock": ANGRY, "sick": QUEASY,
+	"spark": SCARED, "droplet": SAD, "butterfly": AMAZED, "photo": AMAZED, "idea": AMAZED, "search": SCARED, "burger": HUNGRY, "drink": HUNGRY, "toilet": URGENT, "sleepy": SLEEPY}
+const FACE_NAME := ["traurig", "zufrieden", "fröhlich", "begeistert", "wütend", "müde", "mir ist übel", "ängstlich", "ich muss dringend", "hungrig oder durstig", "gelangweilt", "staunend", "zum Weinen"]
+var face := GLAD
+var _face_t := 0.0
+
+
+func _make_face(dt: float) -> void:
+	_face_t -= dt
+	if _face_t <= 0.0:
+		_face_t = 0.4
+		face = _look_on_face()
+
+
+func _look_on_face() -> int:
+	if state == SICK or sick:
+		return QUEASY
+	if state in [CHEER, EMOTE] and happy > 40.0:
+		return THRILLED
+	if state == RIDE and ride:
+		if dizzy > 0.75:
+			return QUEASY
+		if ride.thrill > 0.55 and brave < 0.42:
+			return SCARED
+		return THRILLED if ride.thrill > 0.4 or happy > 78.0 else GLAD
+	if state == SLEEP:
+		return SLEEPY
+	if mood.t > Mood.HOLD - 5.0 and FELT.has(mood.icon):        # eben ist etwas passiert
+		return FELT[mood.icon]
+	if happy < 9.0:
+		return CRYING if scale < 0.95 else ANGRY
+	if toilet > 84.0:
+		return URGENT
+	if dizzy > 0.75:
+		return QUEASY
+	if tired > 80.0:
+		return SLEEPY
+	if hunger > 78.0 or thirst > 78.0:
+		return HUNGRY
+	if happy < 26.0:
+		return ANGRY if fposmod(phase * 7.0, 1.0) < 0.5 else SAD
+	if happy < 40.0:
+		return SAD
+	if state in [QUEUE, LINE] and t > 22.0 and happy < 72.0:
+		return BORED
+	if happy < 50.0:
+		return BORED
+	if happy < 64.0:
+		return CALM
+	return THRILLED if happy > 90.0 and fposmod(age * 0.05 + phase, 1.0) < 0.4 else GLAD
 
 
 func feel(d: float, i := "") -> void:
@@ -272,6 +330,7 @@ func tick(dt: float) -> void:
 	ate = maxf(0.0, ate - dt)
 	dizzy = maxf(0.0, dizzy - dt * 0.012)
 	mood.tick(dt)
+	_make_face(dt)
 	if icon_t > 0.0:
 		icon_t -= dt
 	var bad := maxf(0.0, hunger - 75.0) + maxf(0.0, thirst - 75.0) + maxf(0.0, toilet - 75.0) + maxf(0.0, tired - 80.0) * 0.8

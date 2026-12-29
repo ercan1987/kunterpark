@@ -4319,3 +4319,54 @@ func tipps() -> void:
 		if i == 60: m.show("heart")
 		m.tick(0.1); if log_.is_empty() or log_[-1][1] != (m.icon if m.t > 0 else ""): log_.push_back([i * 0.1, m.icon if m.t > 0 else ""])
 	print("Emoji ", log_)
+
+func ballon() -> void:
+	# look ballon: stehend, gehend, sitzend, gerade angehalten; dazu Probe, was sofort in die Hand kommt
+	var p: PlayerGuest = await _spieler()
+	for id in ["plush", "duck", "hat3", "hat11", "balloon", "balloon", "umbrella"]:
+		p.receive(id); print(id, " -> Hand ", p.held, " Hut ", p.hat, " Ballon ", p.balloon, " Rucksack ", Game.bag)
+	p.held = ""; p.receive("fries3"); print("Hand ", p.held, " ", p.bites)
+	main.rig.stop_special(); main.rig._blend = 1.0
+	seed(5); Look.mode = "test"; Look.level = 3; main.hud.apply_quality(); main.park.season.fix = "summer"; main.park.season.update(true)
+	sim(20); Game.day = 0.36; main.world._update_day(); main.hud.root.visible = false
+	var l: Array = main.park.crowd.list.filter(func(g): return (g.state == Guest.WALK or g.state == Guest.ARRIVE) and not g is PlayerGuest)
+	Game.speed = 0.0; main.set_process(false); main.park.crowd.set_process(false)
+	for i in 5:
+		var g: Guest = l[i]
+		g.pos = Vector3(-11.0 + i * 1.15, 0, 20.6); g.yaw = [0.3, PI / 2, 0.2, PI / 2, -0.4][i]; g.pose = [0, 1, 3, 0, 1][i]; g.held = ""; g.balloon = true; g.hidden = false; g.happy = 85
+		g.balloon_col = Guest.SHIRTS[[0, 1, 2, 3, 5][i]]; g.hat = -1; g.umbrella = false; g.scale = 0.9; g.fam = null; g.phase = 0.13 * i + 0.07
+	main.rig.jump(Vector3(-8.7, 1.15, 20.6), 0.0, 0.14, 4.6)
+	main.process_mode = Node.PROCESS_MODE_DISABLED; main.rig.process_mode = Node.PROCESS_MODE_ALWAYS
+	for i in 3: await get_tree().process_frame
+	for k in 150:
+		Game.gtime += 1.0 / 60.0
+		l[1].pos.x += 1.6 / 60.0 * (0.0 if k < 90 else 1.0)
+		l[3].pos.x += 1.6 / 60.0 * (1.0 if k > 60 and k < 128 else 0.0)
+		l[4].pos += Vector3(-0.4, 0, 0.9) * 1.6 / 60.0 * (0.0 if k < 100 else 1.0)
+		main.park.crowd.draw()
+		if k == 149 or k == 128: RenderingServer.global_shader_parameter_set("gtime", Game.gtime); await shot("bal_%d" % k, 3)
+	print("Hänger ", l[0].lag, l[1].lag, l[3].lag, l[4].lag)
+
+func gesichter() -> void:
+	# demo gesichter: alle Gemütszustände nebeneinander, nah, von schräg oben und beim Gehen; dazu Zählung im Park
+	seed(5); main.park.season.fix = "summer"; main.park.season.update(true)
+	sim(60); var n := {}
+	for g: Guest in main.park.crowd.list: n[Guest.FACE_NAME[g.face]] = int(n.get(Guest.FACE_NAME[g.face], 0)) + 1
+	print("im Park ", n); var un: int = main.park.crowd.list.filter(func(g): return g.mood.t > 0.0).size(); print("mit Emoji ", un, " von ", main.park.crowd.list.size())
+	Game.day = 0.36; main.world._update_day(); main.hud.root.visible = false
+	var l: Array = main.park.crowd.list.filter(func(g): return g.state == Guest.WALK or g.state == Guest.ARRIVE)
+	Game.speed = 0.0; main.set_process(false); main.park.crowd.set_process(false)
+	for g: Guest in main.park.crowd.list: g.mood.t = -1.0; if g.pos.distance_to(Vector3(-8.7, 0, 20.6)) < 8.0: g.hidden = true
+	for i in 13:
+		var g: Guest = l[i]
+		g.pos = Vector3(-10.9 + (i % 7) * 0.72 + (0.36 if i > 6 else 0.0), 0, 20.9 if i > 6 else 19.6); g.yaw = 0.0; g.pose = 0; g.held = ""; g.balloon = false; g.hidden = false; g.face = i
+		g.hat = -1; g.painted = false; g.umbrella = false; g.scale = 0.95; g.fam = null; g.phase = 0.13 + 0.05 * i; g.skin = [0.0, 0.5, 0.2, 0.9][i % 4]; g.hair_type = [0, 1, 2, 4, 5][i % 5]; g.hair = Guest.HAIRS[[1, 3, 0, 2, 5][i % 5]]
+	main.process_mode = Node.PROCESS_MODE_DISABLED; main.rig.process_mode = Node.PROCESS_MODE_ALWAYS
+	for e in [["ges_a", Vector3(-8.7, 1.0, 20.3), 0.0, 0.18, 4.4], ["ges_b", Vector3(-8.7, 0.6, 20.3), 0.0, 0.75, 9.0]]:
+		main.rig.jump(e[1], e[2], e[3], e[4])
+		for i in 3: await get_tree().process_frame
+		Game.gtime += 0.21; main.park.crowd.draw(); RenderingServer.global_shader_parameter_set("gtime", Game.gtime)
+		await shot(e[0], 3)
+	for i in 13: l[i].pose = 1
+	Game.gtime += 0.33; main.park.crowd.draw(); RenderingServer.global_shader_parameter_set("gtime", Game.gtime)
+	await shot("ges_c", 3)

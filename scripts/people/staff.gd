@@ -1000,7 +1000,7 @@ func draw() -> void:
 		var mm: MultiMesh = _mm[h.type]
 		mm.set_instance_transform(i, Transform3D(Basis(Vector3.UP, h.yaw).scaled(Vector3.ONE * s), h.pos))
 		mm.set_instance_color(i, Color.WHITE)
-		mm.set_instance_custom_data(i, Color(h.phase, h.pose, 0.15, {"cleaner": 0.35, "mechanic": 0.62, "mascot": 0.05, "guard": 0.6, "watch": 0.62}[h.type]))
+		mm.set_instance_custom_data(i, Color(minf(h.phase, 0.99) + (5.0 if h.energy < 22.0 else 3.0 if h.type == "mascot" else 2.0), h.pose, 0.15, {"cleaner": 0.35, "mechanic": 0.62, "mascot": 0.05, "guard": 0.6, "watch": 0.62}[h.type]))
 
 
 func to_dict() -> Dictionary:

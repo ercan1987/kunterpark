@@ -582,7 +582,7 @@ class Tracks extends Quest:
 		Sfx.own("door", me(), 0.7)
 		Fx.burst(play.park, chest.position + Vector3.UP * 0.8, "stars")
 		var id_: String = ["duck", "pinwheel", "hat1", "hat3", "hat4", "plush", "lolly", "pokal"].pick_random()
-		Game.bag_add(id_)
+		play.p.receive(id_)
 		await play.get_tree().create_timer(1.1).timeout
 		if play.quest == self:
 			play.finish(3 if _all < 45.0 else 2 if _all < 90.0 else 1, "In der Truhe: %s!" % Catalog.THINGS[id_].name)
