@@ -147,7 +147,7 @@ func _count_worth() -> void:
 	_rides = cost / n if n > 0 else 0.0
 
 
-## Bommels Vorschlag für alle Karten.
+## Theos Vorschlag für alle Karten.
 func tip(id: String) -> int:
 	match id:
 		"eve": return maxi(1, int(round(_fair * 0.62)))

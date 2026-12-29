@@ -4,7 +4,7 @@ extends RefCounted
 ## Neue Art: Eintrag in LIST, Klasse, Zeile in make() und, falls nötig, in fits().
 
 const LIST := {
-	"hide": {"title": "Versteckspiel", "icon": "search", "who": "bommel", "name": "Bommel", "ask": "Ich verstecke mich dreimal im Park. Hör genau hin, manchmal muss ich kichern!"},
+	"hide": {"title": "Versteckspiel", "icon": "search", "who": "theo", "name": "Theo", "ask": "Ich verstecke mich dreimal im Park. Hör genau hin, manchmal muss ich kichern!"},
 	"teddy": {"title": "Wo ist mein Teddy?", "icon": "bear", "who": "gast", "name": "", "ask": "Mein Teddy ist weg! Er muss hier irgendwo liegen. Hilfst du mir suchen?"},
 	"ice": {"title": "Eis-Express", "icon": "icecream", "who": "gast", "name": "", "ask": "Bring dieses Eis zu meiner Freundin. Aber schnell, bevor es schmilzt!"},
 	"race": {"title": "Rollerrennen", "icon": "walk", "who": "fennek", "name": "Fips", "ask": "Wetten, du schaffst es nicht durch alle Ringe, bevor die Zeit um ist? Ich leihe dir einen Roller!"},
@@ -246,7 +246,7 @@ func say(who: String, text: String) -> void:
 # --- Die Arten --------------------------------------------------------------------------------------------
 
 class Hide extends Quest:
-	var bommel: Actor
+	var theo: Actor
 	var found := 0
 	var _t := 2.5
 	var _all := 0.0
@@ -254,7 +254,7 @@ class Hide extends Quest:
 	func begin() -> void:
 		giver.visible = false
 		Fx.puff(play.park, giver.position + Vector3.UP * 0.6, Color("fffdf8"))
-		bommel = figure("bommel")
+		theo = figure("theo")
 		_next()
 
 	func _next() -> void:
@@ -263,38 +263,38 @@ class Hide extends Quest:
 		var good := o.filter(func(q: Vector3) -> bool: return Park.DIRS.any(func(d: Vector2i) -> bool: return play.park.building_at(Park.cell_of(q) + d) != null))
 		if good.is_empty():
 			good = o if not o.is_empty() else [me() + Vector3(4, 0, 0)]
-		bommel.position = good[0]
-		bommel.look_to(me())
+		theo.position = good[0]
+		theo.look_to(me())
 
 	func step(dt: float) -> void:
 		_t -= dt
 		_all += dt
-		var d := bommel.position.distance_to(me())
+		var d := theo.position.distance_to(me())
 		if _t <= 0.0:
 			_t = randf_range(3.2, 5.0)
-			Sfx.at("giggle", bommel.position, 1.0, 1.4)
-			bommel.pose = 4 if bommel.pose == 0 else 0
+			Sfx.at("giggle", theo.position, 1.0, 1.4)
+			theo.pose = 4 if theo.pose == 0 else 0
 			if _all > 50.0:                  # dauert es zu lange, verrät er sich
-				Fx.puff(play.park, bommel.position + Vector3.UP * 1.6, Color("ff9f45"))
-				Fx.puff(play.park, bommel.position + Vector3.UP * 2.3, Color("ff9f45"))
+				Fx.puff(play.park, theo.position + Vector3.UP * 1.6, Color("ff9f45"))
+				Fx.puff(play.park, theo.position + Vector3.UP * 2.3, Color("ff9f45"))
 		if d < 1.6:
 			found += 1
-			Fx.burst(play.park, bommel.position + Vector3.UP, "stars")
+			Fx.burst(play.park, theo.position + Vector3.UP, "stars")
 			Sfx.own("yay", me(), 0.7)
 			play.gain(5)
 			if found >= 3:
 				play.finish(3 if _all < 75.0 else 2 if _all < 140.0 else 1, "Gefunden! Dreimal!")
 			else:
-				say("Bommel", ["Na so was, du bist gut! Jetzt aber richtig!", "Schon wieder! Einmal noch, bitte!"][found - 1])
+				say("Theo", ["Na so was, du bist gut! Jetzt aber richtig!", "Schon wieder! Einmal noch, bitte!"][found - 1])
 				_all += 0.0
 				_next()
 
 	func line() -> String:
-		var d := bommel.position.distance_to(me())
-		return "Finde Bommel: %d von 3. %s" % [found, "Er kichert ganz nah!" if d < 7.0 else "Hier irgendwo …" if d < 15.0 else "Weiter weg."]
+		var d := theo.position.distance_to(me())
+		return "Finde Theo: %d von 3. %s" % [found, "Er kichert ganz nah!" if d < 7.0 else "Hier irgendwo …" if d < 15.0 else "Weiter weg."]
 
 	func aim() -> Vector3:
-		return bommel.position if _all > 80.0 + found * 30.0 else Vector3.INF
+		return theo.position if _all > 80.0 + found * 30.0 else Vector3.INF
 
 
 class Teddy extends Quest:

@@ -87,7 +87,7 @@ func _advice(v: VBoxContainer) -> void:
 	v.add_child(p)
 	var r := UiKit.row(12)
 	p.add_child(r)
-	r.add_child(UiKit.pic(load("res://assets/thumbs/bommel.png"), 56))
+	r.add_child(UiKit.pic(load("res://assets/thumbs/theo.png"), 56))
 	var l := UiKit.label("", 20)
 	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -99,7 +99,7 @@ func _advice(v: VBoxContainer) -> void:
 	live.push_back(f)
 
 
-## Bommels Rat: das Wichtigste zuerst.
+## Theos Rat: das Wichtigste zuerst.
 func advice() -> String:
 	var d := park.director
 	var w: Dictionary = d.today.get("wish", {})
@@ -248,9 +248,9 @@ func _desk(v: VBoxContainer, width: float) -> void:
 	r.alignment = BoxContainer.ALIGNMENT_CENTER
 	v.add_child(r)
 	r.add_child(UiKit.button("Selbst kassieren!", "coin", UiKit.PINK, hud.start_till, Vector2(260, 62), 22))
-	r.add_child(UiKit.button("Preise wie Bommel", "magic", UiKit.YELLOW, func() -> void:
+	r.add_child(UiKit.button("Preise wie Theo", "magic", UiKit.YELLOW, func() -> void:
 		d.use_tips()
-		refresh(), Vector2(260, 62), 21, "Bommel stellt faire Preise ein"))
+		refresh(), Vector2(260, 62), 21, "Theo stellt faire Preise ein"))
 	if d.level < 3:
 		r.add_child(UiKit.button("%s  %s" % [["", "Zweite Kasse", "Schnellkasse"][d.level], UiKit.num(Desk.COST[d.level])], "level", UiKit.GREEN, func() -> void:
 			if not Game.can_pay(Desk.COST[d.level]):

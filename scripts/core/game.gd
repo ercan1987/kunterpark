@@ -10,7 +10,7 @@ var _told := {}
 const AGAIN := 300.0               ## so viele Sekunden kommt dieselbe Meldung nicht noch einmal
 
 
-## Bommel meldet etwas aus dem Park. key: Art der Meldung, at: wo es ist (Ort, Bauwerk, Figur). Falsch, wenn er das gerade erst gesagt hat.
+## Theo meldet etwas aus dem Park. key: Art der Meldung, at: wo es ist (Ort, Bauwerk, Figur). Falsch, wenn er das gerade erst gesagt hat.
 func tell(key: String, text: String, at: Variant = null) -> bool:
 	if not fresh(key):
 		return false
@@ -320,8 +320,8 @@ func check_mission() -> void:
 
 # --- Vorlesen ----------------------------------------------------------------
 
-## Bommel sagt etwas: mit seiner eigenen Stimme, sonst liest der Browser vor.
-func bommel(text: String, now := false) -> void:
+## Theo sagt etwas: mit seiner eigenen Stimme, sonst liest der Browser vor.
+func theo(text: String, now := false) -> void:
 	if voice and now:
 		DisplayServer.tts_stop()
 	if not Sfx.say(text, now):
@@ -475,7 +475,7 @@ func apply(d: Dictionary) -> void:
 	hero = Hero.clean(d.get("hero", {}))
 	fair = Pals.clean(d.get("fair", {}))
 	tale = Tale.clean(d.get("tale", {}))
-	floats = d.get("floats", []).filter(func(k: String) -> bool: return Parade.WAGONS.has(k))
+	floats = d.get("floats", []).map(func(k: String) -> String: return "theo" if k == "bommel" else k).filter(func(k: String) -> bool: return Parade.WAGONS.has(k))
 	earned = int(d.get("earned", 0))
 	difficulty = str(d.get("difficulty", "normal"))
 	stats = d.get("stats", {})

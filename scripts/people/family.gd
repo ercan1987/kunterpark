@@ -22,7 +22,7 @@ var wait_t := 0.0
 var lost: Guest = null
 var stage := ""                    ## run, cry, home
 var lost_t := 0.0
-var helper := ""                   ## wer das Kind bringt: player, bommel, boss
+var helper := ""                   ## wer das Kind bringt: player, theo, boss
 var _flight := Vector2i.ZERO
 
 
@@ -280,7 +280,7 @@ func tick_lost(g: Guest, dt: float) -> void:
 			g.show("cry", 3.0)
 		for h in park.staff.list:
 			if lost_t > 35.0 and h.type == "mascot" and h.pos.distance_to(g.pos) < 3.2:
-				bring("bommel")
+				bring("theo")
 				return
 	elif helper == "player":
 		var p := park.crowd.player

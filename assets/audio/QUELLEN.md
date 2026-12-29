@@ -282,5 +282,5 @@ Die Trillerpfeife (`whistle_0` bis `whistle_2`) ist selbst erzeugt, ohne fremde 
 
 Die Melodien der Bahnen (`go_*`, `done_*`), die Töne für Überraschungen (`tada`, `sparkle`, `womp`, `disco` …) und die Quatschtöne (`boing`, `slideup`, `troeoet` …) sind eigene, gespielt mit denselben Instrumenten aus FluidR3 GM (CC BY 3.0).
 
-## Bommels Stimme (`assets/voice`)
-Erzeugt von `tools/bommel.py` mit der Stimme **Thorsten-Voice, thorsten_emotional** (Thorsten Müller und Dominik Kreutz, CC0), Tonhöhe und Betonung mit WORLD verändert. Es sprach kein Mensch für dieses Spiel. Nach geänderten Texten das Skript neu laufen lassen, vorhandene Sätze überspringt es.
+## Theos Stimme (`assets/voice`)
+Erzeugt von `tools/theo.py` mit **Qwen3-TTS 1.7B** (Alibaba Qwen, Apache 2.0). Die Stimme ist nach einer Beschreibung erfunden und gehört keinem echten Menschen.

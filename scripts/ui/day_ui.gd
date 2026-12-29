@@ -273,7 +273,7 @@ func _league_news() -> void:
 
 func _result(won: bool, text: String) -> void:
 	Sfx.ui("fanfare" if won else "womp")
-	Game.bommel(text)
+	Game.theo(text)
 	var g := park.league
 	var p := UiKit.panel(Color("ffedb8") if won else Color("efe0c0"), 34, 22)
 	p.set_anchors_preset(Control.PRESET_CENTER_TOP)

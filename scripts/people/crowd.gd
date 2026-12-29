@@ -592,7 +592,7 @@ func _hints() -> void:
 		"broken": Game.tell(best, "Viele wollten mit einer Bahn fahren, die kaputt ist. Hämmere selbst mit, oder stell einen Schraubi mehr ein!", _broken())
 		"tired": Game.tell(best, "Viele Beine sind müde! Stell Bänke an die Wege. Sie passen jetzt auch direkt auf den Weg.", at)
 		"toilet": Game.tell(best, "Oje, die Besucher zappeln schon! Es fehlt ein offenes Klohäuschen in der Nähe, sonst gibt es Pfützen.", at)
-		"thirst": Game.tell(best, "Viele Besucher haben Durst. Bau %s Limobude!" % ("noch eine" if park.count("drink") else "doch eine"), at)
+		"thirst": Game.tell(best, "Viele Besucher haben Durst. " + ("Bau noch eine Limobude!" if park.count("drink") else "Bau doch eine Limobude!"), at)
 		"hunger": Game.tell(best, "Die Bäuche knurren! Eine Eis- oder Pommesbude hilft.", at)
 		"bored": Game.tell(best, "Einigen Besuchern ist langweilig. Eine neue Bahn oder eine Spielbude wäre toll!", at)
 		"price": Game.tell(best, "Manchen Besuchern ist etwas zu teuer. Im Parkbuch siehst du die Preise von Kasse, Bahnen und Buden.", at)

@@ -1122,7 +1122,7 @@ func womit() -> void:
 	for k in ks: print("%-18s %4.1f %%" % [k, 100.0 * n[k] / all])
 
 func preis() -> void:
-	# Lohnt sich ein fairer Preis? Eintritt in Vielfachen von Bommels Vorschlag.
+	# Lohnt sich ein fairer Preis? Eintritt in Vielfachen von Theos Vorschlag.
 	var f := float(OS.get_cmdline_user_args()[2]); var d: Desk = main.park.desk
 	seed(3); d.use_tips()
 	for id in Desk.TICKETS: d.price[id] = int(d.tip(id) * f)
@@ -1152,7 +1152,7 @@ func kasse() -> void:
 		sim(0.5)
 		if main.park.desk.waiting() > 14: break
 	print("Schlange ", main.park.desk.waiting())
-	main.rig.jump(Vector3(2.6, 0.6, 43.6), -1.35, 0.2, 5.5); main.hud._top.visible = false; main.hud._bottom.visible = false; main.hud._bommel.visible = false
+	main.rig.jump(Vector3(2.6, 0.6, 43.6), -1.35, 0.2, 5.5); main.hud._top.visible = false; main.hud._bottom.visible = false; main.hud._theo.visible = false
 	sim(3.0); await shot("k1", 8)
 	main.rig.jump(Vector3(0, 0, 46), 0.0, 0.5, 20); sim(0.5); await shot("k2", 8)
 	main.hud._enter_walk(); main.rig.player.pos = Vector3(0.5, 0, 38.5); main.rig.player.cell = Park.cell_of(main.rig.player.pos)
@@ -1209,7 +1209,7 @@ func welten() -> void:
 	sim(30)
 	pk.themes.count()
 	for m in pk.themes.marks: print(m.theme, " ", m.stars, " Sterne ", m.have, " bei ", m.position)
-	main.hud._bommel.visible = false
+	main.hud._theo.visible = false
 	for m in pk.themes.marks:
 		main.rig.jump(m.position + Vector3(0, 1, 2), 0.5, 0.52, 34); await shot("t_" + m.theme, 6)
 	main.hud.show_building(pk.themes.marks[0]); await shot("t_info", 6); main.hud.show_building(null)
@@ -1228,7 +1228,7 @@ func shows() -> void:
 	pk.place("mark_pirate", Vector2i(-99, -99), 0, true) if false else null
 	sim(40)
 	var st: StageRide = pk.buildings.filter(func(b): return b.id == "stage")[0]; var pu: StageRide = pk.buildings.filter(func(b): return b.id == "puppet")[0]
-	main.hud._bommel.visible = false
+	main.hud._theo.visible = false
 	for a in 3:
 		for i in 900:
 			sim(0.1)
@@ -1597,7 +1597,7 @@ func vortor() -> void:
 	for i in 10:
 		sim(12.0)
 		print("t ", i, " Gäste ", main.park.crowd.list.size(), " gebracht ", o.brought, " Autos ", o.cars.size(), " geparkt ", o.cars.filter(func(c): return c.stage == "parked").size(), " Leute je Bau ", o.sites.values().map(func(s): return "%s %d" % [s.kind, s.full]))
-	main.hud._top.visible = false; main.hud._bottom.visible = false; main.hud._bommel.visible = false
+	main.hud._top.visible = false; main.hud._bottom.visible = false; main.hud._theo.visible = false
 	for e in [["v_alles", Vector3(0, 0, 50), 0.0, 0.62, 78.0], ["v_rechts", Vector3(22, 0, 51), 0.35, 0.5, 38.0], ["v_links", Vector3(-20, 0, 51), -0.4, 0.5, 40.0], ["v_meer", Vector3(-14, 0, 60), 2.6, 0.4, 46.0]]:
 		main.rig.jump(e[1], e[2], e[3], e[4]); await shot(e[0], 4)
 func team() -> void:
@@ -1677,7 +1677,7 @@ func nahtor() -> void:
 	for h in pk.staff.list: h.energy = 20.0
 	pk.staff.list[0].learn = "speed"; pk.staff.list[1].learn = "skill"
 	for i in 8: sim(5.0); print(o.cars.map(func(c): return c.stage), " Pause ", cr.used.size(), " lernt ", pk.staff.list[0].hidden, pk.staff.list[1].hidden)
-	main.hud._top.visible = false; main.hud._bottom.visible = false; main.hud._bommel.visible = false; main.hud._toasts.visible = false
+	main.hud._top.visible = false; main.hud._bottom.visible = false; main.hud._theo.visible = false; main.hud._toasts.visible = false
 	main.rig.jump(cr.position, cr.rotation.y + 0.3, 0.5, 13.0); await shot("n_pause", 6)
 	main.rig.jump(Vector3(20, 0, 51), 0.25, 0.42, 26.0); await shot("n_park", 6)
 	main.rig.jump(Vector3(10, 0, 50), -0.3, 0.4, 22.0); o.sites.R1.t = 7.2; sim(2.5); await shot("n_bus", 6)
@@ -1841,7 +1841,7 @@ func eigene() -> void:
 	sim(30)
 	pk.themes.count()
 	for m in pk.themes.marks: print(m.theme, " ", m.stars, " Sterne ", m.have, " bei ", m.position)
-	main.hud._bommel.visible = false
+	main.hud._theo.visible = false
 	for m in pk.themes.marks:
 		main.rig.jump(m.position + Vector3(0, 1, 2), 0.5, 0.52, 34); await shot("e_" + m.theme, 6)
 		main.rig.jump(m.position + Vector3(0, 2, 2), -0.4, 0.3, 17); await shot("e_%s2" % m.theme, 6)
@@ -2370,7 +2370,7 @@ func figuren() -> void:
 	await tale_skip()
 	main.hud._show_game(false); main.hud._toasts.visible = false; if main.hud._guide: main.hud._guide.queue_free()
 	var st: TaleStage = main.park.tale; var i := 0
-	for w in ["trudel", "gerti", "uhu", "bommel", "fennek", "pinguin", "faultier", "schaf", "krake", "rexi"]:
+	for w in ["trudel", "gerti", "uhu", "theo", "fennek", "pinguin", "faultier", "schaf", "krake", "rexi"]:
 		var a := Actor.new(w); a.position = TaleStage.PLACE + Vector3(-3.9 + i * 1.1, 0, 1.2); a.mood = 2; a.talking = i % 2 == 0; st.add_child(a); i += 1
 	main.rig.film(TaleStage.PLACE + Vector3(0, 1.3, 9.0), TaleStage.PLACE + Vector3(0, 0.8, 0), 34.0, true); await get_tree().create_timer(1.0).timeout; await shot("t_figuren", 6)
 	for k in 4: main.rig.film(TaleStage.PLACE + Vector3(-2.8 + k * 2.2, 1.1, 4.4), TaleStage.PLACE + Vector3(-3.35 + k * 2.2, 0.78, 0), 32.0, true); await shot("t_nah%d" % k, 6)
@@ -2480,8 +2480,8 @@ func durchlauf() -> void:
 func kapitelbilder() -> void:
 	# Bilder fürs Geschichtenbuch: k_1 … k_11 (danach verkleinern nach assets/tale/chN.jpg)
 	Saves.use(3); await tale_skip(); Game.stars = 60; Game.money = 90000
-	var L := {"home": [[1, ["trudel", "du", "bommel"], "", [9, 0, 0]], [2, ["gerti", "du"], "", [25, 0]], [3, ["trudel", "du", "bommel"], "find_photo", [25, 0, 0]], [4, ["uhu", "du", "bommel"], "find_dust", [25, 0, 0]], [5, ["trudel", "du"], "letter", [4, 0]], [6, ["gerti", "du", "trudel", "bommel"], "", [25, 0, 25, 15]], [11, [], "", []]],
-		"desert": [[7, ["fennek", "du"], "shard0", [4, 0]]], "snow": [[8, ["pinguin", "du"], "shard1", [9, 0]]], "jungle": [[9, ["faultier", "du"], "shard2", [9, 0]]], "cloud": [[10, ["schaf", "du"], "shard3", [4, 0]]], "deep": [[12, ["krake", "du", "bommel"], "conch", [9, 0, 0]]], "dino": [[13, ["rexi", "du", "bommel"], "horn", [9, 0, 0]]]}
+	var L := {"home": [[1, ["trudel", "du", "theo"], "", [9, 0, 0]], [2, ["gerti", "du"], "", [25, 0]], [3, ["trudel", "du", "theo"], "find_photo", [25, 0, 0]], [4, ["uhu", "du", "theo"], "find_dust", [25, 0, 0]], [5, ["trudel", "du"], "letter", [4, 0]], [6, ["gerti", "du", "trudel", "theo"], "", [25, 0, 25, 15]], [11, [], "", []]],
+		"desert": [[7, ["fennek", "du"], "shard0", [4, 0]]], "snow": [[8, ["pinguin", "du"], "shard1", [9, 0]]], "jungle": [[9, ["faultier", "du"], "shard2", [9, 0]]], "cloud": [[10, ["schaf", "du"], "shard3", [4, 0]]], "deep": [[12, ["krake", "du", "theo"], "conch", [9, 0, 0]]], "dino": [[13, ["rexi", "du", "theo"], "horn", [9, 0, 0]]]}
 	if OS.get_environment("NUR") != "": L = {OS.get_environment("NUR"): L[OS.get_environment("NUR")]}
 	for isle in L:
 		if isle != "home":
@@ -2904,7 +2904,7 @@ func auftraege() -> void:
 				var dt := get_process_delta_time(); t += dt
 				var q := pl.quest
 				var to := q.aim()
-				if q is Quest.Hide: to = q.bommel.position
+				if q is Quest.Hide: to = q.theo.position
 				if q is Quest.Thief: to = q.thief.position
 				if q is Quest.Teddy and not q.got: to = q.bear.position
 				if q is Quest.Riddle and q.i < q.want.size(): to = Park.pos_of(q.want[q.i].gate())
@@ -2949,13 +2949,13 @@ func auftraege() -> void:
 	print("Kinder im Play ", pl.get_child_count(), " Stufe ", Hero.level())
 
 func spielzeug() -> void:
-	# Funkelspur, Roller, Sprung, Ballons, Wasser, Seifenblasen, Konfetti, Spielgeräte, goldener Bommel, Pass, Fahrt
+	# Funkelspur, Roller, Sprung, Ballons, Wasser, Seifenblasen, Konfetti, Spielgeräte, goldener Theo, Pass, Fahrt
 	var p: PlayerGuest = await _spieler()
 	var pl: Play = main.park.play; var pk: Park = main.park
 	Game.hero = {"xp": 1400, "toy": "bubbles", "best": {"hide": 3, "race": 2, "ice": 1}, "done": {"hide": 2, "race": 1, "ice": 1}, "gems": {"home": [1, 4]}}
 	p.pos = Vector3(0, 0, 24); p.cell = Park.cell_of(p.pos); main.rig.walk_yaw = 0.0
 	for i in 5: await get_tree().process_frame
-	print("Funken sichtbar ", pl._spark_mm.visible_instance_count, " Spuren ", pl._trails.map(func(t): return t.pts.size()), " Bommel ", pl._gems.map(func(g): return g.position))
+	print("Funken sichtbar ", pl._spark_mm.visible_instance_count, " Spuren ", pl._trails.map(func(t): return t.pts.size()), " Theo ", pl._gems.map(func(g): return g.position))
 	if not pl._trails[0].pts.is_empty():
 		var a: Vector3 = pl._trails[0].pts[0]; var b: Vector3 = pl._trails[0].pts[-1]; var d := (b - a) * Vector3(1, 0, 1)
 		p.pos = a * Vector3(1, 0, 1) - d.normalized() * 2.5; main.rig.walk_yaw = atan2(-d.x, -d.z); p.yaw = atan2(d.x, d.z)
@@ -3372,7 +3372,7 @@ func roboter(m: StallGame, noise: float, react: float, pics := "") -> Array:
 				if wait <= 0.0:
 					for i in 9:
 						var h = m._holes[i]
-						if h.k != "" and h.k != "bommel" and h.bonk <= 0.0 and h.t > react:
+						if h.k != "" and h.k != "theo" and h.bonk <= 0.0 and h.t > react:
 							m._whack(m._hole(i) - Vector2(0, 30) + n.call()); wait = 0.16 + react * 0.4; break
 			"game_claw":
 				if m._cs == "move" and m._tries > 0:
@@ -3716,7 +3716,7 @@ func ratlos() -> void:
 		if k == 900:
 			var a = main.park.crowd.list.filter(func(g): return g.astray and g.icon == "question")
 			if not a.is_empty(): main.rig.jump(a[0].pos, 0.2, 0.7, 24.0); await shot("ra_1", 6)
-	print("irren umher bis ", most, " Laune ", m0, " -> ", Game.happiness, " heute verirrt ", main.park.director.today.get("extra", {}), " Bommel: ", says)
+	print("irren umher bis ", most, " Laune ", m0, " -> ", Game.happiness, " heute verirrt ", main.park.director.today.get("extra", {}), " Theo: ", says)
 	var s: Outside.Site = o.sites.values().filter(func(q): return q.kind == "harbor")[0]
 	main.hud.town.show_site(s.plot); await shot("ra_2", 6); var g0: int = Game.money; var plan := o.pave_plan(s); o.pave(s); print("Weg ", plan.size(), " Felder, bezahlt ", g0 - Game.money, " verbunden ", not s.cut)
 	for q in o.sites.values(): if q.cut: print(q.kind, " Plan ", o.pave_plan(q).size(), " geht ", o.pave(q))
@@ -3804,7 +3804,7 @@ func klang() -> void:
 	var said := 0; var texts := []
 	for m in Game.missions(): texts.push_back(m.tip)
 	for x in texts: if Sfx.say(x) and not Sfx._words.is_empty() or Sfx._mouth.stream: said += 1
-	print("Bommel sagt ", said, " von ", texts.size())
+	print("Theo sagt ", said, " von ", texts.size())
 
 func busweg() -> void:
 	# free: wo wendet der Bus? Mehrere Straßenformen, Haltestelle oben und unten an der Straße
@@ -4295,7 +4295,7 @@ func ruhe(n: int) -> void:
 
 
 func tipps() -> void:
-	# demo tipps: Bommel redet nacheinander, gleiche Meldung erst nach 5 Minuten, "Zeig mir, wo!" fliegt hin, Emojis bleiben 10 Sekunden
+	# demo tipps: Theo redet nacheinander, gleiche Meldung erst nach 5 Minuten, "Zeig mir, wo!" fliegt hin, Emojis bleiben 10 Sekunden
 	var h: Hud = main.hud; if h._guide: h._guide.queue_free(); h._guide = null
 	h._close_day(); h._say_t = 0.0; h._queue.clear(); var pk: Park = main.park; h._heard.clear(); Game._told.clear()
 	var said := []; var last := ""
@@ -4373,30 +4373,20 @@ func gesichter() -> void:
 	Game.gtime += 0.33; main.park.crowd.draw(); RenderingServer.global_shader_parameter_set("gtime", Game.gtime)
 	await shot("ges_c", 3)
 
-func helfer3() -> void:
-	# demo helfer3: die drei Entwürfe für den Helfer im Park, jeder nah und in mehreren Haltungen (Helfer h3_<name>, Stimmungen h3_<name>_<n>)
-	seed(5); main.park.season.fix = "summer"; main.park.season.update(true); sim(40)
-	Game.day = 0.36; main.world._update_day(); main.hud.root.visible = false
-	Game.speed = 0.0; main.set_process(false); main.park.crowd.set_process(false)
-	for g: Guest in main.park.crowd.list:
-		g.mood.t = -1.0
-		if g.pos.distance_to(Vector3(-8.7, 0, 20.6)) < 6.0: g.hidden = true
-	main.park.crowd.draw()
-	var a: Array[Actor] = []
-	for w: String in ["theo", "flora", "oskar"]:
-		var q := Actor.new(w); main.park.add_child(q); a.push_back(q); q.position = Vector3(-12.3 + 1.25 * a.size(), 0, 20.2)
-	var tick := func(n: int) -> void:
-		RenderingServer.render_loop_enabled = false
-		for i in n: Game.gtime += 0.05; RenderingServer.global_shader_parameter_set("gtime", Game.gtime); await get_tree().process_frame
-		RenderingServer.render_loop_enabled = true
-	await tick.call(6)
-	for q in a:
-		for o in a: o.visible = o == q
-		q.position = Vector3(-9.8, 0, 20.2); main.rig.jump(Vector3(-9.8, 0.40, 20.2), 0.0, 0.16, 2.9)
-		q.face = 0.32; q.pose = 0; q.mood = 2; await tick.call(24); await shot("h3_" + q.who, 5)
-		var i := 0
-		for e in [[4, 3], [0, 0], [0, 7], [0, 11]]:
-			q.pose = e[0]; q.mood = e[1]; q.face = [0.25, 0.1, -0.1, 0.0][i]; await tick.call(16); i += 1; await shot("h3_%s_%d" % [q.who, i], 3)
+func theo() -> void:
+	# demo theo: der Helfer überall, Sprechblase in fünf Stimmungen, Statue, Paradewagen, goldene Fahrkarte
+	var h: Hud = main.hud; sim(40); h._say_t = 0.01; if h._guide: h._guide.queue_free(); h._guide = null
+	Lessons._pause = 9999.0; h._close_day(); h.saves.close(); await ruhe(4)
+	var i := 0
+	for t in ["Dein Park braucht ein Fahrgeschäft!", "Hurra, das Riesenrad ist fertig!", "Oh nein, das Riesenrad ist kaputt!", "Oje, dein Helfer ist müde und wird immer langsamer.", "Was wohl darin ist?"]:
+		h.say(t, true); await ruhe(20); i += 1; await shot("th_sagt%d" % i, 3)
+	var pk: Park = main.park; h.root.visible = false
+	var st := Node3D.new(); pk.add_child(st); st.position = Vector3(-9.8, 0, 20.2); pk.outside._adorn("statue", st)
+	main.rig.jump(Vector3(-9.8, 1.4, 20.2), 0.0, 0.3, 8.0); await ruhe(10); await shot("th_statue", 3); st.queue_free()
+	pk.parade.start(); for n in 200: sim(0.1); pk.parade.tick(0.1)
+	main.rig.jump(pk.parade._floats[0].global_position + Vector3.UP, pk.parade._floats[0].rotation.y + 0.5, 0.25, 9); await ruhe(4); await shot("th_parade", 3)
+	var g := MeshInstance3D.new(); g.mesh = Catalog.mesh("play_gem"); g.material_override = main.world.toy; pk.add_child(g); g.position = Vector3(-9.8, 0.4, 20.2)
+	main.rig.jump(Vector3(-9.8, 0.6, 20.2), 0.0, 0.2, 3.0); await ruhe(4); await shot("th_karte", 3)
 
 func leer() -> void:
 	# demo leer: der Park ohne Oberfläche, als Grund für Entwürfe

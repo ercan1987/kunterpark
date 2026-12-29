@@ -1,6 +1,6 @@
 class_name Guide
 extends Control
-## Geführter Einstieg: Bommel erklärt, eine Hand zeigt auf den nächsten Knopf oder die passende Stelle im Park.
+## Geführter Einstieg: Theo erklärt, eine Hand zeigt auf den nächsten Knopf oder die passende Stelle im Park.
 ## Jeder Schritt schaut selbst nach, ob er schon erledigt ist. Wer etwas anderes macht, wird nicht blockiert.
 
 var hud: Hud
@@ -25,7 +25,7 @@ func setup(h: Hud, what := "") -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	z_index = 20
 	_steps = [
-		{"text": "Hallo, ich bin Bommel! Ich zeige dir, wie man einen Freizeitpark baut. Folge einfach der Hand!", "next": "Los geht's!"},
+		{"text": "Hallo, ich bin Theo! Ich zeige dir, wie man einen Freizeitpark baut. Folge einfach der Hand!", "next": "Los geht's!"},
 		{"text": "Dein Park braucht ein Fahrgeschäft! Bau das Tierkarussell an den Weg.", "build": "carousel", "done": func() -> bool: return hud.park.count_cat("ride") > 0},
 		{"text": "Prima! Fahren macht durstig. Bau eine Limobude.", "build": "drink", "done": func() -> bool: return hud.park.count("drink") > 0},
 		{"text": "Wer trinkt, muss auch mal. Schnell, ein Klohäuschen!", "build": "toilet", "done": func() -> bool: return hud.park.count("toilet") > 0},
@@ -45,7 +45,7 @@ func setup(h: Hud, what := "") -> void:
 	add_child(_panel)
 	var r := UiKit.row(12)
 	_panel.add_child(r)
-	r.add_child(UiKit.pic(load("res://assets/thumbs/bommel.png"), 78))
+	r.add_child(TheoFace.new(96))
 	var v := UiKit.col(6)
 	v.alignment = BoxContainer.ALIGNMENT_CENTER
 	r.add_child(v)
@@ -84,7 +84,7 @@ func _go(i: int) -> void:
 	_next.text = s.get("next", "")
 	_panel.offset_top = 150.0 if hud.root.size.x < 1000.0 else 82.0
 	_fit_panel.call_deferred()
-	Game.bommel(s.text, true)
+	Game.theo(s.text, true)
 	if i > 0:
 		Sfx.ui("page")
 	if s.has("look"):

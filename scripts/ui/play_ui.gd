@@ -496,7 +496,7 @@ func page(v: VBoxContainer) -> void:
 	var gl := UiKit.col(0)
 	g.add_child(gl)
 	gl.add_child(UiKit.label("%d von %d" % [Hero.gems().size(), Hero.GEMS], 21, UiKit.INK, UiKit.bold))
-	gl.add_child(UiKit.label("goldene Bommel", 15, UiKit.SOFT))
+	gl.add_child(UiKit.label("goldene Fahrkarten", 15, UiKit.SOFT))
 	var sc := ScrollContainer.new()
 	sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	v.add_child(sc)

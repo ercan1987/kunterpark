@@ -7,7 +7,7 @@ const SPEED := 1.5
 const GAP := 4.6
 const MOST := 6
 ## Name und ab welcher Bedingung es den Wagen gibt
-const WAGONS := {"bommel": "Bommels Wagen", "band": "Musikwagen", "cake": "Tortenwagen", "swan": "Schwanenwagen", "room": "Teddywagen", "garden": "Käferwagen", "sea": "U-Boot-Wagen", "pirate": "Piratenschiff", "jungle": "Dschungelwagen", "space": "Raketenwagen", "fairy": "Märchenwagen"}
+const WAGONS := {"theo": "Theos Wagen", "band": "Musikwagen", "cake": "Tortenwagen", "swan": "Schwanenwagen", "room": "Teddywagen", "garden": "Käferwagen", "sea": "U-Boot-Wagen", "pirate": "Piratenschiff", "jungle": "Dschungelwagen", "space": "Raketenwagen", "fairy": "Märchenwagen"}
 
 var park: Park
 var daily := false                 ## jeden Abend von allein
@@ -17,7 +17,7 @@ var _pts := PackedVector3Array()
 var _cum := PackedFloat32Array()
 var _s := 0.0
 var _floats: Array[Node3D] = []
-var _bommel: Node3D
+var _theo: Actor
 var _mm: MultiMesh
 var _party := 0.0
 var _music := 0.0
@@ -109,7 +109,7 @@ func cost() -> int:
 
 ## Welche Wagen besitzt der Park? Die vier besonderen kommen mit den Themenwelten.
 func owned() -> Array:
-	return WAGONS.keys().filter(func(k: String) -> bool: return k in ["bommel", "band", "cake", "swan"] or Game.free_mode() or park.themes.marks.any(func(m: Landmark) -> bool: return m.theme == k))
+	return WAGONS.keys().filter(func(k: String) -> bool: return k in ["theo", "band", "cake", "swan"] or Game.free_mode() or park.themes.marks.any(func(m: Landmark) -> bool: return m.theme == k))
 
 
 ## Aufstellung: selbst gewählt oder von allein.
@@ -139,13 +139,13 @@ func start() -> String:
 		f.set_meta("yaw", 0.0)
 		add_child(f)
 		_floats.push_back(f)
-		if k == "bommel":
-			_bommel = MeshInstance3D.new()
-			(_bommel as MeshInstance3D).mesh = Catalog.mesh("bommel")
-			(_bommel as MeshInstance3D).material_override = park.world.toy
-			_bommel.position = Vector3(0, 1.2, -0.35)
-			_bommel.scale = Vector3.ONE * 1.25
-			f.add_child(_bommel)
+		if k == "theo":
+			_theo = Actor.new("theo")
+			_theo.pose = 4
+			_theo.mood = 3
+			_theo.position = Vector3(0, 1.2, -0.35)
+			f.add_child(_theo)
+			_theo.scale = Vector3.ONE * 1.35
 	_mm.instance_count = kinds.size() * 4
 	Game.count_stat("parades")
 	Game.say.emit("Die Parade kommt! Alle Besucher laufen an den Wegrand und jubeln.")
@@ -183,9 +183,9 @@ func tick(dt: float) -> void:
 			_mm.set_instance_color(n, Color.WHITE)
 			_mm.set_instance_custom_data(n, Color(fmod(n * 0.37, 1.0) + 3.0, 8.0 if k < 2 else 4.0, 0.15, 0.05))
 			n += 1
-	if _bommel and is_instance_valid(_bommel):
-		_bommel.position.y = 1.2 + absf(sin(Game.gtime * 3.4)) * 0.16
-		_bommel.rotation.y = sin(Game.gtime * 1.3) * 0.5
+	if _theo and is_instance_valid(_theo):
+		_theo.position.y = 1.2 + absf(sin(Game.gtime * 3.4)) * 0.16
+		_theo.face = sin(Game.gtime * 1.3) * 0.5
 	var head := head_pos()
 	Sfx.tune(head, "music_parade", 1.7)
 	_music -= dt
@@ -241,7 +241,7 @@ func stop() -> void:
 	for f in _floats:
 		f.queue_free()
 	_floats.clear()
-	_bommel = null
+	_theo = null
 	_mm.instance_count = 0
 	Game.toast.emit("Das war eine tolle Parade!", "parade")
 

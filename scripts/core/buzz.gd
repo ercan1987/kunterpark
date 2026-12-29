@@ -231,7 +231,7 @@ func lured() -> bool:
 	return f > 1.0 and randf() < (f - 1.0) / f
 
 
-## Was Bommel vor dem Buchen zu bedenken gibt. Leer heißt: gute Idee.
+## Was Theo vor dem Buchen zu bedenken gibt. Leer heißt: gute Idee.
 func warning() -> String:
 	var c := park.crowd
 	if Game.guests >= c.cap() * 0.92:

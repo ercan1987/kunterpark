@@ -156,7 +156,7 @@ func _works_over() -> void:
 	Fx.fireworks(park, 9 if mega else 3, position)
 	park.crowd.cheer_all()
 	Game.toast.emit("%s ist fertig!" % title(), "level")
-	Game.bommel("%s ist fertig!" % title())
+	Game.theo("Hurra, der Mega-Umbau ist fertig! Schau nur, wie das leuchtet!" if mega else "Hurra, der Super-Umbau ist fertig! Fahr gleich mal mit!" if def.cat == "ride" else "Hurra, der Umbau ist fertig!")
 	Game.save_game()
 
 

@@ -211,7 +211,7 @@ static func _floats(o: Dictionary) -> void:
 	k.push(Vector3(0, 0.66, -0.35)).lathe([Vector2(0.75, 0), Vector2(0.75, 0.3), Vector2(0.55, 0.3), Vector2(0.55, 0.55)], 20, [M.SUN, M.CREAM]).pop()
 	for s: float in [-1.0, 1.0]:
 		k.paint(M.RED, 0.5).push(Vector3(s * 0.45, 0.9, 0.95), Vector3(0, 0, 90)).cyl(0.3, 0.3, 0.03, 18).pop()
-	o["float_bommel"] = k
+	o["float_theo"] = k
 	k = MeshKit.new()
 	_car(k, M.PINK, M.LILAC)
 	for i in 3:

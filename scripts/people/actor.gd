@@ -1,12 +1,12 @@
 class_name Actor
 extends Node3D
-## Eine Figur der Geschichte: steht, geht, winkt und spricht. Bommel ist ein eigenes Wesen und hüpft beim Reden.
+## Eine Figur der Geschichte: steht, geht, winkt und spricht.
 
-const SIZE := {"trudel": 1.22, "gerti": 1.26, "uhu": 1.08, "bommel": 0.62, "fennek": 1.0, "pinguin": 0.88, "faultier": 1.08, "schaf": 1.0, "krake": 1.02, "rexi": 0.92, "du": 0.98, "dachs": 0.98, "theo": 1.0, "flora": 1.0, "oskar": 1.0}
+const SIZE := {"trudel": 1.22, "gerti": 1.26, "uhu": 1.08, "fennek": 1.0, "pinguin": 0.88, "faultier": 1.08, "schaf": 1.0, "krake": 1.02, "rexi": 0.92, "du": 0.98, "dachs": 0.98, "theo": 0.94}
 ## Kleid oder Fell, Haut, Hose
 const DRESS := {"trudel": [Color("7fb0a8"), 0.1, 0.8], "gerti": [Color("d86f9c"), 0.02, 0.8], "uhu": [Color("a5764e"), 0.0, 0.3], "fennek": [Color("eeb877"), 0.0, 0.3],
 	"pinguin": [Color("46557c"), 0.0, 0.3], "faultier": [Color("b39878"), 0.0, 0.3], "schaf": [Color("f3e6dc"), 0.0, 0.3], "krake": [Color("a98be0"), 0.0, 0.3], "rexi": [Color("8cc05e"), 0.0, 0.3], "du": [Color.WHITE, 0.3, 0.3], "dachs": [Color("8f8a99"), 0.6, 0.62],
-	"theo": [Color("e8823a"), 0.0, 0.3], "flora": [Color("ff8ea6"), 0.0, 0.3], "oskar": [Color("dfa040"), 0.0, 0.3],
+	"theo": [ModelsTheo.FUR, 0.0, 0.3],
 	"kid_trudel": [Color("7fb0a8"), 0.1, 0.8], "kid_gerti": [Color("e58fb4"), 0.02, 0.8]}
 
 var who := ""
@@ -22,7 +22,6 @@ var face := 0.0                    ## Blickrichtung, wenn sie steht
 var gone := false                  ## nach dem Gehen verschwinden
 var _mm: Array[MultiMesh] = []
 var _tint: Array[Color] = []
-var _bommel: MeshInstance3D
 var _phase := 0.5
 var _t := randf() * 5.0
 var _icon: Sprite3D
@@ -34,12 +33,6 @@ func _init(w: String) -> void:
 
 func _ready() -> void:
 	scale = Vector3.ONE * (float(dress[5]) if not dress.is_empty() else float(SIZE.get(who, 0.98)))
-	if who == "bommel":
-		_bommel = MeshInstance3D.new()
-		_bommel.mesh = Catalog.mesh("bommel")
-		_bommel.material_override = Game.park.world.toy
-		add_child(_bommel)
-		return
 	var d: Array = (dress if not dress.is_empty() else DRESS[who]).duplicate()
 	var hair := Color.TRANSPARENT
 	var style := 0
@@ -129,7 +122,7 @@ func walk(to: Vector3, then_gone := false) -> void:
 
 
 func height() -> float:
-	return {"bommel": 1.0, "gerti": 1.75, "uhu": 1.25, "fennek": 1.3, "trudel": 1.45}.get(who, 1.15)
+	return {"theo": 1.3, "gerti": 1.75, "uhu": 1.25, "fennek": 1.3, "trudel": 1.45}.get(who, 1.15)
 
 
 func _process(dt: float) -> void:
@@ -152,17 +145,6 @@ func _process(dt: float) -> void:
 		var cam := get_viewport().get_camera_3d()      # aus der Nähe klein, von oben groß genug
 		_icon.pixel_size = clampf((cam.global_position.distance_to(global_position) if cam else 20.0) * 0.00036, 0.0026, 0.0125)
 		_icon.position.y = (height() + 0.45) / scale.y + absf(sin(_t * 2.6)) * 0.14
-	if _bommel:
-		var hop := absf(sin(_t * (8.0 if moving else 6.5 if pose in [3, 4, 8] else 5.0)))
-		var up := 0.3 if pose in [3, 4, 8] else 0.16 if moving else 0.1 if talking else 0.02
-		_bommel.position.y = hop * up if mood > 0 or moving else 0.0
-		_bommel.scale = Vector3(1.0 + (0.5 - hop) * up * 0.35, 1.0 - (0.5 - hop) * up * 0.5, 1.0 + (0.5 - hop) * up * 0.35)
-		_bommel.rotation.z = sin(_t * 1.7) * 0.05 + (sin(_t * 5.0) * 0.14 if pose == 8 else 0.0)
-		_bommel.rotation.x = 0.16 if mood == 0 else 0.0
-		var mesh := Catalog.mesh("tale_bommel0" if mood == 0 else "bommel")
-		if _bommel.mesh != mesh:
-			_bommel.mesh = mesh
-		return
 	var st := 1 if moving else pose if pose > 0 else 25 if talking else 24
 	for mm in _mm:
 		mm.set_instance_custom_data(0, Color(_phase + mood, st, float(get_meta("skin")), float(get_meta("pants"))))

@@ -11,7 +11,7 @@ extends RefCounted
 ## Name, Bild für kleine Knöpfe, Farbe des Namensschilds, Stimmlage beim Vorlesen
 const WHO := {
 	"trudel": ["Tante Trudel", "heart", Color("8f6aa6"), 1.0], "gerti": ["Gräfin Glitzer", "crown", Color("d2608f"), 1.25], "uhu": ["Professor Uhu", "idea", Color("8d6446"), 0.75],
-	"bommel": ["Bommel", "talk", Color("e0713a"), 1.6], "fennek": ["Fridolin", "desert", Color("c98a3f"), 1.45], "pinguin": ["Pia", "snowland", Color("4a62a0"), 1.7],
+	"theo": ["Theo", "talk", Color("e0713a"), 1.6], "fennek": ["Fridolin", "desert", Color("c98a3f"), 1.45], "pinguin": ["Pia", "snowland", Color("4a62a0"), 1.7],
 	"faultier": ["Fiete", "forest", Color("8a6f52"), 0.6], "schaf": ["Wilma", "cloud", Color("5f9cc4"), 1.35], "krake": ["Olli", "fish", Color("8a5fc0"), 1.2], "rexi": ["Rumpel", "dino", Color("5f9a3c"), 1.55], "du": ["Du", "smile", Color("57a35a"), 1.3], "all": ["Alle", "people", Color("57a35a"), 1.3],
 }
 const CHAPTERS := [
@@ -20,12 +20,12 @@ const CHAPTERS := [
 	["Die Spur aus Sternenstaub", "Professor Uhu findet heraus, was der Laterne fehlt."],
 	["Die Wette", "Die Gräfin glaubt nicht, dass bei dir jemand lacht."],
 	["Ein Brief an Gerti", "Manchmal braucht es nur ein paar mutige Worte."],
-	["Bommels Geheimnis", "Einer hat die ganze Zeit etwas verschwiegen."],
+	["Theos Geheimnis", "Einer hat die ganze Zeit etwas verschwiegen."],
 	["Gelb wie die Neugier", "Auf der Sandkorn-Insel wartet Fridolin, der alles wissen will."],
 	["Blau wie der Mut", "Pia von der Frostnasen-Insel traut sich nicht."],
 	["Grün wie die Geduld", "Fiete auf der Lianen-Insel hat es nie eilig."],
 	["Rosa wie die Freundschaft", "Wilma auf der Wolkeninsel vermisst ihre Lämmchen."],
-	["Das große Lachfest", "Vier Splitter, zwei Freundinnen und ein kleiner Bommel."],
+	["Das große Lachfest", "Vier Splitter, zwei Freundinnen und ein kleiner Fuchs."],
 	["Das Lied der Singmuschel", "Olli hat acht Arme und trotzdem alles fallen gelassen."],
 	["Das kleinste Brüllen der Welt", "Rumpel will brüllen wie ein T-Rex. Heraus kommt nur ein Miep."],
 ]
@@ -44,7 +44,7 @@ const BEATS := {
 		{"id": "h9", "ch": 4, "at": 30, "who": "trudel"},
 		{"id": "h10", "ch": 4, "at": 34, "who": "gerti"},
 		{"id": "h11", "ch": 5, "at": 40, "who": "gerti"},
-		{"id": "h12", "ch": 10, "at": 40, "who": "bommel", "shards": 4},
+		{"id": "h12", "ch": 10, "at": 40, "who": "theo", "shards": 4},
 	],
 	"desert": [
 		{"id": "d1", "ch": 6, "at": 0, "who": "fennek"},

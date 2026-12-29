@@ -40,7 +40,7 @@ const T := {
 	"trees": {"deco": true, "size": Vector2i(1, 1), "stars": 3, "names": ["Baumgruppe"], "cost": [160], "draw": [0.3], "h": [3.4], "pic": "tree", "text": "Drei Bäume spenden Schatten."},
 	"lights": {"deco": true, "size": Vector2i(1, 1), "stars": 3, "names": ["Laternen"], "cost": [140], "draw": [0.3], "h": [2.6], "pic": "lamp", "text": "Damit abends alle den Weg finden."},
 	"flags": {"deco": true, "size": Vector2i(1, 1), "stars": 4, "names": ["Fahnenreihe"], "cost": [180], "draw": [0.4], "h": [3.5], "pic": "flag", "text": "Bunte Fahnen winken den Gästen zu."},
-	"statue": {"deco": true, "size": Vector2i(1, 1), "stars": 6, "names": ["Bommel-Statue"], "cost": [1500], "draw": [1.5], "h": [3.6], "pic": "bommel", "text": "Bommel steht auf einem Sockel und grüßt alle."},
+	"statue": {"deco": true, "size": Vector2i(1, 1), "stars": 6, "names": ["Theo-Statue"], "cost": [1500], "draw": [1.5], "h": [3.6], "pic": "theo", "text": "Theo steht auf einem Sockel und grüßt alle."},
 	"fountain": {"deco": true, "size": Vector2i(2, 2), "stars": 5, "names": ["Großer Brunnen"], "cost": [1200], "draw": [1.5], "h": [4.4], "pic": "fountain", "text": "Ein großer Brunnen für den Vorplatz."},
 	"letters": {"deco": true, "size": Vector2i(3, 1), "stars": 7, "names": ["Riesen-Parkname"], "cost": [2600], "draw": [3.0], "h": [2.4], "pic": "letters", "text": "Dein Parkname in riesigen Buchstaben. Ein tolles Fotomotiv!"},
 }
@@ -107,7 +107,7 @@ var ground := PackedByteArray()    ## je Feld GRASS, PATH oder STREET
 var linked := {}                   ## Straßenfelder, die von der Brücke aus erreichbar sind
 var _steps := PackedFloat32Array() ## Fußweg bis zum Tor
 var paved := {}                    ## Gehwege und Zebrastreifen, die mit dem Tor verbunden sind
-var _tell_t := 0.0                 ## wann Bommel das nächste Mal an den Gehweg erinnert
+var _tell_t := 0.0                 ## wann Theo das nächste Mal an den Gehweg erinnert
 var rings: Array[Vector2i] = []    ## Mitten der Kreisel
 var _taken := {}                   ## Feld -> Bauplatz
 var _img: Image
@@ -917,7 +917,12 @@ func _adorn(kind: String, to: Node3D, seed_ := 0) -> void:
 				_mesh("deco_flag", Vector3(x, 0, 0), to)
 		"statue":
 			_mesh("out_plinth", Vector3.ZERO, to)
-			_mesh("bommel", Vector3(0, 1.1, 0), to).scale = Vector3.ONE * 1.5
+			var a := Actor.new("theo")
+			a.pose = 4
+			a.mood = 2
+			to.add_child(a)
+			a.position.y = 1.1
+			a.scale = Vector3.ONE * 1.5
 		"fountain":
 			_mesh("deco_fountain", Vector3.ZERO, to).scale = Vector3.ONE * 1.75
 		"letters":
@@ -1112,7 +1117,7 @@ func _ready_fx(text: String, p: Vector3) -> void:
 	Fx.burst(park, p, "confetti", 1.2)
 	Fx.fireworks(park, 3, p)
 	Game.toast.emit(text, "party")
-	Game.bommel(text)
+	Game.theo(text)
 
 
 ## Fahrplan: 0-7 s Ankunft, 7-13 s Halt, 13-20 s Abfahrt, dann Pause.
@@ -1192,7 +1197,7 @@ func _astray(door: Vector3) -> Array:
 	return a if not a.is_empty() else [Vector3(door.x, 0, door.z)]
 
 
-## Bommel erinnert daran, dass Leute Gehwege brauchen, aber höchstens alle anderthalb Minuten.
+## Theo erinnert daran, dass Leute Gehwege brauchen, aber höchstens alle anderthalb Minuten.
 func _tell(s: Site) -> void:
 	if _tell_t > 0.0 or Game.mode == "visit":
 		return

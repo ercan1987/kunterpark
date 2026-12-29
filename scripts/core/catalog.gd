@@ -255,7 +255,7 @@ const ITEMS := {
 	"game_race": {"name": "Tierrennen", "cat": "game", "w": 5, "d": 3, "h": 6.4, "cost": 4800, "price": 6, "need": "game", "gain": 0, "fun": 24, "win": 0.3, "litter": 0.0, "draw": 13, "stars": 6, "held": "", "dry": 0,
 		"text": "Fünf treten an: Rolle Kugeln in die Löcher, dann rennt dein Tier. In jedem Land läuft ein anderes!"},
 	"game_whack": {"name": "Krakel-Klopfen", "cat": "game", "w": 3, "d": 2, "h": 5.4, "cost": 1600, "price": 5, "need": "game", "gain": 0, "fun": 18, "win": 0.45, "litter": 0.0, "draw": 7, "stars": 9, "held": "", "dry": 0,
-		"text": "Krakel schaut heraus? Patsch! Aber triff nicht Bommel."},
+		"text": "Krakel schaut heraus? Patsch! Aber triff nicht Theo."},
 	"game_claw": {"name": "Sternengreifer", "cat": "game", "w": 3, "d": 2, "h": 6.2, "cost": 2200, "price": 7, "need": "game", "gain": 0, "fun": 20, "win": 0.35, "litter": 0.0, "draw": 9, "stars": 12, "held": "", "dry": 0,
 		"text": "Angle dir eine Kapsel. Die goldenen sind am schwersten zu fassen."},
 	# Hotels und Anreise. "fixed" steht nicht auf dem Raster, sondern vor dem Tor.

@@ -1,6 +1,6 @@
 class_name ModelsPlay
 extends RefCounted
-## Alles fürs Abenteuer im Besuchermodus: Roller, Funken, goldene Bommel, Ringe, Truhe, Spuren und Spielgeräte.
+## Alles fürs Abenteuer im Besuchermodus: Roller, Funken, goldene Fahrkarten, Ringe, Truhe, Spuren und Spielgeräte.
 
 const M := preload("res://scripts/gfx/models.gd")
 
@@ -70,18 +70,34 @@ static func _scooter(gold: bool) -> MeshKit:
 	return k
 
 
-## Goldener Bommel zum Sammeln
+## Goldene Fahrkarte zum Sammeln: Abreißkante, Stern in der Mitte, violette Bänder
 static func _gem() -> MeshKit:
 	var k := MeshKit.new()
 	var g := Color("ffc93c")
-	k.paint(Color("8a5cd6"), 0.5).cyl(0.24, 0.09, 0.03, 18)
-	k.paint(g, 0.9, 0.35).push(Vector3(0, 0.33, 0)).sph(Vector3(0.23, 0.25, 0.22), 18, 12).pop()
-	for s: float in [-1.0, 1.0]:
-		k.push(Vector3(s * 0.14, 0.6, 0), Vector3(0, 0, s * -18)).sph(Vector3(0.055, 0.12, 0.05), 10, 7).pop()
-		k.push(Vector3(s * 0.23, 0.3, 0.05), Vector3(0, 0, s * 40)).sph(Vector3(0.05, 0.1, 0.05), 8, 6).pop()
-		k.paint(Color("443a4a"), 0.8).push(Vector3(s * 0.08, 0.39, 0.2)).ball(0.032, 8).pop().paint(g, 0.9, 0.35)
-	k.paint(Color("ff8ac5"), 0.6, 0.3).push(Vector3(0, 0.75, 0)).ball(0.06, 10).pop()
-	k.paint(g, 0.9, 0.35).rod(Vector3(0, 0.56, 0), Vector3(0, 0.72, 0), 0.014, 6)
+	k.push(Vector3(0, 0.36, 0), Vector3(0, 0, -14))
+	var p := PackedVector2Array()
+	for s: Array in [[-0.33, -0.19, 0.33, -0.19, 1.0], [0.33, -0.19, 0.33, 0.19, 0.0], [0.33, 0.19, -0.33, 0.19, 1.0], [-0.33, 0.19, -0.33, -0.19, 0.0]]:
+		var a := Vector2(s[0], s[1])
+		var b := Vector2(s[2], s[3])
+		if s[4] > 0.5:
+			p.append(a + (b - a) * 0.06)
+			p.append(b - (b - a) * 0.06)
+		else:                                   # Zacken an den kurzen Seiten
+			for i in 6:
+				p.append(a.lerp(b, (i + 0.5) / 6.0) + Vector2(signf(a.x) * (0.03 if i % 2 else 0.0), 0))
+	k.paint(g, 0.9, 0.35).prism(p, 0.05)
+	for z: float in [-1.0, 1.0]:
+		k.paint(Color("fff1b8"), 0.8, 0.4).push(Vector3(0, 0, z * 0.027)).rbox(Vector3(0.50, 0.27, 0.012), 0.005, 1).pop()
+		k.paint(Color("d9483a"), 0.6, 0.15)
+		var star := PackedVector2Array()
+		for i in 10:
+			var w := i * TAU / 10.0 + PI * 0.5
+			star.append(Vector2(cos(w), sin(w)) * (0.105 if i % 2 == 0 else 0.046))
+		k.push(Vector3(0, 0, z * 0.034)).prism(star, 0.016).pop()
+		for s: float in [-1.0, 1.0]:
+			k.push(Vector3(s * 0.185, 0, z * 0.034)).rbox(Vector3(0.022, 0.21, 0.012), 0.004, 1).pop()
+	k.pop()
+	k.paint(Color("8a5cd6"), 0.5).cyl(0.20, 0.06, 0.02, 18)
 	return k
 
 
