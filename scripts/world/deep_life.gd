@@ -46,7 +46,7 @@ func _multi(mesh: Mesh, mat: Material, n: int) -> MultiMeshInstance3D:
 	mi.multimesh = mm
 	mi.material_override = mat
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	mi.custom_aabb = AABB(Vector3(-220, -20, -260), Vector3(440, 140, 480))
+	mi.custom_aabb = AABB(Vector3(-280, -20, -360), Vector3(560, 140, 600))
 	add_child(mi)
 	return mi
 

@@ -840,7 +840,7 @@ func _come(v: VBoxContainer, _width: float) -> void:
 		_tile(g, e[0], e[1], func() -> Array: return [("+" if pc > 0 else "") + "%d %%" % pc], Color("e4f1dc") if pc > 0 else Color("fde0d2") if pc < 0 else Color("f3ecdd"))
 	var full: bool = int(o.want) >= int(o.cap)
 	v.add_child(_para("Zusammen möchten %d Leute hier sein, Platz ist für %d. Jetzt sind %d da." % [int(o.want), int(o.cap), Game.guests]))
-	var tip := "Dein Park ist voll! " + ("Eine größere Insel macht Platz für mehr." if Park.land < 3 and Look.level > 1 else "Auf diesem Gerät ist hier Schluss, damit alles flüssig bleibt." if park.crowd.cap() < Crowd.ROOM[clampi(Park.land, 0, 3)] else "Mehr passen wirklich nicht hinein. Jetzt zählen gute Laune und Einnahmen.") if full else ""
+	var tip := "Dein Park ist voll! " + ("Eine größere Insel macht Platz für mehr." if Park.land < Park.LANDS and Look.level > 1 else "Auf diesem Gerät ist hier Schluss, damit alles flüssig bleibt." if park.crowd.cap() < Crowd.ROOM[clampi(Park.land, 0, 3)] else "Mehr passen wirklich nicht hinein. Jetzt zählen gute Laune und Einnahmen.") if full else ""
 	if tip == "":
 		tip = "Eine neue Art von Bahn lockt voll an, eine zweite von derselben Art nur noch halb. " + ("Du hast %d doppelte." % int(o.same) if int(o.same) > 0 else "Bei dir ist jede anders, prima!")
 		if float(o.mood) < 1.1:

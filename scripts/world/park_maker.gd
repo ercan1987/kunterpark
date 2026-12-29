@@ -2,12 +2,12 @@ class_name ParkMaker
 extends RefCounted
 ## Würfelt einen fertigen Park zusammen: Land, Größe und eine Zahl zum Würfeln. Gleiche Zahl, gleicher Park.
 
-const SIZES := ["Klein", "Mittel", "Groß", "Riesig"]
-const GUESTS := [70, 110, 150, 190]
-const RIDES := [9, 16, 24, 32]
-const SHOPS := [14, 22, 32, 42]
-const GAMES := [2, 4, 6, 8]
-const WORLDS := [1, 2, 3, 4]
+const SIZES := ["Klein", "Mittel", "Groß", "Riesig", "Gigantisch", "Weltpark"]
+const GUESTS := [80, 150, 260, 420, 700, 1100]
+const RIDES := [9, 16, 24, 32, 44, 58]
+const SHOPS := [14, 22, 32, 42, 60, 80]
+const GAMES := [2, 4, 6, 8, 11, 14]
+const WORLDS := [1, 2, 3, 4, 5, 6]
 const STYLES := {"grid": "Straßen wie in einer Stadt", "ring": "Ein großer Rundweg", "snake": "Ein Weg in Schlangenlinien", "clover": "Viele kleine Runden"}
 ## Welche Themenwelten zu einem Land passen, die ersten kommen am ehesten
 const FITS := {"home": ["room", "garden", "fairy", "pirate", "sea", "space", "jungle"], "desert": [], "snow": ["fairy", "room", "space"],
@@ -54,7 +54,7 @@ static func clear(p: Park) -> void:
 
 
 func make(spec: Dictionary) -> void:
-	size = clampi(int(spec.size), 0, 3)
+	size = clampi(int(spec.size), 0, Park.LANDS)
 	seed(int(spec.seed) * 7 + size * 3 + Isles.LIST.find(Game.isle))
 	Park.set_land(size)
 	park.world.set_land(size)
@@ -262,6 +262,8 @@ func _rides() -> void:
 		_track(["mono", "river"].pick_random() if Game.isle != "snow" else "mono")
 	if size > 1:
 		_track("river" if park.count("river") == 0 and Game.isle != "snow" else "mono" if park.count("mono") == 0 else "coaster")
+	for i in size - 2:
+		_track(["coaster", "mono"][i % 2])
 	var l := Catalog.ids("ride").filter(func(k: String) -> bool: return not Catalog.item(k).has("style") and park.count(k) == 0 and Isles.forbids(k) == "")
 	l.shuffle()
 	# Große zuerst, sonst finden sie keinen Platz mehr
@@ -271,12 +273,16 @@ func _rides() -> void:
 		if park.count_cat("ride") >= RIDES[size]:
 			break
 		_put(k)
+	for i in 40:                       # die ganz großen Parks haben manches doppelt
+		if l.is_empty() or park.count_cat("ride") >= RIDES[size]:
+			break
+		_put(l.pick_random())
 
 
 func _shops() -> void:
-	for i in [1, 2, 3, 4][size]:
+	for i in [1, 2, 3, 4, 7, 10][size]:
 		_put("toilet")
-	for k: String in ["drink", "ice", "burger", "firstaid", "info"] + (["atm", "hotel_tent", "drink"] if size > 0 else []) + (["hotel_shroom", "toilet"] if size > 1 else []) + (["hotel_castle", "slush"] if size > 2 else []):
+	for k: String in ["drink", "ice", "burger", "firstaid", "info"] + (["atm", "hotel_tent", "drink"] if size > 0 else []) + (["hotel_shroom", "toilet"] if size > 1 else []) + (["hotel_castle", "slush"] if size > 2 else []) + (["drink", "burger", "firstaid", "atm", "ice", "drink"] if size > 3 else []) + (["drink", "slush", "firstaid", "hotel_shroom", "burger"] if size > 4 else []):
 		_put(k)
 	var g := Catalog.ids("game")
 	g.shuffle()
@@ -285,7 +291,7 @@ func _shops() -> void:
 			break
 		_put(k)
 	var l := Catalog.ids("shop")
-	for turn in 3:
+	for turn in 5:
 		l.shuffle()
 		for k: String in l:
 			if park.count_cat("shop") >= SHOPS[size]:
@@ -319,7 +325,7 @@ func _door(c: Vector2i) -> bool:
 ## Kleine Haine auf den freien Wiesen zwischen den Wegen
 func _groves() -> void:
 	var a := Park.area
-	for i in [14, 24, 38, 56][size]:
+	for i in [14, 24, 38, 56, 80, 110][size]:
 		var mid := a.position + Vector2i(randi_range(2, a.size.x - 3), randi_range(2, a.size.y - 6))
 		var kind: String = TREES[Game.isle].pick_random()
 		for k in randi_range(3, 7):
@@ -345,8 +351,8 @@ func _deco() -> void:
 				park.place(id, q, (k + 2) % 4, true)
 				break
 	_groves()
-	_scatter(TREES[Game.isle], [50, 80, 115, 150][size])
-	_scatter(DECO.get(Game.isle, DECO.home), [16, 26, 38, 50][size])
+	_scatter(TREES[Game.isle], [50, 80, 115, 150, 200, 260][size])
+	_scatter(DECO.get(Game.isle, DECO.home), [16, 26, 38, 50, 66, 84][size])
 
 
 func _levels() -> void:
@@ -358,7 +364,7 @@ func _levels() -> void:
 
 
 func _people() -> void:
-	for t: String in ["cleaner", "cleaner", "mechanic", "mascot"] + ["cleaner", "mechanic", "guard"].slice(0, size * 3) + (["cleaner", "cleaner", "mechanic", "mascot"] if size > 1 else []) + (["cleaner", "cleaner", "mechanic", "guard"] if size > 2 else []):
+	for t: String in ["cleaner", "cleaner", "mechanic", "mascot"] + ["cleaner", "mechanic", "guard"].slice(0, size * 3) + (["cleaner", "cleaner", "mechanic", "mascot"] if size > 1 else []) + (["cleaner", "cleaner", "mechanic", "guard"] if size > 2 else []) + (["cleaner", "cleaner", "cleaner", "mechanic", "mechanic", "mascot", "guard"] if size > 3 else []) + (["cleaner", "cleaner", "cleaner", "cleaner", "mechanic", "mechanic", "mechanic", "mascot", "guard"] if size > 4 else []):
 		park.staff.hire(t, true)
 
 

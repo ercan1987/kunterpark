@@ -171,12 +171,12 @@ static func plaza(c: Vector2i) -> bool:
 ## every: auch mit den kleineren, für alles, was am Ufer steht.
 static func dry(c: Vector2i, every := false) -> float:
 	if _dry.is_empty():
-		_dry.resize(W * H * 4)
+		_dry.resize(W * H * (Park.LANDS + 1))
 		for y in H:
 			for x in W:
 				var e := INF
 				var q := center(Vector2i(x, y))
-				for l: int in [3, 2, 1, 0]:
+				for l: int in range(Park.LANDS, -1, -1):
 					e = minf(e, Island.edge(q.x, q.z, Island.shape(l)))
 					_dry[(l * H + y) * W + x] = e
 	return _dry[((0 if every else Park.land) * H + c.y) * W + c.x] if on(c) else -9.0

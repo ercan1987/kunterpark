@@ -2,9 +2,13 @@ class_name Crowd
 extends Node3D
 ## Verwaltet alle Besucher und zeichnet sie mit wenigen MultiMeshes.
 
-const MAX := 500                   ## Platz in den Zeichenlisten, die echte Grenze steht in cap()
-const ROOM := [260, 340, 420, 500] ## so viele passen auf die Insel, je Ausbaustufe
+const MOST := 2000                 ## mehr Besucher gibt es nie
+const ROOM := [300, 500, 800, 1150, 1550, MOST]  ## so viele passen auf die Insel, je Ausbaustufe
+const MAX := 420                   ## Platz für die fein gezeichneten Leute in der Nähe, die Listen wachsen bei Bedarf
+const BEAT := 0.2                  ## in der Ferne denkt jeder nur so oft (Sekunden Spielzeit), dazwischen läuft er auf der Grafikkarte weiter
+const NIGH := [26.0, 34.0, 46.0, 58.0]  ## bis hier (Abstand) die großen Figuren, je Grafikstufe; dahinter guest_tiny
 const SOFT := 200.0
+const ICON_MAX := 460
 const HATS := 22
 const STYLES := 9                  ## Frisuren, siehe ModelsFolk
 const NEAR := 210.0                ## bis hier (Abstand im Quadrat) sind die Leute fein gezeichnet
@@ -26,6 +30,25 @@ var lens: Camera3D                 ## Kamera dafür: Wer ihr zu nah ist, würde 
 var _plain := false                ## langsames Gerät: alle einfach
 var _far: MultiMesh                ## neuer Look: weiter weg reichen einfache Körper
 var _shadow: MultiMesh
+var _tiny: MultiMesh               ## alle in der Ferne, jeder mit festem Platz (Guest.slot)
+var _blob: MultiMesh
+var _far_mat: Array[ShaderMaterial] = []
+var _tb := PackedFloat32Array()
+var _tiny_dirty := false
+var _free: Array[int] = []
+var _since := 0.0                  ## auf diesen Zeitpunkt sind die Orte in _tb zurückgerechnet
+var clock := 0.0
+var beat := BEAT                   ## so lange dauert es gerade bis zum nächsten Schritt
+var _next := 0                     ## wer in der Ferne als Nächstes dran ist
+var _close: Array[Guest] = []
+var _riders: Array[Guest] = []     ## sitzen weit weg in einer Bahn, müssen also jedes Bild mit
+var _moods: Array[Guest] = []      ## weit weg, aber mit Bild über dem Kopf
+var _balls: Array[Guest] = []      ## weit weg mit Ballon
+var _eye := Vector3.ZERO
+var _look := Basis.IDENTITY
+var _tan := Vector2.ONE
+var _seen := Basis.IDENTITY
+var _seen_at := Vector3.INF
 var _hair: Array[MultiMesh] = []
 var _balloon: MultiMesh
 var _helm: MultiMesh               ## Luftblasen um die Köpfe, nur unter Wasser
@@ -60,6 +83,12 @@ func _ready() -> void:
 	_far = _mm("guest_simple", m, false)
 	_shadow = _mm("guest_shadow", m, true)
 	(get_child(-1) as MultiMeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
+	for n: String in ["guest_tiny", "guest_blob"]:
+		var fm := ShaderMaterial.new()
+		fm.shader = preload("res://shaders/crowd_far.gdshader") if n == "guest_tiny" else preload("res://shaders/crowd_blob.gdshader")
+		_far_mat.push_back(fm)
+	_tiny = _mm("guest_tiny", _far_mat[0], false)
+	_blob = _mm("guest_blob", _far_mat[1], false)
 	for h in STYLES * 2:       # erst alle Frisuren für die Nähe, dann dieselben für die Ferne
 		_hair.push_back(_mm(("guest_hair%d" if h < STYLES else "guest_hairfar%d") % (h % STYLES), m, false))
 	var lm := ShaderMaterial.new()
@@ -111,13 +140,13 @@ func _ready() -> void:
 	var q := QuadMesh.new()
 	q.size = Vector2(0.95, 0.95)
 	_bubble.mesh = q
-	_bubble.instance_count = MAX
+	_bubble.instance_count = ICON_MAX
 	_bubble.visible_instance_count = 0
 	var mi := MultiMeshInstance3D.new()
 	mi.multimesh = _bubble
 	mi.material_override = bm
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	mi.custom_aabb = AABB(Vector3(-200, -10, -220), Vector3(400, 80, 400))
+	mi.custom_aabb = AABB(Vector3(-260, -10, -330), Vector3(520, 90, 560))
 	add_child(mi)
 
 
@@ -132,7 +161,7 @@ func _mm(mesh_name: String, m: Material, shadow: bool) -> MultiMesh:
 	var mi := MultiMeshInstance3D.new()
 	mi.multimesh = mm
 	mi.material_override = m
-	mi.custom_aabb = AABB(Vector3(-200, -10, -220), Vector3(400, 80, 400))
+	mi.custom_aabb = AABB(Vector3(-260, -10, -330), Vector3(520, 90, 560))
 	if not shadow:
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(mi)
@@ -149,9 +178,9 @@ func wanted() -> int:
 	return int(pulls().sum)
 
 
-## So viele Leute passen in den Park: hängt von der Größe der Insel und vom Gerät ab.
+## So viele Leute passen in den Park, das hängt nur von der Größe der Insel ab.
 func cap() -> int:
-	return mini(ROOM[clampi(park.land, 0, 3)], [240, 300, 400, 500][clampi(Look.level, 0, 3)])
+	return ROOM[clampi(park.land, 0, Park.LANDS)]
 
 
 ## Woraus sich die Besucherzahl ergibt, auch zum Nachlesen im Parkbuch.
@@ -307,14 +336,21 @@ func enter_player() -> PlayerGuest:
 	if player == null:
 		player = PlayerGuest.new()
 		player.setup(park, self)
-		list.push_back(player)
+		join(player)
 	return player
+
+
+## Mitspieler und die eigene Figur sind immer „nah“.
+func join(g: Guest) -> void:
+	list.push_back(g)
+	g.last = clock
+	_come_near(g)
 
 
 func leave_player() -> void:
 	if player:
 		player.quit()
-		list.erase(player)
+		drop(player)
 		player = null
 	first_person = false
 
@@ -396,11 +432,11 @@ func fam_done() -> void:
 
 
 func families() -> Array:
-	var o := []
+	var o := {}
 	for g in list:
-		if g.fam and not g.fam in o:
-			o.push_back(g.fam)
-	return o
+		if g.fam:
+			o[g.fam] = true
+	return o.keys()
 
 
 ## Seltene Besucher: höchstens einer auf einmal. Über ihm funkelt es, damit man ihn entdecken kann.
@@ -454,6 +490,7 @@ func spawn() -> Guest:
 	g.setup(park, self)
 	g.hyped = park.buzz.lured()
 	list.push_back(g)
+	g.last = clock
 	if park.season:
 		park.season.wears(g)
 	return g
@@ -508,12 +545,77 @@ func cheer_all() -> void:
 			g.feel(4.0, ["party", "star", "heart"].pick_random())
 
 
+## Wer nah ist, lebt jedes Bild. Alle anderen kommen reihum dran und holen dann die Zeit nach, die inzwischen vergangen ist.
+func _live(dt: float) -> void:
+	clock += dt
+	beat = clampf(BEAT * sqrt(maxf(Game.speed, 1.0)) * (1.6 if Look.level < 2 else 1.0), BEAT, 0.45)
+	Guest.world_now(park)
+	for g in _close.duplicate():
+		if g.near:
+			_step(g)
+	var n := list.size()
+	var todo := ceili(n * dt / beat) if n > 0 else 0
+	var seen := 0
+	while todo > 0 and seen < n and not list.is_empty():
+		seen += 1
+		_next = (_next + 1) % list.size()
+		var g := list[_next]
+		if g.near:
+			continue
+		todo -= 1
+		if clock - g.last < 0.02:
+			continue
+		_step(g)
+		if g.state == Guest.GONE:
+			_next -= 1
+			continue
+		if _wants_near(g):
+			_come_near(g)
+		else:
+			_enter_slot(g)
+
+
+func _step(g: Guest) -> void:
+	var owed := minf(clock - g.last, 1.2)
+	g.last = clock
+	while owed > 0.0001:
+		var h := minf(owed, 0.45)
+		owed -= h
+		g.tick(h)
+		if g.state == Guest.GONE:
+			_gone(g)
+			return
+
+
+func _gone(g: Guest) -> void:
+	if g.fam:
+		g.fam.gone(g)
+	park.buzz.left(g)
+	if g.car > 0:
+		park.outside.got_home(g.came, g.car)
+	drop(g)
+
+
+## Jemanden aus allen Listen nehmen.
+func drop(g: Guest) -> void:
+	list.erase(g)
+	_close.erase(g)
+	g.near = false
+	_leave_slot(g)
+
+
+func drop_all() -> void:
+	for g in list.duplicate():
+		drop(g)
+	lost = null
+
+
 func tick(dt: float) -> void:
 	park.desk.tick(dt)
 	for a: Dictionary in _coming.duplicate():
 		a.t -= dt
 		a.until -= dt
-		if a.t <= 0.0 and list.size() < MAX - 2:
+		if a.t <= 0.0 and list.size() < MOST + 40:
 			a.t = 0.22
 			a.n -= 1
 			var g := spawn_any(a.n + 1)
@@ -540,18 +642,7 @@ func tick(dt: float) -> void:
 		if a.n <= 0 or a.until <= 0.0:
 			_coming.erase(a)
 	_fly(dt)
-	var i := list.size() - 1
-	while i >= 0:
-		var g := list[i]
-		g.tick(dt)
-		if g.state == Guest.GONE:
-			if g.fam:
-				g.fam.gone(g)
-			park.buzz.left(g)
-			if g.car > 0:
-				park.outside.got_home(g.came, g.car)
-			list.remove_at(i)
-		i -= 1
+	_live(dt)
 	_lose(dt)
 	_rare(dt)
 	_stat_t -= dt
@@ -646,17 +737,207 @@ func pick(cam: Camera3D, screen: Vector2) -> Guest:
 	return best
 
 
+# --- Zeichnen -------------------------------------------------------------------------------
+# Nah: große Figuren, jedes Bild neu eingetragen. Fern: guest_tiny, jeder hat einen festen Platz und wird nur nach seinem Schritt neu eingetragen.
+
+## Steht er so nah und so im Blick, dass man ihn genau sehen kann?
+func _wants_near(g: Guest) -> bool:
+	if g.is_player:
+		return true
+	var v := g.pos - _eye
+	var d := v.length_squared()
+	if d < 90.0 or spot != Vector3.ZERO and g.pos.distance_squared_to(spot) < NEAR:
+		return true
+	var far: float = NIGH[clampi(Look.level, 0, 3)] + (4.0 if g.near else 0.0)
+	if d > far * far:
+		return false
+	var z := -v.dot(_look.z)
+	return z > -2.0 and absf(v.dot(_look.x)) < z * _tan.x + 4.0 and absf(v.dot(_look.y)) < z * _tan.y + 4.0
+
+
+func _come_near(g: Guest) -> void:
+	if g.near:
+		return
+	g.near = true
+	_close.push_back(g)
+	_leave_slot(g)
+
+
+func _go_far(g: Guest) -> void:
+	g.near = false
+	_close.erase(g)
+	_enter_slot(g)
+
+
+func _leave_slot(g: Guest) -> void:
+	if g.slot < 0:
+		return
+	for k in 12:
+		_tb[g.slot * 20 + k] = 0.0
+	_free.push_back(g.slot)
+	g.slot = -1
+	_tiny_dirty = true
+
+
+static func hair_code(c: Color, long: bool) -> float:
+	var h := roundi(clampf(c.r, 0, 1) * 15.0) * 128 + roundi(clampf(c.g, 0, 1) * 15.0) * 8 + roundi(clampf(c.b, 0, 1) * 7.0) + 1
+	return -float(h) if long else float(h)
+
+
+## Den Platz in der Fernliste neu beschreiben: Ort, Tempo, Farben, Haltung.
+func _enter_slot(g: Guest) -> void:
+	if g.slot < 0:
+		if _free.is_empty():
+			var had := _tb.size() / 20
+			_tb.resize((had + 256) * 20)
+			for i in range(had + 255, had - 1, -1):
+				_free.push_back(i)
+		g.slot = _free.pop_back()
+	var o := g.slot * 20
+	_tiny_dirty = true
+	if g.mood.t > 0.0 and not g.wears_mood and _moods.size() < 110 and fposmod(g.phase * 13.0, 1.0) * list.size() < 260.0:
+		g.wears_mood = true
+		_moods.push_back(g)
+	if g.balloon and not g.flies_far and _balls.size() < 160:
+		g.flies_far = true
+		_balls.push_back(g)
+	if g.state == Guest.RIDE and g.ride:
+		if not g.rides_far:
+			g.rides_far = true
+			_riders.push_back(g)
+		return
+	var c := cos(g.yaw) * g.scale
+	var s := sin(g.yaw) * g.scale
+	var away := g.hidden or Look.level < 2 and (g.slot % 2 == 1 if Look.level == 1 else g.slot % 3 > 0)     # schwache Geräte zeigen in der Ferne nur jeden zweiten oder dritten
+	var f := 0.0 if away else 1.0
+	var w := Game.gtime - _since
+	_tb[o] = c * f
+	_tb[o + 1] = g.vel.x * 0.05 * f
+	_tb[o + 2] = s * f
+	_tb[o + 3] = g.pos.x - g.vel.x * w
+	_tb[o + 4] = 0.0
+	_tb[o + 5] = g.scale * f
+	_tb[o + 6] = 0.0
+	_tb[o + 7] = g.pos.y
+	_tb[o + 8] = -s * f
+	_tb[o + 9] = g.vel.y * 0.05 * f
+	_tb[o + 10] = c * f
+	_tb[o + 11] = g.pos.z - g.vel.y * w
+	_paint_slot(o, g)
+
+
+func _paint_slot(o: int, g: Guest) -> void:
+	_tb[o + 12] = g.shirt.r
+	_tb[o + 13] = g.shirt.g
+	_tb[o + 14] = g.shirt.b
+	_tb[o + 15] = g.hair_far()
+	_tb[o + 16] = fposmod(g.phase, 0.999) + g.face
+	var h := g.in_hand()
+	_tb[o + 17] = float(g.pose if h == "" or g.pose > 1 else 6 if g.pose == 1 else 7)
+	_tb[o + 18] = g.skin
+	_tb[o + 19] = fposmod(g.pants, 0.999)
+
+
+## Wer weit weg mitfährt, sitzt trotzdem in seinem Wagen.
+func _seat_riders() -> void:
+	var i := _riders.size() - 1
+	while i >= 0:
+		var g := _riders[i]
+		if g.state != Guest.RIDE or g.ride == null or g.near or g.slot < 0:
+			g.rides_far = false
+			_riders.remove_at(i)
+			i -= 1
+			continue
+		i -= 1
+		if (g.slot + Engine.get_process_frames()) % 2 and _riders.size() > 90:      # viele: abwechselnd
+			continue
+		var x := g.ride.seat_transform(g.seat)
+		g.pos = x.origin
+		var v := g.pos - _eye
+		var z := -v.dot(_look.z)
+		if z < -2.0 or absf(v.dot(_look.x)) > z * _tan.x + 3.0:
+			continue
+		g.pose = g.ride.pose_of(g.seat)
+		g.yaw = atan2(x.basis.z.x, x.basis.z.z)
+		var b := x.basis.orthonormalized() * (g.scale * 0.92 * (0.0 if g.hidden else 1.0))
+		var o := g.slot * 20
+		_tb[o] = b.x.x
+		_tb[o + 1] = 0.0
+		_tb[o + 2] = b.z.x
+		_tb[o + 3] = x.origin.x + b.y.x * 0.5
+		_tb[o + 4] = b.x.y
+		_tb[o + 5] = b.y.y
+		_tb[o + 6] = b.z.y
+		_tb[o + 7] = x.origin.y
+		_tb[o + 8] = b.x.z
+		_tb[o + 9] = 0.0
+		_tb[o + 10] = b.z.z
+		_tb[o + 11] = x.origin.z + b.y.z * 0.5
+		_paint_slot(o, g)
+		_tiny_dirty = true
+
+
+func _camera() -> void:
+	var cam := get_viewport().get_camera_3d()
+	if cam == null:
+		return
+	_eye = cam.global_position
+	_look = cam.global_basis.orthonormalized()
+	var px := get_viewport().get_visible_rect().size
+	var k := tan(deg_to_rad(cam.fov) * 0.5)
+	_tan = Vector2(k * px.x / maxf(1.0, px.y), k) if cam.keep_aspect == Camera3D.KEEP_HEIGHT else Vector2(k, k * px.y / maxf(1.0, px.x))
+	# große Sprünge der Kamera: alle sofort neu einteilen, sonst merkt es jeder bei seinem nächsten Schritt
+	if _seen_at.distance_squared_to(_eye) > 36.0 or _seen.z.dot(_look.z) < 0.93 or lens:
+		_seen_at = _eye
+		_seen = _look
+		for g in list:
+			if not g.near and _wants_near(g):
+				_come_near(g)
+
+
 func draw() -> void:
-	var n := mini(list.size(), MAX)
+	_camera()
+	for g in _close.duplicate():
+		if not _wants_near(g):
+			_go_far(g)
+	_draw_close()
+	if absf(Game.gtime - _since) > 300.0:          # die Rechnung mit der Zeit bleibt so genau
+		_since = Game.gtime
+		for m in _far_mat:
+			m.set_shader_parameter("since", _since)
+		for g in list:
+			if g.slot >= 0:
+				_enter_slot(g)
+	_seat_riders()
+	if _tiny_dirty:
+		_tiny_dirty = false
+		for mm: MultiMesh in [_tiny, _blob]:
+			if mm.instance_count * 20 != _tb.size():
+				mm.instance_count = _tb.size() / 20
+			if not _tb.is_empty():
+				mm.buffer = _tb
+			mm.visible_instance_count = -1
+
+
+func _draw_close() -> void:
+	var n := _close.size()
+	var room := maxi(MAX, n)
+	if _shadow.instance_count < room:
+		room = n + 120
+		for mm: MultiMesh in [_shadow, _body, _far, _balloon] + ([_helm] if _helm else []):
+			mm.instance_count = room
+		for mm: MultiMesh in _held.values() + _hats:
+			mm.instance_count = room
+	room = _shadow.instance_count
 	var buf := PackedFloat32Array()
-	buf.resize(MAX * 20)
+	buf.resize(room * 20)
 	var hb: Array[PackedFloat32Array] = []
 	var hn := []
 	hn.resize(STYLES * 2)
 	hn.fill(0)
 	hb.resize(STYLES * 2)
 	var bb := PackedFloat32Array()
-	bb.resize(MAX * 20)
+	bb.resize(room * 20)
 	var bn := 0
 	var un := 0
 	var hc := {}
@@ -669,13 +950,11 @@ func draw() -> void:
 	var nb := PackedFloat32Array()
 	var fn := 0
 	var nn := 0
-	var eye := Vector3.ZERO
-	fb.resize(MAX * 20)
-	nb.resize(MAX * 20)
-	var cam := get_viewport().get_camera_3d()
-	eye = cam.global_position if cam else Vector3.ZERO
+	fb.resize(room * 20)
+	nb.resize(room * 20)
+	var eye := _eye
 	for i in n:
-		var g := list[i]
+		var g := _close[i]
 		var b: Basis
 		var own := false
 		if g.state == Guest.RIDE and g.ride:
@@ -741,13 +1020,16 @@ func draw() -> void:
 			bb[bn * 20 + 18] = q.z
 			bb[bn * 20 + 19] = 0.9 if park.director.weather == "rain" else 0.4
 			bn += 1
-		if g.mood.t > 0.0 and un < MAX and not g.hidden:
+		if g.mood.t > 0.0 and un < ICON_MAX and not g.hidden:
 			var a := g.mood.size()
 			_bubble.set_instance_transform(un, Transform3D(Basis.IDENTITY.scaled(Vector3.ONE * a), g.pos + Vector3.UP * (1.25 * g.scale + 0.55)))
 			_bubble.set_instance_custom_data(un, Color(maxi(0, ICONS.find(g.mood.icon)), minf(1.0, a), 0, 0))
 			un += 1
+	i_far(bb, bn)
+	bn = _bn
+	un = _far_moods(un)
 	for h in park.staff.list:
-		if h.mood.t > 0.0 and un < MAX and not h.hidden:
+		if h.mood.t > 0.0 and un < ICON_MAX and not h.hidden:
 			var a := h.mood.size()
 			_bubble.set_instance_transform(un, Transform3D(Basis.IDENTITY.scaled(Vector3.ONE * a), h.pos + Vector3.UP * 2.0))
 			_bubble.set_instance_custom_data(un, Color(maxi(0, ICONS.find(h.mood.icon)), minf(1.0, a), 0, 0))
@@ -786,6 +1068,47 @@ func draw() -> void:
 	_balloon.buffer = bb
 	_balloon.visible_instance_count = bn
 	_bubble.visible_instance_count = un
+
+
+var _bn := 0
+
+## Ballons der Leute in der Ferne
+func i_far(bb: PackedFloat32Array, bn: int) -> void:
+	_bn = bn
+	var i := _balls.size() - 1
+	while i >= 0:
+		var g := _balls[i]
+		if g.near or not g.balloon or g.slot < 0:
+			g.flies_far = false
+			_balls.remove_at(i)
+		elif not g.hidden and (_bn + 1) * 20 <= bb.size():
+			var c := cos(g.yaw) * g.scale
+			var s := sin(g.yaw) * g.scale
+			var p := g.pos + Vector3(g.vel.x, 0, g.vel.y) * (clock - g.last)
+			_put(bb, _bn * 20, Basis(Vector3(c, 0, -s), Vector3(0, g.scale, 0), Vector3(s, 0, c)), p, g.balloon_col, g)
+			bb[_bn * 20 + 16] = 0.0
+			bb[_bn * 20 + 17] = floorf(g.pose + 0.1) + fposmod(g.phase, 1.0) * 0.9
+			bb[_bn * 20 + 18] = 0.0
+			bb[_bn * 20 + 19] = 0.4
+			_bn += 1
+		i -= 1
+
+
+func _far_moods(un: int) -> int:
+	var i := _moods.size() - 1
+	while i >= 0:
+		var g := _moods[i]
+		if g.near or g.mood.t <= 0.0 or g.slot < 0:
+			g.wears_mood = false
+			_moods.remove_at(i)
+		elif not g.hidden and un < ICON_MAX:
+			var a := g.mood.size()
+			var p := g.pos + Vector3(g.vel.x, 0, g.vel.y) * (clock - g.last)
+			_bubble.set_instance_transform(un, Transform3D(Basis.IDENTITY.scaled(Vector3.ONE * a), p + Vector3.UP * (1.25 * g.scale + 0.55)))
+			_bubble.set_instance_custom_data(un, Color(maxi(0, ICONS.find(g.mood.icon)), minf(1.0, a), 0, 0))
+			un += 1
+		i -= 1
+	return un
 
 
 func _one(mm: MultiMesh, i: int, b: Basis, g: Guest, food := false) -> void:

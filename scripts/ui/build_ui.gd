@@ -500,7 +500,7 @@ func card(id: String) -> Button:
 	v.add_child(_name(d.name))
 	var r := UiKit.row(4)
 	r.alignment = BoxContainer.ALIGNMENT_CENTER
-	if free and id == "land" and Park.land >= 3:
+	if free and id == "land" and Park.land >= Park.LANDS:
 		r.add_child(UiKit.icon("ok", 20))
 		r.add_child(UiKit.label("Fertig", 17, UiKit.INK, UiKit.bold))
 	elif free:

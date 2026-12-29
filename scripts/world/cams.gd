@@ -21,7 +21,7 @@ func _init(p: Park) -> void:
 func _ready() -> void:
 	var mi := park.world.multi(Catalog.mesh("cam_head"), [])
 	_mm = mi.multimesh
-	mi.custom_aabb = AABB(Vector3(-200, -10, -220), Vector3(400, 80, 400))
+	mi.custom_aabb = AABB(Vector3(-260, -10, -330), Vector3(520, 90, 560))
 	park.changed.connect(_count)
 	_count()
 

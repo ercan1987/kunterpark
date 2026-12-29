@@ -3606,8 +3606,10 @@ func woistspuk() -> void:
 func wuerfel() -> void:
 	# free: viele Parks würfeln, Zeit und Inhalt messen. Nur auf der Heimatinsel (andere Länder: vorschau)
 	var pk: Park = main.park
-	for s in 4:
-		for n in 5:
+	var a := OS.get_cmdline_user_args(); var only := int(a[2]) if a.size() > 2 else -1       # free wuerfel <größe> [anzahl]
+	for s in 6:
+		if only >= 0 and s != only: continue
+		for n in (int(a[3]) if a.size() > 3 else 5):
 			for b in pk.buildings.duplicate(): pk.remove(b, false)
 			pk.path.fill(0); pk.paths_changed(); var t0 := Time.get_ticks_msec(); var m := ParkMaker.new(pk); m.make({"isle": "home", "size": s, "seed": 1000 + n * 37})
 			var ab := pk.buildings.filter(func(b): return b.def.cat in ["ride", "shop", "game", "hotel"] and not pk.connected(b)).map(func(b): return b.id)
@@ -4372,6 +4374,54 @@ func gesichter() -> void:
 	for i in 13: l[i].pose = 1
 	Game.gtime += 0.33; main.park.crowd.draw(); RenderingServer.global_shader_parameter_set("gtime", Game.gtime)
 	await shot("ges_c", 3)
+
+func menge() -> void:
+	# demo menge <Gäste>: Was kostet ein Bild? Millisekunden je Teil des Parks, mit so vielen Gästen (headless rechnet nur, mit Bild auch das Zeichnen)
+	var a2 := OS.get_cmdline_user_args(); var want := int(a2[2]) if a2.size() > 2 else 250
+	var pk: Park = main.park; var c: Crowd = pk.crowd; sim(60); main.set_process(false)
+	var spots := range(Park.N * Park.N).filter(func(i: int) -> bool: return pk.path[i] == 1)
+	while c.list.size() < want:
+		var g := c.spawn_any(4); g.state = Guest.WALK; g.cell = Park.at_ix(spots.pick_random()); g.prev = g.cell; g.pos = Park.pos_of(g.cell); g.target = g.pos; g.age = randf() * 60; g.ticket = "band"; g.stay = 900.0
+		if g.fam: c.fam_done()
+	pk.set_process(false)
+	var tt := Time.get_ticks_msec(); print("LAST Start nach ", tt)
+	for i in 300: c.tick(0.05); for b in pk.buildings: if b is Ride or b is Shop: b.tick(0.05)
+	print("LAST eingelaufen in ", Time.get_ticks_msec() - tt)
+	var st := {}; for g in c.list: st[g.state] = st.get(g.state, 0) + 1
+	print("LAST Gäste ", c.list.size(), " Zustände ", st)
+	var parts := {"crowd": func() -> void: c.tick(0.05), "draw": func() -> void: c.draw(), "bauten": func() -> void: for b in pk.buildings: b.tick(0.05), "staff": func() -> void: pk.staff.tick(0.05), "staffdraw": func() -> void: pk.staff.draw(), "rascals": func() -> void: pk.rascals.tick(0.05), "cams": func() -> void: pk.cams.tick(0.05), "outside": func() -> void: pk.outside.tick(0.05), "rest": func() -> void: pk.themes.tick(0.05); pk.parade.tick(0.05); pk.research.tick(0.05)}
+	var sum := {}; var top := {}
+	for i in 200:
+		for k: String in parts:
+			var t := Time.get_ticks_usec(); parts[k].call(); var d := Time.get_ticks_usec() - t; sum[k] = sum.get(k, 0) + d; top[k] = maxi(top.get(k, 0), d)
+		if i % 20 == 0: await get_tree().process_frame
+	for k: String in sum: print("LAST %-10s im Mittel %6.2f ms, höchstens %6.2f ms" % [k, sum[k] / 200000.0, top[k] / 1000.0])
+	var by := {}; var cnt := {}
+	for i in 60:
+		for g in c.list.duplicate():
+			var s0: int = g.state; var t := Time.get_ticks_usec(); g.tick(0.05); by[s0] = by.get(s0, 0) + Time.get_ticks_usec() - t; cnt[s0] = cnt.get(s0, 0) + 1
+	for k: int in by: print("LAST Zustand %d: %d mal, je %.1f µs" % [k, cnt[k], float(by[k]) / cnt[k]])
+
+func gross() -> void:
+	# free gross <größe> <gäste>: großer fertiger Park, Dreiecke und Zeichenaufrufe je Ansicht und wer sie verursacht. Bilder gr_<größe>_<ansicht>
+	var a2 := OS.get_cmdline_user_args(); var sz := int(a2[2]); var n := int(a2[3]); var pk: Park = main.park; ParkMaker.clear(pk)
+	var m := ParkMaker.new(pk); m.make({"isle": Game.isle, "size": sz, "seed": 1000}); main.hud.root.visible = false
+	pk.crowd.prefill(n); sim(20); Game.speed = 0.0; main.set_process(false)
+	var g := Island.GROW[sz] * 2.0; var v := get_viewport().get_viewport_rid()
+	var lese := func() -> Array:
+		for i in 3: await get_tree().process_frame
+		await RenderingServer.frame_post_draw
+		return [Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME) / 1e6, Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME), RenderingServer.viewport_get_render_info(v, RenderingServer.VIEWPORT_RENDER_INFO_TYPE_SHADOW, RenderingServer.VIEWPORT_RENDER_INFO_PRIMITIVES_IN_FRAME) / 1e6]
+	var groups := {"Bahnen": pk.buildings.filter(func(b: Building) -> bool: return b is Ride), "Buden": pk.buildings.filter(func(b: Building) -> bool: return b.def.cat in ["shop", "game", "hotel"]), "Dekogebäude": pk.buildings.filter(func(b: Building) -> bool: return b.def.cat == "deco"), "Dekolisten": pk._deco_mm.values(), "Gäste": [pk.crowd], "Personal": [pk.staff], "Vorplatz": [pk.outside], "Welt": [main.world]}
+	for e in [["alles", Vector3(0, 0, -g), 0.3, 0.9, 110.0 + g * 2.5], ["bauen", Vector3(0, 0, -g * 0.7), 0.3, 0.74, 60.0], ["nah", Vector3(0, 0, 10), 0.3, 0.6, 26.0], ["gehen", Vector3(0, 0, 18), 0.0, 0.18, 9.0]]:
+		main.rig.jump(e[1], e[2], e[3], e[4]); var all: Array = await lese.call(); await shot("gr_%d_%s" % [sz, e[0]], 1)
+		print("GROSS %s %s: %.2f Mio Dreiecke (Schatten %.2f), %d Aufrufe, Gäste %d, Bauten %d" % [sz, e[0], all[0], all[2], all[1], pk.crowd.list.size(), pk.buildings.size()])
+		if e[0] == "nah": continue
+		for k: String in groups:
+			var was := []
+			for x: Node3D in groups[k]: was.push_back(x.visible); x.visible = false
+			var r: Array = await lese.call(); print("GROSS    %-12s %.2f Mio, %d Aufrufe, Schatten %.2f" % [k, all[0] - r[0], all[1] - r[1], all[2] - r[2]])
+			for i in was.size(): groups[k][i].visible = was[i]
 
 func theo() -> void:
 	# demo theo: der Helfer überall, Sprechblase in fünf Stimmungen, Statue, Paradewagen, goldene Fahrkarte

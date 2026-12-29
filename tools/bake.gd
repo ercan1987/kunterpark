@@ -42,7 +42,7 @@ func _init() -> void:
 		if err != OK:
 			push_error("%s: %s" % [name, err])
 		print("%-20s %6d Dreiecke" % [name, k.idx.size() / 3])
-	for l in (0 if wild and not "insel" in only else 4):
+	for l in (0 if wild and not "insel" in only else Island.GROW.size()):
 		for isle: String in Island.STEEP:
 			if OS.has_environment("INSEL") and isle != OS.get_environment("INSEL"):      # nur der Boden eines Landes: INSEL=dino … -- insel
 				continue

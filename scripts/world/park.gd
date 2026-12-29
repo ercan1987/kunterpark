@@ -4,14 +4,15 @@ extends Node3D
 
 signal changed
 
-const N := 72                      ## so groß ist der Speicher, bebaubar ist nur „area“
-const OFF := Vector2i(16, 32)      ## Kachel (0, 0) ist die Ecke der Startinsel, neue Insel hat auch Minus-Kacheln
-const LAND_COST: Array[int] = [0, 60000, 200000, 600000]
+const N := 104                     ## so groß ist der Speicher, bebaubar ist nur „area“
+const OFF := Vector2i(32, 64)      ## Kachel (0, 0) ist die Ecke der Startinsel, neue Insel hat auch Minus-Kacheln
+const LANDS := 5                    ## so oft lässt sich die Insel vergrößern
+const LAND_COST: Array[int] = [0, 60000, 200000, 600000, 2000000, 6000000]
 const GATE_CELLS: Array[Vector2i] = [Vector2i(19, 39), Vector2i(20, 39)]
 const DIRS: Array[Vector2i] = [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]
 
 static var area := Rect2i(0, 0, 40, 40)
-static var land := 0               ## Inselstufe 0 bis 3
+static var land := 0               ## Inselstufe 0 bis LANDS
 
 var path := PackedByteArray()
 var occ: Array[Building] = []
@@ -123,15 +124,15 @@ static func pos_of(c: Vector2i) -> Vector3:
 
 ## Platz einer Kachel in den Listen.
 static func ix(c: Vector2i) -> int:
-	return (c.y + 32) * N + c.x + 16
+	return (c.y + OFF.y) * N + c.x + OFF.x
 
 
 static func at_ix(i: int) -> Vector2i:
-	return Vector2i(i % N - 16, i / N - 32)
+	return Vector2i(i % N - OFF.x, i / N - OFF.y)
 
 
 static func set_land(l: int) -> void:
-	land = clampi(l, 0, 3)
+	land = clampi(l, 0, LANDS)
 	var g := Island.GROW[land]
 	area = Rect2i(-g, -2 * g, 40 + 2 * g, 40 + 2 * g)
 
@@ -145,6 +146,11 @@ static func clamp_free(p: Vector3) -> Vector3:
 static func clamp_pos(p: Vector3, edge := 3.0) -> Vector3:
 	var g := Island.GROW[land] * 2.0
 	return Vector3(clampf(p.x, -40.0 - g + edge, 40.0 + g - edge), p.y, clampf(p.z, -40.0 - g * 2.0 + edge, 40.0 - edge))
+
+
+## Kachel aus fremder Hand (Code, Mitspieler), sicher innerhalb des Speichers.
+static func safe(x: Variant, y: Variant) -> Vector2i:
+	return Vector2i(Share._n(x, -OFF.x, N - OFF.x - 1), Share._n(y, -OFF.y, N - OFF.y - 1))
 
 
 static func inside(c: Vector2i) -> bool:
@@ -546,7 +552,7 @@ func update_low(co: Coaster, pay := false) -> void:
 
 ## Die Insel wächst um eine Stufe.
 func buy_land() -> bool:
-	if land >= 3 or not Game.can_pay(LAND_COST[land + 1]):
+	if land >= LANDS or not Game.can_pay(LAND_COST[land + 1]):
 		return false
 	Game.pay(LAND_COST[land + 1])
 	set_land(land + 1)

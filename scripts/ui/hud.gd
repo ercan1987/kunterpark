@@ -582,7 +582,7 @@ func _card(id: String) -> Control:
 
 func _cost(id: String) -> int:
 	if id == "land":
-		return Park.LAND_COST[mini(3, Park.land + 1)]
+		return Park.LAND_COST[mini(Park.LANDS, Park.land + 1)]
 	return Catalog.item(id).cost
 
 
@@ -607,7 +607,7 @@ func _pick_card(id: String) -> void:
 	if d.cat == "staff":
 		team.open_hire(id)
 		return
-	if id == "land" and Park.land >= 3:
+	if id == "land" and Park.land >= Park.LANDS:
 		toast("Größer geht die Insel nicht.", "ok")
 		return
 	if not Game.can_pay(_cost(id)):

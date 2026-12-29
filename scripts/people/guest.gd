@@ -133,6 +133,15 @@ var keen := 4.0                    ## wie oft er fahren will, wichtig fürs Alle
 var ride_next := true
 var saw := {}                      ## was er für die Bewertung behält: Schlagwort -> Gewicht, „-“ davor heißt schlecht
 var hyped := false                 ## kam wegen der Werbung und erwartet etwas
+var near := false                  ## wird fein gezeichnet und lebt jedes Bild, siehe Crowd
+var slot := -1                     ## Platz in der Fernliste
+var last := 0.0                    ## bis hierhin hat er gelebt (Crowd.clock)
+var vel := Vector2.ZERO            ## Tempo in x und z, damit er in der Ferne zwischen zwei Schritten weiterläuft
+var over := 0.0                    ## Weg, der beim letzten Schritt übrig blieb
+var rides_far := false
+var flies_far := false
+var wears_mood := false
+var _hair_far := 0.0
 var fam: Family                    ## gehört zu einer Familie, sonst null
 
 
@@ -169,6 +178,13 @@ func setup(p: Park, c: Crowd) -> void:
 	off = Vector2(randf_range(-0.62, 0.62), randf_range(-0.62, 0.62))
 
 
+## Haarfarbe für die Ferne, siehe Crowd.hair_code()
+func hair_far() -> float:
+	if _hair_far == 0.0:
+		_hair_far = Crowd.hair_code(hair, hair_type in [1, 2, 5, 7])
+	return _hair_far
+
+
 func show(i: String, secs := 2.6) -> void:
 	mood.show(i, secs)
 	icon = i
@@ -182,13 +198,6 @@ const FELT := {"heart": THRILLED, "star": THRILLED, "party": THRILLED, "smile": 
 const FACE_NAME := ["traurig", "zufrieden", "fröhlich", "begeistert", "wütend", "müde", "mir ist übel", "ängstlich", "ich muss dringend", "hungrig oder durstig", "gelangweilt", "staunend", "zum Weinen"]
 var face := GLAD
 var _face_t := 0.0
-
-
-func _make_face(dt: float) -> void:
-	_face_t -= dt
-	if _face_t <= 0.0:
-		_face_t = 0.4
-		face = _look_on_face()
 
 
 func _look_on_face() -> int:
@@ -313,31 +322,56 @@ func thought() -> String:
 
 # --- Ablauf --------------------------------------------------------------------
 
+static var _need := 1.0            ## Dinge, die für alle gleich sind, einmal je Bild ausgerechnet
+static var _lev := 1.0
+static var _wh := 0.0
+static var _wt := 0.0
+static var _wo := 0.0
+static var _wl := 0.0
+static var _fun := 0.0
+static var _wind := ""
+static var _soak := 0.16
+
+static func world_now(p: Park) -> void:
+	_lev = p.director.level()
+	_need = sqrt(_lev)
+	_wind = p.director.weather
+	_wh = 0.26 * _need * Isles.need("hunger")
+	_wt = 0.33 * _need * (2.0 if _wind == "heat" and not p.research.has("weather") else 1.0) * Isles.need("thirst")
+	_wo = 0.125 * Isles.need("toilet")
+	_wl = _need * Isles.need("tired") * (1.25 if _wind == "heat" else 1.0)
+	_fun = p.director.fx("happy") * 0.05 + (0.08 if _wind == "snow" else 0.0)
+	_soak = 0.0 if _wind != "rain" else 0.05 if p.research.has("weather") else 0.16
+
+
 func tick(dt: float) -> void:
 	age += dt
-	var l := park.director.level()
-	var need := sqrt(l)
-	var w := park.director.weather
-	hunger = minf(100.0, hunger + dt * 0.26 * need * Isles.need("hunger"))
-	thirst = minf(100.0, thirst + dt * 0.33 * need * (2.0 if w == "heat" and not park.research.has("weather") else 1.0) * Isles.need("thirst"))
-	toilet = minf(100.0, toilet + dt * 0.125 * Isles.need("toilet"))
-	if state in [WALK, LEAVE, TICKET, QUEUE, LINE]:
-		tired = minf(100.0, tired + dt * (0.34 if state == WALK else 0.14) * need * Isles.need("tired") * (1.25 if w == "heat" else 1.0))
+	vel = Vector2.ZERO
+	var l := _lev
+	hunger = minf(100.0, hunger + dt * _wh)
+	thirst = minf(100.0, thirst + dt * _wt)
+	toilet = minf(100.0, toilet + dt * _wo)
+	if state == WALK:
+		tired = minf(100.0, tired + dt * 0.34 * _wl)
 	elif state == RIDE:
 		tired = maxf(0.0, tired - dt * 0.35)
-	_noises(dt)
-	_munch(dt)
+	elif state in [LEAVE, TICKET, QUEUE, LINE]:
+		tired = minf(100.0, tired + dt * 0.14 * _wl)
+	if near:
+		_noises(dt)
+	if held != "":
+		_munch(dt)
 	ate = maxf(0.0, ate - dt)
 	dizzy = maxf(0.0, dizzy - dt * 0.012)
 	mood.tick(dt)
-	_make_face(dt)
+	_face_t -= dt
+	if _face_t <= 0.0:
+		_face_t = 0.4 if near else 1.0
+		face = _look_on_face()
 	if icon_t > 0.0:
 		icon_t -= dt
 	var bad := maxf(0.0, hunger - 75.0) + maxf(0.0, thirst - 75.0) + maxf(0.0, toilet - 75.0) + maxf(0.0, tired - 80.0) * 0.8
-	happy = clampf(happy - dt * (0.07 * l + bad * 0.012 + ((0.05 if park.research.has("weather") else 0.16) if w == "rain" and not umbrella and state != RIDE else 0.0)), 0.0, 100.0)
-	happy = clampf(happy + dt * park.director.fx("happy") * 0.05, 0.0, 100.0)
-	if w == "snow":
-		happy = minf(100.0, happy + dt * 0.08)
+	happy = clampf(happy - dt * (0.07 * l + bad * 0.012 + (_soak if not umbrella and state != RIDE else 0.0)) + dt * _fun, 0.0, 100.0)
 	match state:
 		ARRIVE, LEAVE:
 			pose = 1
@@ -603,12 +637,19 @@ func _go(p: Vector3, dt: float, f := 1.0) -> bool:
 	var d := Vector2(p.x - pos.x, p.z - pos.z)
 	var l := d.length()
 	var s := pace * f * dt * (0.72 if tired > 85.0 and not is_player and state == WALK else 1.0)
+	if not is_player:              # was beim letzten Halt übrig war, geht jetzt nicht verloren
+		s += over
+		over = 0.0
 	pos.y = lerpf(pos.y, p.y, minf(1.0, s / maxf(l, 0.05)))
 	if l <= s or l < 0.02:
 		pos.x = p.x
 		pos.z = p.z
+		if l > 0.02 and not is_player:
+			over = minf(s - l, 0.7)
 		return true
 	d /= l
+	if not near:
+		vel = d * minf(pace * f, (l - s) / crowd.beat)
 	pos.x += d.x * s
 	pos.z += d.y * s
 	yaw = lerp_angle(yaw, atan2(d.x, d.y), minf(1.0, dt * 9.0))

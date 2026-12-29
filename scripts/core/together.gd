@@ -162,7 +162,7 @@ func decide(w: Dictionary, yes: bool) -> void:
 func _find(e: Array) -> Building:
 	if e.size() < 3:
 		return null
-	var c := Vector2i(Share._n(e[0], 0, Park.N - 1), Share._n(e[1], 0, Park.N - 1))
+	var c := Park.safe(e[0], e[1])
 	for b: Building in [meet.park.building_at(c), meet.park.street.get(c)]:
 		if b and b.origin == c and b.id == str(e[2]):
 			return b
@@ -180,7 +180,7 @@ func _price(id: String, a: String, e: Array) -> int:
 		if e.size() < 4 or not _kind(str(e[0])) or not Game.is_unlocked(str(e[0])) or int(helpers[id].n) >= MOST:
 			return -NO
 		var item := str(e[0])
-		var o := Vector2i(Share._n(e[1], 0, Park.N - 1), Share._n(e[2], 0, Park.N - 1))
+		var o := Park.safe(e[1], e[2])
 		var r := Share._n(e[3], 0, 3)
 		if park.can_place(item, o, r) != "":
 			return -FULL
@@ -218,7 +218,7 @@ func _do(id: String, q: int, a: String, e: Array, cost: int) -> void:
 	match a:
 		"put":
 			# Stufe immer 1 und nie ein Name: freie Texte nimmt das Spiel nicht von anderen an
-			var gate := Building.gate_of(Catalog.item(str(e[0])), Vector2i(Share._n(e[1], 0, Park.N - 1), Share._n(e[2], 0, Park.N - 1)), Share._n(e[3], 0, 3))
+			var gate := Building.gate_of(Catalog.item(str(e[0])), Park.safe(e[1], e[2]), Share._n(e[3], 0, 3))
 			var was := park.is_path(gate)
 			b = Share.put(park, str(e[0]), [e[0], e[1], e[2], e[3], 1, e[5] if e.size() > 5 else 0, "", e[7] if e.size() > 7 else []])
 			if b == null:
@@ -290,7 +290,7 @@ func _way(id: String, q: int, e: Array, lay: bool) -> void:
 	var bad := []
 	var did := 0
 	for i in mini(e.size() / 2, 90):
-		var c := Vector2i(Share._n(e[i * 2], 0, Park.N - 1), Share._n(e[i * 2 + 1], 0, Park.N - 1))
+		var c := Park.safe(e[i * 2], e[i * 2 + 1])
 		if lay and park.is_path(c):
 			continue
 		if lay and park.can_path(c) and Game.can_pay(Catalog.PATH_COST):
@@ -582,7 +582,7 @@ func _done(m: Dictionary) -> void:
 func _fix_way(w: Dictionary, m: Dictionary) -> void:
 	var bad: Array = m.bad if m.get("bad") is Array else w.e if Share._n(m.get("r"), 0, BUSY) != OK else []
 	for i in mini(bad.size() / 2, 90):
-		var c := Vector2i(Share._n(bad[i * 2], 0, Park.N - 1), Share._n(bad[i * 2 + 1], 0, Park.N - 1))
+		var c := Park.safe(bad[i * 2], bad[i * 2 + 1])
 		if int(w.on) == 1:
 			my_ways.erase(c)
 			meet.park.set_path(c, false)
@@ -631,7 +631,8 @@ func _take_all(m: Dictionary) -> void:
 	var there := {}
 	for e: Variant in (m.b as Array).slice(0, Share.MOST):
 		if e is Array and e.size() >= 4:
-			there["%d,%d,%s" % [Share._n(e[1], 0, Park.N - 1), Share._n(e[2], 0, Park.N - 1), str(e[0])]] = e
+			var at := Park.safe(e[1], e[2])
+			there["%d,%d,%s" % [at.x, at.y, str(e[0])]] = e
 	var del := []
 	var add := []
 	for k: String in here.b:
