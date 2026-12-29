@@ -189,6 +189,15 @@ func staying() -> int:
 	return n
 
 
+## Wie viele dürfen noch kommen? Wer vor dem Tor steht, zählt schon mit, wer draußen auf dem Heimweg ist, nicht mehr.
+func free_room() -> int:
+	var n := 0
+	for g in list:
+		if g.state == Guest.ARRIVE or g.state == Guest.TICKET:
+			n += 1
+	return maxi(0, cap() - Game.guests - n)
+
+
 ## So viele Leute passen in den Park, das hängt nur von der Größe der Insel ab.
 func cap() -> int:
 	return ROOM[clampi(park.land, 0, Park.LANDS)]
@@ -231,7 +240,7 @@ func pulls() -> Dictionary:
 	if w > SOFT:
 		w = SOFT + (w - SOFT) * 0.55
 	o.want = 5 if kinds.is_empty() else int(w)
-	o.cap = cap() - 10
+	o.cap = cap()
 	o.sum = mini(int(o.want), int(o.cap))
 	return o
 
@@ -259,7 +268,7 @@ func ferry_arrived() -> void:
 	var rush := park.director.take_rush()
 	if missing > 0 or rush > 0:
 		var n := (clampi(int(ceil(missing * 0.45)), 2, int(26 * bigger())) if missing > 0 else 0) + rush
-		n = clampi(n, 0, maxi(0, cap() - 12 - list.size()))
+		n = clampi(n, 0, free_room())
 		Sfx.at("horn", Vector3(0, 2, 106), 0.7)
 		_coming.push_back({"n": n, "t": 0.0, "from": Vector3(0, 0.29, 104.0), "way": [Vector3(0, 0.29, 90.0), Vector3(0, 0.0, 88.0)], "cell": Park.GATE_CELLS[0], "until": 8.0})
 
@@ -269,7 +278,7 @@ func arrived(cap_: int, from: Vector3, way: Array, cell: Vector2i, secs: float, 
 	var soon := 0
 	for a: Dictionary in _coming:
 		soon += int(a.n)
-	var n := clampi(mini(wanted() - staying(), cap() - 10 - list.size()) - soon, 0, int(cap_ * bigger()))
+	var n := clampi(mini(wanted() - staying(), free_room()) - soon, 0, int(cap_ * bigger()))
 	if n > 0:
 		_coming.push_back({"n": n, "t": 0.0, "from": from, "way": way, "cell": cell, "until": secs, "plot": plot, "car": car, "astray": astray})
 	return n
@@ -641,8 +650,10 @@ func tick(dt: float) -> void:
 	for a: Dictionary in _coming.duplicate():
 		a.t -= dt
 		a.until -= dt
-		if a.t <= 0.0 and list.size() < MOST + 40:
-			a.t = 0.22
+		if not a.has("gap"):           # viele auf einmal steigen auch schneller aus
+			a["gap"] = minf(0.22, float(a.until) * 0.85 / maxi(1, a.n))
+		while a.t <= 0.0 and a.n > 0 and list.size() < MOST + 300:
+			a.t += a.gap
 			a.n -= 1
 			var g := spawn_any(a.n + 1)
 			if inspector_due and g.fam == null:
@@ -682,11 +693,34 @@ func tick(dt: float) -> void:
 				n += 1
 		Game.guests = n
 		Game.happiness = lerpf(Game.happiness, s / n, 0.25) if n > 0 else 75.0
+		_milestone()
 		Game.stats_changed.emit()
 	_hint_t -= dt
 	if _hint_t <= 0.0:
 		_hint_t = 32.0
 		_hints()
+
+
+const MARKS := [250, 500, 1000, 1500, 1980]
+
+## So voll war es noch nie: Theo freut sich, und es gibt einen Bonus.
+func _milestone() -> void:
+	var m := int(Game.stats.get("crowd_mark", 0))
+	if m >= MARKS.size() or Game.guests < int(MARKS[m]) or Game.mode == "visit" or not park.director.running:
+		return
+	Game.stats["crowd_mark"] = m + 1
+	Sfx.ui("fanfare")
+	cheer_all()
+	if not Game.free_mode():
+		var bonus: int = [3000, 10000, 40000, 100000, 300000][m]
+		Game.earn(bonus)
+		Game.toast.emit("%s Besucher! +%s Münzen" % [UiKit.num(int(MARKS[m])) if m < 4 else "2.000", UiKit.num(bonus)], "people")
+	match m:
+		0: Game.say.emit("Zweihundertfünfzig Besucher auf einmal! So voll war es noch nie. Du bist der beste Parkchef der Welt!")
+		1: Game.say.emit("Fünfhundert Besucher! Mir wird ganz schwindelig vom Zählen. Jetzt brauchst du viele Buden und viele Helfer!")
+		2: Game.say.emit("Tausend! Tausend Besucher! Ich hab dreimal nachgezählt. Das ist ein echter Riesenpark!")
+		3: Game.say.emit("Fünfzehnhundert Besucher! So viele Leute wohnen sonst in einem ganzen Dorf!")
+		_: Game.say.emit("Zweitausend Besucher! Mehr passen wirklich nicht auf die Insel. Du hast es geschafft, das ist der größte Park der Welt!")
 
 
 func _hints() -> void:

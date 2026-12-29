@@ -624,7 +624,7 @@ func _pick_card(id: String) -> void:
 ## Neues Land: erst fragen, dann zuschauen, wie es entsteht.
 func _ask_fixed(id: String) -> void:
 	var g: int = 40 + 2 * Island.GROW[Park.land + 1]
-	_dialog("Insel vergrößern\nDie Insel wächst auf %d mal %d Felder.\nDas ist richtig viel neuer Platz!\n\nKostet %s Münzen" % [g, g, UiKit.num(_cost(id))], "island", "Kaufen!", func() -> void:
+	_dialog("Insel vergrößern (%d von %d)\nDie Insel wächst auf %d mal %d Felder.\nDann passen bis zu %s Besucher hinein.\n\nKostet %s Münzen" % [Park.land + 1, Park.LANDS, g, g, UiKit.num(Crowd.ROOM[Park.land + 1]), UiKit.num(_cost(id))], "island", "Kaufen!", func() -> void:
 		close_tray()
 		_grow_island(), true)
 

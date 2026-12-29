@@ -4406,8 +4406,9 @@ func wachstum() -> void:
 	pk.crowd.prefill(int(minf(q0.want, pk.crowd.cap()) * (0.7 if OS.get_environment("LEER") == "" else 0.1))); sim(330.0 * 0.8)
 	var t0 := Time.get_ticks_msec(); var st := {}; var n := 0; var g0 := 0; var hist0 := pk.director.day_no; var e0: int = Game.earned; var mood := 0.0; var line := 0; var full := 0; var came0: int = int(Game.stats.get("tickets", 0)); var out0 := Game.money; var walk := 0.0; var icons := {}
 	for i in int(33 * days):
-		sim(10); n += 1; if i % 8 == 0: print("WACHS t%03d Gäste %d davon Heimweg %d Kasse %d will %d Laune %d" % [i * 10, pk.crowd.list.size(), pk.crowd.list.size() - pk.crowd.staying(), pk.desk.waiting(), pk.crowd.wanted(), Game.happiness])
-		 g0 += pk.crowd.list.size(); mood += Game.happiness; line += pk.desk.waiting()
+		sim(10); n += 1
+		if i % 8 == 0: print("WACHS t%03d Gäste %d davon Heimweg %d Kasse %d will %d Laune %d" % [i * 10, pk.crowd.list.size(), pk.crowd.list.size() - pk.crowd.staying(), pk.desk.waiting(), pk.crowd.wanted(), Game.happiness])
+		g0 += pk.crowd.list.size(); mood += Game.happiness; line += pk.desk.waiting()
 		for g in pk.crowd.list: st[g.state] = st.get(g.state, 0) + 1; icons[g.icon if g.icon_t > 0 else "-"] = icons.get(g.icon if g.icon_t > 0 else "-", 0) + 1
 		for b in pk.buildings: if b is Ride: full += b.queue.size()
 	var p := pk.crowd.pulls(); for k in st: st[k] = st[k] / n
