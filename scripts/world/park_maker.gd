@@ -279,8 +279,10 @@ func _rides() -> void:
 
 
 func _shops() -> void:
-	for i in [1, 2, 3, 4, 7, 10][size]:
+	for i in [1, 2, 4, 6, 9, 12][size]:
 		_put("toilet")
+	for i in [0, 0, 2, 3, 4, 6][size]:
+		_put(["drink", "slush", "cocoa"][i % 3])
 	for k: String in ["drink", "ice", "burger", "firstaid", "info"] + (["atm", "hotel_tent", "drink"] if size > 0 else []) + (["hotel_shroom", "toilet"] if size > 1 else []) + (["hotel_castle", "slush"] if size > 2 else []) + (["drink", "burger", "firstaid", "atm", "ice", "drink"] if size > 3 else []) + (["drink", "slush", "firstaid", "hotel_shroom", "burger"] if size > 4 else []):
 		_put(k)
 	var g := Catalog.ids("game")

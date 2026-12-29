@@ -4375,6 +4375,55 @@ func gesichter() -> void:
 	Game.gtime += 0.33; main.park.crowd.draw(); RenderingServer.global_shader_parameter_set("gtime", Game.gtime)
 	await shot("ges_c", 3)
 
+func wachstum() -> void:
+	# free wachstum <größe 0-5> <ausbau 1-3> <anreise 0-3> [tage]: Wie voll wird so ein Park, was verdient er, wo klemmt es? DIFF=easy|normal|hard, TAG=Parktag
+	var a2 := OS.get_cmdline_user_args(); var sz := int(a2[2]); var lv := int(a2[3]); var ow := int(a2[4]); var days := float(a2[5]) if a2.size() > 5 else 1.0
+	var pk: Park = main.park; ParkMaker.clear(pk); var m := ParkMaker.new(pk); m.make({"isle": Game.isle, "size": sz, "seed": 1000}); Game.mode = "story"
+	pk.desk.level = [1, 2, 3, 4, 5, 5][sz] if OS.get_environment("KASSE") == "" else int(OS.get_environment("KASSE")); pk.desk._apply()
+	var worth := 0
+	for b in pk.buildings.duplicate():
+		if b is Ride: b.level = lv; b.price = int(round(Guest.fair_price(b)))
+		worth += int(b.def.cost)
+	var o: Outside = pk.outside
+	if ow > 0:
+		for q in o.sites.values().duplicate(): o.tear_down(q)
+		o.from_dict({"road": ow}); o._net()
+		for k: String in ["park", "bus", "harbor", "hangar", "station"].slice(0, 5 if ow == 3 else 3 if ow == 2 else 2):
+			for y in Outside.H:
+				for x in range(Outside.W - 1, -1, -1):
+					if o.has_kind(k) if o.has_method("has_kind") else o.sites.values().any(func(q: Outside.Site) -> bool: return q.kind == k): break
+					for r in 4:
+						if o.fits(k, Vector2i(x, y), r): var q: Outside.Site = o.build(k, Vector2i(x, y), r, ow, true); o._net(); break
+	for y in Outside.H: for x in Outside.W: if o.at(Vector2i(x, y)) == Outside.GRASS and o.site_at(Vector2i(x, y)) == null: o.ground[y * Outside.W + x] = Outside.PATH
+	o._net(); print("WACHS ohne Weg: ", o.sites.values().filter(func(q: Outside.Site) -> bool: return q.cut).size())
+	for t: String in ["cleaner", "mechanic", "guard", "mascot"]:
+		var soll := ceili([m.numbers()[0] / 3.5, m.numbers()[0] / 4.0, m.numbers()[0] / 12.0, m.numbers()[0] / 12.0][["cleaner", "mechanic", "guard", "mascot"].find(t)]) if m.has_method("numbers") else ceili(pk.count_cat("ride") / {"cleaner": 3.0, "mechanic": 4.0, "guard": 12.0, "mascot": 12.0}[t])
+		while pk.staff.list.filter(func(h: Staff.Helper) -> bool: return h.type == t).size() < soll: pk.staff.hire(t, true)
+	pk.director.day_no = int(OS.get_environment("TAG")) if OS.get_environment("TAG") != "" else 3 + sz * 5
+	pk.desk.use_tips(); Game.money = 10000000; Game.happiness = 65
+	sim(1); var q0 := pk.crowd.pulls()
+	if days <= 0.0: print("WACHS größe %d ausbau %d anreise %d: Bahnen %d (%d) Buden %d Deko %d Anreise %d Summe %d Tor %.2f -> will %d Platz %d, Bauwert %d, Eintritt %d" % [sz, lv, ow, pk.count_cat("ride"), q0.rides, q0.shops, q0.deco, q0.stay, q0.base, q0.gate, q0.want, q0.cap, worth, pk.desk.price.day]); return
+	pk.crowd.prefill(int(minf(q0.want, pk.crowd.cap()) * (0.7 if OS.get_environment("LEER") == "" else 0.1))); sim(330.0 * 0.8)
+	var t0 := Time.get_ticks_msec(); var st := {}; var n := 0; var g0 := 0; var hist0 := pk.director.day_no; var e0: int = Game.earned; var mood := 0.0; var line := 0; var full := 0; var came0: int = int(Game.stats.get("tickets", 0)); var out0 := Game.money; var walk := 0.0; var icons := {}
+	for i in int(33 * days):
+		sim(10); n += 1; if i % 8 == 0: print("WACHS t%03d Gäste %d davon Heimweg %d Kasse %d will %d Laune %d" % [i * 10, pk.crowd.list.size(), pk.crowd.list.size() - pk.crowd.staying(), pk.desk.waiting(), pk.crowd.wanted(), Game.happiness])
+		 g0 += pk.crowd.list.size(); mood += Game.happiness; line += pk.desk.waiting()
+		for g in pk.crowd.list: st[g.state] = st.get(g.state, 0) + 1; icons[g.icon if g.icon_t > 0 else "-"] = icons.get(g.icon if g.icon_t > 0 else "-", 0) + 1
+		for b in pk.buildings: if b is Ride: full += b.queue.size()
+	var p := pk.crowd.pulls(); for k in st: st[k] = st[k] / n
+	for k in icons: icons[k] = icons[k] / n
+	var c: Dictionary = pk.director.bills()
+	print("WACHS größe %d ausbau %d anreise %d (%d Orte): Bahnen %.0f Buden %.0f Deko %.0f Anreise %.0f Summe %.0f | Laune %.2f Tor %.2f Ruf %.2f Werbung %.2f sonst %.2f -> will %d Platz %d | Gäste im Mittel %d Laune %d" % [sz, lv, ow, o.count(), p.rides, p.shops, p.deco, p.stay, p.base, p.mood, p.gate, p.fame, p.ads, p.more, p.want, p.cap, g0 / n, mood / n])
+	print("WACHS  je Tag: Einnahmen %d, Unterhalt+Löhne %d, Karten %d, an der Kasse %d, in Bahnschlangen %d, Eintritt %d, Bauwert %d, Personal %d, Müll %d, kaputt %d" % [(Game.earned - e0) / days, (c.upkeep + c.wages) * 5.5, (int(Game.stats.get("tickets", 0)) - came0) / days, line / n, full / n, pk.desk.price.day, worth, pk.staff.list.size(), pk.litter.size(), pk.buildings.filter(func(b: Building) -> bool: return b is Ride and b.state == Ride.BROKEN).size()])
+	var need := {}; var dd := {}; var geld := [0, 0, 0, 0]
+	for g in pk.crowd.list:
+		geld[clampi(g.money / 20, 0, 3)] += 1
+		if g.state == Guest.WALK and g.goal and (g.fam == null or g.fam.lead == g):
+			var k: String = "Bahn" if g.goal is Ride else str(g.goal.def.get("need", g.goal.def.cat)); need[k] = need.get(k, 0) + 1; dd[k] = dd.get(k, 0) + pk.dist(g.goal.gate())[Park.ix(g.cell)]
+	for k in dd: dd[k] = dd[k] / need[k]
+	print("WACHS  Ziele genau ", need, " Restweg ", dd, " Geld unter 20/40/60/mehr ", geld)
+	print("WACHS  Zustände ", st, " Bilder ", icons, " Wünsche ", pk.crowd.wishes, " Ziele ", pk.crowd.list.filter(func(g: Guest) -> bool: return g.state == Guest.WALK).reduce(func(a: Dictionary, g: Guest) -> Dictionary: var k: String = "folgt" if g.fam and g.fam.lead != g else "Fleck" if not g.spot.is_empty() else "bummelt" if g.goal == null else "Bahn" if g.goal is Ride else "Bude"; a[k] = a.get(k, 0) + 1; return a, {}), " weg ", pk.desk.today.get("away", 0), " echte Sekunden ", (Time.get_ticks_msec() - t0) / 1000)
+
 func ruckeln() -> void:
 	# demo ruckeln <Gäste>: Springen die Leute in der Ferne, wenn sie neu eingetragen werden? Vergleicht die gezeigten Orte von Bild zu Bild
 	var a2 := OS.get_cmdline_user_args(); var pk: Park = main.park; var c: Crowd = pk.crowd; sim(60); c.prefill(int(a2[2]) if a2.size() > 2 else 250); main.set_process(false); pk.set_process(false)

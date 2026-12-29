@@ -7,7 +7,7 @@ signal changed
 const N := 104                     ## so groß ist der Speicher, bebaubar ist nur „area“
 const OFF := Vector2i(32, 64)      ## Kachel (0, 0) ist die Ecke der Startinsel, neue Insel hat auch Minus-Kacheln
 const LANDS := 5                    ## so oft lässt sich die Insel vergrößern
-const LAND_COST: Array[int] = [0, 60000, 200000, 600000, 2000000, 6000000]
+const LAND_COST: Array[int] = [0, 60000, 200000, 600000, 1500000, 3500000]
 const GATE_CELLS: Array[Vector2i] = [Vector2i(19, 39), Vector2i(20, 39)]
 const DIRS: Array[Vector2i] = [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]
 
@@ -116,6 +116,11 @@ func _ready() -> void:
 
 static func cell_of(p: Vector3) -> Vector2i:
 	return Vector2i(floori(p.x * 0.5 + 20.0), floori(p.z * 0.5 + 20.0))
+
+
+## Wie viel länger bleiben die Gäste, weil die Insel größer ist? 1 bis 1.9
+func roomy() -> float:
+	return 1.0 + 0.18 * land
 
 
 static func pos_of(c: Vector2i) -> Vector3:
@@ -631,7 +636,7 @@ func add_litter(c: Vector2i, p: Vector3, kind: String, own := false) -> void:
 	if not litter.has(c):
 		litter[c] = []
 	if litter[c].size() < 5:
-		litter[c].push_back({"p": p, "kind": kind, "r": randf() * TAU})
+		litter[c].push_back({"p": p, "kind": kind if kind in LITTER else "paper", "r": randf() * TAU})
 		if own:
 			litter[c][-1]["own"] = true
 		_litter_dirty = true

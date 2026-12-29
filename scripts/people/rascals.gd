@@ -82,7 +82,7 @@ func due() -> bool:
 
 ## So viele sind höchstens gleichzeitig da. Große, volle Parks locken mehr an.
 func most() -> int:
-	return clampi(1 + Game.guests / 55 + int((park.director.level() - 1.0) * 0.8), 1, MOST)
+	return clampi(1 + int(Game.guests / (55.0 * park.roomy())) + int((park.director.level() - 1.0) * 0.8), 1, MOST)
 
 
 func gap() -> float:

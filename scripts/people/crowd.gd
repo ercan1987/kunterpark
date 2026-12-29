@@ -180,6 +180,15 @@ func wanted() -> int:
 	return int(pulls().sum)
 
 
+## Alle, die nicht schon auf dem Heimweg sind.
+func staying() -> int:
+	var n := 0
+	for g in list:
+		if g.state != Guest.LEAVE:
+			n += 1
+	return n
+
+
 ## So viele Leute passen in den Park, das hängt nur von der Größe der Insel ab.
 func cap() -> int:
 	return ROOM[clampi(park.land, 0, Park.LANDS)]
@@ -240,21 +249,27 @@ func near(p: Vector3, r: float) -> float:
 	return _near
 
 
+## Zu einem großen Park fahren größere Schiffe, Busse und Züge.
+func bigger() -> float:
+	return 1.0 + 0.8 * park.land
+
+
 func ferry_arrived() -> void:
-	var missing := wanted() - list.size()
+	var missing := wanted() - staying()
 	var rush := park.director.take_rush()
 	if missing > 0 or rush > 0:
-		var n := (clampi(int(ceil(missing * 0.45)), 2, 26) if missing > 0 else 0) + mini(rush, maxi(0, cap() - 12 - list.size()))
+		var n := (clampi(int(ceil(missing * 0.45)), 2, int(26 * bigger())) if missing > 0 else 0) + rush
+		n = clampi(n, 0, maxi(0, cap() - 12 - list.size()))
 		Sfx.at("horn", Vector3(0, 2, 106), 0.7)
 		_coming.push_back({"n": n, "t": 0.0, "from": Vector3(0, 0.29, 104.0), "way": [Vector3(0, 0.29, 90.0), Vector3(0, 0.0, 88.0)], "cell": Park.GATE_CELLS[0], "until": 8.0})
 
 
 ## Bus, Bahn, Boot, Auto oder Luftschiff ist da: höchstens so viele, wie Platz ist und der Park anlockt.
-func arrived(cap: int, from: Vector3, way: Array, cell: Vector2i, secs: float, plot := "", car := 0, astray := false) -> int:
+func arrived(cap_: int, from: Vector3, way: Array, cell: Vector2i, secs: float, plot := "", car := 0, astray := false) -> int:
 	var soon := 0
 	for a: Dictionary in _coming:
 		soon += int(a.n)
-	var n := clampi(wanted() - list.size() - soon, 0, cap)
+	var n := clampi(mini(wanted() - staying(), cap() - 10 - list.size()) - soon, 0, int(cap_ * bigger()))
 	if n > 0:
 		_coming.push_back({"n": n, "t": 0.0, "from": from, "way": way, "cell": cell, "until": secs, "plot": plot, "car": car, "astray": astray})
 	return n
@@ -676,7 +691,7 @@ func tick(dt: float) -> void:
 
 func _hints() -> void:
 	var best := ""
-	var bn := 2
+	var bn := 2 + list.size() / 80        # in einem Riesenpark fällt eine Handvoll nicht auf
 	for k: String in wishes:
 		if wishes[k] > bn:
 			bn = wishes[k]
@@ -686,7 +701,7 @@ func _hints() -> void:
 	if _where.has(best):
 		at = _thick(_where[best])
 	_where.clear()
-	if park.litter_count() > 24 and park.staff.count("cleaner") < 1 + list.size() / 28:
+	if park.litter_count() > 24 + list.size() / 12 and park.staff.count("cleaner") < 1 + int(list.size() / (28.0 * park.roomy() * park.roomy())):
 		if Game.tell("trash", "Iih, hier liegt viel Müll! Stell noch einen Putzi ein oder bau Müllmonster auf.", _dirtiest()):
 			return
 	match best:
@@ -698,7 +713,7 @@ func _hints() -> void:
 		"hunger": Game.tell(best, "Die Bäuche knurren! Eine Eis- oder Pommesbude hilft.", at)
 		"bored": Game.tell(best, "Einigen Besuchern ist langweilig. Eine neue Bahn oder eine Spielbude wäre toll!", at)
 		"price": Game.tell(best, "Manchen Besuchern ist etwas zu teuer. Im Parkbuch siehst du die Preise von Kasse, Bahnen und Buden.", at)
-		"line": Game.tell(best, "Die Schlangen sind lang! %s" % ("Eine zweite Kasse am Tor hilft." if park.desk.waiting() > 12 and park.desk.level < 3 else "Noch eine Bahn verteilt die Leute besser."), at)
+		"line": Game.tell(best, "Die Schlangen sind lang! %s" % ("Mehr Tempo an der Kasse hilft, sieh im Parkbuch nach." if park.desk.waiting() > 12 + 10 * park.land and park.desk.level < Desk.TOP else "Noch eine Bahn verteilt die Leute besser."), at)
 
 
 var _where := {}                    ## Wunsch -> Orte, an denen er zuletzt entstanden ist

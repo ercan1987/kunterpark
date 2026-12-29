@@ -176,7 +176,7 @@ func setup(p: Park, c: Crowd) -> void:
 	thirst = randf_range(5, 45)
 	toilet = randf_range(0, 35)
 	tired = randf_range(0, 30)
-	stay = randf_range(200, 380) * (1.15 if park.research.has("glow") else 1.0)
+	stay = randf_range(200, 380) * (1.15 if park.research.has("glow") else 1.0) * park.roomy()       # auf einer großen Insel gibt es mehr zu sehen
 	fav = Catalog.ids("shop").filter(func(k: String) -> bool: return Catalog.item(k).group == "food").pick_random()
 	off = Vector2(randf_range(-0.62, 0.62), randf_range(-0.62, 0.62))
 
@@ -332,6 +332,8 @@ func thought() -> String:
 
 # --- Ablauf --------------------------------------------------------------------
 
+static var _big := 1.0             ## siehe Park.roomy()
+static var _quick := 1.0           ## auf großen Inseln gehen alle etwas flotter
 static var _need := 1.0            ## Dinge, die für alle gleich sind, einmal je Bild ausgerechnet
 static var _lev := 1.0
 static var _wh := 0.0
@@ -344,11 +346,14 @@ static var _soak := 0.16
 
 static func world_now(p: Park) -> void:
 	_lev = p.director.level()
+	_big = p.roomy()
+	_quick = sqrt(_big)
+	var eat := pow(_big, 1.6)      # wer länger bleibt, hat nicht ständig Durst: Sonst bräuchte ein Riesenpark hundert Buden
 	_need = sqrt(_lev)
 	_wind = p.director.weather
-	_wh = 0.26 * _need * Isles.need("hunger")
-	_wt = 0.33 * _need * (2.0 if _wind == "heat" and not p.research.has("weather") else 1.0) * Isles.need("thirst")
-	_wo = 0.125 * Isles.need("toilet")
+	_wh = 0.26 / eat * _need * Isles.need("hunger")
+	_wt = 0.33 / eat * _need * (2.0 if _wind == "heat" and not p.research.has("weather") else 1.0) * Isles.need("thirst")
+	_wo = 0.125 / eat * Isles.need("toilet")
 	_wl = _need * Isles.need("tired") * (1.25 if _wind == "heat" else 1.0)
 	_fun = p.director.fx("happy") * 0.05 + (0.08 if _wind == "snow" else 0.0)
 	_soak = 0.0 if _wind != "rain" else 0.05 if p.research.has("weather") else 0.16
@@ -362,7 +367,7 @@ func tick(dt: float) -> void:
 	thirst = minf(100.0, thirst + dt * _wt)
 	toilet = minf(100.0, toilet + dt * _wo)
 	if state == WALK:
-		tired = minf(100.0, tired + dt * 0.34 * _wl)
+		tired = minf(100.0, tired + dt * 0.34 * _wl / _big)
 	elif state == RIDE:
 		tired = maxf(0.0, tired - dt * 0.35)
 	elif state in [LEAVE, TICKET, QUEUE, LINE]:
@@ -378,7 +383,8 @@ func tick(dt: float) -> void:
 	if icon_t > 0.0:
 		icon_t -= dt
 	var bad := maxf(0.0, hunger - 75.0) + maxf(0.0, thirst - 75.0) + maxf(0.0, toilet - 75.0) + maxf(0.0, tired - 80.0) * 0.8
-	happy = clampf(happy - dt * (0.07 * l + bad * 0.012 + (_soak if not umbrella and state != RIDE else 0.0)) + dt * _fun, 0.0, 100.0)
+	if state != LEAVE:             # auf dem Heimweg zählt, wie der Tag war
+		happy = clampf(happy - dt * (0.07 * l / _big + bad * 0.012 + (_soak if not umbrella and state != RIDE else 0.0)) + dt * _fun, 0.0, 100.0)
 	match state:
 		ARRIVE, LEAVE:
 			pose = 1
@@ -395,7 +401,7 @@ func tick(dt: float) -> void:
 				# am Steg, an der Haltestelle oder am Bahnsteig warten
 				pose = 0
 				t += dt
-				if t > 45.0:
+				if t > (45.0 if near or crowd.list.size() < 400 else 12.0):
 					state = GONE
 			elif astray and state == ARRIVE and icon == "question" and icon_t > 1.4:
 				pose = 0                # stehen bleiben und ratlos schauen
@@ -675,7 +681,7 @@ func _spot(c: Vector2i) -> Vector3:
 
 
 func _grid_walk(dt: float) -> void:
-	if not _go(target, dt, 1.25 if state == LEAVE else 1.45 if fam and fam.lead != self and not fam.close(self) else 1.0):
+	if not _go(target, dt, _quick * 1.3 if state == LEAVE else 1.45 * _quick if fam and fam.lead != self and not fam.close(self) else _quick):
 		return
 	if fam and state == WALK and goal == null and spot.is_empty() and held != "trash" and toilet < 88.0:
 		if fam.lead == self:
@@ -701,7 +707,7 @@ func _grid_walk(dt: float) -> void:
 	if fam and fam.lead == self:
 		feel(0.05)
 	if park.litter.has(cell):
-		for l: Dictionary in park.litter[cell]:
+		for l: Dictionary in park.litter[cell].slice(0, 2):
 			feel(-0.35 if l.kind in Park.WIND else -1.2)
 		if randf() < 0.12:
 			show("trash")
@@ -919,7 +925,7 @@ func _choose() -> void:
 			return
 	var l := park.director.level()
 	var best: Building = null
-	var bs := -6.0
+	var bs := -14.0
 	for b in park.buildings:
 		if not b is Ride or not b.is_open():
 			continue
@@ -939,7 +945,9 @@ func _choose() -> void:
 				miss("price")
 			continue
 		# Wurzel: Mega-Bahnen ziehen mehr, aber die anderen bleiben nicht leer
-		var sc := sqrt(r.joy()) * 7.0 * (1.0 - 0.5 * absf(brave - r.thrill)) - d * (0.24 if knows_map else 0.36) - r.queue.size() * 2.4
+		# Die erste Bahn darf überall stehen, so verteilen sich alle. Danach bleibt man lieber in der Gegend.
+		var far := d * (0.5 if knows_map else 0.7) + maxf(0.0, d - 18.0) * 0.5
+		var sc := sqrt(r.joy()) * 7.0 * (1.0 - 0.5 * absf(brave - r.thrill)) - (d * 0.05 if ridden.is_empty() else far) - r.queue.size() * 2.4
 		sc -= (cost - fair) * (2.0 if cost > 0 else 1.0) + int(ridden.get(r.get_instance_id(), 0)) * 18.0 * l
 		if fam and fam.fav == r.id and not fam.rode.has(r.id):
 			sc += 40.0
@@ -980,6 +988,8 @@ func _find_shop(need: String) -> Building:
 		if not b is Shop or b.def.need != need or b.price > money or not b.is_open():
 			continue
 		if need == "treat" and bought.has(b.id):
+			continue
+		if b.def.cat != "game" and (b as Shop).line.size() >= Shop.LINE.size():      # dort steht schon alles voll
 			continue
 		if need == "rain" and umbrella:
 			continue
@@ -1351,7 +1361,7 @@ func _serve(dt: float) -> void:
 		return
 	_go(s.line_pos(0), dt)
 	_face(s, dt)
-	t += dt * (1.0 + 0.3 * (s.level - 1))
+	t += dt * (1.0 + 0.5 * (s.level - 1))
 	match step:
 		0:
 			pose = 10
@@ -1781,11 +1791,11 @@ func _finish_snack() -> void:
 	var th: String = {"cup": "cup", "fruit": "peel"}.get(held, "paper")
 	var often: float = {"cup": 0.9, "fries": 0.95, "popcorn": 0.95, "burger": 0.85, "pizza": 0.75, "floss": 0.6, "ice": 0.6, "fruit": 0.5, "donut": 0.5, "pretzel": 0.4}.get(held, 0.5)
 	held = ""
-	if randf() < often * minf(1.3, park.director.level()):
+	if randf() < often * minf(1.3, park.director.level()) / _big:
 		held = "trash"
 		snack = th
 		carry = randi_range(5, 12)
-		if randf() < 0.22 * park.director.level():
+		if randf() < 0.22 * park.director.level() / _big:
 			carry = 1
 
 

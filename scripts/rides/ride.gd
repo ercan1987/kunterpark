@@ -333,7 +333,7 @@ func _unloading() -> void:
 	# leer: neue Runde oder Panne
 	timer = 0.0
 	_first = 0.0
-	wear = minf(1.0, wear + (0.035 + thrill * 0.03) * park.director.level() * _by(1.0, 0.6, 0.35) * (0.5 if park.research.has("whisper") else 1.0) * park.director.fx("wear"))
+	wear = minf(1.0, wear + (0.035 + thrill * 0.03) * park.director.level() / park.roomy() * _by(1.0, 0.6, 0.35) * (0.5 if park.research.has("whisper") else 1.0) * park.director.fx("wear"))
 	if randf() < (wear - 0.3) * 0.32 and player_seat < 0:
 		break_down()
 	else:

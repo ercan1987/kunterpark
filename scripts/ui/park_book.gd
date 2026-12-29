@@ -108,12 +108,12 @@ func advice() -> String:
 	if park.desk.mood("day") == 3:
 		return "Der Eintritt ist viel zu teuer. Viele drehen an der Kasse wieder um!"
 	var broken := park.buildings.filter(func(b: Building) -> bool: return b is Ride and (b as Ride).state == Ride.BROKEN)
-	if broken.size() > 1:
+	if broken.size() > maxi(1, park.count_cat("ride") / 8):
 		return "%d Bahnen sind kaputt. Mit mehr Schraubis geht es schneller." % broken.size()
-	if park.litter_count() > 12:
+	if park.litter_count() > 12 + Game.guests / 12:
 		return "Es liegt viel Müll herum. Ein Putzi mehr macht alle froher."
-	if park.desk.waiting() > 16 and park.desk.level < 3:
-		return "An der Kasse stehen %d Leute an. %s hilft!" % [park.desk.waiting(), ["", "Eine zweite Kasse", "Die Schnellkasse"][park.desk.level]]
+	if park.desk.waiting() > 16 + 10 * Park.land and park.desk.level < Desk.TOP:
+		return "An der Kasse stehen %d Leute an. %s" % [park.desk.waiting(), Desk.HELPS[park.desk.level - 1]]
 	var best := ""
 	for k: String in w:
 		if WISH.has(k) and (best == "" or w[k] > w[best]):
@@ -251,8 +251,8 @@ func _desk(v: VBoxContainer, width: float) -> void:
 	r.add_child(UiKit.button("Preise wie Theo", "magic", UiKit.YELLOW, func() -> void:
 		d.use_tips()
 		refresh(), Vector2(260, 62), 21, "Theo stellt faire Preise ein"))
-	if d.level < 3:
-		r.add_child(UiKit.button("%s  %s" % [["", "Zweite Kasse", "Schnellkasse"][d.level], UiKit.num(Desk.COST[d.level])], "level", UiKit.GREEN, func() -> void:
+	if d.level < Desk.TOP:
+		r.add_child(UiKit.button("%s  %s" % [Desk.NEXT[d.level - 1], UiKit.num(Desk.COST[d.level])], "level", UiKit.GREEN, func() -> void:
 			if not Game.can_pay(Desk.COST[d.level]):
 				hud.toast("Dafür brauchst du %s Münzen." % UiKit.num(Desk.COST[d.level]), "money")
 				Sfx.ui("error")
@@ -840,7 +840,7 @@ func _come(v: VBoxContainer, _width: float) -> void:
 		_tile(g, e[0], e[1], func() -> Array: return [("+" if pc > 0 else "") + "%d %%" % pc], Color("e4f1dc") if pc > 0 else Color("fde0d2") if pc < 0 else Color("f3ecdd"))
 	var full: bool = int(o.want) >= int(o.cap)
 	v.add_child(_para("Zusammen möchten %d Leute hier sein, Platz ist für %d. Jetzt sind %d da." % [int(o.want), int(o.cap), Game.guests]))
-	var tip := "Dein Park ist voll! " + ("Eine größere Insel macht Platz für mehr." if Park.land < Park.LANDS and Look.level > 1 else "Auf diesem Gerät ist hier Schluss, damit alles flüssig bleibt." if park.crowd.cap() < Crowd.ROOM[clampi(Park.land, 0, 3)] else "Mehr passen wirklich nicht hinein. Jetzt zählen gute Laune und Einnahmen.") if full else ""
+	var tip := "Dein Park ist voll! " + ("Eine größere Insel macht Platz für mehr." if Park.land < Park.LANDS else "2.000 Besucher, mehr geht wirklich nicht. Das schaffen nur die allerbesten Parks!") if full else ""
 	if tip == "":
 		tip = "Eine neue Art von Bahn lockt voll an, eine zweite von derselben Art nur noch halb. " + ("Du hast %d doppelte." % int(o.same) if int(o.same) > 0 else "Bei dir ist jede anders, prima!")
 		if float(o.mood) < 1.1:

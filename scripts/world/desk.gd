@@ -7,9 +7,13 @@ extends Node3D
 
 signal changed
 
-const COST: Array[int] = [0, 4000, 15000]     ## zweite Kasse, Schnellkasse
-const NAMES := ["Kasse", "Zwei Kassen", "Schnellkassen"]
-const SPEED := [1.0, 1.0, 1.65]
+const COST: Array[int] = [0, 4000, 15000, 70000, 250000]
+const NAMES := ["Kasse", "Zwei Kassen", "Schnellkassen", "Kartenautomaten", "Karten übers Telefon"]
+const NEXT := ["Zweite Kasse", "Schnellkasse", "Kartenautomaten", "Karten übers Telefon"]
+const HELPS := ["Eine zweite Kasse hilft!", "Die Schnellkasse hilft!", "Kartenautomaten helfen!", "Karten übers Telefon helfen!"]
+const TOP := 5
+const UPKEEP := [2.0, 6.0, 14.0, 40.0, 90.0]
+const SPEED := [1.0, 1.0, 1.65, 2.6, 4.0]
 const MAX_LINE := 34
 ## Reihenfolge wie auf der Tafel: Name, Bild, größter Preis, Schritt, Erklärung
 const TICKETS := {
@@ -33,6 +37,7 @@ var _hold := [0.0, 0.0]
 var _deal: Array = [{}, {}]        ## was gerade verkauft wird
 var _booth: Array = []             ## {node, keeper, drawer, show, open, hop}
 var _arms: Array[Node3D] = []
+var _bots: Array[Node3D] = []
 var _turn := [0.0, 0.0]
 var _fair := 10.0
 var _rides := 6.0
@@ -64,6 +69,10 @@ func setup(p: Park) -> void:
 		_arms.push_back(_part("desk_arms", self, Vector3(s * 2.05, 0.82, 41.95)))
 		_part("desk_rope1", self, Vector3(s * 0.8, 0, 43.3))
 		_part("desk_rope", self, Vector3(s * 0.8, 0, 48.9))
+	for i in 4:                    # Kartenautomaten neben der Schlange
+		var bot := _part("desk_bot", self, Vector3(side(i % 2) * 3.1, 0, 46.4 + (i / 2) * 1.7))
+		bot.rotation.y = -side(i % 2) * PI * 0.5
+		_bots.push_back(bot)
 	_apply()
 
 
@@ -99,10 +108,12 @@ func lanes() -> int:
 func _apply() -> void:
 	for lane in 2:
 		(_booth[lane].node as Node3D).visible = lane < lanes()
+	for i in _bots.size():
+		_bots[i].visible = i < (level - 3) * 2
 
 
 func upgrade() -> bool:
-	if level >= 3 or not Game.can_pay(COST[level]):
+	if level >= TOP or not Game.can_pay(COST[level]):
 		return false
 	Game.pay(COST[level], "build")
 	level += 1
@@ -361,7 +372,7 @@ func from_dict(d: Dictionary) -> void:
 		level = 2 if park.count_kinds("ride") > 6 else 1
 		use_tips.call_deferred()
 	else:
-		level = clampi(int(d.level), 1, 3)
+		level = clampi(int(d.level), 1, TOP)
 		for id: String in TICKETS:
 			price[id] = int(d.price.get(id, price[id]))
 			on[id] = bool(d.on.get(id, true))
