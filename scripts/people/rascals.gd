@@ -22,13 +22,16 @@ class Rascal:
 	var phase := randf()
 	var icon := ""
 	var icon_t := 0.0
+	var mood := Mood.new()
 	var ring: Sprite3D
 	var fade := 1.0
+	var gone := false
 
 	func loose() -> bool:
 		return state in [PROWL, DEED, RUN, OUT]
 
 	func show(i: String, secs := 2.0) -> void:
+		mood.show(i, secs)
 		icon = i
 		icon_t = secs
 
@@ -121,10 +124,12 @@ func tick(dt: float) -> void:
 		_live(list[i], dt)
 		if list[i].fade <= 0.0:
 			list[i].ring.queue_free()
+			list[i].gone = true
 			list.remove_at(i)
 
 
 func _live(r: Rascal, dt: float) -> void:
+	r.mood.tick(dt)
 	r.icon_t = maxf(0.0, r.icon_t - dt)
 	r.seen = maxf(0.0, r.seen - dt)
 	r.wait -= dt
@@ -327,7 +332,7 @@ func _snatch(r: Rascal) -> void:
 	Sfx.at("giggle", r.pos, 0.6)
 	r.loot += 1
 	r.show("star", 1.6)
-	_tell("stolen", "Ein Frechdachs klaut den Besuchern Essen und Kuscheltiere!")
+	_tell("stolen", "Ein Frechdachs klaut den Besuchern Essen und Kuscheltiere!", r)
 	_flee(r)
 
 
@@ -340,28 +345,40 @@ func _did(r: Rascal) -> void:
 				park.add_litter(c, Park.pos_of(c) + Vector3(randf_range(-0.7, 0.7), 0.012, randf_range(-0.7, 0.7)), ["cup", "paper", "peel"].pick_random())
 			park.empty_bin(b)
 			Fx.burst(park, b.position + Vector3.UP, "dust", 1.0)
-			_tell("spilt", "Ein Frechdachs kippt die Müllmonster um!")
+			_tell("spilt", "Ein Frechdachs kippt die Müllmonster um!", r)
 		elif r.deed == "bolt" and b is Ride:
 			(b as Ride).wear = minf(1.0, (b as Ride).wear + 0.35)
 			b.mark("wrench")
-			_tell("loose", "Ein Frechdachs dreht an den Schrauben von %s!" % b.title())
+			_tell("loose", "Ein Frechdachs dreht an den Schrauben von %s!" % b.title(), r)
 		r.loot += 1
 		Sfx.at("giggle", r.pos, 0.7)
 	_flee(r)
 
 
 ## Fürs Parkbuch zählen. Beim ersten Mal und danach selten sagt Bommel etwas.
-func _tell(key: String, text: String) -> void:
+func _tell(key: String, text: String, at: Variant = null) -> void:
 	park.director.note("extra", key)
 	if _news > 0.0:
 		return
-	_news = 110.0
 	if park.staff.count("watch") > 0:
-		Game.toast.emit(text, "warn")
-	elif Game.is_unlocked("watch"):
-		Game.say.emit(text + " Stell einen Wachi ein, oder tippe den Dachs selbst an.")
-	else:
-		Game.say.emit(text + " Tippe ihn schnell an!")
+		if Game.fresh("dachs_" + key):
+			_news = 60.0
+			Game.news(text, "warn", at)
+	elif Game.tell("dachs_" + key, text + (" Stell einen Wachi ein, oder tippe den Dachs selbst an." if Game.is_unlocked("watch") else " Tippe ihn schnell an!"), at):
+		_news = 60.0
+
+
+## Der frechste Dachs, der gerade unterwegs ist, am besten in der Nähe.
+func busiest(near: Variant) -> Variant:
+	var best: Variant = near
+	var bd := INF
+	for r in list:
+		if r.loose():
+			var d: float = r.pos.distance_to(near) if near is Vector3 else -float(r.loot)
+			if d < bd:
+				bd = d
+				best = r
+	return best
 
 
 # --- Erwischt! -----------------------------------------------------------------------------------------------

@@ -44,6 +44,7 @@ Zum Weiterarbeiten zuerst hier lesen, dann `README.md` (Aufbau, Dateien). Zuletz
 39. **Siebtes Land: Dinoland** (Kennung `dino`, ab 60 Sternen, 650.000 Münzen, 8 Aufgaben, Vulkanasche `ash`). Baukasten für Saurier, Eier, Knochen: `dino_kit.gd`; Kleid `dress_dino.gd`; Landschaft `models_wild_dino.gd`; Bahnen `models_dino.gd` und `models_dino2.gd` (Höhle, Zimmer `k_…`, alle Umbauten). Bahnen: T-Rex-Express `trex`, Lavafahrt `lavaboat`, Flitzer-Rennbahn `raptors` (PathRide), Dino-Karussell `dinos`, Flugsaurierflug `pteros`, Eiertanz `eggs`, Langhalslift `bronto`, Schaukel-Dreihorn `horns`, Geysirhüpfer `geysers`, Knochenhöhle `fossil` (GhostHouse). Töne `roar`, `rawr`, `stomp`, `volcano` aus `tools/sounds_dino.py`. Seltener Gast Knochenforscher Urs (`hat22`), Renntier `race_raptor`. Wer sich in welchem Haus versteckt samt Licht und Texten: Tabelle `HouseRooms.WHO`. Neue Länder brauchen außerdem: `World.set_sign` (Schildbreite), `ModelsHouse._parts` (Flur, Tür), Zimmerbilder `assets/thumbs/room_*.png` aus `free hausfahrt <id> alle` (288 x 162).
 40. **Geschichte nach dem Finale:** Kapitel 12 Unterwasserwelt (Krake Olli, Szenen `u1`–`u3`), Kapitel 13 Dinoland (T-Rex-Kind Rumpel, `r1`–`r3`). `Tale.FINALE` = 10, spätere Kapitel stehen für sich; Danke-Satz je Kapitel in `tale_ui.gd`. Probe: `story landkapitel <land>`, `story szenen r1,r2`, Bilder `NUR=<land> story kapitelbilder`.
 41. **Deko macht Achterbahnen Platz:** `Park.gives_way()` (alle kleinen Dekos auf einer Kachel). `CoasterTrack.check()` sammelt sie in `soft`, beim Ziehen sind sie unsichtbar (`Park.make_way`), beim Fertigstellen werden sie entfernt und voll erstattet (`update_low(co, true)`). Die Landschaft folgt der Strecke schon beim Ziehen (`Wilds.follow`). Probe: `free bahnwald` (LAND).
+42. **Hinweise, Gefühle, Ballons:** `Game.tell(key, text, wo)` = gleicher Hinweis frühestens nach 5 Minuten (`AGAIN`), `Hud.show_spot()` fliegt hin (`SpotMark` zeigt mit Ring und Hand), Bommels Sätze stehen in einer Schlange (`Hud._queue`, `Sfx.say`). `Mood` = Emoji über dem Kopf: genau 10 s, neues löst altes ab, dasselbe erst nach 8 s Pause wieder. Der Dauerzustand steht im Gesicht: `Guest.face` (13 Gefühle, `_look_on_face()`), gezeichnet in `crowd.gdshader` aus Augen, Brauen (erkannt an `ModelsFolk.BROW`), Mund, Wangen, Gesichtsfarbe, Kopfhaltung und Gang; die Zahl steckt vor dem Komma von CUSTOM.x. Ballons: eigener `balloon.gdshader`, Nachhängen in `Crowd._drift()`. `PlayerGuest.receive()` rüstet Neues sofort aus, wenn Hand, Kopf oder Schnur frei ist. Tests: `demo tipps`, `demo gesichter`, `demo ballon`.
 
 ## Vorgaben des Auftraggebers
 - Für Kinder: bunt, einfach, wenig Text. Vorlage ist Theme Park World.
@@ -155,6 +156,14 @@ Runde 17: nur vom Roboter gespielt. Funken, die man im Park von Freunden sammelt
 
 ## Bewusst weggelassen
 Strafen fürs Nichtspielen, Glückskisten, Countdowns, tägliche Pflichtbelohnungen, Chat und Konten.
+
+## Vom Nutzer gewünscht, in dieser Reihenfolge offen (Stand 29.12.2026)
+1. Komplett neue, schönere und viel besser geordnete Oberfläche (er findet fast nie, was er sucht).
+2. Bis 2000 Besucher (danach ist Schluss), Park fünfmal statt dreimal vergrößerbar und immer teurer, dazu die ganze Balance neu durchdenken.
+3. Schreie bei Achterbahnen und mehr eigene Geräusche; je Level zehn einprägsame Musikstücke, Wechsel alle 5 Minuten.
+4. Alle Schienen- und Wasserbahnen selbst erweiterbar.
+5. Je Level drei völlig verschiedene Achterbahn-Modelle nach Recherche echter Bahnen.
+6. Halloweenland, danach Weihnachtswunderland.
 
 ## Ideen, noch nicht gebaut
 Die drei vereinbarten großen Schritte (Aussehen, zusammen bauen, Geschichte) sind fertig. Aufgaben für Album, Haustier und Freunde; Gruß an den Besitzer eines besuchten Parks; zweite Sprache.

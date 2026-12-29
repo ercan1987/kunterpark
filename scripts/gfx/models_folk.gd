@@ -20,6 +20,7 @@ const STYLES := [
 ]
 
 const IN_GAME := 5                         ## diese Spielart läuft im Spiel herum
+const BROW := 0.6125                       ## daran erkennt crowd.gdshader die Augenbrauen
 const GROW := 1.18                         ## so viel größer als der Entwurf, damit Türen, Sitze und Hände weiter passen
 static var S: Dictionary = BASE
 static var C := Vector3(0, 0.775, 0)       ## Kopfmitte
@@ -346,12 +347,13 @@ static func _cap(k: MeshKit, big: float, line: Callable, extra := Callable()) ->
 
 static func hair(k: MeshKit, h: int) -> void:
 	k.part = Vector2(5, 0)
-	k.gloss = 0.35
+	k.gloss = BROW
 	var br: float = S.brow
 	var by := float(S.ey) + (float(S.es.y) + 0.030) / (S.head as Vector3).y
 	for g: float in [-1.0, 1.0]:
 		var x: float = S.ex
 		k.tube([face(g * (x - 0.024 * br), by + 0.045, 0.002), face(g * x, by + 0.060, 0.003), face(g * (x + 0.026 * br), by + 0.005, 0.002)], [0.005 * br, 0.0085 * br, 0.005 * br], n_(8, 4))
+	k.gloss = 0.35
 	var u := (S.head as Vector3).x / 0.262
 	var side := func(a: float) -> float: return smoothstep(0.60, 1.35, absf(a))
 	match h:

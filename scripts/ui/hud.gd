@@ -925,9 +925,9 @@ func _build_bommel() -> void:
 			Sfx.ui("swish")
 			UiKit.bounce(face)
 			if Game.mission < Game.missions().size() and not Game.free_mode():
-				say(Game.missions()[Game.mission].tip)
+				say(Game.missions()[Game.mission].tip, true)
 			else:
-				say(["Hihi, das kitzelt!", "Bau doch mal ein Feuerwerk!", "Ich hab heute schon drei Eis gegessen.", "Tippe auf „Besuchen“, dann läufst du selbst durch den Park!"].pick_random()))
+				say(["Hihi, das kitzelt!", "Bau doch mal ein Feuerwerk!", "Ich hab heute schon drei Eis gegessen.", "Tippe auf „Besuchen“, dann läufst du selbst durch den Park!"].pick_random(), true))
 	_bommel.add_child(face)
 	_bubble = UiKit.panel(UiKit.PAPER, 22, 11)
 	_bubble.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
@@ -938,6 +938,9 @@ func _build_bommel() -> void:
 	_bubble_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_bubble_text.custom_minimum_size.x = 236
 	v.add_child(_bubble_text)
+	_spot_btn = UiKit.button("Zeig mir, wo!", "search", UiKit.YELLOW, func() -> void: show_spot(_spot), Vector2(200, 46), 18)
+	_spot_btn.visible = false
+	v.add_child(_spot_btn)
 	_mission_row = UiKit.row(8)
 	v.add_child(_mission_row)
 	_mission_bar = UiKit.bar(0, UiKit.GREEN, 170, 15)
@@ -946,8 +949,74 @@ func _build_bommel() -> void:
 	_mission_row.add_child(_mission_num)
 
 
-func say(text: String) -> void:
+## Bommel sagt eins nach dem anderen. Kommt etwas Neues, während er noch redet, wartet es, bis er fertig ist.
+var _queue: Array[Dictionary] = []
+var _heard := {}                   ## Satz -> wann zuletzt gesagt
+var _spot: Variant = null          ## wovon er gerade spricht
+var _spot_btn: Button
+var _say_age := 0.0
+var news_log: Array[Dictionary] = []      ## die letzten Meldungen, zum Nachlesen
+
+func say(text: String, force := false) -> void:
+	var now := Time.get_ticks_msec() / 1000.0
+	if not force and now - float(_heard.get(text, -INF)) < Game.AGAIN:
+		return
+	_heard[text] = now
+	var e := {"text": text, "at": Game.say_at, "t": now}
+	news_log.push_front(e)
+	if news_log.size() > 12:
+		news_log.pop_back()
+	if force:
+		_queue.clear()
+		Sfx.hush()
+		_speak(e)
+	elif _say_t > 0.0 or Sfx.talking():
+		_queue.push_back(e)
+		if _queue.size() > 5:
+			_queue.pop_front()
+	else:
+		_speak(e)
+
+
+func _next_say() -> void:
+	var now := Time.get_ticks_msec() / 1000.0
+	while not _queue.is_empty():
+		var e: Dictionary = _queue.pop_front()
+		if now - float(e.t) < 75.0:            # was zu lange gewartet hat, stimmt oft nicht mehr
+			_speak(e)
+			return
+
+
+## Zur Stelle, von der die Rede ist: Die Kamera fliegt hin, dort steht ein Pfeil.
+func show_spot(at: Variant) -> void:
+	var p: Variant = SpotMark.place(at)
+	if p == null:
+		toast("Das hat sich schon erledigt!", "ok")
+		return
+	Sfx.ui("swish")
+	SpotMark.put(park, at)
+	match rig.mode:
+		CamRig.ORBIT:
+			close_tray()
+			rig.follow = null
+			rig.follow_helper = null
+			rig.focus = Vector3(p.x, 0.0, p.z)
+			var big := maxf((at as Building).size.x, (at as Building).size.y) * 2.2 if at is Building else 0.0
+			rig.dist = 17.0 + big
+			rig.pitch = 0.85
+			if at is Building and not (at as Building).def.cat == "deco":
+				show_building(at)
+		CamRig.WALK:
+			var d: Vector3 = p - rig.player.pos
+			rig.walk_yaw = atan2(-d.x, -d.z)
+
+
+func _speak(e: Dictionary) -> void:
+	var text: String = e.text
 	_say_t = 4.0 + text.length() * 0.075
+	_say_age = 0.0
+	_spot = e.at
+	_spot_btn.visible = SpotMark.place(_spot) != null
 	_bubble_text.text = text
 	_mission_row.visible = false
 	_bubble.visible = true
@@ -1012,7 +1081,7 @@ func _on_unlocked(ids: Array) -> void:
 	Sfx.ui("page")
 
 
-func toast(text: String, icon: String, secs := 3.0) -> void:
+func toast(text: String, icon: String, secs := 3.0, at: Variant = Game.toast_at) -> void:
 	for k in _toasts.get_children():       # dieselbe Meldung steht nie doppelt da
 		if k.get_meta("text", "") == text and not k.is_queued_for_deletion() and k.modulate.a > 0.9:
 			UiKit.bounce(k)
@@ -1033,6 +1102,20 @@ func toast(text: String, icon: String, secs := 3.0) -> void:
 		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		l.custom_minimum_size.x = 520
 	r.add_child(l)
+	if SpotMark.place(at) != null:
+		secs = 7.0
+		p.mouse_filter = Control.MOUSE_FILTER_STOP
+		p.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+		r.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		var go := UiKit.label("Zeig mir!", 18, Color("2f7fd0"), UiKit.bold)
+		go.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		r.add_child(UiKit.icon("point", 26))
+		r.add_child(go)
+		p.gui_input.connect(func(e: InputEvent) -> void:
+			if e is InputEventMouseButton and e.pressed:
+				show_spot(at)
+				p.queue_free())
 	_toasts.add_child(p)
 	UiKit.bounce.call_deferred(p)
 	var tw := p.create_tween()
@@ -1504,6 +1587,8 @@ func show_guest(g: Guest) -> void:
 	th.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	th.custom_minimum_size = Vector2(286, 58)
 	v.add_child(th)
+	var fc := UiKit.label("", 18, UiKit.SOFT)
+	v.add_child(fc)
 	var a := _stat_row(v, "Laune", UiKit.PINK)
 	var b := _stat_row(v, "Satt", UiKit.ORANGE)
 	var c := _stat_row(v, "Kein Durst", UiKit.BLUE)
@@ -1523,6 +1608,7 @@ func show_guest(g: Guest) -> void:
 			return
 		ic.texture = Catalog.icon("smile" if g.happy > 62 else "meh" if g.happy > 38 else "sad")
 		th.text = "„%s“" % g.thought()
+		fc.text = "Gefühl: %s" % Guest.FACE_NAME[g.face]
 		a.value = g.happy / 100.0
 		b.value = 1.0 - g.hunger / 100.0
 		c.value = 1.0 - g.thirst / 100.0
@@ -1980,7 +2066,10 @@ func _hunt_news(n: int, all: int) -> void:
 		toast("%d von %d gefunden!" % [n, all], Season.T[se.now][3])
 		return
 	var id := "hat%d" % se.hat()
-	Game.bag_add(id)
+	if park.crowd.player:
+		park.crowd.player.receive(id)
+	else:
+		Game.bag_add(id)
 	Game.earn(600, "prize")
 	Sfx.ui("fanfare")
 	Fx.burst(park, rig.player.pos + Vector3.UP * 1.5, "confetti", 1.2)
@@ -2049,7 +2138,7 @@ func _lost_found(f: Family, g: Guest, who: String) -> void:
 			p.money += 25
 			p.feel(25.0, "heart")
 			p.do_emote(4, 2.0)
-			Game.bag_add("lolly")
+			p.receive("lolly")
 		_guest_said("Familie %s" % f.name, "Danke, danke, danke! Hier sind 25 Münzen und ein Lolli für dich!")
 	else:
 		var r := 150 + int(50 * park.director.level())
@@ -2867,10 +2956,21 @@ func _process(dt: float) -> void:
 	meet.tick(get_process_delta_time())
 	tale.tick(dt)
 	watch.tick(dt)
+	if _say_t <= 0.0 and not _queue.is_empty() and not Sfx.talking():
+		_next_say()
 	if _say_t > 0.0:
 		_say_t -= dt
+		_say_age += dt
+		if not _queue.is_empty() and not Sfx.talking() and _say_age > 2.2 + _bubble_text.text.length() * 0.05:
+			_say_t = 0.0
+		if _say_t <= 0.0 and Sfx.talking():
+			_say_t = 0.4                   # solange er redet, bleibt der Satz auch stehen
 		if _say_t <= 0.0:
-			_refresh_mission()
+			_spot_btn.visible = false
+			if _queue.is_empty():
+				_refresh_mission()
+			else:
+				_next_say()
 	var asleep := rig.player != null and rig.player.hidden and rig.player.state == Guest.SLEEP
 	_dark.color.a = move_toward(_dark.color.a, 0.92 if asleep else 0.0, dt * 1.4)
 	_live_t -= dt

@@ -401,7 +401,7 @@ func _speak(who: String, text: String, ask: bool) -> void:
 	_next.visible = false
 	_opts.visible = false
 	if who == "bommel":
-		Game.bommel(text)
+		Game.bommel(text, true)
 	else:
 		Sfx.hush()
 		Game.speak(text, w[3])

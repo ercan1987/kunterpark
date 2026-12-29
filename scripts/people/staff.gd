@@ -20,6 +20,7 @@ class Helper:
 	var place := -1
 	var icon := ""
 	var icon_t := 0.0
+	var mood := Mood.new()
 	var pos := Vector3.ZERO
 	var yaw := 0.0
 	var cell := Vector2i.ZERO
@@ -58,6 +59,7 @@ class Helper:
 		return int(round(float(Catalog.item(type).wage) * (0.58 + 0.07 * sum())))
 
 	func show(i: String, secs := 2.5) -> void:
+		mood.show(i, secs)
 		icon = i
 		icon_t = secs
 
@@ -247,6 +249,7 @@ func tick(dt: float) -> void:
 		_gap_t = 45.0
 		_gaps()
 	for h in list:
+		h.mood.tick(dt)
 		if h.icon_t > 0.0:
 			h.icon_t -= dt
 		if h.type == "guard":
@@ -379,7 +382,7 @@ func _wants_break(h: Helper) -> bool:
 			h.show("sleepy", 4.0)
 			if _moan <= 0.0:
 				_moan = 90.0
-				Game.say.emit("%s ist so müde und schläft mitten im Park ein! Ein Pausenhaus für die Helfer wäre toll." % h.name)
+				Game.tell("nap", "%s ist so müde und schläft mitten im Park ein! Ein Pausenhaus für die Helfer wäre toll." % h.name, h)
 			return true
 		return false
 	if h.cell == h.home.gate():
@@ -762,16 +765,18 @@ func _gaps() -> void:
 		var free := func(c: Vector2i) -> bool: return not team.any(func(h: Helper) -> bool: return h.turf.has(c))
 		if t == "cleaner":
 			var n := 0
+			var l := []
 			for c: Vector2i in park.litter:
-				n += (park.litter[c] as Array).size() if free.call(c) else 0
-			if n >= 8:
-				Game.say.emit("Da liegt Müll, wo kein Putzi zuständig ist. Zieh einen Arbeitsbereich größer!")
+				if free.call(c):
+					n += (park.litter[c] as Array).size()
+					l.push_back(Park.pos_of(c))
+			if n >= 8 and Game.tell("gap_c", "Da liegt Müll, wo kein Putzi zuständig ist. Zieh einen Arbeitsbereich größer!", Crowd._thick(l)):
 				return
 		else:
 			for b in park.buildings:
 				if b is Ride and (b as Ride).state == Ride.BROKEN and (b as Ride).timer > 25.0 and free.call(b.gate()):
-					Game.say.emit("%s ist kaputt, aber dort ist kein Schraubi zuständig. Ändere einen Arbeitsbereich!" % b.title())
-					return
+					if Game.tell("gap_m", "%s ist kaputt, aber dort ist kein Schraubi zuständig. Ändere einen Arbeitsbereich!" % b.title(), b):
+						return
 
 
 # --- Wachi -------------------------------------------------------------------------------------------
@@ -995,7 +1000,7 @@ func draw() -> void:
 		var mm: MultiMesh = _mm[h.type]
 		mm.set_instance_transform(i, Transform3D(Basis(Vector3.UP, h.yaw).scaled(Vector3.ONE * s), h.pos))
 		mm.set_instance_color(i, Color.WHITE)
-		mm.set_instance_custom_data(i, Color(h.phase, h.pose, 0.15, {"cleaner": 0.35, "mechanic": 0.62, "mascot": 0.05, "guard": 0.6, "watch": 0.62}[h.type]))
+		mm.set_instance_custom_data(i, Color(minf(h.phase, 0.99) + (5.0 if h.energy < 22.0 else 3.0 if h.type == "mascot" else 2.0), h.pose, 0.15, {"cleaner": 0.35, "mechanic": 0.62, "mascot": 0.05, "guard": 0.6, "watch": 0.62}[h.type]))
 
 
 func to_dict() -> Dictionary:

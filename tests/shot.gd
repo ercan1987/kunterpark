@@ -4290,3 +4290,83 @@ func ruhe(n: int) -> void:
 	RenderingServer.render_loop_enabled = false
 	for i in n: await get_tree().process_frame
 	RenderingServer.render_loop_enabled = true
+
+
+func tipps() -> void:
+	# demo tipps: Bommel redet nacheinander, gleiche Meldung erst nach 5 Minuten, "Zeig mir, wo!" fliegt hin, Emojis bleiben 10 Sekunden
+	var h: Hud = main.hud; if h._guide: h._guide.queue_free(); h._guide = null
+	h._close_day(); h._say_t = 0.0; h._queue.clear(); var pk: Park = main.park; h._heard.clear(); Game._told.clear()
+	var said := []; var last := ""
+	var ride: Ride = pk.buildings.filter(func(b): return b is Ride)[3]; ride.break_down()
+	var c := Vector2i(20, 20); for y in range(16, 30): for x in range(12, 28): if pk.is_path(Vector2i(x, y)): c = Vector2i(x, y)
+	for i in 14: pk.add_litter(c, Park.pos_of(c) + Vector3(randf_range(-0.8, 0.8), 0.012, randf_range(-0.8, 0.8)), "cup")
+	print("tell ", Game.tell("trash", "Iih, hier liegt viel Müll! Stell noch einen Putzi ein oder bau Müllmonster auf.", pk.crowd._dirtiest()), " noch mal ", Game.tell("trash", "Iih, hier liegt viel Müll!", null))
+	Game.tell("broken", "Viele wollten mit einer Bahn fahren, die kaputt ist. Hämmere selbst mit, oder stell einen Schraubi mehr ein!", ride)
+	Game.tell("tired", "Viele Beine sind müde! Stell Bänke an die Wege. Sie passen jetzt auch direkt auf den Weg.", Vector3(4, 0, 4))
+	await shot("tp_0", 4); print("Müll bei ", pk.crowd._dirtiest(), " erwartet ", Park.pos_of(c))
+	h.show_spot(h._spot); await ruhe(50); await shot("tp_1", 4)
+	RenderingServer.render_loop_enabled = false
+	var t := 0.0; Engine.time_scale = 1.0
+	while t < 45.0:
+		await get_tree().process_frame; t += get_process_delta_time()
+		if h._bubble_text.text != last: last = h._bubble_text.text; said.push_back([snappedf(t, 0.1), last.left(40), h._spot_btn.visible, Sfx.talking()])
+	RenderingServer.render_loop_enabled = true
+	for s in said: print(s)
+	h.show_spot(ride); await ruhe(50); await shot("tp_2", 4)
+	var m := Mood.new(); m.show("smile"); var log_ := []
+	for i in 200:
+		if i == 5: m.show("trash")
+		if i == 60: m.show("heart")
+		m.tick(0.1); if log_.is_empty() or log_[-1][1] != (m.icon if m.t > 0 else ""): log_.push_back([i * 0.1, m.icon if m.t > 0 else ""])
+	print("Emoji ", log_)
+
+func ballon() -> void:
+	# look ballon: stehend, gehend, sitzend, gerade angehalten; dazu Probe, was sofort in die Hand kommt
+	var p: PlayerGuest = await _spieler()
+	for id in ["plush", "duck", "hat3", "hat11", "balloon", "balloon", "umbrella"]:
+		p.receive(id); print(id, " -> Hand ", p.held, " Hut ", p.hat, " Ballon ", p.balloon, " Rucksack ", Game.bag)
+	p.held = ""; p.receive("fries3"); print("Hand ", p.held, " ", p.bites)
+	main.rig.stop_special(); main.rig._blend = 1.0
+	seed(5); Look.mode = "test"; Look.level = 3; main.hud.apply_quality(); main.park.season.fix = "summer"; main.park.season.update(true)
+	sim(20); Game.day = 0.36; main.world._update_day(); main.hud.root.visible = false
+	var l: Array = main.park.crowd.list.filter(func(g): return (g.state == Guest.WALK or g.state == Guest.ARRIVE) and not g is PlayerGuest)
+	Game.speed = 0.0; main.set_process(false); main.park.crowd.set_process(false)
+	for i in 5:
+		var g: Guest = l[i]
+		g.pos = Vector3(-11.0 + i * 1.15, 0, 20.6); g.yaw = [0.3, PI / 2, 0.2, PI / 2, -0.4][i]; g.pose = [0, 1, 3, 0, 1][i]; g.held = ""; g.balloon = true; g.hidden = false; g.happy = 85
+		g.balloon_col = Guest.SHIRTS[[0, 1, 2, 3, 5][i]]; g.hat = -1; g.umbrella = false; g.scale = 0.9; g.fam = null; g.phase = 0.13 * i + 0.07
+	main.rig.jump(Vector3(-8.7, 1.15, 20.6), 0.0, 0.14, 4.6)
+	main.process_mode = Node.PROCESS_MODE_DISABLED; main.rig.process_mode = Node.PROCESS_MODE_ALWAYS
+	for i in 3: await get_tree().process_frame
+	for k in 150:
+		Game.gtime += 1.0 / 60.0
+		l[1].pos.x += 1.6 / 60.0 * (0.0 if k < 90 else 1.0)
+		l[3].pos.x += 1.6 / 60.0 * (1.0 if k > 60 and k < 128 else 0.0)
+		l[4].pos += Vector3(-0.4, 0, 0.9) * 1.6 / 60.0 * (0.0 if k < 100 else 1.0)
+		main.park.crowd.draw()
+		if k == 149 or k == 128: RenderingServer.global_shader_parameter_set("gtime", Game.gtime); await shot("bal_%d" % k, 3)
+	print("Hänger ", l[0].lag, l[1].lag, l[3].lag, l[4].lag)
+
+func gesichter() -> void:
+	# demo gesichter: alle Gemütszustände nebeneinander, nah, von schräg oben und beim Gehen; dazu Zählung im Park
+	seed(5); main.park.season.fix = "summer"; main.park.season.update(true)
+	sim(60); var n := {}
+	for g: Guest in main.park.crowd.list: n[Guest.FACE_NAME[g.face]] = int(n.get(Guest.FACE_NAME[g.face], 0)) + 1
+	print("im Park ", n); var un: int = main.park.crowd.list.filter(func(g): return g.mood.t > 0.0).size(); print("mit Emoji ", un, " von ", main.park.crowd.list.size())
+	Game.day = 0.36; main.world._update_day(); main.hud.root.visible = false
+	var l: Array = main.park.crowd.list.filter(func(g): return g.state == Guest.WALK or g.state == Guest.ARRIVE)
+	Game.speed = 0.0; main.set_process(false); main.park.crowd.set_process(false)
+	for g: Guest in main.park.crowd.list: g.mood.t = -1.0; if g.pos.distance_to(Vector3(-8.7, 0, 20.6)) < 8.0: g.hidden = true
+	for i in 13:
+		var g: Guest = l[i]
+		g.pos = Vector3(-10.9 + (i % 7) * 0.72 + (0.36 if i > 6 else 0.0), 0, 20.9 if i > 6 else 19.6); g.yaw = 0.0; g.pose = 0; g.held = ""; g.balloon = false; g.hidden = false; g.face = i
+		g.hat = -1; g.painted = false; g.umbrella = false; g.scale = 0.95; g.fam = null; g.phase = 0.13 + 0.05 * i; g.skin = [0.0, 0.5, 0.2, 0.9][i % 4]; g.hair_type = [0, 1, 2, 4, 5][i % 5]; g.hair = Guest.HAIRS[[1, 3, 0, 2, 5][i % 5]]
+	main.process_mode = Node.PROCESS_MODE_DISABLED; main.rig.process_mode = Node.PROCESS_MODE_ALWAYS
+	for e in [["ges_a", Vector3(-8.7, 1.0, 20.3), 0.0, 0.18, 4.4], ["ges_b", Vector3(-8.7, 0.6, 20.3), 0.0, 0.75, 9.0]]:
+		main.rig.jump(e[1], e[2], e[3], e[4])
+		for i in 3: await get_tree().process_frame
+		Game.gtime += 0.21; main.park.crowd.draw(); RenderingServer.global_shader_parameter_set("gtime", Game.gtime)
+		await shot(e[0], 3)
+	for i in 13: l[i].pose = 1
+	Game.gtime += 0.33; main.park.crowd.draw(); RenderingServer.global_shader_parameter_set("gtime", Game.gtime)
+	await shot("ges_c", 3)

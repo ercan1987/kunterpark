@@ -163,15 +163,18 @@ func set_sound(v: int) -> void:
 
 
 ## Bommel spricht. Jeder feste Satz ist fertig aufgenommen (tools/bommel.py); für Sätze mit Namen oder Zahlen ruft er etwas Passendes.
-## Wahr, wenn er etwas sagt.
-func say(text: String) -> bool:
+## Wahr, wenn er etwas sagt. Redet er schon, kommt der neue Satz danach dran; now unterbricht (Geschichte, Anleitung).
+func say(text: String, now := false) -> bool:
 	if not talk or sound == 0 or not _started:
 		return false
 	if text == _said and _now - _said_t < 25.0:
 		return true
 	_said = text
 	_said_t = _now
-	_words.clear()
+	if now:
+		_words.clear()
+	elif _words.size() > 14:
+		return true                    # so viel hat er noch vor, das liest man lieber
 	var called := false
 	for m in _cut.search_all(text.replace("\n", " ")):
 		var s := m.get_string().strip_edges()
@@ -182,9 +185,14 @@ func say(text: String) -> bool:
 			called = true
 			var w: String = (CALLS.bad if _bad.search(text) else CALLS.good if text.contains("!") else CALLS.hey).pick_random()
 			_words.push_back("res://assets/voice/%s.ogg" % w.md5_text().left(12))
-	_mouth.stop()
-	_next_word()
+	if now or not _mouth.playing:
+		_mouth.stop()
+		_next_word()
 	return true
+
+
+func talking() -> bool:
+	return _mouth.playing or not _words.is_empty()
 
 
 func hush() -> void:

@@ -261,7 +261,7 @@ func _serve(lane: int, dt: float) -> void:
 			_done(lane)
 			var lot: Array = line.slice(0, party(line))
 			today["away"] = int(today.get("away", 0)) + lot.size()
-			park.crowd.wish("price")
+			park.crowd.wish("price", position)
 			talk = minf(1.0, talk + 0.05)
 			for m: Guest in lot:
 				m.turn_away()

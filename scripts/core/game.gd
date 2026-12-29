@@ -4,6 +4,35 @@ extends Node
 signal money_changed(amount: int, delta: int)
 signal toast(text: String, icon: String)
 signal say(text: String)
+var say_at: Variant = null         ## Ort zum gerade gesagten Satz, siehe tell()
+var toast_at: Variant = null
+var _told := {}
+const AGAIN := 300.0               ## so viele Sekunden kommt dieselbe Meldung nicht noch einmal
+
+
+## Bommel meldet etwas aus dem Park. key: Art der Meldung, at: wo es ist (Ort, Bauwerk, Figur). Falsch, wenn er das gerade erst gesagt hat.
+func tell(key: String, text: String, at: Variant = null) -> bool:
+	if not fresh(key):
+		return false
+	say_at = at
+	say.emit(text)
+	say_at = null
+	return true
+
+
+func fresh(key: String) -> bool:
+	var now := Time.get_ticks_msec() / 1000.0
+	if now - float(_told.get(key, -INF)) < AGAIN:
+		return false
+	_told[key] = now
+	return true
+
+
+## Kurze Nachricht am oberen Rand, die beim Antippen zur Stelle führt.
+func news(text: String, icon: String, at: Variant) -> void:
+	toast_at = at
+	toast.emit(text, icon)
+	toast_at = null
 signal mission_changed
 signal mission_done(text: String, reward: int)
 signal unlocked(ids: Array)
@@ -292,10 +321,10 @@ func check_mission() -> void:
 # --- Vorlesen ----------------------------------------------------------------
 
 ## Bommel sagt etwas: mit seiner eigenen Stimme, sonst liest der Browser vor.
-func bommel(text: String) -> void:
-	if voice:
+func bommel(text: String, now := false) -> void:
+	if voice and now:
 		DisplayServer.tts_stop()
-	if not Sfx.say(text):
+	if not Sfx.say(text, now):
 		speak(text)
 
 
@@ -307,7 +336,6 @@ func speak(text: String, pitch := 1.15) -> void:
 		if v.is_empty():
 			return
 		_voice_id = v[0]
-	DisplayServer.tts_stop()
 	DisplayServer.tts_speak(text, _voice_id, 80, clampf(pitch, 0.5, 2.0), 1.0)
 
 

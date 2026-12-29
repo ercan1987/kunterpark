@@ -81,7 +81,7 @@ static func all(where := "") -> Dictionary:
 		var g: MeshKit = o[name]
 		if g.has_meta("from"):
 			ModelsFolk.fit(g, g.get_meta("from"))
-		elif name.begins_with("hat") or name.begins_with("held_") or name == "guest_balloon":
+		elif name.begins_with("hat") or name.begins_with("held_"):
 			if name == "hat10":          # Tropenhelm: säße sonst auf den Augen
 				for i in g.v.size():
 					g.v[i].y += 0.065
@@ -751,9 +751,12 @@ static func _people(o: Dictionary) -> void:
 	# Luftballon zum Festhalten
 	k = MeshKit.new()
 	k.part = Vector2(4, 0)
-	k.push(Vector3(0.34, 1.75, 0.02)).sph(Vector3(0.2, 0.24, 0.2), 14, 10).pop()
+	k.push(Vector3(0.285, 1.66, 0.03)).lathe([Vector2(0.028, -0.045), Vector2(0.012, -0.005), Vector2(0.045, 0.035), Vector2(0.115, 0.105), Vector2(0.175, 0.19), Vector2(0.212, 0.29), Vector2(0.218, 0.375), Vector2(0.192, 0.465), Vector2(0.135, 0.535), Vector2(0.065, 0.572), Vector2(0, 0.58)], 16).pop()
 	k.part = Vector2(4, 4)
-	k.rod(Vector3(0.29, 0.38, 0.02), Vector3(0.34, 1.52, 0.02), 0.008, 4)
+	var line := []
+	for i in 13:
+		line.push_back(Vector3(0.285, lerpf(0.40, 1.62, i / 12.0), 0.03))
+	k.tube(line, 0.0075, 4)
 	o["guest_balloon"] = k
 
 	# Putzi

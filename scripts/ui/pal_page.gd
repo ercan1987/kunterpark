@@ -204,6 +204,9 @@ func _buy(id: String) -> void:
 			hud.toast("Dafür fehlen dir noch %d Lose." % (int(Pals.WALL[id][1]) - int(Pals.data().t)), "ticket")
 		return
 	Sfx.ui("star")
+	var me: PlayerGuest = hud.park.crowd.player
+	if me and Catalog.THINGS.has(id) and Game.bag_take(id):
+		me.receive(id)          # gleich in die Hand oder auf den Kopf, wenn dort Platz ist
 	if id.begins_with("cap"):
 		var g := StallGame.new()
 		g.unwrap(int(id.right(1)))

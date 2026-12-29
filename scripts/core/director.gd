@@ -106,7 +106,7 @@ func _new_day() -> void:
 	if not Pet.have() and not Game.pet.has("egg") and Game.mode != "visit" and (Game.stars >= 6 or Game.free_mode()):
 		Game.pet = {"egg": day_no}
 		park.pet.refresh()
-		Game.say.emit("Nanu? Beim Tor liegt ein buntes Ei! Tippe es an.")
+		Game.tell("egg", "Nanu? Beim Tor liegt ein buntes Ei! Tippe es an.", park.pet)
 	trend = (built if not built.is_empty() and randf() < 0.6 else shops).pick_random()
 	_make_goal()
 	park.league.new_day()
@@ -470,15 +470,16 @@ func _event(p: Dictionary) -> void:
 			park.trouble.surprise()
 		"mess":
 			park.storm(Isles.now().mess)
-			Game.say.emit(Isles.STORM[Isles.now().mess])
+			Game.tell("storm", Isles.STORM[Isles.now().mess], park.crowd._dirtiest())
 		"inspector":
 			park.crowd.inspector_due = true
 			Game.say.emit("Achtung, Frau Penibel kommt! Sie prüft, ob dein Park sauber, schön und spannend ist.")
 		"breakdown":
 			var r := park.buildings.filter(func(b: Building) -> bool: return b is Ride and (b as Ride).state != Ride.BROKEN and b.is_open())
 			if not r.is_empty():
-				(r.pick_random() as Ride).wear = 1.0
-				Game.say.emit("Oh, irgendwo quietscht es! Eine Bahn geht bald kaputt.")
+				var sick: Ride = r.pick_random()
+				sick.wear = 1.0
+				Game.tell("creak", "Oh, irgendwo quietscht es! Eine Bahn geht bald kaputt.", sick)
 
 
 func take_rush() -> int:

@@ -160,7 +160,7 @@ func break_down() -> void:
 	broken = true
 	Sfx.at("break", global_position)
 	Fx.burst(park, global_position + Vector3.UP * 2.0, "dust", 1.0)
-	Game.toast.emit("%s ist kaputt!" % def.name, "repair")
+	Game.news("%s ist kaputt!" % def.name, "repair", self)
 	_shut()
 
 
