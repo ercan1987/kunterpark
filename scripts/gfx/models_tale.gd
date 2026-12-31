@@ -316,7 +316,7 @@ static func _rexi(o: Dictionary) -> void:
 ## Hui: kleines Gespenst mit welligem Saum, Zipfel auf dem Kopf und einem Schal aus Laub
 static func _geist(o: Dictionary) -> void:
 	var k := _fig(o, "geist", true)
-	var c := Color("fbf6ff")
+	var c := Color("e8dcfb")
 	k.part = TORSO
 	k.push(Vector3.ZERO, Vector3.ZERO, Vector3(1, 1, 0.94))
 	k.paint(c, 0.15, 0.10).lathe([Vector2(0.250, 0.10), Vector2(0.252, 0.16), Vector2(0.232, 0.30), Vector2(0.205, 0.46), Vector2(0.165, 0.60), Vector2(0, 0.64)], 20)

@@ -18,6 +18,7 @@ const CAST := {
 	"j1": ["faultier", "du"], "j2": ["faultier", "du"], "j3": ["faultier", "du", "theo"],
 	"c1": ["schaf", "du"], "c2": ["schaf", "du"], "c3": ["schaf", "du", "theo"],
 	"u1": ["krake", "du"], "u2": ["krake", "du"], "u3": ["krake", "du", "theo"], "r1": ["rexi", "du"], "r2": ["rexi", "du"], "r3": ["rexi", "du", "theo"],
+	"g1": ["geist", "du"], "g2": ["geist", "du"], "g3": ["geist", "du", "theo"],
 }
 
 const S := {
