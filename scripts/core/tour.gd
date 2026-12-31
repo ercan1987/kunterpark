@@ -74,7 +74,7 @@ const STOPS := [
 ## Das kommt beim Park des Tages obendrauf.
 const TWIST := [
 	{"text": "Es regnet den ganzen Tag.", "sky": "rain", "not": ["deep", "snow"]}, {"text": "Heute ist es brütend heiß.", "sky": "heat", "not": ["snow", "deep"]}, {"text": "Alle Bahnen sind gratis.", "gratis": true},
-	{"text": "Es sind doppelt so viele Leute da.", "crowd": 1.8, "people": 130}, {"text": "Eine Bande Frechdachse ist unterwegs.", "gang": 5}, {"text": "Es bleibt Nacht.", "night": true}, {"text": "Überall liegt Müll.", "mess": 120},
+	{"text": "Es sind doppelt so viele Leute da.", "crowd": 1.8, "people": 130}, {"text": "Eine Bande Frechdachse ist unterwegs.", "gang": 5}, {"text": "Es bleibt den ganzen Tag Abend.", "night": true}, {"text": "Überall liegt Müll.", "mess": 120},
 	{"text": "Die Kasse ist prall gefüllt.", "more": 2.5}, {"text": "Du hast nur halb so viel Geld.", "more": 0.5},
 ]
 
@@ -376,7 +376,7 @@ func _process(dt: float) -> void:
 		d._weather_t = 9999.0
 	if s.get("night", false):
 		Game.day_auto = false
-		Game.day = 0.76
+		Game.day = 0.575        # goldener Abend, damit man noch alles gut sieht
 	if s.get("gratis", false):
 		for b in park.buildings:
 			if b is Ride:
