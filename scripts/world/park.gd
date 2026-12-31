@@ -71,7 +71,7 @@ func _init() -> void:
 
 func _ready() -> void:
 	Game.park = self
-	_img = Image.create(N, N, false, Image.FORMAT_RG8)
+	_img = Image.create(N, N, false, Image.FORMAT_RGB8)
 	_tex = ImageTexture.create_from_image(_img)
 	world.ground_mat.set_shader_parameter("paths", _tex)
 	themes = Themes.new(self)
@@ -256,15 +256,19 @@ func paths_changed() -> void:
 	changed.emit()
 
 
-## Wege und Lichtschein für den Boden-Shader.
+## Wege (r), Lichtschein (g) und bebaute Felder (b) für den Boden-Shader.
 func _paint_map() -> void:
 	var b := PackedByteArray()
-	b.resize(N * N * 2)
+	b.resize(N * N * 3)
 	for i in N * N:
 		if path[i]:
-			b[i * 2] = 255
-		b[i * 2 + 1] = int(_glow[i] * 255.0)
-	_img.set_data(N, N, false, Image.FORMAT_RG8, b)
+			b[i * 3] = 255
+		b[i * 3 + 1] = int(_glow[i] * 255.0)
+	for x in buildings:
+		if x.def.cat != "deco":
+			for c in x.cells():
+				b[ix(c) * 3 + 2] = 255
+	_img.set_data(N, N, false, Image.FORMAT_RGB8, b)
 	_tex.update(_img)
 
 

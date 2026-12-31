@@ -447,7 +447,7 @@ const FALLS := [[-5.5, 5.0], [6.5, 4.0]]           ## Lavafälle: x, Breite
 ## Kulisse hinter dem Park: der große Vulkan mit Lavafällen über eine Basaltstufe, davor ein glühender See
 static func _cliff() -> MeshKit:
 	var k := MeshKit.new()
-	k.push(Vector3(0, 6, -26))
+	k.push(Vector3(0, -1.5, -52))              # der Kegel beginnt hinter der Basaltstufe
 	_cone(k, 46.0, 46.0, 7.0, 1.2, 4, 0.7)
 	_smoke(k, Vector3(0, 45, 0), 1.25, 11)
 	k.pop()

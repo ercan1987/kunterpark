@@ -140,8 +140,29 @@ func setup(p: Park) -> void:
 	_img = Image.create(W, H, false, Image.FORMAT_RGBA8)
 	_tex = ImageTexture.create_from_image(_img)
 	world.ground_mat.set_shader_parameter("fore", _tex)
-	world.prop("out_tunnel", Vector3(FAR, 0, ROAD))
+	var shore := world.prop("out_tunnel", Vector3(FAR, 0, ROAD))
+	if COAST.has(Game.isle):
+		shore.mesh = _recolor(shore.mesh, COAST[Game.isle])
 	_net()
+
+
+## Das Festland mit dem Tunnel trägt die Farben des Landes, nicht überall grüne Wiese
+const COAST := {"desert": [Color("dfae68"), Color("a8a24a")], "snow": [Color("e4f0fa"), Color("7fa6bf")], "jungle": [Color("3f7a35"), Color("2c5c2c")], "cloud": [Color("f3dcf2"), Color("c9b4ee")], "deep": [Color("6f86c8"), Color("d47aa8")],
+	"dino": [Color("b0683c"), Color("6f8a34")], "spuk": [Color("8a62b4"), Color("d9742c")], "xmas": [Color("f4ebe6"), Color("3c8a5c")]}
+
+static func _recolor(m: Mesh, to: Array) -> Mesh:
+	var a := m.surface_get_arrays(0)
+	var c: PackedColorArray = a[Mesh.ARRAY_COLOR]
+	for i in c.size():
+		var q := c[i]
+		if q.g > q.r * 1.04 and q.g > q.b * 1.2:                    # Wiese und Büsche, nicht Strand und Tunnel
+			var t: Color = to[1] if q.v < 0.52 else to[0]
+			var l := clampf(q.v / (0.42 if q.v < 0.52 else 0.68), 0.7, 1.15)
+			c[i] = Color(minf(1.0, t.r * l), minf(1.0, t.g * l), minf(1.0, t.b * l), q.a)
+	a[Mesh.ARRAY_COLOR] = c
+	var o := ArrayMesh.new()
+	o.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a)
+	return o
 
 
 # --- Raster -----------------------------------------------------------------------------------------------

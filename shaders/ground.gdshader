@@ -111,6 +111,10 @@ void fragment() {
 	// kleine Grasbüschel und Blümchen
 	vec2 gc = floor(p * 1.6); vec2 gf = fract(p * 1.6) - 0.5;
 	float h = hash(gc);
+	vec2 tile = (p / 2.0 + 20.0 + vec2(32.0, 64.0)) / 104.0;
+	float inland = step(0.0, tile.x) * step(tile.x, 1.0) * step(0.0, tile.y) * step(tile.y, 1.012);
+	vec3 pl = texture(paths, tile).rgb * inland;
+	float wild = 1.0 - smoothstep(0.02, 0.45, pl.b);      // unter Bahnen und Häusern gibt es keine Pfützen, Quellen und Eisflächen
 	vec2 off = (vec2(hash(gc + 3.1), hash(gc + 9.7)) - 0.5) * 0.6;
 	float d = length((gf - off) * vec2(1.0, 0.75));
 	if (h > 0.72) { col = mix(col, vec3(0.36, 0.70, 0.30), smoothstep(0.13, 0.08, d) * 0.55); }
@@ -157,7 +161,7 @@ void fragment() {
 				if (dd < v1) { v2 = v1; v1 = dd; } else if (dd < v2) { v2 = dd; }
 			} }
 			vec3 cl = mix(vec3(0.42, 0.24, 0.16), mix(vec3(0.76, 0.48, 0.32), vec3(0.86, 0.60, 0.42), n2), smoothstep(0.03, 0.10, v2 - v1));
-			col = mix(col, cl, clay);
+			col = mix(col, cl, clay * wild);
 		}
 		if (h > 0.955) { col = mix(col, vec3(0.80, 0.55, 0.38), smoothstep(0.13, 0.09, d)); }
 		if (h < 0.02) { col = mix(col, vec3(0.55, 0.70, 0.38), smoothstep(0.17, 0.08, d)); }
@@ -177,7 +181,7 @@ void fragment() {
 		vec3 lcol = lh < 0.14 ? vec3(0.78, 0.48, 0.18) : lh < 0.26 ? vec3(0.60, 0.66, 0.22) : lh < 0.34 ? vec3(0.66, 0.24, 0.16) : vec3(0.22, 0.44, 0.18);
 		col = mix(col, lcol * (0.85 + 0.3 * n2), smoothstep(0.30, 0.24, ld) * step(lh, 0.62));
 		float pud = smoothstep(0.86, 0.875, noise(p * 0.17 + 40.0));
-		col = mix(col, vec3(0.36, 0.56, 0.52) + 0.08 * sin(gtime + p.x), pud * 0.85);
+		col = mix(col, vec3(0.36, 0.56, 0.52) + 0.08 * sin(gtime + p.x), pud * 0.85 * wild);
 	} else if (biome == 4) {   // Zuckerwatte
 		// ruhiger, weicher Wolkenboden; die Bauschen darauf sind echte Kuppen (Meadow)
 		float soft = noise(p * 0.16 + 5.0) * 0.6 + noise(p * 0.42 + 31.0) * 0.4;
@@ -195,7 +199,7 @@ void fragment() {
 		vec3 mc = mix(vec3(0.95, 0.55, 0.22), vec3(0.98, 0.84, 0.42), smoothstep(0.835, 0.865, ring));
 		mc = mix(mc, vec3(0.44, 0.80, 0.74), smoothstep(0.865, 0.89, ring));
 		mc = mix(mc, vec3(0.26, 0.64, 0.78), smoothstep(0.90, 0.96, ring));
-		col = mix(col, mc, smoothstep(0.81, 0.835, ring) * 0.85);
+		col = mix(col, mc, smoothstep(0.81, 0.835, ring) * 0.85 * wild);
 		if (h > 0.93) { col = mix(col, mix(vec3(0.55, 0.47, 0.44), vec3(0.93, 0.76, 0.56), fract(h * 71.0)), smoothstep(0.13, 0.09, d)); }
 	}
 	if (biome == 7) {   // Halloween: violette Erde, olivgrünes Moos, dicke Teppiche aus buntem Laub, hier und da Schleimpfützen
@@ -218,8 +222,8 @@ void fragment() {
 		}
 		col = mix(col, vec3(0.88, 0.56, 0.32), away * (0.06 + 0.42 * carpet));
 		float pud = noise(p * 0.12 + 140.0);
-		col = mix(col, vec3(0.36, 0.52, 0.20), smoothstep(0.855, 0.872, pud));
-		col = mix(col, vec3(0.70, 0.93, 0.36) + 0.05 * sin(gtime * 1.5 + p.x), smoothstep(0.875, 0.892, pud));
+		col = mix(col, vec3(0.36, 0.52, 0.20), smoothstep(0.855, 0.872, pud) * wild);
+		col = mix(col, vec3(0.70, 0.93, 0.36) + 0.05 * sin(gtime * 1.5 + p.x), smoothstep(0.875, 0.892, pud) * wild);
 	}
 	if (biome == 8) {   // Weihnachten: Zuckerguss in Creme und Rosa, Inseln aus Tannenmoos, überall bunte Streusel
 		float mo = smoothstep(0.50, 0.60, n1 * 0.6 + n2 * 0.4);
@@ -261,7 +265,7 @@ void fragment() {
 		float cr = min(abs(noise(p * 0.9 + 3.0) - 0.5), abs(noise(p * 0.55 + 30.0) - 0.5));
 		vec3 ic = mix(vec3(0.42, 0.78, 0.95), vec3(0.62, 0.90, 1.0), n2);
 		ic = mix(vec3(0.95, 1.0, 1.0), ic, smoothstep(0.006, 0.018, cr));
-		col = mix(col, ic, ice * 0.9);
+		col = mix(col, ic, ice * 0.9 * wild);
 		col += step(0.985, hash(floor(p * 14.0))) * (0.5 + 0.5 * sin(gtime * 2.5 + hash(floor(p * 14.0) + 3.0) * 40.0)) * 0.25;
 	}
 	vec3 snc = mix(vec3(0.70, 0.78, 0.89), vec3(0.82, 0.87, 0.93), smoothstep(0.2, 0.8, n1 * 0.5 + n2 * 0.5)) + (n3 - 0.5) * 0.025;
@@ -369,7 +373,6 @@ void fragment() {
 	col = mix(col, snc, max(zq.g, max(max(zo.r, zo.g), max(zo.b, zo.a))) * snow * 0.72 * smoothstep(0.25, 0.6, n2 + 0.12));
 
 	// Wege
-	vec2 pl = texture(paths, uv).rg * inside;
 	float m = pl.r;
 	// Zubringer vom Steg zum Tor
 	float lane = smoothstep(3.0, 1.0, abs(p.x)) * step(39.4, p.y) * step(p.y, 47.0);

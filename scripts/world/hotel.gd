@@ -13,6 +13,7 @@ var _t := 0.0
 
 func _build() -> void:
 	_model = part(id)
+	_refit()
 	_z = Label3D.new()
 	_z.font = UiKit.bold
 	_z.font_size = 96
@@ -70,4 +71,4 @@ func check_in(g: Guest) -> void:
 
 
 func _refit() -> void:
-	_model.scale = Vector3.ONE * (1.0 + 0.06 * (level - 1))
+	_model.scale = fit(_model.mesh, 1.0 + 0.06 * (level - 1), 0.4)

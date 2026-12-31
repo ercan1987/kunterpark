@@ -4871,3 +4871,215 @@ func kartenland() -> void:
 	Game.mission = 30; Game.stars = 90; Game.money = 9000000
 	main.hud.map.open(); await shot("kl_karte", 8); main.hud.map.open(l); await shot("kl_land", 8); main.hud.saves.close()
 	main.hud.tour.open(l); await shot("kl_reise", 8); main.hud.saves.close()
+
+
+# --- Landschaft prüfen -------------------------------------------------------------------------------------------
+
+## Insel in dieser Größe hinstellen, ohne Übergang
+func stelle_insel(s: int) -> void:
+	var pk: Park = main.park
+	pk.set_land(s); main.world.set_land(s); pk.outside._net(); pk.paths_changed()
+	if main.meadow: main.meadow.all_now()
+	if main.world.wilds: main.world.wilds.refresh(); main.world.wilds.all_now()
+	for i in 3: await get_tree().process_frame
+
+
+var _teil := {}
+## Zusammenhängende Teile eines Modells: je Teil die tiefsten Punkte. Dazu Höhe und Punkte für den Umriss
+func mesh_teile(m: Mesh) -> Dictionary:
+	if _teil.has(m): return _teil[m]
+	var arr := m.surface_get_arrays(0); var v: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]; var ix: PackedInt32Array = arr[Mesh.ARRAY_INDEX] if arr[Mesh.ARRAY_INDEX] != null else PackedInt32Array(range(v.size()))
+	var same := {}; var par := PackedInt32Array(range(v.size()))
+	var root := func(i: int) -> int:
+		while par[i] != i: par[i] = par[par[i]]; i = par[i]
+		return i
+	for i in v.size():
+		var k := Vector3i((v[i] * 200.0).round())
+		if same.has(k): par[root.call(i)] = root.call(same[k])
+		else: same[k] = i
+	for i in range(0, ix.size(), 3):
+		var a: int = root.call(ix[i])
+		for j in [1, 2]: par[root.call(ix[i + j])] = a
+	var by := {}
+	for i in v.size(): (by.get_or_add(root.call(i), []) as Array).push_back(v[i])
+	var o := []
+	for k: int in by:
+		var l: Array = by[k]; l.sort_custom(func(a: Vector3, b: Vector3) -> bool: return a.y < b.y)
+		o.push_back({"low": l.slice(0, 8), "n": l.size(), "hi": l[-1].y})
+	_teil[m] = {"parts": o, "box": m.get_aabb(), "v": v}
+	return _teil[m]
+
+
+func umriss(v: PackedVector3Array, t: Transform3D, y0: float, y1: float) -> PackedVector2Array:
+	var p := PackedVector2Array()
+	for i in range(0, v.size(), maxi(1, v.size() / 1500)):
+		var q := t * v[i]
+		if q.y > y0 and q.y < y1: p.push_back(Vector2(q.x, q.z))
+	return Geometry2D.convex_hull(p) if p.size() > 2 else PackedVector2Array()
+
+
+func umriss_groesse(p: PackedVector2Array) -> float:
+	var s := 0.0
+	for i in p.size(): var a := p[i]; var b := p[(i + 1) % p.size()]; s += a.x * b.y - b.x * a.y
+	return absf(s) * 0.5
+
+
+## free landpruef [Größen]: LAND. Schwebt etwas, ist etwas versunken, steckt etwas ineinander, ragt etwas in den Park oder auf die Fahrwege?
+func landpruef() -> void:
+	var pk: Park = main.park; var w: World = main.world
+	for b in pk.buildings.duplicate(): pk.remove(b, false)
+	var sizes := Array(OS.get_cmdline_user_args().slice(2)).map(func(s): return int(s)); if sizes.is_empty(): sizes = range(6)
+	for s: int in sizes:
+		await stelle_insel(s); var sh := Island.shape(s); var a := Park.area
+		var fence := Rect2(Park.pos_of(a.position).x - 1.2, Park.pos_of(a.position).z - 1.2, a.size.x * 2.0 + 0.4, a.size.y * 2.0 + 0.4)
+		var all := []; var nodes: Array = w._nature.duplicate()
+		if w.wilds: nodes.append_array(w.wilds._out)
+		for n: Node3D in nodes:
+			if n is MultiMeshInstance3D:
+				for t: Transform3D in n.get_meta("list", []): all.push_back([n.multimesh.mesh, n.transform * t])
+			elif n is MeshInstance3D: all.push_back([n.mesh, n.transform])
+		var sum := {}; var worst := {}
+		var tell := func(kind: String, id: String, amount: float, at: Vector3, more := "") -> void:
+			var k := kind + " " + id; sum[k] = sum.get(k, 0) + 1
+			if amount > float(worst.get(k, [0.0])[0]): worst[k] = [amount, at, more]
+		var solid := []
+		for e: Array in all:
+			var id: String = (e[0] as Mesh).resource_path.get_file().get_basename()
+			if id.begins_with("world_fence"): continue
+			var t: Transform3D = e[1]; var d := mesh_teile(e[0]); var box: AABB = d.box; var h: float = box.end.y * t.basis.y.length()
+			var ring: bool = t.origin.y == World.SEA or Island.edge(t.origin.x, t.origin.z, sh) < 0.0
+			if not ring:
+				for q: Dictionary in d.parts:
+					if q.low[0].y > 0.12 or q.n < 6: continue
+					var gap := INF; var at := Vector3.ZERO
+					for p: Vector3 in q.low:
+						var g := t * p; var c := g.y - Island.floor_at(g.x, g.z, s)
+						if c < gap: gap = c; at = g
+					if gap > 0.10: tell.call("SCHWEBT", id, gap, at, "")
+				var foot := umriss(d.v, t, -99, t.origin.y + 1.2); var seen := 0; var step := maxi(1, d.v.size() / 120)
+				for i in range(0, d.v.size(), step):
+					var g: Vector3 = t * d.v[i]; if g.y > Island.floor_at(g.x, g.z, s) + 0.02: seen += 1
+				var share: float = float(seen) * step / d.v.size(); if share < 0.35: tell.call("VERSUNKEN", id, 1.0 - share, t.origin, "")
+				var inn := 0.0
+				for p in foot:
+					if fence.has_point(p): inn = maxf(inn, minf(minf(p.x - fence.position.x, fence.end.x - p.x), minf(p.y - fence.position.y, fence.end.y - p.y)))
+				if inn > 0.15: tell.call("IM PARK", id, inn, t.origin, "")
+				var crown := umriss(d.v, t, t.origin.y + 1.2, 999.0); inn = 0.0
+				for p in crown:
+					if fence.has_point(p): inn = maxf(inn, minf(minf(p.x - fence.position.x, fence.end.x - p.x), minf(p.y - fence.position.y, fence.end.y - p.y)))
+				if inn > 1.4: tell.call("KRONE IM PARK", id, inn, t.origin, "")
+				if foot.size() > 2 and h > 0.9: solid.push_back([id, foot, t.origin, h, umriss_groesse(foot)])
+				for p in foot:
+					if Island.edge(p.x, p.y, sh) < 0.0: tell.call("IM WASSER", id, -Island.edge(p.x, p.y, sh), t.origin, ""); break
+			else:
+				var foot := umriss(d.v, t, -1.5, 3.0)
+				for p in foot:
+					var c := Vector3(p.x, 0, p.y)
+					if Island.edge(p.x, p.y, sh) > 1.5: tell.call("FERNE AN LAND", id, Island.edge(p.x, p.y, sh), t.origin, ""); break
+				for p in foot:
+					if p.x > 58 and absf(p.y - 68.0) < 6.0: tell.call("AUF DER BRÜCKE", id, 1.0, t.origin, ""); break
+				for p in foot:
+					if p.x > -20 and p.x < 200 and absf(p.y - 107.0 - 0.12 * absf(p.x)) < 7.0: tell.call("IN DER FAHRRINNE", id, 1.0, t.origin, ""); break
+		# stecken feste Dinge ineinander?
+		var grid := {}
+		for i in solid.size():
+			var o: Vector3 = solid[i][2]; (grid.get_or_add(Vector2i(floori(o.x / 12.0), floori(o.z / 12.0)), []) as Array).push_back(i)
+		for i in solid.size():
+			var o: Vector3 = solid[i][2]; var c := Vector2i(floori(o.x / 12.0), floori(o.z / 12.0))
+			for dy in range(-2, 3):
+				for dx in range(-2, 3):
+					for j: int in grid.get(c + Vector2i(dx, dy), []):
+						if j <= i: continue
+						var x := 0.0
+						for q in Geometry2D.intersect_polygons(solid[i][1], solid[j][1]): x += umriss_groesse(q)
+						var part: float = x / maxf(0.01, minf(solid[i][4], solid[j][4]))
+						if part > 0.25 and not (["drift", "ripple", "heap", "bump", "leaves"].any(func(x: String) -> bool: return x in solid[i][0] or x in solid[j][0])): var two := [solid[i][0], solid[j][0]]; two.sort(); tell.call("INEINANDER", " + ".join(two), part, solid[j][2], "")
+		var keys := sum.keys(); keys.sort()
+		for k: String in keys: print("%s Größe %d  %s: %d  schlimmste %.2f bei (%.0f, %.1f, %.0f)" % [Game.isle, s, k, sum[k], worst[k][0], worst[k][1].x, worst[k][1].y, worst[k][1].z])
+
+
+## free landbild [Größen]: LAND, NUR=abc…, LEER=0 behält den Park. lb_<land>_<größe>_<ansicht>: o ganz oben, l r b schräg von innen auf den Rand, v vorn, 1..4 Augenhöhe am Zaun
+func landbild() -> void:
+	var pk: Park = main.park; var w: World = main.world
+	for c in main.hud.get_children(): if c is CanvasItem: c.visible = false
+	main.rig.set_process(false); main.set_process(false)
+	for b in pk.buildings.duplicate(): pk.remove(b, false)
+	Game.day = 0.3; var cam: Camera3D = main.rig.cam; var want := OS.get_environment("NUR")
+	for a in OS.get_cmdline_user_args().slice(2):
+		var s := int(a); await stelle_insel(s); w._update_day(); var g := Island.GROW[s] * 2.0; var hx := 40.0 + g; var bz := -40.0 - g * 2.0; var mz := (40.0 + bz) * 0.5
+		var see := func(k: String, from: Vector3, to: Vector3, fov: float) -> void:
+			if want != "" and not k in want: return
+			cam.projection = Camera3D.PROJECTION_PERSPECTIVE; cam.fov = fov; cam.global_position = from; cam.look_at(to, Vector3.UP if absf(from.x - to.x) + absf(from.z - to.z) > 0.1 else Vector3.FORWARD); cam.far = 900.0
+			var fog := w.env.fog_enabled; if k == "o": w.env.fog_enabled = false
+			RenderingServer.global_shader_parameter_set("focus", to if from.y > 10.0 else from + (to - from).normalized()); await shot("lb_%s_%d_%s" % [Game.isle, s, k], 3); w.env.fog_enabled = fog
+		var span := maxf(hx * 2.0 + 110.0, (40.0 - bz + 150.0))
+		await see.call("o", Vector3(0, span * 1.35, mz + 8.0), Vector3(0, 0, mz + 8.0), 40.0)
+		await see.call("l", Vector3(-hx + 34.0, 30, mz), Vector3(-hx - 14.0, 0, mz), 75.0)
+		await see.call("r", Vector3(hx - 34.0, 30, mz), Vector3(hx + 14.0, 0, mz), 75.0)
+		await see.call("b", Vector3(0, 30, bz + 34.0), Vector3(0, 2, bz - 16.0), 75.0)
+		await see.call("v", Vector3(0, 40, 112), Vector3(0, 0, 40), 75.0)
+		await see.call("1", Vector3(-hx + 16.0, 2.2, 20), Vector3(-hx - 8.0, 2.5, 4), 70.0)
+		await see.call("2", Vector3(-hx + 12.0, 2.2, bz + 14.0), Vector3(-hx - 6.0, 3.0, bz - 8.0), 70.0)
+		await see.call("3", Vector3(hx - 12.0, 2.2, bz + 14.0), Vector3(hx + 6.0, 3.0, bz - 8.0), 70.0)
+		await see.call("4", Vector3(hx - 16.0, 2.2, 20), Vector3(hx + 8.0, 2.5, 4), 70.0)
+
+
+## free baupruef: LAND. Jedes Bauteil auf Stufe 1 bis 3: Ragt es über seine Felder hinaus (Körperhöhe oder ganz), schwebt es, steckt es im Boden?
+func baupruef() -> void:
+	var pk: Park = main.park
+	for b in pk.buildings.duplicate(): pk.remove(b, false)
+	RenderingServer.render_loop_enabled = false
+	for cat: String in ["ride", "shop", "game", "hotel", "deco"]:
+		for id: String in Catalog.ids(cat):
+			var d := Catalog.item(id)
+			if id == "land" or d.has("isle") and d.isle != Game.isle or Isles.forbids(id) != "": continue
+			var b := pk.place(id, Vector2i(14, 12), 0, true)
+			if b == null: print("nicht gebaut ", id); continue
+			for l in ([1, 2, 3] if cat != "deco" else [1]):
+				if l > 1: b.set_level(l)
+				await get_tree().process_frame; await get_tree().process_frame
+				var w := float(b.def.w); var dd := float(b.def.d); var low := 99.0; var out := {}; var inv := b.global_transform.affine_inverse()
+				for n: Node in b.find_children("*", "MeshInstance3D", true, false):
+					var m := n as MeshInstance3D
+					if m.mesh == null or not m.is_visible_in_tree() or m.mesh is PrimitiveMesh: continue
+					var t := inv * m.global_transform; var arr := m.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX] as PackedVector3Array
+					for i in range(0, arr.size(), maxi(1, arr.size() / 3000)):
+						var q := t * arr[i]; low = minf(low, q.y)
+						var over := maxf(absf(q.x) - w, absf(q.z) - dd)
+						if q.y > 0.05 and q.y < 2.2 and over > float(out.get("tief", [0.45])[0]): out.tief = [over, m.mesh.resource_path.get_file().get_basename(), q.round()]
+						if q.y >= 2.2 and over > float(out.get("hoch", [1.6])[0]): out.hoch = [over, m.mesh.resource_path.get_file().get_basename(), q.round()]
+				if not out.is_empty() or low > 0.12 and low < 90.0: print("%s %s Stufe %d (%dx%d) %s%s" % [Game.isle, id, l, b.def.w, b.def.d, "SCHWEBT %.2f " % low if low > 0.12 else "", out])
+			pk.remove(b, false)
+
+
+## free baubild <id:stufe …>: LAND. Zwei Bilder je Bau, bb_<land>_<id><stufe>_0 von vorn und _1 von hinten
+func baubild() -> void:
+	var pk: Park = main.park; var cam: Camera3D = main.rig.cam
+	for c in main.hud.get_children(): if c is CanvasItem: c.visible = false
+	main.rig.set_process(false)
+	for b in pk.buildings.duplicate(): pk.remove(b, false)
+	road(-2, 22, 42, 22)
+	for a in OS.get_cmdline_user_args().slice(2):
+		var id := a.get_slice(":", 0); var d := Catalog.item(id)
+		var b := pk.place(id, Vector2i(16, 22 - int(d.d)), 0, true); b.set_level(int(a.get_slice(":", 1)))
+		if main.world.wilds: main.world.wilds.refresh(); main.world.wilds.all_now()
+		for k in 2:
+			var s := maxf(d.w, float(d.h) * 0.6); var c := b.position + Vector3(0, float(d.h) * 0.35, 0); cam.fov = 40
+			cam.global_position = c + [Vector3(s * 0.9, s * 1.1 + 2.0, s * 2.2 + 3.0), Vector3(-s * 1.3, s * 1.4 + 2.0, -s * 2.0 - 3.0)][k]; cam.look_at(c); await shot("bb_%s_%s_%d" % [Game.isle, a.replace(":", ""), k], 3)
+		pk.remove(b, false)
+
+
+## free parkbild <Größen>: LAND. Fertiger Park je Größe: pb_<land>_<größe>_0 schräg von vorn, _1 und _2 auf Augenhöhe, _3 Ecke hinten
+func parkbild() -> void:
+	var pk: Park = main.park; var cam: Camera3D = main.rig.cam
+	for c in main.hud.get_children(): if c is CanvasItem: c.visible = false
+	main.rig.set_process(false); main.set_process(false)
+	for a in OS.get_cmdline_user_args().slice(2):
+		var s := int(a); ParkMaker.clear(pk)
+		var m := ParkMaker.new(pk); m.make({"isle": Game.isle, "size": s, "seed": 1000 + s}); pk.crowd.prefill(40 + 60 * s); sim(8)
+		if main.meadow: main.meadow.all_now()
+		if main.world.wilds: main.world.wilds.refresh(); main.world.wilds.all_now()
+		Game.day = 0.3; main.world._update_day(); var g := Island.GROW[s] * 2.0
+		var at := [[Vector3(20 + g * 0.5, 44 + g * 0.8, 66), Vector3(0, 0, -g * 0.6 - 4), 48], [Vector3(-4, 2.4, 34), Vector3(-6, 2.6, 10), 65], [Vector3(-20 - g * 0.5, 9, 10 - g), Vector3(4, 1, -14 - g), 60], [Vector3(24 + g, 14, -20 - g * 2.0), Vector3(-4, 0, -30 - g), 55]]
+		for i in at.size():
+			cam.fov = at[i][2]; cam.global_position = at[i][0]; cam.look_at(at[i][1]); RenderingServer.global_shader_parameter_set("focus", at[i][1] if i != 1 else at[i][0]); pk.crowd.draw(); pk._draw_deco(); await shot("pb_%s_%d_%d" % [Game.isle, s, i], 4)

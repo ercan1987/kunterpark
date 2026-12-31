@@ -154,6 +154,8 @@ func multi(mesh: Mesh, list: Array, shadow := true) -> MultiMeshInstance3D:
 	for i in list.size():
 		mm.set_instance_transform(i, list[i])
 	var mi := MultiMeshInstance3D.new()
+	if OS.is_debug_build():
+		mi.set_meta("list", list)              # für die Prüfung ohne Bild (free landpruef)
 	mi.multimesh = mm
 	mi.material_override = toy
 	if not shadow:
@@ -224,7 +226,19 @@ func grow_land(l: int) -> void:
 			life.settle(l))
 
 
+## Wolken und Ballons rücken mit der wachsenden Insel nach außen, sonst hängen sie mitten im Park.
+func _far_air() -> void:
+	var g := Island.GROW[land] * 2.0
+	for i in _clouds.size():
+		var flat := Vector2(_clouds[i].position.x, _clouds[i].position.z).normalized() * (130.0 + i % 3 * 30.0 + g * 1.7)
+		_clouds[i].position = Vector3(flat.x, _clouds[i].position.y, flat.y)
+	for i in _air.size():
+		_air[i].position.x = [-62.0, 74.0, 20.0][i] + [-g, g, 0.0][i]
+		_air[i].position.z = [-58.0, -30.0, -104.0][i] - [g, g * 0.6, g * 2.0][i]
+
+
 func _scatter() -> void:
+	_far_air()
 	for n in _nature:
 		n.queue_free()
 	_nature.clear()
@@ -236,6 +250,7 @@ func _scatter() -> void:
 	var pines := []
 	var rocks := []
 	var tries := 0
+	var stand: Array[Vector3] = []
 	var most: int = 210 + land * 60
 	while trees.size() + pines.size() < most and tries < 9000:
 		tries += 1
@@ -248,7 +263,10 @@ func _scatter() -> void:
 		if sin(x * 0.13 + 2.0) * cos(z * 0.12) + rng.randf() * 0.9 < 0.25:
 			continue
 		var s := rng.randf_range(1.0, 1.9)
-		var t := Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3(s, s * rng.randf_range(0.9, 1.25), s)), Vector3(x, Island.height(x, z, land, sh) - 0.1, z))
+		var t := Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3(s, s * rng.randf_range(0.9, 1.25), s)), Vector3(x, Island.floor_at(x, z, land) - 0.1, z))
+		if stand.any(func(o: Vector3) -> bool: return Vector2(o.x - x, o.y - z).length() < (o.z + s) * 0.92):
+			continue                   # keine zwei Bäume ineinander
+		stand.push_back(Vector3(x, z, s))
 		if sin(x * 0.07 - z * 0.05) > 0.1:
 			pines.push_back(t)
 		else:
@@ -256,14 +274,16 @@ func _scatter() -> void:
 	for i in 26 + land * 8:
 		var dir := Vector2.from_angle(rng.randf() * TAU)
 		var r := 30.0
-		while Island.edge(dir.x * r, dir.y * r + sh.z, sh) > 2.0 + (i % 5):
+		while Island.edge(dir.x * r, dir.y * r + sh.z, sh) > 3.5 + (i % 5):
 			r += 1.0
 		var x := dir.x * r
 		var z := dir.y * r + sh.z
 		if absf(x) < 46.0 and z > 0:
 			continue
 		var s := rng.randf_range(0.7, 2.2)
-		rocks.push_back(Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3(s, s, s)), Vector3(x, Island.height(x, z, land, sh) - 0.1, z)))
+		if rocks.any(func(o: Transform3D) -> bool: return Vector2(o.origin.x - x, o.origin.z - z).length() < (o.basis.y.length() + s) * 1.25):
+			continue
+		rocks.push_back(Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3(s, s, s)), Vector3(x, Island.floor_at(x, z, land) - 0.12 * s, z)))
 	if Game.isle == "home":        # Platz für den Laternenhügel
 		var hill := TaleStage.hill(land)
 		var off := func(t: Transform3D) -> bool: return Vector2(t.origin.x - hill.x, t.origin.z - hill.z).length() > 10.5
@@ -282,6 +302,10 @@ func _scatter() -> void:
 		var p := Park.pos_of(a.position + Vector2i(0, i))
 		f.push_back(Transform3D(Basis(Vector3.UP, -PI * 0.5), Vector3(p.x - 1.25, 0, p.z)))
 		f.push_back(Transform3D(Basis(Vector3.UP, PI * 0.5), Vector3(-p.x + 1.25, 0, p.z)))
+	var hw := 40.0 + g
+	for c: Vector2 in [Vector2(-hw, 40.0), Vector2(hw, 40.0), Vector2(-hw, -40.0 - g * 2.0), Vector2(hw, -40.0 - g * 2.0)]:      # an den Ecken blieb sonst ein Spalt
+		var out := Vector2(signf(c.x), 1.0 if c.y > 0.0 else -1.0)
+		f.push_back(Transform3D(Basis(Vector3.UP, atan2(out.x, out.y)).scaled_local(Vector3(0.18, 1.0, 1.0)), Vector3(c.x + out.x * 0.13, 0, c.y + out.y * 0.13)))
 	var look: Array = {"home": ["world_tree", "world_pine", "world_rock"], "desert": ["isle_cactus", "isle_palm", "isle_mesa"], "snow": ["world_pine", "isle_crystal", "world_rock"],
 		"jungle": ["isle_jtree", "isle_palm", "world_rock"], "cloud": ["isle_candy", "isle_puff", "isle_puff"], "deep": ["isle_reef", "isle_kelp", "isle_stone"]}.get(Game.isle, ["", "", "world_rock"])
 	if Game.isle == "desert":

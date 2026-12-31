@@ -16,6 +16,12 @@ static func add(o: Dictionary) -> void:
 	ModelsWildSpuk.add(o)
 	ModelsWildXmas.add(o)
 	ModelsWildDeco.add(o)
+	for n: String in o:                        # Felswände reichen tief in den Boden, auch wo die Insel zum Wasser abfällt
+		if n.begins_with("wild_") and n.ends_with("_cliff"):
+			var k: MeshKit = o[n]
+			for i in k.v.size():
+				if k.v[i].y < 0.03:
+					k.v[i].y = minf(k.v[i].y, -3.0)
 
 
 # --- Werkzeug ------------------------------------------------------------------------------------------------------

@@ -47,17 +47,6 @@ const OUTER := {
 	"xmas": [["big0", 44, 0.7, 1.15, 5.0, 40.0, 5.0, 0.2], ["big1", 18, 0.7, 1.05, 7.0, 34.0, 7.0, 0.2], ["fir", 70, 0.9, 1.7, 2.4, 38.0, 2.8, 0.1], ["fir1", 90, 0.9, 1.8, 2.0, 40.0, 2.6, 0.1], ["cane", 40, 0.9, 2.0, 1.6, 30.0, 2.6, 0.1], ["lamp", 18, 1.0, 1.4, 1.6, 24.0, 4.0, 0.0], ["man", 9, 1.1, 1.7, 2.0, 18.0, 4.5, 0.0],
 		["lolly", 34, 0.9, 1.9, 1.6, 30.0, 2.4, 0.0], ["gifts", 26, 0.9, 2.0, 1.6, 28.0, 3.0, 0.0], ["blocks", 14, 1.0, 2.0, 1.6, 22.0, 3.0, 0.0], ["pepper", 30, 0.9, 2.2, 1.2, 30.0, 1.8, 0.0], ["gum", 70, 0.8, 2.2, 1.0, 34.0, 1.4, 0.0], ["drop", 120, 0.9, 2.4, 1.0, 38.0, 1.5, 0.0], ["holly", 90, 0.9, 1.8, 1.2, 36.0, 1.3, 0.0], ["bloom", 60, 0.9, 1.6, 1.0, 20.0, 0.9, 0.0], ["tuft", 200, 0.9, 1.9, 0.9, 38.0, 0.8, 0.0]],
 }
-## Schaustücke: [Modell, x-Seite (-1 links, 0 hinten, 1 rechts), Lage entlang der Seite 0..1, Abstand zum Zaun, Drehung in Grad, Größe]
-const SHOW := {
-	"jungle": [["cliff", 0, 0.5, 25.0, 0.0, 1.0], ["head", -1, 0.30, 5.5, 90.0, 1.35], ["ruin", 1, 0.42, 5.0, -90.0, 1.25], ["head", 1, 0.86, 6.5, -70.0, 1.0], ["ruin", -1, 0.78, 6.0, 80.0, 1.1], ["ruin", 0, 0.13, 6.0, 10.0, 1.2]],
-	"desert": [["cliff", 0, 0.5, 26.0, 0.0, 1.0], ["oasis", -1, 0.34, 9.5, 90.0, 1.15], ["sphinx", 1, 0.40, 9.0, -90.0, 0.95], ["ribs", 1, 0.78, 7.0, 20.0, 0.95], ["obelisk", -1, 0.62, 3.6, 0.0, 1.0], ["obelisk", -1, 0.70, 3.6, 0.0, 1.0], ["arch", -1, 0.90, 9.0, 70.0, 1.0], ["camels", -1, 0.48, 4.0, 100.0, 1.0], ["arch", 0, 0.12, 8.0, 15.0, 0.95], ["camels", 1, 0.58, 4.0, -80.0, 0.95]],
-	"cloud": [["cliff", 0, 0.5, 26.0, 0.0, 1.0], ["moon", 1, 0.40, 9.0, -60.0, 1.15], ["arch", -1, 0.40, 8.0, 80.0, 1.0], ["arch", 1, 0.80, 8.0, 95.0, 0.8], ["moon", -1, 0.82, 9.0, 40.0, 0.7]],
-	"deep": [["cliff", 0, 0.5, 26.0, 0.0, 1.0], ["ship", -1, 0.36, 8.0, 15.0, 1.25], ["arch", 1, 0.42, 8.0, -85.0, 1.25], ["statue", 1, 0.76, 7.0, 0.0, 1.0], ["statue", -1, 0.76, 7.0, 30.0, 0.9], ["clam", -1, 0.60, 3.6, 90.0, 1.4], ["arch", 0, 0.12, 8.0, 20.0, 1.0], ["clam", 1, 0.60, 3.6, -90.0, 1.2]],
-	"dino": [["cliff", 0, 0.5, 27.0, 0.0, 1.0], ["bronto", -1, 0.34, 9.0, 100.0, 1.0], ["rex", 1, 0.40, 6.0, -90.0, 1.0], ["family", 1, 0.60, 4.5, -80.0, 1.1], ["ribs", -1, 0.72, 8.5, 12.0, 0.9], ["terrace", 1, 0.80, 8.0, -90.0, 0.95], ["terrace", 0, 0.13, 8.0, 10.0, 1.0], ["bronto", 0, 0.86, 11.0, -30.0, 0.85], ["family", -1, 0.54, 4.5, 90.0, 0.9]],
-	"snow": [["cliff", 0, 0.5, 27.0, 0.0, 1.0], ["arch", -1, 0.36, 7.0, 80.0, 1.25], ["igloo", 1, 0.44, 6.5, -80.0, 1.05], ["igloo", 1, 0.58, 8.0, -110.0, 0.8], ["penguins", 1, 0.50, 3.0, -90.0, 0.9], ["bear", -1, 0.62, 4.0, 100.0, 1.0], ["man", -1, 0.80, 3.6, 80.0, 1.3], ["man", 1, 0.88, 4.0, -70.0, 1.1], ["penguins", 0, 0.28, 4.5, 10.0, 0.95], ["bear", 0, 0.74, 5.0, -20.0, 1.1]],
-	"spuk": [["cliff", 0, 0.5, 26.0, 0.0, 1.0], ["house", -1, 0.36, 8.0, 85.0, 1.0], ["cat", 1, 0.40, 8.0, -80.0, 0.95], ["jack", 1, 0.70, 8.5, -85.0, 0.95], ["kettle", -1, 0.66, 7.0, 90.0, 0.95], ["ghosts", -1, 0.52, 4.0, 90.0, 1.0], ["ghosts", 1, 0.55, 4.5, -90.0, 1.1], ["house", 0, 0.12, 9.0, 15.0, 0.95], ["jack", 0, 0.88, 9.0, -20.0, 0.8]],
-	"xmas": [["cliff", 0, 0.5, 26.0, 0.0, 1.0], ["house", -1, 0.36, 8.0, 85.0, 1.0], ["santa", 1, 0.40, 8.0, -80.0, 1.0], ["pile", 1, 0.70, 8.5, -85.0, 1.0], ["mug", -1, 0.68, 7.5, 80.0, 1.0], ["herd", -1, 0.52, 6.0, 0.0, 1.0], ["guard", 1, 0.55, 4.5, -90.0, 1.0], ["house", 0, 0.12, 9.0, 15.0, 0.9], ["guard", 0, 0.80, 6.0, -10.0, 1.0], ["pile", 0, 0.90, 9.0, -20.0, 0.85]],
-}
 ## Ferne: [Modell, Anzahl, Abstand vom Rand ab, bis, kleinste und größte Größe, auch im Süden?]
 const RING := {
 	"jungle": [["far", 24, 34.0, 80.0, 0.9, 1.5, true], ["karst0", 11, 40.0, 150.0, 0.8, 1.5, true], ["karst1", 9, 30.0, 130.0, 0.8, 1.5, true], ["lily", 40, 3.0, 20.0, 0.8, 1.6, false]],
@@ -119,10 +108,10 @@ func _mesh(n: String) -> Mesh:
 ## damit das Spiel beim Bauen nicht ruckelt. Neu bepflanzt werden nur Felder, in denen sich etwas geändert hat.
 const M := 3                                 ## Rand um jedes Feld
 const S := FIELD + M * 2
-const LEFT := -24 - M
-const TOP := -36 - M
-const WIDE := 84 + M * 2
-const ROWS := 108 + M * 2
+const LEFT := -36 - M
+const TOP := -72 - M
+const WIDE := 108 + M * 2
+const ROWS := 144 + M * 2
 var _map := PackedByteArray()
 var _row := ROWS
 
@@ -244,11 +233,11 @@ func _exit_tree() -> void:
 	RenderingServer.global_shader_parameter_set("crouch", 0.0)
 
 
-func _kind(c: Vector2i) -> int:      # 0 frei, 1 Weg, 2 bebaut, 3 kleine Deko
+func _kind(c: Vector2i) -> int:      # 0 frei, 1 Weg, 2 bebaut, 3 kleine Deko, 4 draußen
 	if c.y >= 40:                    # Vorplatz
 		return _front(c)
 	if not Park.inside(c):
-		return 0
+		return 4                     # hinter dem Zaun
 	if park.is_path(c):
 		return 1
 	if park.themes.near(Vector2(c) + Vector2(0.5, 0.5)) != null:
@@ -265,12 +254,12 @@ func _front(c: Vector2i) -> int:
 	if absf(p.x) < 9.5 and p.z < 48.0 or absf(p.x) < 4.5:
 		return 2
 	if Island.edge(p.x, p.z, Island.shape(Park.land)) < 7.0:
-		return 2
+		return 4                     # Ufer: frei, aber ohne Saum
 	var out := park.outside
 	var q := Outside.field(p)
 	if out and out.on(q) and p.z > 45.0 and (out.at(q) != Outside.GRASS or out.site_at(q) != null or out.plaza(q)):
 		return 2
-	return 2 if absf(p.z - Outside.ROAD) < 5.0 and p.x > 50.0 else 0
+	return (2 if out and out.road > 0 else 4) if absf(p.z - Outside.ROAD) < 5.0 and p.x > 50.0 else 0
 
 
 func _open(c: Vector2i) -> bool:             ## gehört dieses Feld zum bewachsenen Gelände?
@@ -291,7 +280,7 @@ func _field(f: Vector2i) -> void:
 						r = mini(r, maxi(absi(dx), absi(dy)) - 1)
 			room.push_back(r if _open(f * FIELD + Vector2i(x, y)) else -1)
 	var lists := {}
-	var taken: Array[Vector3] = []
+	var taken := []
 	var rng := RandomNumberGenerator.new()
 	for e: Array in INNER[land]:
 		rng.seed = hash([f, e[0]])
@@ -305,17 +294,23 @@ func _field(f: Vector2i) -> void:
 			var free: int = room[c.y * FIELD + c.x]
 			if free < maxi(0, int(e[2])) or e[6] and sig[(c.y + M) * S + c.x + M] >= 8:
 				continue
-			var p := Park.pos_of(f * FIELD + c) + o * (1.0 if free > 0 else 0.55)
+			o *= 1.0 if free > 0 else 0.55
+			var p := Park.pos_of(f * FIELD + c) + o
 			if p.z > 40.0 and e[6] and (absf(p.x) < 16.0 or e[0] == "mid"):
 				continue                   # das Tor bleibt gut zu sehen
 			var patch := sin(p.x * 0.21 + sin(p.z * 0.16) * 1.6) * cos(p.z * 0.19 + 1.0) * 0.5 + 0.5
 			if luck > lerpf(1.0, patch, float(e[5]) * 1.6):
 				continue
 			var s := lerpf(e[3], e[4], big) * (0.72 if free == 0 else 1.0)
-			var wide := s * _girth(e[0])
-			if taken.any(func(t: Vector3) -> bool: return Vector2(t.x - p.x, t.z - p.z).length() < (t.y + wide) * 0.62):
+			var m := size(e[0])
+			var gap := minf(2.0 * free + 1.0 - maxf(absf(o.x), absf(o.z)), absf(p.z - 40.3) if absf(p.x) < 64.0 + 40.0 else INF) + (0.25 if m[2] < 1.6 else 0.0)
+			s = minf(s, gap / float(m[0]))     # ragt nicht auf Wege, in Häuser oder durch den Zaun
+			if s < float(e[3]) * 0.55:
 				continue
-			taken.push_back(Vector3(p.x, wide, p.z))
+			var me := _me(e[0], s)
+			if taken.any(func(t: Array) -> bool: return Vector2(t[0] - p.x, t[1] - p.z).length() < apart(me, t[2])):
+				continue
+			taken.push_back([p.x, p.z, me])
 			l.push_back(Transform3D(Basis(Vector3.UP, yaw).scaled(Vector3(s, s * lerpf(0.85, 1.15, luck), s)), p))
 		lists[e[0]] = l
 	if HEM.has(land):
@@ -350,12 +345,6 @@ func _field(f: Vector2i) -> void:
 	detail(Look.level)
 
 
-## Wie breit steht es ungefähr? Halbmesser bei Größe 1
-func _girth(n: String) -> float:
-	return {"mid": 1.6, "palmlow": 1.0, "treefern": 1.2, "banana": 1.1, "log": 2.0, "rafflesia": 1.0, "saguaro": 1.3, "palm": 0.9, "hoodoo": 2.4, "ripple0": 1.7, "ripple1": 1.7, "stone": 1.1, "jar": 1.0, "pear": 0.9, "aloe": 0.8, "barrel": 0.9, "grass": 0.35, "bow": 5.0, "floss0": 2.4, "lolly": 1.2, "moonlamp": 1.2, "cane": 0.7, "heap0": 2.6, "crystal": 0.6, "shroom": 0.9, "flosslow": 0.9, "bell": 0.7,
-		"vent": 2.0, "clam": 1.6, "table": 1.3, "garden0": 1.1, "garden1": 1.1, "garden2": 1.1, "fan": 0.9, "tubes": 0.7, "brain": 1.0, "anemone": 0.7, "kelplow": 0.3, "drift0": 1.5, "drift1": 1.4, "bump": 0.8, "pond": 2.6, "icebig": 2.0, "fir1": 2.2, "man": 1.4, "rock": 1.4, "firlow": 0.9, "ice": 0.8, "bush": 0.9, "monstera": 0.75, "fern": 0.7, "basalt": 1.4, "horsetail": 1.0, "cycad": 1.0, "spring": 1.9, "nest": 1.1, "skull": 0.8, "bones": 0.9, "track": 1.4, "crack": 1.1, "bloom": 0.5}.get(n, 0.6)
-
-
 ## Je nach Grafikstufe weniger Pflanzen und kürzere Sicht.
 func detail(q: int) -> void:
 	for r: Dictionary in _fields.values():
@@ -386,108 +375,215 @@ func _fill(n: MultiMeshInstance3D, list: Array) -> void:
 	n.multimesh.instance_count = list.size()
 	for i in list.size():
 		n.multimesh.set_instance_transform(i, list[i])
+	if OS.is_debug_build():
+		n.set_meta("list", list)               # für die Prüfung ohne Bild (free landpruef)
 
 
 # --- außen und in der Ferne ----------------------------------------------------------------------------------------
+
+## Flache Hügel aus demselben Stoff wie der Boden: dürfen ineinander übergehen und legen sich an den Hang
+const MOUND := ["ripple0", "ripple1", "drift0", "drift1", "bump", "heap0", "heap1", "leaves"]
+## Liegt flach auf dem Boden
+const FLAT := ["crack", "track", "drop", "pond", "spring", "leaves", "bones", "rafflesia"]
+const G := 6.0                               ## Raster gegen Gedränge
+
+var _spots := {}
+
+
+func size(n: String) -> Array:
+	return WildSize.T["wild_%s_%s" % [land, n]]
+
+
+## Maße eines Dings in dieser Größe: [Fuß, Krone, Höhe, Hügel?, flach?, Modell, Halbmesser bis Kopfhöhe]
+func _me(n: String, s: float) -> Array:
+	var m := size(n)
+	return [m[0] * s, m[1] * s, m[2] * s, n in MOUND, n in FLAT, n, m[5] * s]
+
+
+## Wie weit müssen zwei Dinge mindestens auseinander stehen?
+static func apart(a: Array, b: Array) -> float:
+	if a[3] and b[3]:
+		return (a[0] + b[0]) * 0.42
+	if a[3] or b[3]:                         # nichts verschwindet in einem Hügel, nur Bäume stehen darin
+		var m: Array = a if a[3] else b
+		var o: Array = b if a[3] else a
+		return m[0] * 0.55 if o[2] > m[2] * 3.0 else m[0] * 0.85 + o[0] * 0.8
+	var up := maxf(a[6] * 0.9 + b[0], b[6] * 0.9 + a[0])      # niemand steht in den unteren Zweigen
+	return maxf(up, (a[1] + b[1]) * 0.6) if a[2] > 2.6 and b[2] > 2.6 else up
+
+
+## Wäre hier Platz? Merkt sich den Platz gleich.
+func _take(x: float, z: float, me: Array, own := 0.0) -> bool:
+	var c := Vector2i(floori(x / G), floori(z / G))
+	var far := ceili((me[1] + 9.0) / G)
+	for dy in range(-far, far + 1):
+		for dx in range(-far, far + 1):
+			for o: Array in _spots.get(c + Vector2i(dx, dy), []):
+				var d := Vector2(o[0] - x, o[1] - z).length()
+				if d < (maxf(own, apart(me, o[2])) if o[2][5] == me[5] else apart(me, o[2])):
+					return false
+	(_spots.get_or_add(c, []) as Array).push_back([x, z, me])
+	return true
+
+
+## So hinstellen, dass kein Teil schwebt. Flaches neigt sich mit dem Hang, alles andere steht aufrecht.
+## Leer, wenn es am Hang zu tief im Boden verschwinden würde.
+func stand(n: String, x: float, z: float, s: float, tall: float, yaw: float, deep: float) -> Array:
+	var me := size(n)
+	var b := Basis(Vector3.UP, yaw)
+	var h: float = me[2] * s * tall
+	var tilt := 1.0 if n in MOUND or n in FLAT else 0.0 if h > 2.6 else 0.7
+	if tilt > 0.0:
+		var r := clampf(me[0] * s * 0.7, 0.6, 5.0)
+		var up := Vector3(Island.floor_at(x - r, z, _l) - Island.floor_at(x + r, z, _l), 2.0 * r, Island.floor_at(x, z - r, _l) - Island.floor_at(x, z + r, _l)).normalized()
+		up = Vector3.UP.lerp(up, tilt).normalized()
+		b = Basis(Quaternion(Vector3.UP, up)) * b
+	b = b * Basis.from_scale(Vector3(s, s * tall, s))
+	var lo := INF
+	var hi := -INF
+	for p: Vector3 in me[3]:
+		var q := b * p
+		var y := Island.floor_at(x + q.x, z + q.z, _l) - q.y
+		lo = minf(lo, y)
+		if p.y > -0.25:
+			hi = maxf(hi, y)
+	if lo == INF:
+		lo = Island.floor_at(x, z, _l)
+		hi = lo
+	if hi - lo > maxf(0.25, h * (0.8 if n in MOUND else 0.35)):
+		return []
+	if tilt == 1.0:                          # Flaches darf ein paar Zentimeter ausgleichen, sonst verschwindet es
+		return [Transform3D(b, Vector3(x, (lo + hi) * 0.5 - minf(deep, h * 0.15), z))]
+	return [Transform3D(b, Vector3(x, lo - deep - 0.03, z))]
+
+
+var _l := 0
 
 ## Alles rund um den Park für diese Inselgröße hinstellen. Gibt die Knoten zurück, die beim Wachsen versinken.
 func settle(l: int) -> void:
 	for n in _out:
 		n.queue_free()
 	_out.clear()
+	_l = l
+	_spots.clear()
 	var sh := Island.shape(l)
 	var g := Island.GROW[l] * 2.0
 	var half := 40.0 + g                       # Zaun links und rechts, hinten bei -40 - 2 g
 	var back := -40.0 - g * 2.0
 	var grow := (half * 2.0 + 80.0) * (40.0 - back + 40.0) / (160.0 * 120.0)
 	var rng := RandomNumberGenerator.new()
-	var keep: Array[Vector3] = []              # x, z, Halbmesser der Schaustücke
-	for e: Array in SHOW[land]:
-		var p := Vector3(lerpf(-half + 4.0, half - 4.0, e[2]), 0, back - float(e[3])) if e[1] == 0 else Vector3(float(e[1]) * (half + float(e[3])), 0, lerpf(back, 34.0, e[2]))
-		p.y = -0.4 if e[0] in ["cliff"] else Island.height(p.x, p.z, l, sh) - 0.25
-		var mi := MeshInstance3D.new()
-		mi.mesh = _mesh(e[0])
-		mi.material_override = out_mat
-		mi.position = p
-		mi.rotation.y = deg_to_rad(e[4])
-		mi.scale = Vector3.ONE * float(e[5]) * (1.0 + (g / 60.0 if e[0] == "cliff" else 0.0))
-		add_child(mi)
-		_out.push_back(mi)
-		if e[0] == "cliff":
-			_backdrop(mi)
-		else:
-			keep.push_back(Vector3(p.x, p.z, 4.6 * float(e[5])))
-	var spots := {}                            # grobes Raster gegen Gedränge
+	var shows := Showplace.spots(land, l)
+	for d: Dictionary in shows:
+		_show(d.n, d.pos + Vector3.UP * (Island.floor_at(d.at.x, d.at.y, l) - 0.12), d.yaw, d.s)
+	var rock := Showplace.wall(land, l)
+	var cliff := _show("cliff", Vector3(0, -0.12, rock.z), 0.0, 1.0)
+	cliff.scale = rock.scale
+	_backdrop(cliff)
 	for e: Array in OUTER[land]:
 		rng.seed = hash([e[0], "out"])
 		var chunks := {}
 		var want := int(int(e[1]) * grow)
 		var tries := 0
-		while want > 0 and tries < int(e[1]) * grow * 14.0:
+		var m := size(e[0])
+		while want > 0 and tries < int(e[1]) * grow * 16.0:
 			tries += 1
 			var x := rng.randf_range(-half - 40.0, half + 40.0)
 			var z := rng.randf_range(back - 46.0, 45.0)
 			var s := rng.randf_range(e[2], e[3])
 			var yaw := rng.randf() * TAU
+			var tall := rng.randf_range(0.88, 1.18)
+			var foot: float = m[0] * s
+			var crown: float = m[1] * s
 			var q := maxf(absf(x) - half, back - z)
-			if q < float(e[4]) or q > float(e[5]) or z > 40.5 and absf(x) < 63.0 or Island.edge(x, z, sh) < 3.0:
+			if q < maxf(e[4], maxf(m[5] * s + 0.6, crown - 0.6)) or q > float(e[5]) or z > 40.5 - foot and absf(x) < 63.0 + foot or Island.edge(x, z, sh) < 2.5 + float(m[5]) * s:
 				continue
 			if z < back - 13.0 and absf(x) < 40.0 * (1.0 + g / 60.0) and e[0] in ["giant0", "giant1", "palm", "mid", "bamboo", "fir0", "fir1", "icebig"]:
 				continue                       # freier Blick auf die Felswand
-			if keep.any(func(k: Vector3) -> bool: return Vector2(k.x - x, k.y - z).length() < k.z + float(e[6]) * 0.4):
+			if z - foot < Showplace.face(rock, x):
+				continue                       # steckt in der Felswand
+			var room := foot + 0.4 if m[2] * s < 2.6 else maxf(m[5] * s, crown * 0.75) + 0.6
+			if shows.any(func(d: Dictionary) -> bool: return Showplace.dist(d, x, z) < room):
 				continue
-			var cell := Vector2i(floori(x / 3.0), floori(z / 3.0))
-			var tight := false
-			for dy in range(-2, 3):
-				for dx in range(-2, 3):
-					for o: Vector3 in spots.get(cell + Vector2i(dx, dy), []):
-						if Vector2(o.x - x, o.y - z).length() < minf(o.z, float(e[6]) * s):
-							tight = true
-			if tight:
+			var t := stand(e[0], x, z, s, tall, yaw, e[7])
+			if t.is_empty() or not _take(x, z, _me(e[0], s), float(e[6]) * s):
 				continue
-			(spots.get_or_add(cell, []) as Array).push_back(Vector3(x, z, float(e[6]) * s))
-			var t := Transform3D(Basis(Vector3.UP, yaw).scaled(Vector3(s, s * rng.randf_range(0.88, 1.18), s)), Vector3(x, Island.height(x, z, l, sh) - float(e[7]) - 0.05, z))
 			var chunk := Vector2i(floori(x / 52.0), floori(z / 52.0))
-			(chunks.get_or_add(chunk, []) as Array).push_back(t)
+			(chunks.get_or_add(chunk, []) as Array).push_back(t[0])
 			want -= 1
 		for c: Vector2i in chunks:
 			var mi := _multi(_mesh(e[0]), out_sway if e[0] in SWAY else out_mat, float(e[6]) > 1.5)
 			_fill(mi, chunks[c])
 			mi.visibility_range_end = 150.0 + g if float(e[6]) < 1.5 else 0.0
 			_out.push_back(mi)
+	_spots.clear()
 	for e: Array in RING[land]:
 		rng.seed = hash([e[0], "ring"])
 		var parts := {}
+		var m := size(e[0])
 		for i in int(e[1]):
 			var a := TAU * (i + rng.randf_range(-0.35, 0.35)) / int(e[1]) + hash(e[0]) % 7
+			var far := rng.randf_range(e[2], e[3])
+			var s := rng.randf_range(e[4], e[5])
+			var tall := rng.randf_range(0.85, 1.2)
+			var yaw := rng.randf() * TAU
+			var high := rng.randf()
 			var d := Vector2.from_angle(a)
 			var r := 30.0
 			while Island.edge(d.x * r, d.y * r + sh.z, sh) > 0.0:
 				r += 2.0
-			r += rng.randf_range(e[2], e[3])
-			var s := rng.randf_range(e[4], e[5])
-			var p := Vector3(d.x * r, World.SEA, d.y * r + sh.z)
-			if e[0] in ["far", "peak0", "peak1", "dune", "butte0", "butte1", "tower0", "tower1", "mount"]:
-				r += 16.0
-				p = Vector3(d.x * r, World.SEA, d.y * r + sh.z)
-			if p.z > 34.0:                     # Straße im Osten, Fähre und Hafen im Süden bleiben frei
-				if not e[6]:
-					continue
-				p.x += signf(p.x) * 30.0
-				p.z += 120.0 if absf(p.x) < 150.0 else 0.0
-				if p.z < 118.0 and p.x > 0.0:
-					p.z = 128.0 + 30.0 * s
-			if str(e[0]).begins_with("floater"):
-				p.y = 12.0 + 24.0 * rng.randf()
+			var fly := str(e[0]).begins_with("floater")
+			var wide: float = m[0] * s
+			var p := Vector3.INF
+			for k in 14:                       # weiter hinaus, bis Insel, Brücke, Fähre, Gleis und Nachbarn frei sind
+				var f := r + maxf(far, wide + 3.0) + k * maxf(6.0, wide * 0.45)
+				var q := Vector3(d.x * f, World.SEA, d.y * f + sh.z)
+				if (e[6] or q.z < 34.0) and (_clear(q, wide, sh, rock) or fly) and _take(q.x, q.z, [wide * (0.62 if wide > 18.0 else 0.9), wide, 0.0, false, false, e[0], 0.0]):
+					p = q
+					break
+				if not e[6] and q.z > 34.0:
+					break
+			if p == Vector3.INF:
+				continue
+			if fly:
+				p.y = 12.0 + 24.0 * high
 			elif e[0] == "dune":
 				p.y -= 0.6
-			var t := Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3(s, s * rng.randf_range(0.85, 1.2), s)), p)
+			var t := Transform3D(Basis(Vector3.UP, yaw).scaled(Vector3(s, s * tall, s)), p)
 			(parts.get_or_add(int(floorf((a + TAU) / TAU * 6.0)) % 6, []) as Array).push_back(t)
 		for c: int in parts:
 			var mi := _multi(_mesh(e[0]), out_mat, false)
 			_fill(mi, parts[c])
 			_out.push_back(mi)
+	_spots.clear()
 	air.settle(l)
+
+
+func _show(n: String, p: Vector3, yaw: float, s: float) -> MeshInstance3D:
+	var mi := MeshInstance3D.new()
+	mi.mesh = _mesh(n)
+	mi.material_override = out_mat
+	mi.position = p
+	mi.rotation.y = yaw
+	mi.scale = Vector3.ONE * s
+	add_child(mi)
+	_out.push_back(mi)
+	return mi
+
+
+## Liegt die Kulisse nirgends im Weg: Insel, Felswand, Brücke mit Tunnelberg, Fahrrinne der Fähre, Hafen und Bahngleis im Süden?
+static func _clear(p: Vector3, wide: float, sh: Vector3, rock: Dictionary) -> bool:
+	for k in 8:
+		var q := Vector2(p.x, p.z) + Vector2.from_angle(TAU * k / 8.0) * wide
+		if Island.edge(q.x, q.y, sh) > -1.0:
+			return false
+	var r: Rect2 = WildSize.WALL[rock.n]           # die Felswand hinten
+	if p.x > r.position.x * rock.scale.x - wide * 0.7 and p.x < r.end.x * rock.scale.x + wide * 0.7 and p.z > r.position.y * rock.scale.z + rock.z - wide * 0.7 and p.z < 0.0:
+		return false
+	if p.x > 40.0 and absf(p.z - Outside.ROAD) < 9.0 + wide or Vector2(p.x - Outside.FAR - 10.0, p.z - Outside.ROAD).length() < 40.0 + wide * 0.8:
+		return false
+	if p.x > -40.0 - wide and p.x < 210.0 + wide and absf(p.z - 107.0 - 0.12 * absf(p.x)) < 11.0 + wide:
+		return false
+	return absf(p.x) > 66.0 + wide or p.z < 40.0 or p.z > 320.0 + wide
 
 
 ## Was sich an der großen Kulisse bewegt

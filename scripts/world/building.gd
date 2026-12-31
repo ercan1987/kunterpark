@@ -253,6 +253,14 @@ func part(mesh_name: String, parent: Node3D = null) -> MeshInstance3D:
 	return m
 
 
+## Größe, in der ein Modell noch auf die eigenen Felder passt: In die Höhe wächst es immer, in die Breite nur, soweit Platz ist.
+func fit(m: Mesh, want: float, spare: float) -> Vector3:
+	var b := m.get_aabb()
+	var x := maxf(-b.position.x, b.end.x)
+	var z := maxf(-b.position.z, b.end.z)
+	return Vector3(minf(want, (float(def.w) + spare) / x), want, minf(want, (float(def.d) + spare) / z))
+
+
 func cells() -> Array[Vector2i]:
 	var o: Array[Vector2i] = []
 	for y in size.y:

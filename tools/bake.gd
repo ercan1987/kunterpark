@@ -31,6 +31,31 @@ static func _shade_piece(k: MeshKit, up: float) -> void:
 		k.v[i].y -= up
 
 
+## Teile, die über die eigenen Felder hinausragten und auf Nachbarwegen lagen (gefunden mit free baupruef).
+## Modell: [ab |x|, bis |x|, bis z, so weit nach vorn]
+const TUCK := {"grow_puppet_3": [2.7, 9.0, -2.8, 1.0], "grow_whale_3": [0.0, 9.0, -4.1, 0.95], "croc_base": [5.5, 9.0, -5.4, 0.7], "croc_tail": [5.5, 9.0, -5.4, 0.7], "mark_jungle": [0.0, 0.4, -2.2, 0.55], "treetop_base": [3.1, 9.0, -3.95, 0.8], "skate_base": [0.0, 1.15, -3.7, 0.75], "grow_jumbo_3": [3.0, 9.0, -4.3, 0.7],
+	"grow_ape_2": [0.0, 1.1, -5.8, 0.6], "grow_bellswing_3": [3.3, 9.0, -3.9, 0.65], "grow_funnel_3": [3.6, 9.0, -4.1, 0.6], "grow_balloons_2": [0.0, 0.6, -4.8, 0.6], "grow_lambs_2": [3.9, 9.0, -4.7, 0.55],
+	"grow_snake_3": [2.6, 9.0, -4.2, 0.55], "grow_batswing_3": [1.7, 9.0, -3.9, 0.55], "grow_fennek_2": [3.8, 9.0, -4.2, 0.5]}
+## Zu lang geraten: [Achse, ab hier, Rest auf diesen Anteil gestaucht]
+const PRESS := {"bronto_base": [Vector3.AXIS_X, -5.6, 0.32], "lavaboat_base": [Vector3.AXIS_Z, -5.4, 0.35]}
+
+static func _tuck(all: Dictionary) -> void:
+	for n: String in TUCK:
+		if all.has(n):
+			var k: MeshKit = all[n]
+			var t: Array = TUCK[n]
+			for i in k.v.size():
+				if absf(k.v[i].x) >= t[0] and absf(k.v[i].x) <= t[1] and k.v[i].z <= t[2]:
+					k.v[i].z += t[3]
+	for n: String in PRESS:
+		if all.has(n):
+			var k: MeshKit = all[n]
+			var t: Array = PRESS[n]
+			for i in k.v.size():
+				if k.v[i][t[0]] < t[1]:
+					k.v[i][t[0]] = t[1] + (k.v[i][t[0]] - float(t[1])) * float(t[2])
+
+
 func _init() -> void:
 	var t := Time.get_ticks_msec()
 	var only := Array(OS.get_cmdline_user_args())     # nur Modelle, deren Name so anfängt
@@ -54,6 +79,7 @@ func _init() -> void:
 		all = Models.all()
 		for land: String in ["desert", "snow", "jungle", "cloud", "deep", "dino", "spuk", "xmas"]:
 			all.merge(Models.all(land))
+	_tuck(all)
 	var total := 0
 	var land_only := OS.get_environment("NURLAND")   # NURLAND=cloud: nur die Fassungen dieses Landes
 	for name: String in all:

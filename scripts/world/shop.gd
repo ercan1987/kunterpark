@@ -21,13 +21,14 @@ var _open := [0.0, 0.0]          ## Türen: 0 zu, 1 offen
 var _want := [0.0, 0.0]
 var _bounce := 0.0
 var _model: MeshInstance3D
-var _grow := 1.0
+var _grow := Vector3.ONE
 var _seller: Node3D              ## steht nur da, wenn die Bude läuft
 var _hop := 0.0
 
 
 func _build() -> void:
 	_model = part(id if def.cat == "game" else "shop_" + id)
+	_refit()
 	if ResourceLoader.exists("res://assets/meshes/seller_shop_%s.res" % id):
 		_seller = part("seller_shop_" + id, _model)
 	if id == "game_race":
@@ -48,8 +49,8 @@ func _build() -> void:
 
 
 func _refit() -> void:
-	_grow = 1.0 + 0.13 * (level - 1)
-	_model.scale = Vector3.ONE * _grow
+	_grow = fit(_model.mesh, 1.0 + 0.13 * (level - 1), 0.4)
+	_model.scale = _grow
 
 
 func tick(dt: float) -> void:
@@ -136,7 +137,7 @@ func counter() -> Vector3:
 
 
 func cabin_pos(i: int, z: float) -> Vector3:
-	return global_transform * Vector3([-0.4, 0.4][i] * _grow, 0.1 if z < 1.0 else 0.0, z)
+	return global_transform * Vector3([-0.4, 0.4][i] * _grow.x, 0.1 if z < 1.0 else 0.0, z)
 
 
 func served(paid := -1) -> void:

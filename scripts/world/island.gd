@@ -33,8 +33,43 @@ static func height(x: float, z: float, land: int, s: Vector3) -> float:
 	var q := maxf(absf(x) - 44.0 - g, -z - 44.0 - g * 2.0)
 	if q > 0.0 and z < 40.0:
 		var bump := 3.4 + 2.2 * sin(x * 0.11 + 1.0) * cos(z * 0.09) + 1.6 * sin(x * 0.05 - z * 0.07)
-		y += smoothstep(1.0, 17.0, q) * smoothstep(5.0, 22.0, e) * smoothstep(40.0, 20.0, z) * maxf(bump, 0.5) * float(STEEP[isle])
+		y += smoothstep(1.0, 17.0, q) * smoothstep(5.0, 22.0, e) * smoothstep(40.0, 20.0, z) * maxf(bump, 0.5) * float(STEEP[isle]) * Showplace.hill(isle, land, x, z)
 	return y
+
+
+static func step(land: int) -> float:
+	return 2.0 + land * 0.25
+
+
+## Höhe des wirklich gezeichneten Netzes. height() rechnet glatt, zwischen den Netzpunkten liegt der Boden aber gerade:
+## Wer etwas hinstellt, nimmt floor_at(), sonst schwebt es.
+static var _field := PackedFloat32Array()
+static var _of := ""
+static var _nx := 0
+static var _nz := 0
+
+static func floor_at(x: float, z: float, land: int) -> float:
+	var sh := shape(land)
+	var s := step(land)
+	if _of != isle + str(land):
+		_of = isle + str(land)
+		_nx = int((sh.x + R + 22.0) * 2.0 / s)
+		_nz = int((sh.y + R + 22.0) * 2.0 / s)
+		_field.resize((_nx + 1) * (_nz + 1))
+		for j in _nz + 1:
+			for i in _nx + 1:
+				_field[j * (_nx + 1) + i] = height((i - _nx * 0.5) * s, (j - _nz * 0.5) * s + sh.z, land, sh)
+	var u := x / s + _nx * 0.5
+	var v := (z - sh.z) / s + _nz * 0.5
+	var i := clampi(floori(u), 0, _nx - 1)
+	var j := clampi(floori(v), 0, _nz - 1)
+	u = clampf(u - i, 0.0, 1.0)
+	v = clampf(v - j, 0.0, 1.0)
+	var a := j * (_nx + 1) + i
+	if u + v < 1.0:
+		return _field[a] + u * (_field[a + 1] - _field[a]) + v * (_field[a + _nx + 1] - _field[a])
+	var d := _field[a + _nx + 2]
+	return d + (1.0 - u) * (_field[a + _nx + 1] - d) + (1.0 - v) * (_field[a + 1] - d)
 
 
 ## Netz um die Inselmitte herum.
@@ -42,7 +77,7 @@ static func build_island(land: int) -> ArrayMesh:
 	var sh := shape(land)
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var s := 2.0 + land * 0.25
+	var s := step(land)
 	var nx := int((sh.x + R + 22.0) * 2.0 / s)
 	var nz := int((sh.y + R + 22.0) * 2.0 / s)
 	for j in nz + 1:
