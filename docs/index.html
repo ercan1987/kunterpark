@@ -106,14 +106,14 @@ window.KP = {
 </script>
 <script>
 {
-const cfg = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":150757848,"index.wasm":32012415},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
-const ALL = 62805321;
+const cfg = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":150796192,"index.wasm":32012415},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
+const ALL = 62909296;
 const $ = q => document.querySelector(q);
 const fail = m => { $('#t').textContent = m; $('#b').style.display = 'none'; };
 // Spiel und Daten liegen gepackt auf dem Server (tools/pack.py) und werden hier ausgepackt.
 const http = window.fetch.bind(window);
 let got = 0;
-const LANDS = {"cloud": 9743007, "deep": 13604239, "desert": 8804724, "dino": 12243465, "jungle": 10586314, "musik_cloud": 6313496, "musik_deep": 7196199, "musik_desert": 7350253, "musik_dino": 7055037, "musik_home": 6678650, "musik_jungle": 7151294, "musik_snow": 6569212, "musik_spuk": 6630048, "musik_xmas": 6460898, "snow": 9021422, "spuk": 13610441, "xmas": 13834449};
+const LANDS = {"cloud": 9707915, "deep": 13569721, "desert": 8760130, "dino": 12208529, "jungle": 10557788, "musik_cloud": 6313496, "musik_deep": 7196199, "musik_desert": 7350253, "musik_dino": 7055037, "musik_home": 6678650, "musik_jungle": 7151294, "musik_snow": 6569212, "musik_spuk": 6630048, "musik_xmas": 6460898, "snow": 8989469, "spuk": 13573316, "xmas": 13798308};
 const load = async (name, size) => {       // size: ein Landespaket, der Ladebalken ist dann schon weg
 	for (let go = 0; ; go++) {
 		const before = got;
