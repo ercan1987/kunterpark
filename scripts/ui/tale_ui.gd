@@ -583,17 +583,18 @@ func _act(what: String, again: bool) -> void:
 			park.crowd.cheer_all()
 			Sfx.ui("huhu", 0.8)
 			stage.get_tree().create_timer(0.8).timeout.connect(func() -> void: Sfx.ui("fanfare", 0.7))
-		"letters":                         # die goldenen Buchstaben stehen nebeneinander: KNOPF
+		"letters":                         # die goldenen Buchstaben schweben nebeneinander: KNOPF
 			_drop_prop()
 			for i in 5:
-				_extra.push_back(_mesh("letter%d" % i, TaleStage.PLACE + Vector3(-1.05 + i * 0.52, 0, 1.25), 0.95))
-				Fx.burst(stage, TaleStage.PLACE + Vector3(-1.05 + i * 0.52, 0.9, 1.2), "stars", 0.7)
+				var at := TaleStage.PLACE + Vector3(-0.95 + i * 0.42, 1.20 + 0.07 * (2 - absi(i - 2)), 0.1)      # im Bogen über den Köpfen
+				_extra.push_back(_mesh("letter%d" % i, at, 0.74))
+				Fx.burst(stage, at + Vector3(0, 0.3, 0), "stars", 0.6)
 			Sfx.ui("jingles", 0.8)
 		"unwrap":                          # das Paket geht auf, darin leuchtet der Stern
 			for e in _extra:
 				e.queue_free()
 			_extra.clear()
-			_extra.push_back(_mesh("paket2", TaleStage.PLACE + Vector3(0.12, 0, 0.95), 0.80))
+			_extra.push_back(_mesh("paket2", TaleStage.PLACE + Vector3(0.12, 0, 0.95), 0.66))
 			for i in 5:
 				Fx.burst(stage, TaleStage.PLACE + Vector3(-1.7 + i * 0.85, 1.4 + 0.4 * (i % 2), 0.5), ["stars", "hearts", "stars", "confetti", "hearts"][i], 1.1)
 			park.crowd.cheer_all()

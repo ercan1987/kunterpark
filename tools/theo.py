@@ -62,7 +62,7 @@ REACT_ALL = [w for l in REACT.values() for w in l]
 
 
 REF_TEXT = 'Hallo, schön, dass du da bist! Ich bin Theo. Komm, ich zeig dir unseren Park. Das wird richtig schön, versprochen!'
-SAY = [('+1', 'plus eins'), ('„', ''), ('“', ''), ('HALT', 'Halt'), ('gaaanz', 'ganz'), ('laaa', 'la'), ('T-Rex', 'Tirex'), ('…', '...')]
+SAY = [('K, N, O, P und F', 'Ka, En, Oh, Pe und Eff'), ('+1', 'plus eins'), ('„', ''), ('“', ''), ('HALT', 'Halt'), ('gaaanz', 'ganz'), ('laaa', 'la'), ('T-Rex', 'Tirex'), ('…', '...')]
 
 
 def main():

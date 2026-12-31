@@ -84,7 +84,7 @@ const STOPS := [
 		"text": "Stell %s Bäume und Zuckerstangen auf!", "kind": "count", "of": ["tree", "pine", "palm", "cane"], "steps": [40, 90, 150], "size": 0, "seed": 1411, "money": 16000, "people": 60, "stars": 60, "gift": "trip_sledge"},
 	{"id": "x3", "land": "xmas", "name": "Die Spielzeugeisenbahn", "icon": "tracks", "say": "Unterm Christbaum fährt immer ein Zug im Kreis. Hier sollen alle selbst darin sitzen!",
 		"text": "Lass %s Gäste auf Schienen fahren!", "kind": "served", "of": {"group": "track"}, "steps": [80, 200, 380], "size": -1, "money": 70000, "only": {"ride": ["group:track"]}, "stars": 60, "gift": "trip_cracker"},
-	{"id": "x4", "land": "xmas", "name": "Der große Weihnachtsabend", "icon": "gift", "say": "Heute feiern alle zusammen, wirklich alle! Schaffst du es, dass jeder strahlt?",
+	{"id": "x4", "land": "xmas", "name": "Der Weihnachtsabend", "icon": "gift", "say": "Heute feiern alle zusammen, wirklich alle! Schaffst du es, dass jeder strahlt?",
 		"text": "Hab %s % gute Laune mit mindestens 300 Besuchern!", "kind": "mood", "of": 300, "steps": [70, 80, 90], "size": 1, "seed": 1413, "money": 50000, "people": 180, "crowd": 1.3, "stars": 76, "gift": "trip_santa"},
 ]
 ## Das kommt beim Park des Tages obendrauf.

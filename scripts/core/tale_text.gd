@@ -250,7 +250,7 @@ const S := {
 	],
 	"x3": [
 		["wicht", "Fünf Buchstaben! Du hast sie alle gefunden! Schnell, wir legen sie auf das Schild.", {"show": "paket", "p": 4, "m": 2}],
-		["theo", "Ich lese vor! Ein K. Ein N. Ein O. Ein P. Und ein F!", {"do": "letters", "p": 9, "m": 2}],
+		["theo", "Ich lese mal vor: K, N, O, P und F!", {"do": "letters", "p": 9, "m": 2}],
 		["wicht", "K, N, O, P, F. Moment mal. Das … das bin ja ich!", {"p": 8, "m": 1}],
 		["theo", "Das Geschenk war die ganze Zeit für dich, Knopf. Von uns allen!", {"p": 4, "m": 2}],
 		["wicht", "Für mich? Ich packe immer für alle ein. Und ihr habt an mich gedacht?", {"do": "unwrap", "p": 8, "m": 2}],

@@ -2472,7 +2472,7 @@ func durchlauf() -> void:
 	for m in [3, 7, 12, 17, 22, 30, 34, 40]: Game.mission = m; await erzaehlt("dl" if m == 7 else "")
 	Game.stars = 60; print("Kapitel ", range(Tale.CHAPTERS.size()).map(func(i): return Tale.state(i)), " Zeile: ", main.hud.tale.line_now())
 	for isle in ["desert", "snow", "jungle", "cloud", "deep", "dino", "spuk", "xmas"]:
-		Game.stars = 60; Game.money = 900000; print("Reise ", isle, " ", Game.travel(isle)); await _reload(); await get_tree().process_frame; main.hud.saves.close()
+		Game.stars = 99; Game.money = 9000000; print("Reise ", isle, " ", Game.travel(isle)); await _reload(); await get_tree().process_frame; main.hud.saves.close()
 		await get_tree().create_timer(1.0).timeout; Game.money = 50000
 		await erzaehlt("dl"); Game.mission = 3; await erzaehlt("dl" if isle in ["desert", "cloud"] else "")
 	print("Heim ", Game.travel("home")); await _reload(); main.hud.saves.close(); await get_tree().create_timer(1.0).timeout
@@ -2490,7 +2490,7 @@ func kapitelbilder() -> void:
 	if OS.get_environment("NUR") != "": L = {OS.get_environment("NUR"): L[OS.get_environment("NUR")]}
 	for isle in L:
 		if isle != "home":
-			Game.stars = 60; Game.money = 900000; print("Reise ", isle, " ", Game.travel(isle)); await _reload(); main.hud.saves.close(); await get_tree().create_timer(0.6).timeout
+			Game.stars = 99; Game.money = 9000000; print("Reise ", isle, " ", Game.travel(isle)); await _reload(); main.hud.saves.close(); await get_tree().create_timer(0.6).timeout
 		var ui: TaleUi = main.hud.tale
 		for e in L[isle]:
 			main.hud._show_game(false); main.hud._toasts.visible = false; Game.day_auto = false; Game.day = 0.26

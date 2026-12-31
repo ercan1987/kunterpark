@@ -89,7 +89,7 @@ func _ready() -> void:
 					mi.multimesh = mm
 					mi.material_override = cm
 					n.add_child(mi)
-				box = AABB(Vector3(-0.45, 0.30, -0.3), Vector3(0.90, 1.24, 0.6))
+				box = AABB(Vector3(-0.45, 0.30, -0.3), Vector3(0.90, 1.24 if id != "rare_zimt" else 1.42, 0.6))
 			"crew":
 				var ch := Park.make(id)
 				ch.setup(pk, id, Vector2i(18, 18), 0)

@@ -329,7 +329,8 @@ void fragment() {
 					k = w < 0.5 ? (m == 10.0 ? 0.1 : 0.9) : w < 1.5 ? 0.1 : w < 2.5 ? 0.3 : 0.5;
 					if (min(a.r, min(a.g, a.b)) > 0.85) { b = vec3(0.45, 0.62, 0.80); }   // auf Weiß sähe man helle Muster nicht
 				}
-				if (m == 10.0) { a = k < 0.6 ? b : a * 0.78; }
+				if (lp.y > 0.72) { }   // Hüte und Haare bleiben ohne Hemdmuster
+				else if (m == 10.0) { a = k < 0.6 ? b : a * 0.78; }
 				else if (k < 0.28) { a = mix(a, b, step(0.5, fract(lp.y * 11.0))); }
 				else if (k < 0.45) { a = mix(a, b, step(0.51, lp.y) * step(body_part, 0.5)); }
 				else if (k < 0.62 && body_part < 0.5) { vec2 q = fract(lp.xy * 13.0) - 0.5; a = mix(a, b, 1.0 - smoothstep(0.20, 0.26, length(q))); }

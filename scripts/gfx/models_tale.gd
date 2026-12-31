@@ -539,11 +539,13 @@ static func _things(o: Dictionary) -> void:
 		_letter(k, "KNOPF"[i], 0.66)
 		o["tale_letter%d" % i] = k
 	k = MeshKit.new()                      # das Geschenk ohne Namen, vorn hängt ein leeres Schild
+	k.push(Vector3.ZERO, Vector3.ZERO, Vector3.ONE * 0.74)
 	XmasKit.gift(k, Vector3(0, 0, 0), Vector3(0.95, 0.78, 0.85), XmasKit.RED, XmasKit.GOLD, 0.0)
 	k.push(Vector3(0.22, 0.52, 0.47), Vector3(-4, 0, -9)).paint(XmasKit.CREAM, 0.15).rbox(Vector3(0.52, 0.27, 0.03), 0.02, 1)
 	k.paint(Color("d9c4a0"), 0.1)
 	for i in 5:                                # helle Flecken, wo die Buchstaben klebten
 		k.push(Vector3(-0.18 + i * 0.09, 0, 0.016)).rbox(Vector3(0.055, 0.10, 0.006), 0.004, 1).pop()
+	k.pop()
 	k.pop()
 	o["tale_paket"] = k
 	k = MeshKit.new()                      # ausgepackt: Papier offen, darüber schwebt der leuchtende Stern voller Unterschriften
