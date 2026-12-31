@@ -200,8 +200,8 @@ void fragment() {
 	}
 	if (biome == 7) {   // Halloween: violette Erde, olivgrünes Moos, dicke Teppiche aus buntem Laub, hier und da Schleimpfützen
 		float mo = smoothstep(0.40, 0.62, n1 * 0.6 + n2 * 0.4);
-		vec3 soil = mix(vec3(0.52, 0.43, 0.60), vec3(0.66, 0.56, 0.70), smoothstep(0.2, 0.85, n2 * 0.6 + noise(p * 0.21 + 3.0) * 0.4));
-		vec3 moss = mix(vec3(0.50, 0.52, 0.36), vec3(0.68, 0.67, 0.40), smoothstep(0.2, 0.85, noise(p * 1.3 + 3.0)));
+		vec3 soil = mix(vec3(0.68, 0.58, 0.76), vec3(0.82, 0.72, 0.86), smoothstep(0.2, 0.85, n2 * 0.6 + noise(p * 0.21 + 3.0) * 0.4));
+		vec3 moss = mix(vec3(0.66, 0.71, 0.42), vec3(0.82, 0.83, 0.48), smoothstep(0.2, 0.85, noise(p * 1.3 + 3.0)));
 		col = mix(soil, moss, mo * 0.85) + (n3 - 0.5) * 0.04;
 		float away = smoothstep(26.0, 80.0, distance(CAMERA_POSITION_WORLD, wp));      // von weitem ein ruhiger Teppich statt Flimmern
 		float carpet = smoothstep(0.46, 0.68, noise(p * 0.10 + 33.0) * 0.7 + n2 * 0.3);

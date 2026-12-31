@@ -4785,9 +4785,9 @@ func raupen() -> void:
 						_:
 							c = e._train[2].global_position; var fw: Vector3 = e._train[2].global_basis.z; off = fw.cross(Vector3.UP).normalized() * (6.5 if pics != 2 else -6.5) + fw * 5.0 + Vector3(0, 2.0, 0)
 					main.rig.cam.global_position = c + off; main.rig.cam.look_at(c); main.park.crowd.draw(); await shot("bk_%s_%d" % [id, pics], 3)
-					if pics == 3:
+					if pics > 0:
 						var st: Transform3D = e.eye_seat(0); main.rig.cam.fov = 70
-						main.rig.cam.global_transform = Transform3D(st.basis, st * e.cam_off).looking_at(st * e.cam_off + st.basis.z * 5.0); await shot("bk_%s_i" % id, 2)
+						main.rig.cam.global_transform = Transform3D(st.basis, st * e.cam_off).looking_at(st * e.cam_off + st.basis.z * 5.0); Engine.time_scale = 0.0; await shot("bk_%s_i%s" % [id, ["", "1", "2", ""][pics]], 2); Engine.time_scale = 1.0      # sonst fährt der Zug während des Fotos weiter
 					pics += 1
 		if see:
 			main.rig.cam.fov = 42; var c2 := e.position + Vector3(0, 4, -9); main.rig.cam.global_position = c2 + Vector3(16, 17, 34); main.rig.cam.look_at(c2); await shot("bk_%s_w" % id, 3)

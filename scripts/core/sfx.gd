@@ -23,6 +23,7 @@ const TAKES := {
 	"alarm": 2, "done": 5, "sparkle": 3, "tada": 3, "drumroll": 1, "uh": 2, "disco": 1, "boing": 4, "slideup": 3, "slidedown": 3, "troet": 3,
 	"whalecall": 2, "womp": 1,
 	"roar": 4, "rawr": 5, "stomp": 4, "volcano": 4,        # Dinoland (tools/sounds_dino.py)
+	"owl": 3, "purr": 3, "huhu": 4, "haunt": 4,            # Halloweenland (tools/sounds_spuk.py)
 	# dritte Lieferung (tools/sounds3.py)
 	"scream": 9, "woo": 7, "woah": 3, "kidslaugh": 9, "hooray": 5, "fair": 4, "cafe": 3, "lift": 4, "hiss": 4, "latch": 4, "wheels": 4, "popcorn": 3, "fryer": 4,
 	"icecubes": 5, "milk": 3, "balloonpop": 4, "burp": 6, "yawn": 4, "crunch": 7, "squeaktoy": 5, "rocket": 1, "crackle": 4, "windchime": 5, "thunderfar": 4, "macaw": 1, "monkey": 1,
@@ -34,7 +35,7 @@ const WAIT := {
 	"clack": 0.5, "break": 3.0, "bell": 9.0, "horn": 20.0, "bus": 8.0, "coin": 2.2, "paper": 2.0, "camera": 4.0, "door": 1.0, "bin": 2.0,
 	"bump": 1.4, "boom": 0.35, "step": 0.2, "grass": 0.2, "boo": 8.0, "sweep": 1.2, "pop": 1.5, "place": 1.5, "fixed": 3.0, "cash": 6.0, "drawer": 4.0, "printer": 6.0,
 	"sneeze": 6.0, "eat": 2.0, "pour": 2.5, "snore": 3.5, "cry": 3.5, "sigh": 5.0, "tap": 3.0, "knock": 4.0, "bark": 2.5, "meow": 2.5, "croak": 5.0, "rooster": 60.0,
-	"wind": 9.0, "jungle": 9.0, "deep": 9.0, "gulls": 14.0, "stream": 5.0, "fire": 5.0, "motor": 3.0, "washer": 3.2, "propeller": 3.0, "steam": 2.6, "disco": 6.0, "evil": 7.0, "laughs": 7.0, "toot": 7.0, "whalecall": 7.0, "roar": 9.0, "rawr": 3.5, "stomp": 0.8, "volcano": 9.0,
+	"wind": 9.0, "jungle": 9.0, "deep": 9.0, "gulls": 14.0, "stream": 5.0, "fire": 5.0, "motor": 3.0, "washer": 3.2, "propeller": 3.0, "steam": 2.6, "disco": 6.0, "evil": 7.0, "laughs": 7.0, "toot": 7.0, "whalecall": 7.0, "roar": 9.0, "rawr": 3.5, "stomp": 0.8, "volcano": 9.0, "owl": 9.0, "purr": 6.0, "huhu": 4.0, "haunt": 9.0,
 	"cow": 9.0, "sheep": 9.0, "pig": 8.0, "hen": 8.0, "duck": 5.0, "crow": 10.0, "clocktick": 9.0, "churchbell": 60.0, "robo": 8.0, "troet": 4.5, "slideup": 5.0, "slidedown": 4.0, "sizzle": 4.0, "typing": 4.0, "can": 2.0,
 	"scream": 2.6, "woo": 2.4, "woah": 6.0, "kidslaugh": 3.0, "hooray": 7.0, "lift": 1.1, "hiss": 2.0, "latch": 0.5, "wheels": 3.0, "popcorn": 5.0, "fryer": 4.0, "icecubes": 2.0, "milk": 5.0, "burp": 5.0, "yawn": 8.0, "crunch": 1.6, "squeaktoy": 3.0,
 	"rocket": 0.8, "crackle": 1.6, "windchime": 14.0, "thunderfar": 12.0, "macaw": 9.0, "monkey": 14.0, "wrench": 0.6, "wheel": 2.0, "baby": 9.0, "gallop": 1.8, "cancrash": 0.6, "register": 5.0, "windup": 5.0, "dunk": 1.4, "quack": 5.0,
@@ -43,7 +44,7 @@ const WAIT := {
 ## Stimmen lassen sich gegenseitig kurz ausreden, sonst redet alles durcheinander.
 const VOICES := ["giggle", "cheer", "whee", "ooh", "clap", "sick", "yay", "cry", "sigh", "sneeze", "scream", "woo", "woah", "kidslaugh", "hooray", "burp", "yawn", "baby"]
 ## Wie weit ein Ton im Vergleich zu normalen Tönen trägt.
-const FAR := {"whistle": 1.2, "whee": 1.25, "cheer": 1.2, "horn": 1.8, "boom": 5.0, "break": 1.4, "bell": 1.1, "step": 0.6, "coin": 0.6, "paper": 0.6, "door": 0.7, "pop": 0.6, "eat": 0.55, "sigh": 0.6, "snore": 0.6, "sneeze": 0.7, "pour": 0.65, "tap": 0.6, "zip": 0.5, "knock": 0.8, "flush": 0.75, "plane": 2.6, "car": 1.6, "honk": 1.6, "rooster": 1.6, "applause": 1.2, "toot": 1.4, "whalecall": 1.2, "evil": 1.1, "can": 0.6, "sip": 0.5, "sizzle": 0.6, "clink": 0.7, "typing": 0.6, "propeller": 1.3, "churchbell": 4.0, "roar": 1.4, "stomp": 0.9, "scream": 1.7, "woo": 1.4, "hooray": 1.3, "kidslaugh": 1.0, "lift": 0.9, "latch": 0.6, "wheels": 1.2, "popcorn": 0.6, "fryer": 0.6, "icecubes": 0.5, "milk": 0.6, "burp": 0.6, "yawn": 0.55, "crunch": 0.5, "squeaktoy": 0.6, "rocket": 4.0, "crackle": 5.0, "windchime": 0.8, "thunderfar": 9.0, "wrench": 0.7, "wheel": 0.7, "baby": 0.6, "gallop": 1.2, "cancrash": 0.8, "register": 0.6, "windup": 0.6}
+const FAR := {"whistle": 1.2, "whee": 1.25, "cheer": 1.2, "horn": 1.8, "boom": 5.0, "break": 1.4, "bell": 1.1, "step": 0.6, "coin": 0.6, "paper": 0.6, "door": 0.7, "pop": 0.6, "eat": 0.55, "sigh": 0.6, "snore": 0.6, "sneeze": 0.7, "pour": 0.65, "tap": 0.6, "zip": 0.5, "knock": 0.8, "flush": 0.75, "plane": 2.6, "car": 1.6, "honk": 1.6, "rooster": 1.6, "applause": 1.2, "toot": 1.4, "whalecall": 1.2, "evil": 1.1, "can": 0.6, "sip": 0.5, "sizzle": 0.6, "clink": 0.7, "typing": 0.6, "propeller": 1.3, "churchbell": 4.0, "roar": 1.4, "stomp": 0.9, "owl": 1.2, "purr": 0.5, "huhu": 1.0, "scream": 1.7, "woo": 1.4, "hooray": 1.3, "kidslaugh": 1.0, "lift": 0.9, "latch": 0.6, "wheels": 1.2, "popcorn": 0.6, "fryer": 0.6, "icecubes": 0.5, "milk": 0.6, "burp": 0.6, "yawn": 0.55, "crunch": 0.5, "squeaktoy": 0.6, "rocket": 4.0, "crackle": 5.0, "windchime": 0.8, "thunderfar": 9.0, "wrench": 0.7, "wheel": 0.7, "baby": 0.6, "gallop": 1.2, "cancrash": 0.8, "register": 0.6, "windup": 0.6}
 const CFG := "user://ton.cfg"
 const LEVELS := [0.0, 0.35, 0.65, 1.0]
 const SLOT := 300.0                ## alle fünf Minuten das nächste Lied
@@ -107,7 +108,7 @@ func _ready() -> void:
 	_space(_roll)
 	add_child(_mouth)
 	_mouth.finished.connect(_next_word)
-	for n: String in ["birds", "sea", "crickets", "crowd", "rain", "wind", "jungle", "cicada", "deep", "volcano", "fair"]:
+	for n: String in ["birds", "sea", "crickets", "crowd", "rain", "wind", "jungle", "cicada", "deep", "volcano", "haunt", "fair"]:
 		var p := AudioStreamPlayer.new()
 		p.volume_db = -60.0
 		add_child(p)
@@ -549,13 +550,14 @@ func _nature(dt: float, run: bool) -> void:
 	else:
 		coast = 0.5
 	var want := {
-		"birds": 0.0 if dark or raining else lerpf(0.22, 0.3, far) * float({"desert": 0.25, "snow": 0.4, "jungle": 0.5, "cloud": 0.0, "deep": 0.0, "dino": 0.3}.get(Game.isle, 1.0)),
-		"crickets": 0.3 * float({"snow": 0.0, "cloud": 0.0, "deep": 0.0}.get(Game.isle, 1.0)) if dark and not raining else 0.0,
+		"birds": 0.0 if dark or raining else lerpf(0.22, 0.3, far) * float({"desert": 0.25, "snow": 0.4, "jungle": 0.5, "cloud": 0.0, "deep": 0.0, "dino": 0.3, "spuk": 0.15}.get(Game.isle, 1.0)),
+		"crickets": 0.3 * float({"snow": 0.0, "cloud": 0.0, "deep": 0.0, "spuk": 0.0}.get(Game.isle, 1.0)) if dark and not raining else 0.0,
 		"wind": float({"desert": 0.34, "snow": 0.4, "cloud": 0.36, "deep": 0.0}.get(Game.isle, 0.06)) * lerpf(0.7, 1.0, far),
 		"jungle": 0.42 if Game.isle == "jungle" and not raining else 0.0,
 		"cicada": 0.2 if Game.isle in ["desert", "jungle", "dino"] and not raining else 0.0,
 		"deep": 0.5 if Game.isle == "deep" else 0.0,
 		"volcano": 0.42 if Game.isle == "dino" else 0.0,
+		"haunt": 0.46 if Game.isle == "spuk" and not raining else 0.0,
 		"sea": 0.5 * coast * float(Game.isle != "deep"),
 		"crowd": 0.55 * clampf(people / 28.0, 0.0, 1.0) * lerpf(1.0, 0.45, far),
 		"fair": 0.4 * clampf((people - 12.0) / 30.0, 0.0, 1.0) * lerpf(1.0, 0.6, far) * float(not dark),
@@ -570,7 +572,7 @@ func _nature(dt: float, run: bool) -> void:
 			continue
 		a.t -= dt * (1.0 if v > 0.02 else 0.0)
 		if a.t <= 0.0:
-			a.t = {"birds": randf_range(7.0, 24.0), "sea": randf_range(2.0, 9.0), "crickets": randf_range(5.0, 14.0), "crowd": randf_range(3.0, 10.0), "rain": 0.05, "wind": randf_range(3.0, 12.0), "jungle": randf_range(2.0, 8.0), "cicada": randf_range(8.0, 22.0), "deep": randf_range(1.0, 5.0), "volcano": randf_range(4.0, 12.0), "fair": randf_range(5.0, 16.0)}[n]
+			a.t = {"birds": randf_range(7.0, 24.0), "sea": randf_range(2.0, 9.0), "crickets": randf_range(5.0, 14.0), "crowd": randf_range(3.0, 10.0), "rain": 0.05, "wind": randf_range(3.0, 12.0), "jungle": randf_range(2.0, 8.0), "cicada": randf_range(8.0, 22.0), "deep": randf_range(1.0, 5.0), "volcano": randf_range(4.0, 12.0), "haunt": randf_range(3.0, 11.0), "fair": randf_range(5.0, 16.0)}[n]
 			p.stream = _take(n)
 			p.pitch_scale = randf_range(0.94, 1.06)
 			p.volume_db = linear_to_db(maxf(0.001, v))

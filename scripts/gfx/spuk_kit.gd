@@ -6,7 +6,7 @@ extends RefCounted
 const M := preload("res://scripts/gfx/models.gd")
 const ORANGE := Color("f5872e")
 const RUSTY := Color("d8602a")
-const NIGHT := Color("4a3a78")
+const NIGHT := Color("6d58b4")
 const PLUM := Color("7c55b8")
 const LILAC := Color("b795e8")
 const SLIME := Color("9be04a")
@@ -15,7 +15,7 @@ const PINK := Color("ff8fc0")
 const CREAM := Color("fff4e0")
 const GOLD := Color("ffc93c")
 const GLOW := Color("ffd76a")
-const INK := Color("3b3050")
+const INK := Color("5d5088")
 const STEM := Color("7d9a45")
 const COATS := [ORANGE, PLUM, SLIME, TEAL, PINK, GOLD, LILAC]
 
@@ -221,7 +221,7 @@ static func broom(k: MeshKit, a: Vector3, b: Vector3, r := 0.05, wood := Color("
 
 
 ## Hexenkessel mit blubberndem Schleim, Boden auf y = 0
-static func cauldron(k: MeshKit, p: Vector3, r: float, slime := SLIME, c := Color("4c4660"), legs := true, foam := true) -> void:
+static func cauldron(k: MeshKit, p: Vector3, r: float, slime := SLIME, c := Color("776fa8"), legs := true, foam := true) -> void:
 	k.push(p, Vector3.ZERO, Vector3.ONE * r)
 	k.paint(c, 0.6).lathe([Vector2(0, 0.10), Vector2(0.55, 0.12), Vector2(0.92, 0.42), Vector2(1.0, 0.80), Vector2(0.86, 1.18), Vector2(0.80, 1.28), Vector2(0.98, 1.34), Vector2(0.98, 1.46), Vector2(0.82, 1.46), Vector2(0.76, 1.30), Vector2(0, 1.28)], 28)
 	k.paint(slime, 0.8, 0.45).push(Vector3(0, 1.30, 0)).lathe([Vector2(0.80, 0), Vector2(0.55, 0.06), Vector2(0, 0.09)], 24).pop()

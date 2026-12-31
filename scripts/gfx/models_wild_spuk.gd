@@ -6,7 +6,7 @@ extends RefCounted
 const W := preload("res://scripts/gfx/models_wild.gd")
 const K := preload("res://scripts/gfx/spuk_kit.gd")
 const M := preload("res://scripts/gfx/models.gd")
-const B0 := Color("4a3658")          ## Rinde
+const B0 := Color("6a5082")          ## Rinde
 const B1 := Color("6e5274")
 const L0 := Color("b8451f")          ## Laub
 const L1 := Color("f07f28")
@@ -353,7 +353,7 @@ static func _house() -> MeshKit:                   ## Hexenhaus: krumm, bunt, mi
 
 static func _bigcat() -> MeshKit:                  ## Riesenkatze mit Hut schaut über den Zaun, 11 hoch
 	var k := MeshKit.new()
-	K.cat(k, Vector3.ZERO, 6.4, Color("453a63"), 0, 0.0, K.GOLD)
+	K.cat(k, Vector3.ZERO, 6.4, Color("665990"), 0, 0.0, K.GOLD)
 	K.hat(k, Vector3(0.35, 9.35, 0.45), 1.45, K.PLUM, K.ORANGE, 1.0, Vector3(-6, 20, -12))
 	k.paint(K.RUSTY, 0.3).push(Vector3(0, 4.55, 0.55), Vector3(14, 0, 0)).torus(1.75, 0.30, 26, 8).pop()
 	K.pumpkin(k, Vector3(0, 3.35, 2.15), 0.55, K.ORANGE, 1)
@@ -473,7 +473,7 @@ static func _cliff() -> MeshKit:
 		for i in 6:
 			W.rockball(k, Vector3(float(f[0]) + (i - 2.5) * 1.9, 2.4 + 0.5 * sin(i * 2.0), 8.8 - 0.5 * absf(i - 2.5)), Vector3(2.0, 5.6, 2.2), S0.lerp(S1, 0.4 * (i % 2)), i * 1.7 + float(f[0]), 9, P1)
 		k.push(Vector3(f[0], 5.6, 7.6), Vector3(14, 0, 0))
-		K.cauldron(k, Vector3.ZERO, 2.9, K.SLIME, Color("4c4660"), false, false)
+		K.cauldron(k, Vector3.ZERO, 2.9, K.SLIME, Color("776fa8"), false, false)
 		k.pop()
 	W.sheet(k, 40, 4, func(u: float, w: float) -> Vector3:      # Schleimteich
 		var a := u * TAU

@@ -2,10 +2,10 @@ class_name Actor
 extends Node3D
 ## Eine Figur der Geschichte: steht, geht, winkt und spricht.
 
-const SIZE := {"trudel": 1.22, "gerti": 1.26, "uhu": 1.08, "fennek": 1.0, "pinguin": 0.88, "faultier": 1.08, "schaf": 1.0, "krake": 1.02, "rexi": 0.92, "du": 0.98, "dachs": 0.98, "theo": 0.94}
+const SIZE := {"trudel": 1.22, "gerti": 1.26, "uhu": 1.08, "fennek": 1.0, "pinguin": 0.88, "faultier": 1.08, "schaf": 1.0, "krake": 1.02, "rexi": 0.92, "geist": 0.90, "du": 0.98, "dachs": 0.98, "theo": 0.94}
 ## Kleid oder Fell, Haut, Hose
 const DRESS := {"trudel": [Color("7fb0a8"), 0.1, 0.8], "gerti": [Color("d86f9c"), 0.02, 0.8], "uhu": [Color("a5764e"), 0.0, 0.3], "fennek": [Color("eeb877"), 0.0, 0.3],
-	"pinguin": [Color("46557c"), 0.0, 0.3], "faultier": [Color("b39878"), 0.0, 0.3], "schaf": [Color("f3e6dc"), 0.0, 0.3], "krake": [Color("a98be0"), 0.0, 0.3], "rexi": [Color("8cc05e"), 0.0, 0.3], "du": [Color.WHITE, 0.3, 0.3], "dachs": [Color("8f8a99"), 0.6, 0.62],
+	"pinguin": [Color("46557c"), 0.0, 0.3], "faultier": [Color("b39878"), 0.0, 0.3], "schaf": [Color("f3e6dc"), 0.0, 0.3], "krake": [Color("a98be0"), 0.0, 0.3], "rexi": [Color("8cc05e"), 0.0, 0.3], "geist": [Color("fbf6ff"), 0.0, 0.3], "du": [Color.WHITE, 0.3, 0.3], "dachs": [Color("8f8a99"), 0.6, 0.62],
 	"theo": [ModelsTheo.FUR, 0.0, 0.3],
 	"kid_trudel": [Color("7fb0a8"), 0.1, 0.8], "kid_gerti": [Color("e58fb4"), 0.02, 0.8]}
 

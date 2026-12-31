@@ -214,7 +214,7 @@ static func _stone(k: MeshKit, p: Vector3, yaw: float, kind: int, c: Color) -> v
 
 static func _parts(o: Dictionary) -> void:
 	# dunkler Gang vor dem ersten und hinter dem letzten Zimmer
-	for fun in 8:
+	for fun in 9:
 		var s: Array = [[Color("4a3f6b"), Color("54487a"), Color("6a4a3c"), Color("564a63"), Color("4b4058"), Color("3a3157")],
 			[Color("ffc86b"), Color("ff9d7a"), Color("5fb8c9"), Color("fff1d6"), Color("f59ab8"), Color("f6e3c2")],
 			[Color("b98058"), Color("c48b62"), Color("9a6048"), Color("ecd2a0"), Color("dcbf8c"), Color("8a5a42")],
@@ -222,7 +222,8 @@ static func _parts(o: Dictionary) -> void:
 			[Color("a3a78c"), Color("adb196"), Color("7a7d66"), Color("bcb698"), Color("a9a386"), Color("6f7660")],
 			[Color("cfc4f0"), Color("d9d0f5"), Color("c9b0ee"), Color("f3edfb"), Color("e6def8"), Color("a99ad8")],
 			[Color("c99a6e"), Color("d1a47a"), Color("8f6546"), Color("d8b48a"), Color("cba67c"), Color("8a6248")],
-			[Color("cf9d74"), Color("d9a981"), Color("a87450"), Color("e6c290"), Color("dcb682"), Color("9a6a4c")]][fun]
+			[Color("cf9d74"), Color("d9a981"), Color("a87450"), Color("e6c290"), Color("dcb682"), Color("9a6a4c")],
+			[Color("d8b4e0"), Color("dfbfe6"), Color("9d7dc0"), Color("c8a6d8"), Color("b893cb"), Color("8467ac")]][fun]
 		var k := MeshKit.new()
 		for i in 3:
 			k.paint(s[3 + i % 2], 0.3)
@@ -238,7 +239,9 @@ static func _parts(o: Dictionary) -> void:
 		if fun != 1:
 			k.paint(M.GOLD, 0.6).tube([Vector3(0, 0.05, -6), Vector3(0, 0.05, 0)], 0.05, 5, false)
 		for side: float in [-1.0, 1.0]:
-			if fun == 7:
+			if fun == 8:
+				DressSpuk.lantern(k, Vector3(side * 1.35, 2.8, -3), 1.5, 1 + int(side > 0))
+			elif fun == 7:
 				DressDino.lantern(k, Vector3(side * 1.35, 2.8, -3), 1.5)
 			elif fun == 6:
 				DressDeep.lantern(k, Vector3(side * 1.35, 2.8, -3), 1.5, [DressDeep.PINK, DressDeep.AQUA][int(side > 0)])
@@ -263,7 +266,7 @@ static func _parts(o: Dictionary) -> void:
 		o["house_end%d" % fun] = k
 		# Türflügel, Angel links
 		k = MeshKit.new()
-		var dc: Color = [Color("7b4f3a"), Color("ff7f8a"), Color("3f9f9c"), Color("b9404f"), Color("4a9a55"), Color("8fb8ec"), Color("3f9fa6"), Color("9a6a42")][fun]
+		var dc: Color = [Color("7b4f3a"), Color("ff7f8a"), Color("3f9f9c"), Color("b9404f"), Color("4a9a55"), Color("8fb8ec"), Color("3f9fa6"), Color("9a6a42"), Color("d8602a")][fun]
 		k.paint(dc, 0.35).push(Vector3(0.66, 1.46, 0)).rbox(Vector3(1.3, 2.9, 0.1), 0.04, 1).pop()
 		for y: float in [0.8, 2.1]:
 			k.paint(dc.lightened(0.14), 0.4).push(Vector3(0.66, y, 0)).rbox(Vector3(0.9, 0.95, 0.16), 0.05, 1).pop()

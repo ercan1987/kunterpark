@@ -81,6 +81,7 @@ static func all(where := "") -> Dictionary:
 	ModelsDino.add(o)
 	ModelsDino2.add(o)
 	ModelsSpuk.add(o)
+	ModelsSpuk2.add(o)
 	ModelsWild.add(o)
 	for name: String in o:   # Mützen, Werkzeug und Kleider sind nach der alten Figur gebaut und rücken an die neue
 		var g: MeshKit = o[name]

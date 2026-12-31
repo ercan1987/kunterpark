@@ -10,7 +10,7 @@ const L := preload("res://scripts/gfx/models_wild.gd")
 
 
 const CAT_BACK := 2.72               ## Buckelkatze: Sitzhöhe, Hals und Schwanzansatz
-const CAT_NECK := Vector3(0, 3.05, 1.55)
+const CAT_NECK := Vector3(0, 2.72, 1.70)
 const CAT_TAIL := Vector3(0, 2.75, -1.55)
 const KETTLE := Vector3(0.9, 0, -3.1)      ## Schleimfahrt: Mitte des Riesenkessels
 
@@ -58,6 +58,7 @@ static func _new(o: Dictionary, n: String) -> MeshKit:
 ## Boden unter der Bahn: lila Dielen, am Rand schiefe Latten, Kürbisse, Kerzen und Leuchtpilze
 static func floor_(k: MeshKit, w: float, d: float, c := Color("a893bd")) -> void:
 	k.paint(c, 0.05).push(Vector3(0, 0.05, -1.0)).rbox(Vector3(w * 2.0 - 0.16, 0.12, d * 2.0 - 2.1), 0.055, 1).pop()
+	K.fine = 0.5
 	var hw := w - 0.24
 	var z0 := -d + 0.24
 	var z1 := d - 2.2
@@ -74,6 +75,7 @@ static func floor_(k: MeshKit, w: float, d: float, c := Color("a893bd")) -> void
 				3: K.candle(k, p, 0.34 + 0.10 * (n % 2), 0.085, [K.CREAM, K.LILAC, K.ORANGE.lightened(0.3)][n / 7 % 3])
 				5: K.shroom(k, p, 0.50, [K.TEAL, K.PINK, K.SLIME][n / 7 % 3], sin(n * 2.0) * 12.0)
 				_: k.paint([W.WOOD, W.WOOD2, W.WOOD3][n % 3], 0.1).push(p + Vector3(0, 0.26, 0), Vector3(sin(n * 1.7) * 5, 0, sin(n * 2.3) * 7)).rbox(Vector3(0.09, 0.56, 0.30) if side < 2 else Vector3(0.30, 0.56, 0.09), 0.03, 1).pop()
+	K.fine = 1.0
 
 
 ## Polsterbank mit Bügel, Sitzfläche bei p, schaut nach +z
@@ -174,7 +176,7 @@ static func _kettles(o: Dictionary) -> void:
 	for i in 3:
 		var c: Color = [K.PLUM, K.ORANGE, Color("5a9a3a")][i]
 		k = _new(o, "kettles_car%d" % i)
-		k.paint(Color("5b5274"), 0.55).lathe([Vector2(0.30, 0), Vector2(0.72, 0.08), Vector2(0.94, 0.34), Vector2(0.96, 0.62), Vector2(0.88, 0.78), Vector2(1.0, 0.84), Vector2(1.0, 0.93), Vector2(0.85, 0.93), Vector2(0.80, 0.66), Vector2(0.72, 0.42), Vector2(0, 0.40)], 28)
+		k.paint(Color("8a80bc"), 0.55).lathe([Vector2(0.30, 0), Vector2(0.72, 0.08), Vector2(0.94, 0.34), Vector2(0.96, 0.62), Vector2(0.88, 0.78), Vector2(1.0, 0.84), Vector2(1.0, 0.93), Vector2(0.85, 0.93), Vector2(0.80, 0.66), Vector2(0.72, 0.42), Vector2(0, 0.40)], 28)
 		k.paint(c, 0.4).push(Vector3(0, 0.73, 0)).torus(0.955, 0.055, 28, 7).pop()
 		for g: float in [-1.0, 1.0]:
 			k.paint(K.GOLD, 0.7).push(Vector3(g * 1.0, 0.58, 0), Vector3(0, 0, 90)).torus(0.15, 0.04, 14, 6).pop()
@@ -190,7 +192,7 @@ static func _kettles(o: Dictionary) -> void:
 # --- Buckelkatze ------------------------------------------------------------------------------------------------------
 
 static func _hisscat(o: Dictionary) -> void:
-	var c := Color("51456f")
+	var c := Color("7a68b4")
 	var k := _new(o, "hisscat_base")
 	W.queue(k, 5, 4, M.LILAC, M.SUN)
 	floor_(k, 5, 4)
@@ -217,9 +219,9 @@ static func _hisscat(o: Dictionary) -> void:
 			k.paint(c.lightened(0.10), 0.2).push(Vector3(g * 0.88, 3.02, z), Vector3(0, 0, -g * 34)).lathe([Vector2(0.17, -0.08), Vector2(0, 0.42)], 7).pop()
 	k = _new(o, "hisscat_head")
 	k.paint(K.RUSTY, 0.3).push(Vector3(0, -0.10, 0.05), Vector3(62, 0, 0)).torus(0.66, 0.13, 26, 8).pop()
-	K.cat_head(k, Vector3(0, 0.42, 0.62), 1.85, c, K.GOLD)
-	K.hat(k, Vector3(0, 1.10, 0.52), 0.52, K.NIGHT, K.ORANGE, 1.0, Vector3(-8, 0, -10))
-	K.pumpkin(k, Vector3(0, -0.72, 0.72), 0.24, K.ORANGE, 1, 0.0, true, 30)
+	K.cat_head(k, Vector3(0, 0.22, 0.72), 1.75, c, K.GOLD)
+	K.hat(k, Vector3(0.34, 0.84, 0.70), 0.30, K.NIGHT, K.ORANGE, 1.0, Vector3(-4, 0, -20))
+	K.pumpkin(k, Vector3(0, -0.78, 0.78), 0.24, K.ORANGE, 1, 0.0, true, 30)
 	k = _new(o, "hisscat_tail")
 	k.paint(c, 0.3)
 	K.hose(k, [Vector3(0, -0.15, 0.2), Vector3(0, 0.35, -0.65), Vector3(0.1, 1.35, -0.95), Vector3(-0.1, 2.30, -0.70), Vector3(0.15, 3.05, -0.95)], [0.40, 0.34, 0.30, 0.26, 0.12], 12)
@@ -304,7 +306,7 @@ static func _spinni(o: Dictionary) -> void:
 		var q: Color = [K.ORANGE, K.SLIME.darkened(0.12), K.PINK, K.TEAL][i]
 		k = _new(o, "spinni_car%d" % i)
 		for g: float in [-1.0, 1.0]:
-			k.paint(K.CREAM, 0.4).tube([Vector3(0, -0.02, 0), Vector3(g * 0.42, -0.10, -0.10), Vector3(g * 0.66, -0.55, -0.06)], 0.035, 6)
+			k.paint(K.CREAM, 0.4).tube([Vector3(0.95, 0.0, 0), Vector3(0.93, -0.18, g * 0.16), Vector3(0.62, -0.42, g * 0.42)], 0.045, 6)
 		k.paint(q, 0.4).push(Vector3(0, -1.0, 0)).lathe([Vector2(0.26, 0), Vector2(0.62, 0.12), Vector2(0.78, 0.40), Vector2(0.80, 0.62), Vector2(0.70, 0.62), Vector2(0.64, 0.38), Vector2(0, 0.34)], 24).pop()
 		k.paint(K.CREAM, 0.4).push(Vector3(0, -0.40, 0)).torus(0.75, 0.055, 24, 6).pop()
 		bench(k, Vector3(0, -0.42, -0.08), 0.96, K.CREAM.lerp(q, 0.35))
@@ -442,7 +444,17 @@ static func _ghosttrain(o: Dictionary) -> void:
 	for q: Array in [[-0.17, 1.0, 180.0], [0.17, 1.0, 180.0], [0.0, 0.36, 0.0]]:                     # Zähnchen
 		k.push(Vector3(q[0], q[1], sqrt(maxf(0.0, 0.97 - float(q[0]) * float(q[0])))), Vector3(0, 0, q[2])).rbox(Vector3(0.12, 0.17, 0.07), 0.025, 1).pop()
 	k.paint(K.STEM, 0.2)
-	K.hose(k, [Vector3(0, 1.36, 0), Vector3(0.03, 1.62, 0.01), Vector3(0.14, 1.82, 0.04), Vector3(0.30, 1.90, 0.08)], [0.21, 0.13, 0.11, 0.13], 10)
+	K.hose(k, [Vector3(0, 1.43, 0), Vector3(0.03, 1.62, 0.01), Vector3(0.14, 1.82, 0.04), Vector3(0.30, 1.90, 0.08)], [0.21, 0.13, 0.11, 0.13], 10)
+	k.push(Vector3.ZERO, Vector3(0, -90, 0))           # zweites Gesicht zum Weg hin
+	k.paint(K.GLOW, 0.4, 1.25)
+	for g: float in [-1.0, 1.0]:
+		K._dot(k, g * 0.36, 0.665, 0.15, 0.16)
+	K._on(k, [[-0.58, 0.50], [-0.40, 0.41], [-0.15, 0.37], [0.15, 0.37], [0.40, 0.41], [0.58, 0.50]], 0.075)
+	k.pop()
+	for i in 4:                                        # drinnen hängen Laternen, Fledermäuse gucken zu
+		var z := -0.55 + i * 0.36
+		K.pumpkin(k, Vector3(0.30 * (1.0 if i % 2 else -1.0), 1.03, z), 0.075, K.GOLD, 1, 180.0, true, 20)
+		K.bat(k, Vector3(0.52 * (-1.0 if i % 2 else 1.0), 0.92, z), 0.16, K.PLUM, true, Vector3(0, 180, 0))
 	k.pop()
 	K.ghost(k, Vector3(-5.6, 0.2, 0.2), 1.05, K.CREAM, 1, true, 40.0)
 	K.cat(k, Vector3(1.6, 4.62, -1.0), 0.95, K.INK, 1, 60.0)

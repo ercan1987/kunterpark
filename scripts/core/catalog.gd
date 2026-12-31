@@ -449,6 +449,10 @@ const ITEMS := {
 	"trip_egg": {"name": "Schlüpfendes Dinokind", "cat": "deco", "group": "trip", "tour": "r2", "w": 1, "d": 1, "h": 1.9, "cost": 250, "beauty": 18, "stars": 0},
 	"trip_bones": {"name": "Saurierskelett", "cat": "deco", "group": "trip", "tour": "r3", "w": 1, "d": 1, "h": 1.8, "cost": 250, "beauty": 18, "stars": 0},
 	"trip_theo": {"name": "Goldener Theo", "cat": "deco", "group": "trip", "tour": "r4", "w": 1, "d": 1, "h": 2.0, "cost": 1000, "beauty": 40, "stars": 0},
+	"trip_kettle": {"name": "Blubberkessel", "cat": "deco", "group": "trip", "tour": "g1", "w": 1, "d": 1, "h": 1.8, "cost": 250, "beauty": 18, "stars": 0},
+	"trip_hatcat": {"name": "Katze im Hexenhut", "cat": "deco", "group": "trip", "tour": "g2", "w": 1, "d": 1, "h": 1.9, "cost": 250, "beauty": 18, "stars": 0},
+	"trip_owl": {"name": "Kluge Eule", "cat": "deco", "group": "trip", "tour": "g3", "w": 1, "d": 1, "h": 1.9, "cost": 250, "beauty": 18, "stars": 0},
+	"trip_moon": {"name": "Schlafender Mond", "cat": "deco", "group": "trip", "tour": "g4", "w": 1, "d": 1, "h": 2.1, "cost": 250, "beauty": 18, "stars": 0},
 	"lab": {"name": "Erfinderwerkstatt", "cat": "lab", "w": 3, "d": 3, "h": 6.2, "cost": 2500, "draw": 3, "stars": 2,
 		"text": "Professor Uhu erfindet Neues. Du suchst aus, was!"},
 	"crew": {"name": "Pausenhaus", "cat": "crew", "w": 3, "d": 3, "h": 4.4, "cost": 1800, "draw": 0, "stars": 0,
@@ -826,7 +830,7 @@ static func menu(id: String) -> Array:
 ## Diese Dinge dürfen auch direkt auf einem Weg stehen, dann rücken sie an den Rand.
 const STREET := ["bench", "planter", "drinkwell", "signpost", "lounger", "swingseat", "bin", "cam", "lamp", "lantern", "flag", "speaker", "cane", "gnome", "barrels", "chest", "cannon", "parrot", "anchor", "skullflag",
 	"torch", "idol", "rocket", "ufo", "alien", "dish", "crystal", "shroomhouse", "glowflower", "heart", "dragon", "blocks", "spintop", "dicetower", "toybot", "daisy", "berry", "dewleaf", "coral", "pearl", "krakel", "diver",
-	"trip_broom", "trip_globe", "trip_lolly", "trip_hat", "trip_shade", "trip_camel", "trip_clock", "trip_cup", "trip_mug", "trip_bear", "trip_shovel", "trip_tree", "trip_basket", "trip_pig", "trip_duck", "trip_camera", "trip_kite", "trip_balloons", "trip_rainbow", "trip_drum", "trip_shell", "trip_whale", "trip_bottle", "trip_sub", "trip_volcano", "trip_egg", "trip_bones", "trip_theo"]
+	"trip_broom", "trip_globe", "trip_lolly", "trip_hat", "trip_shade", "trip_camel", "trip_clock", "trip_cup", "trip_mug", "trip_bear", "trip_shovel", "trip_tree", "trip_basket", "trip_pig", "trip_duck", "trip_camera", "trip_kite", "trip_balloons", "trip_rainbow", "trip_drum", "trip_shell", "trip_whale", "trip_bottle", "trip_sub", "trip_volcano", "trip_egg", "trip_bones", "trip_theo", "trip_kettle", "trip_hatcat", "trip_owl", "trip_moon"]
 
 
 static func ids(cat: String) -> Array:
