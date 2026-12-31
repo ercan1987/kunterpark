@@ -278,7 +278,7 @@ func _scatter() -> void:
 			r += 1.0
 		var x := dir.x * r
 		var z := dir.y * r + sh.z
-		if absf(x) < 46.0 and z > 0:
+		if absf(x) < 46.0 and z > 0 or x > 50.0 and absf(z - Outside.ROAD) < 8.0:      # Ufer am Steg und Brücke bleiben frei
 			continue
 		var s := rng.randf_range(0.7, 2.2)
 		if rocks.any(func(o: Transform3D) -> bool: return Vector2(o.origin.x - x, o.origin.z - z).length() < (o.basis.y.length() + s) * 1.25):

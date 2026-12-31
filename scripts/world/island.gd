@@ -34,7 +34,18 @@ static func height(x: float, z: float, land: int, s: Vector3) -> float:
 	if q > 0.0 and z < 40.0:
 		var bump := 3.4 + 2.2 * sin(x * 0.11 + 1.0) * cos(z * 0.09) + 1.6 * sin(x * 0.05 - z * 0.07)
 		y += smoothstep(1.0, 17.0, q) * smoothstep(5.0, 22.0, e) * smoothstep(40.0, 20.0, z) * maxf(bump, 0.5) * float(STEEP[isle]) * Showplace.hill(isle, land, x, z)
+	if isle == "home":                 # ebener Platz unter dem Laternenturm, sonst hängt sein Hügel am Hang in der Luft
+		var h := lantern(land)
+		var d := Vector2(x - h.x, z - h.z).length()
+		if d < 17.0:
+			y = lerpf(0.9, y, smoothstep(9.0, 17.0, d))
 	return y
+
+
+## Mitte des Laternenhügels im Norden der Heimatinsel, wandert mit der Inselgröße
+static func lantern(land: int) -> Vector3:
+	var g := GROW[land] * 2.0
+	return Vector3(27.0 + g * 0.6, 0, -61.0 - g * 2.0)
 
 
 static func step(land: int) -> float:

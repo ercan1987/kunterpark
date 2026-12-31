@@ -5076,10 +5076,24 @@ func parkbild() -> void:
 	main.rig.set_process(false); main.set_process(false)
 	for a in OS.get_cmdline_user_args().slice(2):
 		var s := int(a); ParkMaker.clear(pk)
-		var m := ParkMaker.new(pk); m.make({"isle": Game.isle, "size": s, "seed": 1000 + s}); pk.crowd.prefill(40 + 60 * s); sim(8)
+		var m := ParkMaker.new(pk); m.make({"isle": Game.isle, "size": s, "seed": 1000 + s}); pk.crowd.prefill(40 + 60 * s)
+		if OS.get_environment("STRASSE") != "": pk.outside.road = int(OS.get_environment("STRASSE")); pk.outside._dress_road(); pk.outside._net()
+		sim(8)
 		if main.meadow: main.meadow.all_now()
 		if main.world.wilds: main.world.wilds.refresh(); main.world.wilds.all_now()
 		Game.day = 0.3; main.world._update_day(); var g := Island.GROW[s] * 2.0
-		var at := [[Vector3(20 + g * 0.5, 44 + g * 0.8, 66), Vector3(0, 0, -g * 0.6 - 4), 48], [Vector3(-4, 2.4, 34), Vector3(-6, 2.6, 10), 65], [Vector3(-20 - g * 0.5, 9, 10 - g), Vector3(4, 1, -14 - g), 60], [Vector3(24 + g, 14, -20 - g * 2.0), Vector3(-4, 0, -30 - g), 55]]
+		var at := [[Vector3(20 + g * 0.5, 44 + g * 0.8, 66), Vector3(0, 0, -g * 0.6 - 4), 48], [Vector3(-4, 2.4, 34), Vector3(-6, 2.6, 10), 65], [Vector3(-20 - g * 0.5, 9, 10 - g), Vector3(4, 1, -14 - g), 60], [Vector3(24 + g, 14, -20 - g * 2.0), Vector3(-4, 0, -30 - g), 55], [Vector3(-10, 46, 128), Vector3(10, 0, 58), 60], [Vector3(118, 26, 104), Vector3(84, 0, 60), 60], [Vector3(-70, 30, 120), Vector3(-34, 0, 66), 60]]
 		for i in at.size():
+			if OS.get_environment("NUR") != "" and not str(i) in OS.get_environment("NUR"): continue
 			cam.fov = at[i][2]; cam.global_position = at[i][0]; cam.look_at(at[i][1]); RenderingServer.global_shader_parameter_set("focus", at[i][1] if i != 1 else at[i][0]); pk.crowd.draw(); pk._draw_deco(); await shot("pb_%s_%d_%d" % [Game.isle, s, i], 4)
+
+
+## free waechst: LAND. Insel fünfmal im Spiel vergrößern, wie es der Spieler tut. wa_<land>_<stufe>
+func waechst() -> void:
+	var pk: Park = main.park; Game.money = 90000000; main.hud.root.visible = false; RenderingServer.render_loop_enabled = false
+	for i in 5:
+		print("gekauft ", pk.buy_land(), " Stufe ", pk.land)
+		for k in 420: await get_tree().process_frame
+		var w: Wilds = main.world.wilds
+		if w: print("   Felder ", w._fields.size(), " offen ", w._todo.size(), " Pflanzen ", w._fields.values().reduce(func(s, f): return s + f.nodes.values().reduce(func(t, m): return t + m.multimesh.instance_count, 0), 0), " Umgebung ", w._out.size())
+		main.rig.jump(Vector3(0, 0, -Island.GROW[pk.land]), 0.5, 0.6, 70.0 + Island.GROW[pk.land] * 4.0); await shot("wa_%s_%d" % [Game.isle, pk.land], 5)

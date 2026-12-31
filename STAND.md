@@ -184,6 +184,15 @@ Strafen fürs Nichtspielen, Glückskisten, Countdowns, tägliche Pflichtbelohnun
 5. (fertig, Punkt 49)
 6. (fertig, Punkt 50: Halloweenland und Punkt 51: Weihnachtswunderland)
 
+52. **Landschaft in jeder Größe geprüft und neu gesetzt** (31.12.2026, Wunsch: Platzierungsfehler in allen Ländern und Größen). Regeln, an die sich alles hält:
+   - `WildSize` (erzeugt mit `godot --headless -s tools/wildmass.gd`, nach jeder Änderung an `wild_*`-Modellen neu laufen lassen) kennt Fuß, Krone, Höhe und Bodenpunkte jedes Modells. `Wilds.apart()` hält danach Abstand, `Wilds.stand()` stellt so hin, dass nichts schwebt (Flaches neigt sich mit dem Hang).
+   - Boden immer mit `Island.floor_at()` (das wirklich gezeichnete Netz), nicht mit `height()`.
+   - `Showplace`: Schaustücke stehen in ebenen Mulden, rücken auf kleinen Inseln auseinander, die Felswand wächst in die Breite und nie in den Park, davor ist es eben (Becken und Lavasee sind zu sehen). `Island.height()` rechnet das ein: Nach Änderungen an `SHOW` oder `wild_size.gd` die Inseln neu backen (`tools/bake.gd -- insel`).
+   - Kulissen (`RING`) weichen Insel, Felswand, Brücke, Fähre und Gleis aus (`Wilds._clear`). Festland am Tunnel in den Farben des Landes (`Outside.COAST`).
+   - Buden und Hotels wachsen nur in die Höhe, wenn die Breite nicht reicht (`Building.fit`); zu weit ragende Bahnteile rückt `_tuck` in `tools/bake.gd` herein. Unter Bauten gibt es keine Pfützen (Kanal b der Wegekarte).
+   - War kaputt: Auf den Inselstufen 4 und 5 war die Karte der Wildnis zu klein, dort fehlte oder verrutschte der Bewuchs.
+   - Prüfen: `free landpruef 0 1 2 3 4 5` (LAND, ohne Bild: schwebt, versunken, ineinander, im Park, im Weg), `free landbild <Größen>`, `free parkbild <Größen>`, `free baupruef` (Bauteile, die über ihre Felder ragen), `free baubild <id:stufe>`, `free waechst`.
+
 ## Ideen, noch nicht gebaut
 Dem Nutzer am 29.12.2026 genannt: Test auf echten Handys, eigene Stimmen für die übrigen Figuren der Geschichte (Qwen3-TTS), Meisterprüfungen und Pokale je Land, besondere Gästegruppen (Geburtstag, Filmteam), Englisch.
 Die drei vereinbarten großen Schritte (Aussehen, zusammen bauen, Geschichte) sind fertig. Aufgaben für Album, Haustier und Freunde; Gruß an den Besitzer eines besuchten Parks; zweite Sprache.

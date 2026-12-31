@@ -119,6 +119,7 @@ func refresh() -> void:
 	_track = _tracks()
 	if _map.is_empty():
 		_map.resize(WIDE * ROWS)
+		_map.fill(4)
 	_row = maxi(0, Park.area.position.y - M - TOP)
 
 
@@ -171,9 +172,10 @@ func _byte(c: Vector2i) -> int:
 
 func _scan() -> void:
 	var y := _row + TOP
-	for x in WIDE:
-		var c := Vector2i(x + LEFT, y)
-		_map[_row * WIDE + x] = _byte(c)
+	var a := 0 if y >= 40 else Park.area.position.x - LEFT          # links und rechts vom Park ist alles draußen (4)
+	var b := WIDE if y >= 40 else Park.area.end.x - LEFT
+	for x in range(a, b):
+		_map[_row * WIDE + x] = _byte(Vector2i(x + LEFT, y))
 	_row += 1
 	if _row == ROWS:
 		_changed()

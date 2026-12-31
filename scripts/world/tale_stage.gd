@@ -3,7 +3,6 @@ extends Node3D
 ## Alles, was die Geschichte in den Park stellt: den Laternenturm, die wartende Figur am Tor und die Dinge zum Suchen.
 
 const PLACE := Vector3(-3.4, 0, 46.2)          ## Mitte der Bühne vor dem Tor
-const HILL := Vector3(27.0, 0, -61.0)          ## Laternenhügel im Norden, wandert mit der Inselgröße
 
 var park: Park
 var tower: Node3D
@@ -19,8 +18,7 @@ func _init(p: Park) -> void:
 
 
 static func hill(land: int) -> Vector3:
-	var g := Island.GROW[land] * 2.0
-	return HILL + Vector3(g * 0.6, 0, -g * 2.0)
+	return Island.lantern(land)
 
 
 func _ready() -> void:
@@ -72,7 +70,7 @@ func _process(dt: float) -> void:
 		if _land != park.world.land:
 			_land = park.world.land
 			tower.position = hill(_land)
-			tower.position.y = Island.height(tower.position.x, tower.position.z, _land, Island.shape(_land)) + 0.7
+			tower.position.y = Island.floor_at(tower.position.x, tower.position.z, _land) + 0.7
 			tower.rotation.y = atan2(-tower.position.x, 20.0 - tower.position.z)
 		for i in 4:
 			var a := Game.gtime * 0.35 + TAU * i / 4.0
