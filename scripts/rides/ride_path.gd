@@ -3,7 +3,7 @@ extends RefCounted
 ## Geschlossene Bahn aus Stützpunkten, gleichmäßig nach Länge abgetastet.
 ## Modelle (Gleise, Kanäle) und Fahrzeuge benutzen dieselbe Bahn. Koordinaten relativ zur Bauteilmitte.
 
-const N := 220
+var n := 220                       ## so viele Stützstellen, bei verlängerten Bahnen mehr
 var p := PackedVector3Array()
 var length := 0.0
 static var _cache := {}
@@ -91,31 +91,86 @@ static func _points(id: String) -> Array:
 
 func _build(c: Array) -> RidePath:
 	var raw := PackedVector3Array()
-	var n := c.size()
-	for i in n:
-		var a: Vector3 = c[(i - 1 + n) % n]
+	var m := c.size()
+	for i in m:
+		var a: Vector3 = c[(i - 1 + m) % m]
 		var b: Vector3 = c[i]
-		var d: Vector3 = c[(i + 1) % n]
-		var e: Vector3 = c[(i + 2) % n]
+		var d: Vector3 = c[(i + 1) % m]
+		var e: Vector3 = c[(i + 2) % m]
 		for j in 16:
 			raw.push_back(b.cubic_interpolate(d, a, e, j / 16.0))
+	return _even(raw)
+
+
+## Gleichmäßig nach Länge abtasten.
+func _even(raw: PackedVector3Array) -> RidePath:
+	p.clear()
 	var cum := PackedFloat32Array([0.0])
 	for i in raw.size():
 		cum.push_back(cum[i] + raw[i].distance_to(raw[(i + 1) % raw.size()]))
 	length = cum[raw.size()]
 	var k := 0
-	for i in N:
-		var s := length * i / N
+	for i in n:
+		var s := length * i / n
 		while cum[k + 1] < s:
 			k += 1
 		p.push_back(raw[k].lerp(raw[(k + 1) % raw.size()], (s - cum[k]) / maxf(0.0001, cum[k + 1] - cum[k])))
 	return self
 
 
+# --- Verlängern ----------------------------------------------------------------------
+
+## Das gerade Stück auf der Rückseite: Am Ende führt die eigene Strecke hinaus, am Anfang kommt sie wieder herein.
+## x und y sind die Stellen auf der Bahn (Anfang, Ende). (0, 0) = geht bei dieser Bahn nicht.
+static var _tails := {}
+
+static func tail(id: String) -> Vector2:
+	if _tails.has(id):
+		return _tails[id]
+	var r := of(id)
+	var far := INF
+	for q in r.p:
+		far = minf(far, q.z)
+	var best := Vector2.ZERO
+	var from := -1.0
+	var s := 0.0
+	while s < r.length:
+		var t := r.pos(s + 0.25) - r.pos(s - 0.25)
+		var ok := r.pos(s).z < far + 1.7 and t.x / maxf(0.001, Vector2(t.x, t.z).length()) < -0.86
+		if ok and from < 0.0:
+			from = s
+		if not ok and from >= 0.0:
+			if s - from > best.y - best.x:
+				best = Vector2(from, s)
+			from = -1.0
+		s += 0.1
+	_tails[id] = best
+	return best
+
+
+## Dieselbe Bahn mit einer zusätzlichen Strecke: erst bis zum Ende des geraden Stücks, dann hinaus, zurück an seinen Anfang und weiter wie immer.
+static func with(id: String, extra: PackedVector3Array) -> RidePath:
+	var o := of(id)
+	var t := tail(id)
+	var raw := PackedVector3Array()
+	var s := 0.0
+	while s < t.y:
+		raw.push_back(o.pos(s))
+		s += 0.2
+	raw.append_array(extra)
+	s = t.x
+	while s < o.length:
+		raw.push_back(o.pos(s))
+		s += 0.2
+	var r := RidePath.new()
+	r.n = maxi(220, int(raw.size() * 1.2))
+	return r._even(raw)
+
+
 func pos(s: float) -> Vector3:
-	var f := fposmod(s, length) / length * N
-	var i := int(f) % N
-	return p[i].lerp(p[(i + 1) % N], f - floorf(f))
+	var f := fposmod(s, length) / length * n
+	var i := int(f) % n
+	return p[i].lerp(p[(i + 1) % n], f - floorf(f))
 
 
 ## Lage eines Fahrzeugs, +Z zeigt nach vorne.
@@ -147,7 +202,7 @@ func ribbon(k: MeshKit, section: Array, step := 1) -> void:
 		var b: Vector2 = section[i + 1]
 		var d := (b - a).normalized()
 		var first := k.v.size()
-		var cnt := N / step
+		var cnt := n / step
 		for j in cnt + 1:
 			var t := at(length * j / cnt)
 			var r := Vector3(t.basis.x.x, 0, t.basis.x.z).normalized()

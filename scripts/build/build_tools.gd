@@ -401,6 +401,8 @@ func confirm() -> void:
 		b.scale = Vector3.ONE
 		edit_track(b as Coaster)
 		return
+	if TrackExtra.fits(b.id):
+		Game.tell("longer", "Diese Bahn kannst du selbst verlängern! Tippe sie an und dann auf die Schienen.", b)
 	if b.def.cat != "deco":
 		if not park.connected(b):
 			Game.say.emit("Super! Jetzt noch einen Weg bis zum Eingang legen.")
@@ -510,8 +512,11 @@ func _end_track() -> void:
 		elif coaster.finished_track and cost > 0:
 			Game.pay(cost)
 			coaster.paid += cost
+		if coaster.track.loose:             # der Rückweg war im Baukasten noch grau
+			coaster.rebuild()
 		coaster.evacuate()
 		park.update_low(coaster, not co().on)
+		coaster.settled()
 	coaster = null
 	pen.hide()
 	_lever = false
@@ -535,6 +540,9 @@ func cancel_track() -> void:
 func finish_track() -> void:
 	if coaster == null:
 		return
+	if coaster is TrackExtra and coaster.points.is_empty():      # die Zusatzstrecke wieder abbauen
+		set_tool(NONE)
+		return
 	if coaster.points.size() < 3:
 		Game.toast.emit("Setze mindestens 3 Teile an, oder nimm den Zauberstab!", "magic")
 		Sfx.ui("error")
@@ -555,13 +563,14 @@ func finish_track() -> void:
 	if co().on:
 		Sfx.ui("star")
 		return
-	c.price = int(round(Guest.fair_price(c)))
+	var shown: Ride = (c as TrackExtra).ride if c is TrackExtra else c
+	shown.price = int(round(Guest.fair_price(shown)))
 	Sfx.ui("fanfare")
 	Fx.burst(park, c.position + Vector3.UP * 5.0, "confetti")
 	var tips := TrackJudge.tips(c.track, 1)
 	Game.say.emit("Wow, %d Meter %s! Tippe sie an und fahr gleich mal mit!" % [int(c.track.length), c.skin().word] if c.track.fun >= 70.0 else "%s: %s %s" % [c.skin().word, TrackJudge.grade(c.track.fun) + ("" if TrackJudge.grade(c.track.fun).ends_with("!") else "."), tips[0] if not tips.is_empty() else ""])
 	park.changed.emit()
-	selected.emit(c)
+	selected.emit(shown)
 
 
 ## Fassung merken, bevor sich etwas ändert.
@@ -665,7 +674,7 @@ func _home() -> void:
 	var xf := coaster.global_transform
 	var f := (xf.basis * Vector3.RIGHT).normalized()
 	var goal := CoasterTrack.entry(xf) - f * 7.0
-	goal.y = 1.6
+	goal.y = maxf(1.6, CoasterTrack.entry(xf).y + 0.4)
 	var p := _last()
 	var way := goal - p
 	way.y = 0.0
@@ -1215,12 +1224,12 @@ func pick(sp: Vector2) -> Building:
 				bt = t
 				best = b
 	if best == null:
-		for b in park.buildings:
-			if b is Coaster and (b as Coaster).finished_track:
-				for i in range(0, (b as Coaster).track.pos.size(), 2):
-					var q := (b as Coaster).track.pos[i]
+		for t in park.tracks():
+			if t.finished_track:
+				for i in range(0, t.track.pos.size(), 2):
+					var q := t.track.pos[i]
 					if not rig.cam.is_position_behind(q) and rig.cam.unproject_position(q).distance_to(sp) < 16.0:
-						return b
+						return (t as TrackExtra).ride if t is TrackExtra else t
 	return best
 
 

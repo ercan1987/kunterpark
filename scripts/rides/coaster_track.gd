@@ -31,12 +31,25 @@ var faults: Array = []         ## Abzüge: [Name, Punkte, Tipp]
 var spots: Array = []          ## Stellen zum Verbessern: [Index, "dull" | "rough" | "slow"]
 var _low := {}                 ## Feld -> tiefste Stelle, siehe lowest()
 var duration := 20.0
-var style := "coaster"         ## coaster, mono oder river
+var style := "coaster"         ## Schlüssel in Coaster.SKIN
+var kind := "coaster"          ## wie sie sich fährt: coaster, mono oder river
+var extra := false             ## Zusatzstrecke an einer festen Bahn
+var own_top := 5.6             ## so hoch muss die Strecke über das eigene Gebäude hinweg
+var spots_for_posts: Array = [] ## [Ort, Richtung] der Stützen, wenn TrackLook sie zeichnet
+var _st := 10.0                ## Länge des Bahnhofs
 var seg := PackedInt32Array()  ## zu welchem Abschnitt gehört die Stelle (0 = Bahnhof, 1 = bis Punkt 0 …)
 
 
 func _init(s := "coaster") -> void:
 	style = s
+	kind = Coaster.skin_for(s).get("kind", s)
+	if s.begins_with("ext_"):
+		extra = true
+		own_top = float(Catalog.item(s.substr(4)).h) + 0.6
+
+
+func station() -> int:
+	return int(_st / DS)
 
 
 static func entry(xf: Transform3D) -> Vector3:
@@ -49,6 +62,8 @@ static func exit(xf: Transform3D) -> Vector3:
 
 func build(xf: Transform3D, pts: Array) -> CoasterTrack:
 	var fwd := (xf.basis * Vector3.RIGHT).normalized()
+	_st = entry(xf).distance_to(exit(xf))
+	var ground := minf(0.6, minf(entry(xf).y, exit(xf).y))
 	var k: Array[Vector3] = [entry(xf), exit(xf)]
 	var d: Array[Vector3] = [fwd, fwd]
 	var is_loop: Array[bool] = [false, false]
@@ -97,7 +112,7 @@ func build(xf: Transform3D, pts: Array) -> CoasterTrack:
 			var t2 := t * t
 			var t3 := t2 * t
 			var p := p0 * (2 * t3 - 3 * t2 + 1) + d0 * l * (t3 - 2 * t2 + t) + p1 * (-2 * t3 + 3 * t2) + d1 * l * (t3 - t2)
-			p.y = maxf(p.y, 0.6)
+			p.y = maxf(p.y, ground)
 			raw.push_back(p)
 			rup.push_back(Vector3.ZERO)
 			rseg.push_back(i)
@@ -145,7 +160,7 @@ func _speeds(cnt: int) -> void:
 	drops = 0
 	var top := TRACK_Y
 	var time := 0.0
-	var station := int(10.0 / ds)
+	var station := int(_st / ds)
 	for i in cnt:
 		var dy := pos[(i + 1) % cnt].y - pos[i].y
 		if i <= station:
@@ -154,10 +169,10 @@ func _speeds(cnt: int) -> void:
 			if in_loop[i] and not in_loop[i - 1] and v < 11.6:
 				v = 11.6
 				lift[i] = 2
-			if style == "mono":
+			if kind == "mono":
 				v = lerpf(v, 5.6, 0.04)
 			else:
-				var river := style == "river"
+				var river := kind == "river"
 				var v2 := v * v - (9.0 if river else 18.0) * dy - (0.05 if river else 0.011) * v * v * ds
 				v = sqrt(maxf(v2, 0.0))
 				var slow := 3.0 if river else 3.4
@@ -192,9 +207,9 @@ func _bank(cnt: int) -> void:
 			right = up[(i - 1 + cnt) % cnt].cross(t)
 		right = right.normalized()
 		var dt := (tan_[(i + 3) % cnt] - tan_[(i - 3 + cnt) % cnt]) / (6.0 * DS)
-		var bank := clampf(dt.dot(right) * vel[i] * vel[i] / 9.8 * {"mono": 0.5, "river": 0.12}.get(style, 0.75), -1.1, 1.1)
+		var bank := clampf(dt.dot(right) * vel[i] * vel[i] / 9.8 * {"mono": 0.5, "river": 0.12}.get(kind, 0.75), -1.1, 1.1)
 		up[i] = (Vector3.UP + right * bank).normalized()
-	var station := int(10.0 / DS)
+	var station := int(_st / DS)
 	for pass_ in 6:
 		var o := up.duplicate()
 		for i in cnt:
@@ -215,7 +230,7 @@ func check(park: Park, own: Building) -> int:
 	for c in own.cells():
 		own_cells[c] = true
 	var cnt := pos.size()
-	var station := int(10.0 / DS) + 1
+	var station := int(_st / DS) + 1
 	for i in cnt:
 		bad[i] = 0
 		if i <= station:
@@ -236,6 +251,8 @@ func check(park: Park, own: Building) -> int:
 				b = true
 			elif park.low.has(c) and park.low[c] != own and p.y < CLEAR:
 				b = true
+		elif extra:                            # Zusatzstrecke: über die eigene Bahn hinweg, nur am Anschluss nicht
+			b = p.y < own_top and (i - station) * DS > 7.0 and (cnt - i) * DS > 7.0
 		elif p.y < 5.6 and i < cnt - 3:
 			b = c != Park.cell_of(pos[0]) and c != Park.cell_of(pos[station])
 		if not b and i % 2 == 0:                       # auch neben dem Wagen darf kein Ast hängen
@@ -291,6 +308,9 @@ func lowest(c: Vector2i) -> float:
 
 
 func mesh() -> ArrayMesh:
+	var look: Dictionary = Coaster.skin_for(style).get("look", {})
+	if not look.is_empty():
+		return TrackLook.mesh(self, look, station() if extra else 0)
 	if style != "coaster":
 		return _channel()
 	var v := PackedVector3Array()
@@ -361,7 +381,7 @@ func _channel() -> ArrayMesh:
 	var uv := PackedVector2Array()
 	var ix := PackedInt32Array()
 	var cnt := pos.size()
-	var river := style == "river"
+	var river := kind == "river"
 	var red := Color("ff3344")
 	var end := seg[cnt - 1] if loose else -1
 	# Querschnitte: Punkt, Punkt, Farbe hell, Farbe dunkel, Glanz
@@ -446,10 +466,11 @@ func _bar(v: PackedVector3Array, n: PackedVector3Array, c: PackedColorArray, uv:
 
 ## Stützen als gestapelte 1-m-Stücke.
 func pillars(park: Park, own: Building) -> Array:
+	spots_for_posts.clear()
 	var segs := []
 	var feet := []
 	var cnt := pos.size()
-	var station := int(10.0 / DS) + 2
+	var station := int(_st / DS) + 2
 	var step := 9
 	var i := station + 4
 	while i < cnt - 3:
@@ -468,8 +489,9 @@ func pillars(park: Park, own: Building) -> Array:
 		if not ok:
 			i += 1
 			continue
-		var h := p.y - (0.34 if style == "river" else 0.48 if style == "mono" else 0.4)
+		var h := p.y - (0.34 if kind == "river" else 0.48 if kind == "mono" else 0.4)
 		var turn := Basis(Vector3.UP, atan2(tan_[i].x, tan_[i].z))
+		spots_for_posts.push_back([Vector3(p.x, h, p.z), atan2(tan_[i].x, tan_[i].z)])
 		var y := h
 		while y > 0.0:
 			var l := minf(1.0, y)
@@ -497,14 +519,14 @@ static func magic(coaster: Coaster) -> Array:
 		if tries % 3 == 1:
 			ps.insert(3, Vector3(-1.5 * sl, 0, -7.5 * sz))
 			hs.insert(3, randf_range(3.2, 5.5))
-		match coaster.style():
+		match Coaster.skin_for(coaster.style()).get("kind", coaster.style()):
 			"mono": hs = hs.map(func(h: float) -> float: return 3.2 + minf(h, 9.0) * 0.32)
 			"river": hs = [randf_range(5.5, 8.0), randf_range(5.0, 6.5), randf_range(2.2, 3.2), randf_range(3.4, 4.6), randf_range(3.0, 3.8), randf_range(1.4, 2.2), 1.4].slice(0, hs.size())
 		var pts := []
 		for i in ps.size():
 			var p: Vector3 = xf * ps[i]
 			p.y = hs[i]
-			pts.push_back({"p": _clamp(p), "loop": hs[i] < 2.0 and coaster.style() == "coaster"})
+			pts.push_back({"p": _clamp(p), "loop": hs[i] < 2.0 and coaster.can_loop()})
 		var score := _score(coaster, xf, pts)
 		if score > best_score:
 			best_score = score
@@ -558,7 +580,7 @@ static func magic(coaster: Coaster) -> Array:
 		else:
 			var q: Dictionary = pts.pick_random()
 			q.p = _clamp(q.p + Vector3(randf_range(-4, 4), 0.0 if q.loop else randf_range(-2.5, 3.0), randf_range(-4, 4)))
-			if coaster.style() != "coaster":
+			if not coaster.can_loop():
 				q.p.y = minf(q.p.y, 8.5)
 		var score := _score(coaster, xf, pts)
 		if score > best_score:

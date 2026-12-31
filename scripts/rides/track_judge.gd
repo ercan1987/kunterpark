@@ -20,10 +20,10 @@ static func rate(t: CoasterTrack) -> void:
 	t.spots.clear()
 	var cnt := t.pos.size()
 	var ds := t.length / cnt
-	var from := int(10.0 / ds) + 1
+	var from := int(t._st / ds) + 1
 	var to := cnt - int(9.0 / ds)          # die Einfahrt in den Bahnhof zählt nicht mit
 	var m := _measure(t, from, to, ds)
-	match t.style:
+	match t.kind:
 		"mono": _mono(t, m)
 		"river": _river(t, m)
 		_: _coaster(t, m)
@@ -33,7 +33,7 @@ static func rate(t: CoasterTrack) -> void:
 	for f: Array in t.faults:
 		sum -= float(f[1])
 	# sehr kurze Bahnen sind vorbei, bevor es lustig wird
-	var least: float = {"mono": 80.0, "river": 80.0}.get(t.style, 100.0)
+	var least: float = {"mono": 80.0, "river": 80.0}.get(t.kind, 100.0)
 	t.fun = clampf(sum * clampf(t.length / least, 0.35, 1.0), 6.0, 100.0)
 
 

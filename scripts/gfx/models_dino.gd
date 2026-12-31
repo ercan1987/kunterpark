@@ -679,4 +679,4 @@ static func _closest(r: RidePath, q: Vector3) -> float:
 	for i in r.p.size():
 		if Vector2(r.p[i].x - q.x, r.p[i].z - q.z).length() < Vector2(r.p[best].x - q.x, r.p[best].z - q.z).length():
 			best = i
-	return r.length * best / RidePath.N
+	return r.length * best / r.n

@@ -361,8 +361,8 @@ func can_place(id: String, o: Vector2i, rot: int) -> String:
 				return "Hier ist ein Weg!"
 			if low.has(c):
 				return "Hier fährt schon eine Bahn!"
-			for b in buildings:
-				if b is Coaster and (b as Coaster).track and _track_hits(b as Coaster, c, float(d.h)):
+			for b in tracks():
+				if b.track and _track_hits(b, c, float(d.h)):
 					return "Hier fährt schon eine Bahn!"
 	if d.cat != "deco":
 		var g := Building.gate_of(d, o, rot)
@@ -375,6 +375,17 @@ func can_place(id: String, o: Vector2i, rot: int) -> String:
 			if not inside(c) or is_path(c) or building_at(c) != null and not gives_way(building_at(c)):
 				return "Links und rechts braucht die Bahn freie Wiese!"
 	return ""
+
+
+## Alle frei gebauten Strecken, auch die Zusatzstrecken an festen Bahnen.
+func tracks() -> Array[Coaster]:
+	var o: Array[Coaster] = []
+	for b in buildings:
+		if b is Coaster:
+			o.push_back(b)
+		elif b is PathRide and (b as PathRide).extra and is_instance_valid((b as PathRide).extra):
+			o.push_back((b as PathRide).extra)
+	return o
 
 
 func _track_hits(co: Coaster, c: Vector2i, h: float) -> bool:
@@ -504,9 +515,10 @@ func place(id: String, o: Vector2i, rot: int, free := false) -> Building:
 func remove(b: Building, refund := true) -> void:
 	if b is Ride:
 		(b as Ride).evacuate()
-	if b is Coaster:
+	if b is Coaster or b is PathRide and (b as PathRide).extra:
+		var t: Coaster = b as Coaster if b is Coaster else (b as PathRide).extra
 		for c: Vector2i in low.keys():
-			if low[c] == b:
+			if low[c] == t:
 				low.erase(c)
 	crowd.forget(b)
 	if b is CrewHouse:
@@ -976,6 +988,8 @@ func from_dict(d: Dictionary) -> void:
 		if b is Coaster:
 			(b as Coaster).rebuild()
 			update_low(b as Coaster)
+		elif b is PathRide and (b as PathRide).extra:
+			(b as PathRide).extra.revive()
 	staff.from_dict(d.get("staff", {}))
 	desk.from_dict(d.get("desk", {}))
 	parade.daily = bool(d.get("parade", false))

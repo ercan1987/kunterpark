@@ -4695,3 +4695,50 @@ func reisebild() -> void:
 func reisemenue() -> void:
 	Tour.book().set_value("sterne", "h1", 3); Tour.book().set_value("sterne", "h2", 1)
 	await shot("rm_haupt", 10); main.hud.tour.open(); await shot("rm_karte", 10); main.hud.saves.close()
+
+
+## Zusatzstrecken an festen Bahnen: free laenger <Bahn …>
+func laenger() -> void:
+	H = 1.0 / 30.0
+	for y in [30, 10]: road(-8, y, 47, y)
+	for id: String in OS.get_cmdline_user_args().slice(2):
+		var b := main.park.place(id, Vector2i(16, 24), 0, true) as PathRide
+		var l0: float = b._path.length; var f0 := b.fun
+		var e := b.own_track(); main.tools.edit_track(e)
+		e.points = CoasterTrack.magic(e); e.rebuild()
+		print(id, " gültig ", e.valid(), " Punkte ", e.points.size(), " rot ", e.track.bad_count, " Anschluss ", e.track.pos[0].snapped(Vector3.ONE * 0.1), " ", e.track.pos[e.track.station()].snapped(Vector3.ONE * 0.1))
+		for i in e.track.pos.size():
+			if e.track.bad[i]: print("   rot ", i, "/", e.track.pos.size(), " bei ", e.track.pos[i].snapped(Vector3.ONE * 0.1) - b.position, " Feld ", Park.cell_of(e.track.pos[i]), " eigene ", b.origin, b.size, " st ", e.track.station())
+		main.hud.show_building(null)
+		main.tools.finish_track(); main.hud.show_building(null)
+		print("   fertig ", e.finished_track, " Weg ", int(l0), " -> ", int(b._path.length), " m, eigene ", int(e.meters()), " Spaß ", int(f0), " -> ", int(b.fun), " (Strecke ", int(e.track.fun), ") Preis ", b.price, " bezahlt ", e.paid)
+		main.park.crowd.prefill(40)
+		var jump := 0.0; var last := []; var t := 0.0
+		b._start(); b.state = Ride.RUN
+		while t < 240.0 and not b._finished():
+			b.run_t = t; b._run(H); t += H
+			for i in b._cars.size():
+				if last.size() > i: jump = maxf(jump, b._cars[i].position.distance_to(last[i]))
+			last = b._cars.map(func(c): return c.position)
+		print("   Fahrzeit ", int(t), " s, größter Schritt ", snappedf(jump * 30.0, 0.1), " m/s")
+		var d := b.to_dict(); var c2: Dictionary = JSON.parse_string(JSON.stringify(d))
+		if DisplayServer.get_name() != "headless":
+			main.rig.jump(b.position + Vector3(0, 0, -8), 0.5, 0.75, 46.0); b._start(); main.hud.show_building(null)
+			for i in 200: b.run_t += H; b._run(H)
+			await shot("lang_" + id, 8)
+			main.rig.jump(b.position + Vector3(0, 3, -7), PI + 0.4, 0.45, 24.0); await shot("lang2_" + id, 6)
+		main.park.remove(b); print("   gespeichert ", (c2.pts as Array).size(), " übrige Strecken ", main.park.tracks().size(), " niedrige Felder ", main.park.low.size())
+
+
+func laenger_save() -> void:
+	road(-8, 30, 47, 30); road(-8, 12, 47, 12)
+	var b := main.park.place("flume", Vector2i(16, 24), 0, true) as PathRide; var c := main.park.place("mouse", Vector2i(30, 24), 0, true) as PathRide
+	for r: PathRide in [b, c]:
+		var e := r.own_track(); main.tools.edit_track(e); e.points = CoasterTrack.magic(e); e.rebuild(); main.tools.finish_track()
+	print("vorher ", main.park.tracks().map(func(t): return [int(t.meters()), t.finished_track, t.paid]), " Spaß ", int(b.fun), " Länge ", int(b._path.length))
+	var d: Dictionary = JSON.parse_string(JSON.stringify(main.park.to_dict()))
+	ParkMaker.clear(main.park); print("leer ", main.park.tracks().size(), " niedrig ", main.park.low.size())
+	main.park.from_dict(d); var b2 := main.park.buildings.filter(func(x): return x.id == "flume")[0] as PathRide
+	print("nachher ", main.park.tracks().map(func(t): return [int(t.meters()), t.finished_track, t.paid]), " Spaß ", int(b2.fun), " Länge ", int(b2._path.length), " niedrig ", main.park.low.size())
+	var e2 := b2.extra; main.tools.edit_track(e2); e2.points = []; e2.rebuild(); var m := Game.money; main.tools.finish_track()
+	print("abgebaut: ", b2.extra.finished_track, " Länge ", int(b2._path.length), " zurück ", Game.money - m)

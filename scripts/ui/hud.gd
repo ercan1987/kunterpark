@@ -1233,7 +1233,8 @@ func show_building(b: Building) -> void:
 	if b is HouseRide:
 		tile.call("door", "Zimmer bauen", UiKit.BLUE, func() -> void: rooms.open(b as HouseRide), b.works <= 0.0 and Game.helper.is_empty())
 	else:
-		tile.call("ride", "Strecke bauen", UiKit.BLUE, func() -> void: tools.edit_track(b as Coaster), b is Coaster and b.works <= 0.0)
+		var more := b is PathRide and TrackExtra.fits(b.id) and not meet.building()
+		tile.call("tracks" if more else "ride", "Strecke verlängern" if more else "Strecke bauen", UiKit.BLUE, func() -> void: tools.edit_track((b as PathRide).own_track() if more else b as Coaster), (b is Coaster or more) and b.works <= 0.0)
 	tile.call("pencil", "Eigener Name", UiKit.PAPER, friends.rename.bind(b))
 	tile.call("open" if b.closed else "closed", "Öffnen" if b.closed else "Schließen", UiKit.GREEN if b.closed else UiKit.PAPER, func() -> void:
 		b.closed = not b.closed

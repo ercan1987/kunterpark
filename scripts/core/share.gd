@@ -166,6 +166,9 @@ static func put(park: Park, id: String, e: Array) -> Building:
 	if e.size() > 7 and e[7] is Array and b is Coaster:
 		_track(b as Coaster, e[7])
 		(b as Coaster).rebuild()
+	if e.size() > 7 and e[7] is Array and not (e[7] as Array).is_empty() and b is PathRide and TrackExtra.fits(id):
+		_track((b as PathRide).own_track(), e[7])
+		(b as PathRide).extra.revive()
 	if e.size() > 7 and b is HouseRide:
 		(b as HouseRide).set_rooms(HouseRooms.clean((b as HouseRide).kind(), e[7]))
 	var l := _n(e[4], 1, Catalog.MAX_LEVEL) if e.size() > 4 else 1

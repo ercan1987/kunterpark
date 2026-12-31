@@ -204,7 +204,7 @@ func _tile(text: String, art: Control, on: bool, tip: String, cb: Callable, w :=
 func _art(kind: String) -> Art:
 	var a := Art.new()
 	a.kind = kind
-	a.tint = {"river": UiKit.BLUE, "mono": Color("8f9fd8")}.get(tools.coaster.style(), Color("ff8a3c"))
+	a.tint = {"river": UiKit.BLUE, "mono": Color("8f9fd8")}.get(tools.coaster.kind(), Color("ff8a3c"))
 	return a
 
 
@@ -235,7 +235,7 @@ func refresh() -> void:
 		if picked:
 			_row.add_child(UiKit.button("Höher", "up", UiKit.BLUE, tools.track_height.bind(1.0), Vector2(126, 82), 20))
 			_row.add_child(UiKit.button("Tiefer", "down", UiKit.BLUE, tools.track_height.bind(-1.0), Vector2(126, 82), 20))
-			if c.style() == "coaster":
+			if c.can_loop():
 				_row.add_child(UiKit.button("Looping", "loop", UiKit.YELLOW, tools.track_loop, Vector2(142, 82), 20))
 			_row.add_child(UiKit.button("Weg", "trash", UiKit.PINK, tools.track_delete, Vector2(110, 82), 20))
 			_row.add_child(UiKit.button("Weiter", "ok", UiKit.PAPER, tools.select_point.bind(-1), Vector2(126, 82), 20))
@@ -262,7 +262,7 @@ func refresh() -> void:
 				"extra":
 					_say("Such dir etwas aus und tippe dann auf die Schiene.")
 					for e: Array in EXTRAS:
-						if e[0] != "loop" or c.style() == "coaster":
+						if e[0] != "loop" or c.can_loop():
 							var a: Control = _art(e[2]) if e[2] != "" else UiKit.icon("trash", 44)
 							_row.add_child(_tile(e[1], a, pen.extra == e[0], e[1], func() -> void:
 								pen.extra = e[0]
@@ -270,7 +270,7 @@ func refresh() -> void:
 								refresh(), 88.0))
 				_:
 					for e: Array in PIECES:
-						if e[0] != "loop" or c.style() == "coaster":
+						if e[0] != "loop" or c.can_loop():
 							var b := _tile(e[1], _art(e[0]), false, e[1], tools.track_piece.bind(e[0]))
 							b.set_meta("piece", e[0])
 							_row.add_child(b)

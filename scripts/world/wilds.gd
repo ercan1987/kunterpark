@@ -124,9 +124,9 @@ func refresh() -> void:
 ## Kacheln, die Strecken freihalten: 1 hoch darüber (nichts Großes), 2 niedrig (gar nichts). Auch schon, während man zieht.
 func _tracks() -> Dictionary:
 	var o := {}
-	for b in park.buildings:
-		if b is Coaster and (b as Coaster).track and ((b as Coaster).finished_track or (b as Coaster).editing):
-			var t := (b as Coaster).track
+	for b in park.tracks():
+		if b.track and (b.finished_track or b.editing):
+			var t := b.track
 			for i in range(0, t.pos.size(), 2):
 				var q := t.pos[i]
 				if q.y < 11.0:

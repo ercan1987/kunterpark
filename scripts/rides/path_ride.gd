@@ -78,6 +78,7 @@ var _goal := 0.0
 var _hit := 0.0
 var hits := 0
 var _roll := 0.0
+var extra: TrackExtra               ## eigene Zusatzstrecke, siehe TrackExtra
 var _go := 0.0                     ## 0..1, blendet Flüge und Wellen ein
 
 
@@ -266,6 +267,25 @@ func _cave() -> void:
 	_angler.rotation = Vector3(0, atan2(cos(a) * 1.9, -sin(a) * 0.28), 0)
 
 
+## Zusatzstrecke bauen oder weiterbauen.
+func own_track() -> TrackExtra:
+	if extra == null:
+		extra = TrackExtra.make(self)
+	return extra
+
+
+## Ab jetzt mit oder ohne Umweg über die Zusatzstrecke.
+func reroute() -> void:
+	evacuate()
+	var on := extra != null and extra.finished_track and extra.points.size() > 2
+	_path = RidePath.with(id, extra.line()) if on else RidePath.of(id)
+	fun = float(def.fun) + (minf(12.0, extra.meters() * 0.1) + extra.track.fun * 0.16 if on else 0.0)
+	thrill = clampf(float(def.thrill) + (extra.track.max_h * 0.008 + extra.track.drops * 0.02 if on else 0.0), 0.0, 1.0)
+	duration = float(def.run) * _path.length / RidePath.of(id).length
+	_start()
+	_place()
+
+
 ## Wie hoch ein Wagen auf Stufe 2 und 3 über der normalen Bahn ist.
 func _lift(s: float, i: int) -> float:
 	if level == 1 or _go <= 0.0:
@@ -403,3 +423,23 @@ func _idle(dt: float) -> void:
 		b.rotation.z = lerpf(b.rotation.z, 0.0, minf(1.0, dt * 4.0))
 		if id == "mouse":
 			b.rotation.y = lerpf(b.rotation.y, 0.0, minf(1.0, dt * 4.0))
+
+
+# --- Speichern ---------------------------------------------------------------------------
+
+func to_dict() -> Dictionary:
+	var d := super()
+	if extra and not extra.points.is_empty():
+		d["pts"] = extra.points.map(func(q: Dictionary) -> Array: return [q.p.x, q.p.y, q.p.z, q.loop])
+		d["paid"] = extra.paid
+	return d
+
+
+func from_dict(d: Dictionary) -> void:
+	super(d)
+	if d.has("pts") and TrackExtra.fits(id):
+		own_track()
+		extra.points = []
+		for q: Array in d.pts:
+			extra.points.push_back({"p": Vector3(q[0], q[1], q[2]), "loop": false})
+		extra.paid = int(d.get("paid", 0))

@@ -35,7 +35,24 @@ func style() -> String:
 
 
 func skin() -> Dictionary:
-	return SKIN[style()]
+	return skin_for(style())
+
+
+static func skin_for(st: String) -> Dictionary:
+	return SKIN[st] if SKIN.has(st) else TrackExtra.skin_of(st)
+
+
+func kind() -> String:
+	return skin().get("kind", style())
+
+
+func can_loop() -> bool:
+	return skin().get("loops", kind() == "coaster")
+
+
+## Nach dem Bauen, auch nach dem Abbrechen.
+func settled() -> void:
+	pass
 
 
 func _build() -> void:
