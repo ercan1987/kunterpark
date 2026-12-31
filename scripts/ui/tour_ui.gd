@@ -179,6 +179,7 @@ func go(s: Dictionary) -> void:
 # --- Im Reisepark -------------------------------------------------------------------------------------------
 
 func arrive() -> void:
+	(hud._stars.get_parent().get_parent() as Control).visible = false      # die Aufgabensterne gehören zum eigenen Park
 	hud.park.tour.star.connect(_star)
 	hud._refresh_mission()
 	hud._refresh_day()
@@ -193,7 +194,7 @@ func _star(n: int) -> void:
 	Sfx.ui("fanfare")
 	if n < 3:
 		_cheer(n)
-		hud.days.note("tour", "Weiterreisen oder noch einen Stern?", "ship", UiKit.GREEN, status)
+		hud.days.note("tour", "Stern geschafft! Weiter?", "ship", UiKit.GREEN, status)
 	else:
 		hud.days.drop("tour")
 		status()

@@ -33,6 +33,7 @@ def lines():
         for row in open(f'{HERE}/scripts/{f}', encoding='utf-8'):
             if re.search(r'Game\.say\.emit\(|Game\.tell\(|Game\.theo\(|\bsay\(\"|\bsay\.emit\(|hud\.say\(|Game\.speak\("|^\s*say\(\[', row) and 'race_say' not in row: L += re.findall(STR, row)
             if f in ('ui/guide.gd', 'ui/lessons.gd') and '"text": ' in row: L += re.findall(STR, row.split('"text": ')[1].split('", "')[0] + '"')
+            if f == 'core/tour.gd' and '"say": ' in row: L += re.findall(r'"say": ' + STR, row)
             if f in ('core/game.gd', 'world/isles.gd') and '"tip": ' in row: L += re.findall(r'"tip": ' + STR, row)
             if f == 'core/tale_text.gd' and '["theo", ' in row:
                 L += re.findall(r'\["theo", ' + STR, row)

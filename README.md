@@ -25,6 +25,8 @@ Ein 3D-Freizeitpark-Aufbauspiel für Kinder, gebaut mit Godot 4.8 (Compatibility
 - **Schneeland mit eigenem Gesicht:** Zehn Bahnen gibt es nur dort: Eisbob, Husky-Rennen, Eisangler, Schlittschuhreigen, Eisbärschaukel, Schneemannturm, Tanzende Schollen, Skilift, Nordlichtflieger und das Iglu mit sieben Zimmern. Dazu Blockhütten, Eisschloss, Waffeln, Suppe und ein Müll-Yeti.
 - **Wüste mit eigenem Gesicht:** Zehn Bahnen gibt es nur dort, von der Pyramidenbahn über Schlangentanz und Oasenboote bis zur Fennek-Höhle mit sieben Zimmern zum Selbergestalten. Buden, Hotels, Tor, Zäune, Klos, Bänke und viele Bahnen tragen dort Lehm, Messing und Streifenstoff.
 - **Themenwelten:** Piraten, Dschungel, Weltall, Märchen. Ein Wahrzeichen färbt Boden und Wege um. Passen Bahnen, Buden und Deko dazu, gibt es bis zu fünf Sterne und mehr Freude.
+- **Theos Weltreise:** 28 kleine Parks in sieben Ländern brauchen Hilfe, jeder spielt sich anders. Sterne öffnen neue Länder, jedes Andenken kommt in den eigenen Park. Dazu jeden Tag der Park des Tages, für alle Kinder derselbe.
+- **Park-Rang:** Alles, was man tut, füllt einen Balken. Ist er voll, sucht man sich eine von drei Geschenkkarten aus, die für immer wirkt.
 - **Paraden und Shows:** Umzug mit Wagen und tanzenden Maskottchen, drei Bühnennummern, Kasperletheater. Als Besucher kann man selbst auftreten (Musikspiel).
 - **Erfinderwerkstatt:** Professor Uhu erfindet, was das Kind aus drei Vorschlägen aussucht: gesperrte Bahnen und Buden vorzeitig oder eine von zwölf Ideen für den ganzen Park.
 - **Familien:** Etwa jeder dritte Neue gehört zu einer Familie. Sie zahlen, gehen, essen und fahren zusammen, Hand in Hand. Ab und zu verläuft sich ein Kind, dann hilft man als Parkchef oder als Besucher.

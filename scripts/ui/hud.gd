@@ -934,6 +934,10 @@ func _refresh_mission() -> void:
 
 
 func _on_mission_done(text: String, reward: int) -> void:
+	if Game.mission == 6 and Tour.total() == 0:
+		days.note("trip", "Neu: Theos Weltreise!", "ship", UiKit.YELLOW, func() -> void:
+			days.drop("trip")
+			tour.open())
 	Sfx.ui("fanfare")
 	var p := UiKit.panel(UiKit.YELLOW, 34, 22)
 	p.set_anchors_preset(Control.PRESET_CENTER)

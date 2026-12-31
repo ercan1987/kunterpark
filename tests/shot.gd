@@ -203,7 +203,7 @@ func story() -> void:
 	Game.toast.connect(func(t, _i): if "Tagesziel" in t: print("  ", t))
 	Game.say.connect(func(t): if "Penibel gibt" in t or "Trudel" in t: print("  ", t))
 	main.park.director.day_over.connect(func(r):
-		print("   Medaille ", r.medal, " (", main.park.director.goal.kind, " danach)  Platz ", main.park.league.place(), " Pokale ", main.park.league.cups); print("Tag %2d  Schwere %.2f  Einnahmen %5d  Kosten %5d  Gaeste %3d  Laune %2d  Ziel %s  Note %d  Kasse %6d  Eintritt %3d Band %3d Karten %s Herkunft %s  Sterne %2d  Bahnen %d Buden %d kaputt %d Muell %d" % [r.day, main.park.director.level(), r.earn, r.costs, Game.guests, r.mood, r.goal, r.grade, Game.money, main.park.desk.price.day, main.park.desk.price.band, str(main.park.director.history[-1].came) + "/" + str(main.park.desk.level), str(main.park.director.history[-1]["in"]) + str(main.park.director.history[-1].out), Game.stars, main.park.count_kinds("ride"), main.park.count_kinds("shop"), main.park.buildings.filter(func(b): return b is Ride and b.state == 3).size(), main.park.litter_count()]))
+		print("   Medaille ", r.medal, " (", main.park.director.goal.kind, " danach)  Platz ", main.park.league.place(), " Pokale ", main.park.league.cups); print("   Rang ", main.park.rank.level, " Geschenke ", main.park.rank.gifts); print("Tag %2d  Schwere %.2f  Einnahmen %5d  Kosten %5d  Gaeste %3d  Laune %2d  Ziel %s  Note %d  Kasse %6d  Eintritt %3d Band %3d Karten %s Herkunft %s  Sterne %2d  Bahnen %d Buden %d kaputt %d Muell %d" % [r.day, main.park.director.level(), r.earn, r.costs, Game.guests, r.mood, r.goal, r.grade, Game.money, main.park.desk.price.day, main.park.desk.price.band, str(main.park.director.history[-1].came) + "/" + str(main.park.desk.level), str(main.park.director.history[-1]["in"]) + str(main.park.director.history[-1].out), Game.stars, main.park.count_kinds("ride"), main.park.count_kinds("shop"), main.park.buildings.filter(func(b): return b is Ride and b.state == 3).size(), main.park.litter_count()]))
 	road(10, 13, 30, 14); road(10, 15, 11, 28); road(29, 15, 30, 28); road(12, 27, 14, 28); road(25, 27, 28, 28); road(19, 15, 20, 28); road(19, 7, 20, 12); road(4, 7, 35, 8)
 	Game.money = 8000; Game.stats["days"] = 1
 	var days := int(OS.get_cmdline_user_args()[2]) if OS.get_cmdline_user_args().size() > 2 else 15
@@ -4640,7 +4640,8 @@ func reise() -> void:
 	print(Tour.now.id, " ", Tour.now.name, " | ", t.text(), " | Start ", t.count(), " Ziel ", t.goal(), " Leute ", Game.guests, " Geld ", Game.money, " Bauwerke ", main.park.buildings.size())
 	var c := []
 	for i in 6:
-		sim(60.0); t._t = 0.0; t._process(0.6)
+		for k in 120: sim(0.5); t._t = 0.0; t._process(0.6)
+		if i == 0: _reisebot()
 		c.push_back("%d:%d/%d★" % [int(t.count()), Game.guests, t.stars])
 	print("   je Minute ", c, " Laune ", int(Game.happiness), " Geld ", Game.money, " sauber ", int(main.park.cleanness()))
 	Game.save_game(); print("   gespeichert ", not Tour.saved().is_empty())
@@ -4656,3 +4657,41 @@ func karten() -> void:
 	main.hud.saves.close(); Tour.book().set_value("sterne", "h1", 3); Tour.book().set_value("sterne", "h2", 1); main.hud.tour.open("home"); await shot("kt_reise", 10)
 	main.hud.tour.show(Tour.STOPS[2]); await shot("kt_station", 10); main.hud.tour.show(Tour.daily()); await shot("kt_tag", 10)
 	main.hud.saves.close(); main.hud.fun.open(); await shot("kt_erleben", 10)
+
+## Baut, was ein Kind bauen würde, und bezahlt es auch.
+func _reisebot() -> void:
+	var buy: Array = {"h1": ["*cleaner", "*cleaner", "*cleaner", "*cleaner", "bin", "bin", "bin", "bin", "bin", "bin", "bin", "bin"], "h3": ["ice", "donut", "floss", "popcorn", "ice", "donut", "drink"], "s1": ["cocoa", "cocoa", "cocoa"], "d1": ["drink", "slush", "drink", "cocoa", "drink", "ice", "drink"], "d3": ["*mechanic", "*mechanic"], "s2": ["hotel_tent", "hotel_tent", "hotel_shroom"],
+		"h4": ["*watch", "*watch", "*watch"], "u3": ["balloon", "hat", "plush", "shirt", "balloon"], "u2": ["toilet", "drink", "fries", "toilet", "burger", "*cleaner", "*mechanic"], "j2": ["drink", "ice", "fries"], "w2": ["drink", "ice", "fries", "popcorn", "burger"], "r1": ["*cleaner", "*cleaner", "*cleaner", "bin", "bin", "bin", "bin"], "r4": ["drink", "ice", "fries", "toilet", "carousel"]}.get(Tour.now.id, [])
+	if int(Tour.now.size) < 0:
+		var z := Park.area; road(maxi(z.position.x + 2, 5), 24, mini(z.end.x - 3, 34), 24); road(19, 24, 20, 30); road(maxi(z.position.x + 2, 5), 14, mini(z.end.x - 3, 34), 14); road(19, 10, 20, 24)
+		var rides := Catalog.ids("ride").filter(func(k): return Isles.forbids(k) == "" and Game.is_unlocked(k) and not Catalog.item(k).has("style")); rides.sort_custom(func(a, b): return Catalog.item(a).cost < Catalog.item(b).cost)
+		buy = rides.slice(0, 6) + ["drink", "ice", "fries", "toilet", "popcorn", "donut", "pizza", "balloon", "hat"] + rides.slice(6, 12)
+	var done := []
+	for k: String in buy:
+		var id := k.trim_prefix("*"); var c := int(Catalog.item(id).cost)
+		if not Game.can_pay(c) or not Game.is_unlocked(id) or Isles.forbids(id) != "": continue
+		if k.begins_with("*"): main.park.staff.hire(id); done.push_back(id)
+		elif main._squeeze(id): Game.pay(c); done.push_back(id)
+	print("   gebaut ", done, " übrig ", Game.money)
+
+func strecken() -> void:
+	# Wie lang und wie spannend wird eine Zauberbahn? Und wie lange braucht der Professor?
+	road(5, 24, 34, 24)
+	for id in Catalog.ids("ride").filter(func(k): return Catalog.item(k).has("style") and Isles.forbids(k) == ""):
+		for n in 6:
+			var c: Coaster = main.park.place(id, Vector2i(14, 20 - 4), 0, true)
+			c.points = CoasterTrack.magic(c); c.rebuild()
+			print("%s %d: Länge %d, Spaß %d, gültig %s, Punkte %d" % [id, n, int(c.track.length), int(c.track.fun), c.valid(), c.points.size()]); main.park.remove(c, false)
+	for k in ["board", "whisper", "broom"]: print(k, " ", Research.work(k), " Kosten ", Research.cost(k), " Tempo ", main.park.research.speed())
+	print(main.park.research.offer)
+
+func reisebild() -> void:
+	main.rig.jump(Vector3(0, 0, 12), 0.3, 0.75, 52.0); await shot("rb_" + Tour.now.id, 14)
+	if OS.get_environment("ENDE") != "":
+		main.park.tour.stars = 1; Tour._note(Tour.now, 1); main.park.tour.star.emit(1); await shot("rb_stern", 40)
+		main.park.tour.stars = 3; Tour._note(Tour.now, 3); main.park.tour.star.emit(3); await shot("rb_ende", 14); main.hud.saves.close(); main.hud.fun.open(); await shot("rb_erleben", 8)
+	Tour.drop()
+
+func reisemenue() -> void:
+	Tour.book().set_value("sterne", "h1", 3); Tour.book().set_value("sterne", "h2", 1)
+	await shot("rm_haupt", 10); main.hud.tour.open(); await shot("rm_karte", 10); main.hud.saves.close()
