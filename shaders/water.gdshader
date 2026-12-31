@@ -84,6 +84,12 @@ void fragment() {
 		col = mix(rim, sea, smoothstep(2.0, 12.0, e)) + vec3(1.0, 0.74, 0.44) * smoothstep(0.98, 1.12, w) * 0.16 * smoothstep(300.0, 60.0, length(p));
 		col = mix(col, vec3(0.90, 0.96, 0.70), foam * 0.4);
 	}
+	if (biome == 8) {   // Weihnachtssee: am Ufer ein Rand aus Zuckerguss, weiter draußen tannengrün mit goldenen Lichtern
+		vec3 sea = mix(vec3(0.32, 0.72, 0.70), vec3(0.14, 0.44, 0.54), smoothstep(6.0, 70.0, e));
+		vec3 rim = mix(vec3(1.0, 0.93, 0.92), vec3(0.62, 0.88, 0.84), smoothstep(-2.0, 4.0, e));
+		col = mix(rim, sea, smoothstep(2.0, 12.0, e)) + vec3(1.0, 0.80, 0.46) * smoothstep(0.98, 1.12, w) * 0.20 * smoothstep(300.0, 60.0, length(p));
+		col = mix(col, vec3(1.0, 0.97, 0.95), foam * 0.7);
+	}
 	if (biome == 5) {   // unter Wasser gibt es keine Wasserfläche: Der Grund fällt ab und wird blau
 		col = mix(vec3(0.60, 0.76, 0.74), vec3(0.24, 0.55, 0.72), smoothstep(-6.0, 34.0, e));
 		col = mix(col, vec3(0.13, 0.38, 0.62), smoothstep(30.0, 120.0, e));

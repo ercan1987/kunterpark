@@ -1464,7 +1464,7 @@ func karte() -> void:
 func inselspiel() -> void:
 	# der Roboter spielt auf einer fernen Insel: inselspiel desert 8
 	var a := OS.get_cmdline_user_args(); H = 0.1; Saves.use(3); seed(4)
-	Game.mode = "story"; Game.mission = 30; Game.stars = {"desert": 22, "snow": 30, "jungle": 38, "cloud": 46, "deep": 54, "dino": 62, "spuk": 70}[a[2]]; Game.money = 900000
+	Game.mode = "story"; Game.mission = 30; Game.stars = {"desert": 22, "snow": 30, "jungle": 38, "cloud": 46, "deep": 54, "dino": 62, "spuk": 70, "xmas": 78}[a[2]]; Game.money = 900000
 	print("Reise ", Game.travel(a[2])); await _reload(); main.hud.saves.close()
 	for id in ["snacks", "rides", "wins", "photos", "trash", "bumps", "cashed", "inventions", "parades", "lost_kids", "starred", "hunts", "trained"]: Game.stats[id] = 99
 	Game.mission_done.connect(func(t, r): print("  geschafft: ", t, " +", r, " Tag ", main.park.director.day_no, " Sterne ", Game.stars))
@@ -2486,7 +2486,7 @@ func kapitelbilder() -> void:
 	# Bilder fürs Geschichtenbuch: k_1 … k_11 (danach verkleinern nach assets/tale/chN.jpg)
 	Saves.use(3); await tale_skip(); Game.stars = 60; Game.money = 90000
 	var L := {"home": [[1, ["trudel", "du", "theo"], "", [9, 0, 0]], [2, ["gerti", "du"], "", [25, 0]], [3, ["trudel", "du", "theo"], "find_photo", [25, 0, 0]], [4, ["uhu", "du", "theo"], "find_dust", [25, 0, 0]], [5, ["trudel", "du"], "letter", [4, 0]], [6, ["gerti", "du", "trudel", "theo"], "", [25, 0, 25, 15]], [11, [], "", []]],
-		"desert": [[7, ["fennek", "du"], "shard0", [4, 0]]], "snow": [[8, ["pinguin", "du"], "shard1", [9, 0]]], "jungle": [[9, ["faultier", "du"], "shard2", [9, 0]]], "cloud": [[10, ["schaf", "du"], "shard3", [4, 0]]], "deep": [[12, ["krake", "du", "theo"], "conch", [9, 0, 0]]], "dino": [[13, ["rexi", "du", "theo"], "horn", [9, 0, 0]]], "spuk": [[14, ["geist", "du", "theo"], "lampion2", [9, 0, 0]]]}
+		"desert": [[7, ["fennek", "du"], "shard0", [4, 0]]], "snow": [[8, ["pinguin", "du"], "shard1", [9, 0]]], "jungle": [[9, ["faultier", "du"], "shard2", [9, 0]]], "cloud": [[10, ["schaf", "du"], "shard3", [4, 0]]], "deep": [[12, ["krake", "du", "theo"], "conch", [9, 0, 0]]], "dino": [[13, ["rexi", "du", "theo"], "horn", [9, 0, 0]]], "spuk": [[14, ["geist", "du", "theo"], "lampion2", [9, 0, 0]]], "xmas": [[15, ["wicht", "du", "theo"], "paket", [9, 0, 0]]]}
 	if OS.get_environment("NUR") != "": L = {OS.get_environment("NUR"): L[OS.get_environment("NUR")]}
 	for isle in L:
 		if isle != "home":

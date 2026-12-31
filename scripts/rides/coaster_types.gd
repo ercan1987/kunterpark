@@ -60,6 +60,12 @@ static var T := {
 		"roof": [Color("7c55b8"), Color("ffc93c"), Color("8467ac"), Color("bba0d8"), Color("4fc7b4")], "look": {"tube": [Color("7c55b8"), 0.16, 0.0], "rail": [0.2, Color("ffc93c"), Color("b795e8"), 1.0], "post": [Color("8467ac"), Color("9d7dc0"), 0.19], "arm": true}},
 	"hexe": {"land": "spuk", "kind": "coaster", "loops": true, "cars": 5, "gap": 2.6, "meter": 15.0, "top": 15.0, "word": "Besenbahn", "seats": [[0, 0.92, 0.16], [0, 0.92, -0.46]], "cam": Vector3(0, 1.78, -0.8), "bob": 0.10,
 		"roof": [Color("6d58b4"), Color("9be04a"), Color("8467ac"), Color("bba0d8"), Color("f5872e")], "look": {"tube": [Color("9be04a"), 0.16, -0.02], "post": [Color("8467ac"), Color("6d58b4"), 0.18]}},
+	"xsled": {"land": "xmas", "kind": "coaster", "loops": true, "cars": 6, "gap": 1.75, "meter": 16.0, "top": 15.0, "word": "Schlittenbahn", "seats": [[-0.25, 0.46, 0.0], [0.25, 0.46, 0.0]], "cam": Vector3(0, 1.95, -0.9), "launch": true,
+		"roof": [Color("e8434a"), Color("3aa866"), Color("d9975a"), Color("ecc08a"), Color("ffc93c")], "look": {"rail": [0.34, Color("e8434a"), Color("d9975a"), 0.8], "tube": [Color("ffc93c"), 0.15, -0.34], "post": [Color("fffaf4"), Color("e8434a"), 0.18]}},
+	"xtop": {"land": "xmas", "kind": "coaster", "loops": false, "cars": 5, "gap": 2.4, "meter": 14.0, "top": 13.0, "word": "Kreiselbahn", "seats": [[0, 0.44, 0.46, 0.0], [0.42, 0.44, -0.2, 2.1], [-0.42, 0.44, -0.2, -2.1]], "cam": Vector3(0, 1.5, 0.1), "spin": 1.0,
+		"roof": [Color("6ab4ea"), Color("ffc93c"), Color("d9975a"), Color("ecc08a"), Color("e8434a")], "look": {"rail": [0.36, Color("ffc93c"), Color("6ab4ea"), 0.7], "tube": [Color("6ab4ea"), 0.15, -0.30], "post": [Color("6ab4ea"), Color("fffaf4"), 0.17]}},
+	"xcane": {"land": "xmas", "kind": "coaster", "loops": true, "cars": 5, "gap": 2.4, "meter": 17.0, "top": 15.0, "word": "Zuckerstangenbahn", "seats": HANG, "cam": Vector3(0, 0.80, 0.42), "y": 3.45, "drop": 2.6, "floor": 4.2, "swing": 0.8,
+		"roof": [Color("e8434a"), Color("fffaf4"), Color("d9975a"), Color("ecc08a"), Color("3aa866")], "look": {"tube": [Color("e8434a"), 0.16, 0.0], "rail": [0.2, Color("fffaf4"), Color("ffa8c6"), 1.0], "post": [Color("fffaf4"), Color("e8434a"), 0.19], "arm": true}},
 }
 
 

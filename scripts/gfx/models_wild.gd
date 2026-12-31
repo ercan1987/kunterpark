@@ -14,6 +14,7 @@ static func add(o: Dictionary) -> void:
 	ModelsWildDeep.add(o)
 	ModelsWildDino.add(o)
 	ModelsWildSpuk.add(o)
+	ModelsWildXmas.add(o)
 	ModelsWildDeco.add(o)
 
 

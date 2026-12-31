@@ -89,7 +89,7 @@ float noise(vec2 p) {
 	return mix(mix(hash(i), hash(i + vec2(1, 0)), f.x), mix(hash(i + vec2(0, 1)), hash(i + vec2(1, 1)), f.x), f.y);
 }
 uniform vec3 isle = vec3(21.0, 17.0, -6.0);
-uniform int biome = 0;   // 1 Wüste, 2 Schnee, 3 Dschungel, 4 Wolken, 5 Meeresgrund, 6 Urzeit
+uniform int biome = 0;   // 1 Wüste, 2 Schnee, 3 Dschungel, 4 Wolken, 5 Meeresgrund, 6 Urzeit, 7 Halloween, 8 Weihnachten
 float edge(vec2 p) {
 	vec2 v = p - vec2(0.0, isle.z);
 	float a = atan(v.y, v.x);
@@ -221,6 +221,28 @@ void fragment() {
 		col = mix(col, vec3(0.36, 0.52, 0.20), smoothstep(0.855, 0.872, pud));
 		col = mix(col, vec3(0.70, 0.93, 0.36) + 0.05 * sin(gtime * 1.5 + p.x), smoothstep(0.875, 0.892, pud));
 	}
+	if (biome == 8) {   // Weihnachten: Zuckerguss in Creme und Rosa, Inseln aus Tannenmoos, überall bunte Streusel
+		float mo = smoothstep(0.50, 0.60, n1 * 0.6 + n2 * 0.4);
+		vec3 ice = mix(vec3(0.95, 0.76, 0.80), vec3(0.98, 0.92, 0.89), smoothstep(0.25, 0.75, noise(p * 0.13 + 8.0) * 0.7 + n2 * 0.3));
+		ice = mix(ice, vec3(1.0, 0.97, 0.94), smoothstep(0.55, 0.9, noise(p * vec2(0.35, 0.8) + 3.0)) * 0.5);
+		vec3 moss = mix(vec3(0.36, 0.66, 0.47), vec3(0.62, 0.82, 0.60), smoothstep(0.2, 0.85, noise(p * 1.3 + 3.0)));
+		col = mix(ice, moss, mo * 0.80);
+		col = mix(col, vec3(0.86, 0.95, 0.88), smoothstep(0.10, 0.45, mo) * smoothstep(0.95, 0.6, mo) * 0.5) + (n3 - 0.5) * 0.025;      // Guss läuft über den Rand
+		float away = smoothstep(24.0, 70.0, distance(CAMERA_POSITION_WORLD, wp));
+		float dense = smoothstep(0.42, 0.70, noise(p * 0.10 + 33.0)) * (1.0 - mo * 0.8);
+		for (int k = 0; k < 2; k++) {
+			vec2 lq = p * (k == 0 ? 2.0 : 2.7) + float(k) * 17.3;
+			vec2 lc = floor(lq); vec2 lf = fract(lq) - 0.5;
+			float lh = hash(lc + 4.4);
+			vec2 lo = lf - (vec2(hash(lc + 6.1), hash(lc + 2.9)) - 0.5) * 0.45;
+			float la_ = lh * 40.0; lo = mat2(vec2(cos(la_), sin(la_)), vec2(-sin(la_), cos(la_))) * lo;
+			lo.x = max(0.0, abs(lo.x) - 0.15);                      // Kapsel
+			float lk = fract(lh * 57.0);
+			vec3 lcol = lk < 0.24 ? vec3(0.93, 0.27, 0.30) : lk < 0.46 ? vec3(0.24, 0.68, 0.42) : lk < 0.66 ? vec3(1.0, 0.76, 0.24) : lk < 0.84 ? vec3(0.42, 0.70, 0.94) : vec3(1.0, 0.56, 0.74);
+			col = mix(col, lcol, smoothstep(0.072, 0.052, length(lo)) * step(lh, 0.06 + 0.52 * dense) * (1.0 - away));
+		}
+		col = mix(col, vec3(0.97, 0.74, 0.70), away * dense * 0.28);
+	}
 	if (biome == 5) {   // Meeresgrund: heller Sand mit Rippeln, Seegras und rosa Korallensand
 		float wave = sin(p.x * 1.1 + p.y * 2.9 + n1 * 8.0) * 0.5 + 0.5;
 		col = mix(vec3(0.70, 0.62, 0.50), vec3(0.90, 0.80, 0.62), wave * 0.35 + n2 * 0.65);
@@ -255,7 +277,7 @@ void fragment() {
 	if (biome == 3) { sc = mix(vec3(0.42, 0.34, 0.24), vec3(0.30, 0.27, 0.19), n2) + (n3 - 0.5) * 0.05; }   // Uferschlamm statt Badestrand
 	if (biome >= 4 || biome == 1) { sc = col; }
 	sc = mix(sc, vec3(0.93, 0.93, 0.95), snow * 0.45 * smoothstep(0.3, 0.7, n2 + clamp(wp.y, -0.3, 0.3)));
-	if (biome != 2) { col = mix(col, snc, snow * 0.96); }
+	if (biome != 2 && biome != 8) { col = mix(col, snc, snow * 0.96); }
 	else { sc = mix(vec3(0.80, 0.92, 1.0), vec3(0.50, 0.80, 0.95), smoothstep(-0.2, -0.9, wp.y)); }
 	col = mix(col, sc, sand);
 
@@ -449,6 +471,10 @@ void fragment() {
 			vec3 bn = hh < 0.34 ? vec3(0.72, 0.62, 0.84) : hh < 0.66 ? vec3(0.62, 0.54, 0.77) : hh < 0.80 ? vec3(0.97, 0.72, 0.46) : hh < 0.92 ? vec3(0.96, 0.89, 0.80) : vec3(0.80, 0.86, 0.60);
 			pav = mix(vec3(0.36, 0.29, 0.44), bn * (0.92 + 0.12 * n2), stone);
 		}
+		else if (biome == 8) {   // Lebkuchenplatten, die Fugen aus Zuckerguss, hier und da ein Pfefferminz
+			vec3 bn = hh < 0.40 ? vec3(0.90, 0.68, 0.45) : hh < 0.75 ? vec3(0.83, 0.59, 0.38) : hh < 0.90 ? vec3(0.95, 0.77, 0.56) : vec3(0.93, 0.50, 0.46);
+			pav = mix(vec3(0.99, 0.94, 0.90), bn * (0.93 + 0.12 * n2), stone);
+		}
 		if (biome != 2) { pav = mix(pav, snc, snow * (0.16 + 0.6 * smoothstep(0.62, 0.8, n2))); }
 		else { pav = mix(pav, vec3(0.96, 0.98, 1.0), smoothstep(0.60, 0.78, n2) * 0.75); }
 		float aa = fwidth(m) * 0.8 + 0.004;
@@ -460,7 +486,7 @@ void fragment() {
 			col = mix(col, kerb, smoothstep(0.5 - aa, 0.5 + aa, me));
 			col = mix(col, pav, smoothstep(0.60 - aa, 0.62 + aa, m + wob * 0.25));
 		} else {            // Randsteine des Landes, die Landschaft wächst oder weht darüber
-			float wide = biome == 4 ? 0.02 : biome == 5 ? 0.06 : 0.13;
+			float wide = biome == 4 || biome == 8 ? 0.02 : biome == 5 ? 0.06 : 0.13;
 			float wob = (mnoise(p * 2.4) - 0.5) * wide + (mnoise(p * 6.5) - 0.5) * wide * 0.5;
 			float me = m + wob;
 			float h1 = hash(floor(p * 1.9));
@@ -469,6 +495,7 @@ void fragment() {
 				: biome == 2 ? mix(vec3(0.55, 0.80, 0.97), vec3(0.88, 0.96, 1.0), smoothstep(0.2, 0.8, n2 + h1 * 0.4))      // Eiskante
 				: biome == 3 ? mix(mix(vec3(0.45, 0.46, 0.37), vec3(0.58, 0.57, 0.45), h1), vec3(0.32, 0.50, 0.20), smoothstep(0.35, 0.7, n2)) * mix(0.72, 1.0, cut)   // bemooste Steine
 				: biome == 4 ? mix(vec3(1.0, 0.60, 0.78), vec3(1.0, 0.98, 1.0), smoothstep(0.44, 0.56, abs(fract((p.x + p.y) * 0.75) - 0.5) * 2.0))   // Zuckerstange
+				: biome == 8 ? mix(vec3(0.92, 0.26, 0.29), vec3(1.0, 0.97, 0.95), smoothstep(0.44, 0.56, abs(fract((p.x + p.y) * 0.75) - 0.5) * 2.0))   // Zuckerstange in Rot und Weiß
 				: biome == 7 ? mix(vec3(0.44, 0.35, 0.56), vec3(0.62, 0.52, 0.74), h1) * mix(0.72, 1.0, cut)   // lila Randsteine
 				: biome == 6 ? mix(mix(vec3(0.62, 0.42, 0.30), vec3(0.76, 0.56, 0.40), h1), vec3(0.50, 0.56, 0.26), smoothstep(0.45, 0.75, n2)) * mix(0.72, 1.0, cut)   // Findlinge mit Moos
 				: mix(vec3(1.0, 0.66, 0.58), vec3(1.0, 0.86, 0.70), h1) * mix(0.84, 1.0, cut);      // Korallenkante

@@ -19,6 +19,7 @@ const CAST := {
 	"c1": ["schaf", "du"], "c2": ["schaf", "du"], "c3": ["schaf", "du", "theo"],
 	"u1": ["krake", "du"], "u2": ["krake", "du"], "u3": ["krake", "du", "theo"], "r1": ["rexi", "du"], "r2": ["rexi", "du"], "r3": ["rexi", "du", "theo"],
 	"g1": ["geist", "du"], "g2": ["geist", "du"], "g3": ["geist", "du", "theo"],
+	"x1": ["wicht", "du"], "x2": ["wicht", "du"], "x3": ["wicht", "du", "theo"],
 }
 
 const S := {
@@ -234,6 +235,26 @@ const S := {
 		["geist", "Drei! Huhu, alle zusammen! Ich bin es, Hui!", {"do": "glow", "p": 8, "m": 2}],
 		["geist", "Schau mal! Ich bin gar nicht mehr durchsichtig! Und alle winken mir!", {"p": 4, "m": 2}],
 		["geist", "Ich dachte, ich muss ganz laut Buh machen, damit mich jemand sieht. Dabei reicht ein kleines Hallo.", {"m": 2, "opts": [["Hallo, Hui!", "Hallo! Hallo! Das sag ich jetzt den ganzen Abend!"], ["Schwebst du wieder neben mir?", "Jeden Tag! Und du merkst es ganz bestimmt."]]}],
+	],
+	"x1": [
+		["wicht", "Achtung, Paket von links! Puh, geschafft. Hallo! Ich bin Knopf, der kleinste Wichtel von allen.", {"p": 9, "m": 2}],
+		["wicht", "Ich packe Geschenke ein. Für alle Kinder, für alle Omas und sogar für die Rentiere.", {"p": 4, "m": 2, "opts": [["Bekommst du auch eins?", "Ich? Äh … daran hab ich noch nie gedacht."], ["Was wünschen sich Rentiere?", "Psst! Mützen mit Löchern für das Geweih."]]}],
+		["wicht", "Aber schau mal. Dieses hier ist übrig geblieben. Da steht gar kein Name drauf.", {"show": "paket", "m": 0}],
+		["wicht", "Bestimmt wartet jemand ganz doll darauf. Und ich weiß nicht, wer!", {"m": 0}],
+		["wicht", "Bau du ruhig deinen Park! Ich frage solange alle Rentiere.", {"m": 1}],
+	],
+	"x2": [
+		["wicht", "Ich hab alle gefragt! Die Rentiere, die Nussknacker, sogar den Schneemann. Keiner vermisst ein Geschenk.", {"p": 9, "m": 0}],
+		["wicht", "Dann hab ich ganz genau hingeschaut. An dem Schild waren mal Buchstaben! Fünf goldene. Die sind abgefallen.", {"show": "paket", "p": 4, "m": 1}],
+		["wicht", "Der Wind hat sie in deinen Park gepustet. Hilfst du mir suchen?", {"show": "find_letter", "m": 1, "opts": [["Na klar, sofort!", "Juhu! Dann wissen wir endlich, wem es gehört."], ["Wie sehen sie denn aus?", "Golden und glitzernd. Ein bisschen wie Plätzchen, aber nicht reinbeißen!"]]}],
+	],
+	"x3": [
+		["wicht", "Fünf Buchstaben! Du hast sie alle gefunden! Schnell, wir legen sie auf das Schild.", {"show": "paket", "p": 4, "m": 2}],
+		["theo", "Ich lese vor! Ein K. Ein N. Ein O. Ein P. Und ein F!", {"do": "letters", "p": 9, "m": 2}],
+		["wicht", "K, N, O, P, F. Moment mal. Das … das bin ja ich!", {"p": 8, "m": 1}],
+		["theo", "Das Geschenk war die ganze Zeit für dich, Knopf. Von uns allen!", {"p": 4, "m": 2}],
+		["wicht", "Für mich? Ich packe immer für alle ein. Und ihr habt an mich gedacht?", {"do": "unwrap", "p": 8, "m": 2}],
+		["wicht", "Ein Stern, und alle haben unterschrieben! Der kommt ganz oben auf den Baum.", {"p": 4, "m": 2, "opts": [["Du hast ihn verdient!", "Ich glaube, ich hab da was im Auge. Bestimmt ein bisschen Glitzer."], ["Drück ihn mal ganz fest!", "Mach ich! Und dich gleich mit!"]]}],
 	],
 	"u1": [
 		["krake", "Blubb! Huch! Hast du mich erschreckt. Jetzt ist meine ganze Tinte weg.", {"m": 1}],

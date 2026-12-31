@@ -57,8 +57,13 @@ static func add(o: Dictionary) -> void:
 	o["deco_palm__spuk"] = _lolly_palm()
 	o["deco_mushroom__spuk"] = _shroom([Color("7c55b8"), Color("b795e8")], Color("fff4e0"), Color("c9f56a"), 0.30)
 	o["deco_hedge__spuk"] = _bunny("spuk", H.P0, H.P1)
+	o["deco_tree__xmas"] = ModelsWildXmas._fir(3.5, 2, 1.0)
+	o["deco_pine__xmas"] = ModelsWildXmas._fir(3.0, 0, 2.0)
+	o["deco_palm__xmas"] = _cane_palm()
+	o["deco_mushroom__xmas"] = _snowglobe()
+	o["deco_hedge__xmas"] = _bunny("xmas", ModelsWildXmas.T0, ModelsWildXmas.T1)
 	K.fine = 1.0
-	for land: String in ["jungle", "snow", "desert", "cloud", "deep", "dino", "spuk"]:
+	for land: String in ["jungle", "snow", "desert", "cloud", "deep", "dino", "spuk", "xmas"]:
 		o["world_tree__" + land] = o["deco_tree__" + land]
 	MeshKit.recolor = was
 
@@ -350,7 +355,7 @@ static func _shroom(hat: Array, stem: Color, dots: Color, glow: float) -> MeshKi
 ## Der Heckenhase, geschnitten aus dem, was im Land wächst
 static func _bunny(land: String, low: Color, high: Color) -> MeshKit:
 	var k := MeshKit.new()
-	var pot: Color = {"jungle": Color("8a5a3a"), "snow": Color("7fc4ee"), "desert": Color("cf6a3c"), "cloud": Color("ffb6d8"), "deep": Color("ffe0b0"), "dino": Color("b5825c"), "spuk": Color("f5872e")}[land]
+	var pot: Color = {"jungle": Color("8a5a3a"), "snow": Color("7fc4ee"), "desert": Color("cf6a3c"), "cloud": Color("ffb6d8"), "deep": Color("ffe0b0"), "dino": Color("b5825c"), "spuk": Color("f5872e"), "xmas": Color("e8434a")}[land]
 	k.paint(pot, 0.4).cyl(0.42, 0.4, 0.05, 18, 0.55)
 	var body := func(p: Vector3, r: Vector3, segs: int) -> void:
 		var first := k.v.size()
@@ -391,12 +396,21 @@ static func _bunny(land: String, low: Color, high: Color) -> MeshKit:
 					K.pumpkin(k, p * Vector3(1.0, 1, 1.0) + Vector3(0, -0.06, 0), 0.085, [K.ORANGE, K.GOLD, K.RUSTY][i / 3 % 3], 0, 0.0, true, 20)
 				elif i % 3 == 1:
 					W.leaf(k, p * Vector3(0.94, 1, 0.94), a, 0.24, 0.08, 0.10, 0.10, H.L0, H.L1, 3)
+			"xmas":
+				if i % 2 == 0:
+					XmasKit.bauble(k, p * Vector3(1.04, 1, 1.04), 0.065, XmasKit.COATS[i / 2 % 5], 8)
+				else:
+					k.paint(XmasKit.GLOW, 0.5, 1.2).push(p * Vector3(1.03, 1, 1.03)).ball(0.035, 6).pop()
 			"deep":
 				k.paint(U.REEF[(i * 2 + 1) % 7], 0.35).push(p).ball(0.07 + 0.02 * (i % 3), 7).pop()
 			"cloud":
 				if i % 3 == 0:
 					k.paint(C.CANDY[i / 3], 0.5, 0.2).push(p, Vector3(0, 90 - rad_to_deg(a), 0)).prism(MeshKit.star(5, 0.12, 0.055), 0.05).pop()
 	match land:
+		"xmas":
+			XmasKit.cap(k, Vector3(0.0, 1.74, 0.04), 0.27, XmasKit.RED, Vector3(-8, 0, -10))
+			k.paint(XmasKit.GOLD, 0.6).push(Vector3(0, 1.16, 0.05)).torus(0.36, 0.05, 20, 7).pop()
+			XmasKit.bell(k, Vector3(0, 1.10, 0.44), 0.085)
 		"spuk":
 			K.hat(k, Vector3(0.0, 1.78, 0.04), 0.17, K.NIGHT, K.ORANGE, 1.0, Vector3(-6, 0, -10))
 		"snow":                                           # Schal und Mütze aus Schnee
@@ -409,4 +423,21 @@ static func _bunny(land: String, low: Color, high: Color) -> MeshKit:
 				W.leaf(k, Vector3(0.25, 1.80, 0.18), i * 1.256, 0.19, 0.075, 0.06, 0.02, J.HOT[2], J.HOT[3], 2)
 		"cloud":
 			C.puffs(k, [[Vector3(0.30, 0.42, 0.25), Vector3(0.22, 0.14, 0.2)], [Vector3(-0.32, 0.42, 0.12), Vector3(0.24, 0.15, 0.2)], [Vector3(0.02, 0.42, -0.36), Vector3(0.26, 0.15, 0.2)]], 0.3, 0.6, 9)
+	return k
+
+
+static func _cane_palm() -> MeshKit:                   ## Zuckerstangen wachsen wie eine Palme auseinander
+	var k := MeshKit.new()
+	k.paint(XmasKit.ICING, 0.25).push(Vector3(0, -0.02, 0)).lathe([Vector2(0.55, 0), Vector2(0.42, 0.14), Vector2(0, 0.22)], 12).pop()
+	for i in 5:
+		XmasKit.cane(k, Vector3(cos(i * 1.257) * 0.10, 0.05, -sin(i * 1.257) * 0.10), 2.7 - 0.22 * (i % 3), 0.085, i * 72.0, [XmasKit.RED, XmasKit.GREEN][i % 2], -9.0)
+	for i in 5:
+		XmasKit.gumdrop(k, Vector3(cos(i * 1.257 + 0.6) * 0.42, 0.06, sin(i * 1.257 + 0.6) * 0.42), 0.13, XmasKit.COATS[i], 9)
+	XmasKit.star(k, Vector3(0, 2.92, 0), 0.22)
+	return k
+
+
+static func _snowglobe() -> MeshKit:                   ## große Schneekugel statt Pilz
+	var k := MeshKit.new()
+	XmasKit.globe(k, Vector3.ZERO, 0.92, XmasKit.RED)
 	return k

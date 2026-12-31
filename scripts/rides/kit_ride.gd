@@ -2,7 +2,7 @@ class_name KitRide
 extends Ride
 ## Bahnen aus einem Baukasten: Die Tabelle sagt, was sich wie bewegt, die Modelle heißen <bahn>_base, _hub, _car0 …
 ## fly: Arme heben Reiter um einen Turm. cups: Gefäße kreiseln auf einer Scheibe. hop: ein großes Tier hüpft und wiegt sich.
-## jets: Plätze steigen nacheinander auf. arms: Beine mit Gondeln wogen. tower: Ring fährt den Turm hinauf. swing: große Schaukel.
+## jets: Plätze steigen nacheinander auf. arms: Beine mit Gondeln wogen. tower: Ring fährt den Turm hinauf. swing: große Schaukel. tiers: drei Stockwerke drehen gegeneinander.
 
 const KIT := {
 	"brooms": {"move": "fly", "n": 5, "kinds": 3, "hub": 4.05, "long": 3.35, "seats": [[0, 0.40, 0.30], [0, 0.40, -0.32]], "cam": Vector3(0, 1.26, -0.62), "snap": Vector3(-1.5, 1.1, 2.9), "cry": "giggle"},
@@ -12,6 +12,13 @@ const KIT := {
 	"spinni": {"move": "arms", "n": 8, "kinds": 4, "hub": 2.35, "long": 3.75, "seats": [[-0.22, -0.42, -0.06], [0.22, -0.42, -0.06]], "cam": Vector3(0, 1.22, -0.50), "snap": Vector3(1.5, 1.9, 2.1), "cry": "giggle"},
 	"hattower": {"move": "tower", "low": 0.75, "top": 5.6, "head": 7.0, "ring": 10, "r": 1.74, "cam": Vector3(0, 1.28, -0.34), "cry": "huhu"},
 	"batswing": {"move": "swing", "hook": Vector3(0, 6.15, -1.0), "seats": [[-1.42, -4.72, -0.27, -90.0], [-1.42, -4.72, 0.27, -90.0], [-0.50, -4.80, -0.27, -90.0], [-0.50, -4.80, 0.27, -90.0], [0.50, -4.80, -0.27, 90.0], [0.50, -4.80, 0.27, 90.0], [1.42, -4.72, -0.27, 90.0], [1.42, -4.72, 0.27, 90.0]], "wings": Vector3(0.62, -2.05, -0.05), "cam": Vector3(0, 1.26, -0.46), "snap": Vector3(0.7, 1.0, 2.7), "cry": "whoosh"},
+	"baubles": {"move": "fly", "n": 5, "kinds": 3, "hub": 4.05, "long": 3.45, "seats": [[-0.24, 0.0, -0.14], [0.24, 0.0, -0.14]], "cam": Vector3(0, 1.22, -0.50), "snap": Vector3(-1.5, 1.1, 2.9), "cry": "jingles"},
+	"cookietin": {"move": "cups", "n": 6, "kinds": 3, "r": 2.72, "seats": [[-0.24, 0.60, -0.10], [0.24, 0.60, -0.10]], "cam": Vector3(0, 1.22, -0.52), "snap": Vector3(0.7, 1.0, 2.7)},
+	"hopdeer": {"move": "hop", "neck": ModelsXmas.DEER_NECK, "tail": ModelsXmas.DEER_TAIL, "back": ModelsXmas.DEER_BACK, "seats": [[-0.42, 0.62, 0.62], [0.42, 0.62, 0.62], [-0.42, 0.62, -0.04], [0.42, 0.62, -0.04], [-0.42, 0.62, -0.70], [0.42, 0.62, -0.70]], "cam": Vector3(0, 1.26, -0.50), "snap": Vector3(1.3, 1.1, 2.9), "cry": "jingles"},
+	"jackbox": {"move": "jets", "n": 6, "kinds": 3, "r": 2.75, "low": 0.62, "seats": [[-0.24, 0.0, 0.0], [0.24, 0.0, 0.0]], "cam": Vector3(0, 1.24, -0.42), "snap": Vector3(0.7, 0.9, 2.7), "cry": "boing"},
+	"xmaspyr": {"move": "tiers", "top": 7.75, "cam": Vector3(0, 1.24, -0.46), "snap": Vector3(1.6, 1.0, 2.4), "cry": "jingles"},
+	"nutcracker": {"move": "tower", "low": 0.75, "top": 5.6, "head": 7.25, "ring": 10, "r": 1.74, "cam": Vector3(0, 1.28, -0.34), "cry": "clack"},
+	"bellswing": {"move": "swing", "hook": Vector3(0, 6.15, -1.0), "seats": [[-1.42, -4.72, -0.27, -90.0], [-1.42, -4.72, 0.27, -90.0], [-0.50, -4.80, -0.27, -90.0], [-0.50, -4.80, 0.27, -90.0], [0.50, -4.80, -0.27, 90.0], [0.50, -4.80, 0.27, 90.0], [1.42, -4.72, -0.27, 90.0], [1.42, -4.72, 0.27, 90.0]], "cam": Vector3(0, 1.26, -0.46), "snap": Vector3(0.7, 1.0, 2.7), "cry": "bigbell"},
 }
 var _k := {}
 var _hub: Node3D
@@ -68,7 +75,7 @@ func _build() -> void:
 				_seats(c)
 		"cups":
 			whirls = true
-			steer = "Links oder rechts drücken: den Kessel drehen"
+			steer = "Links oder rechts drücken: %s drehen" % ("die Dose" if id == "cookietin" else "den Kessel")
 			_hub = _node(Vector3(0, 0.08, -1.0))
 			part(id + "_disc", _hub)
 			_mid = _node(Vector3(0, 0.22, 0), _hub)
@@ -92,11 +99,11 @@ func _build() -> void:
 			_hub.rotation.y = PI * 0.5
 			_mid = _node(Vector3.ZERO, _hub)
 			part(id + "_beast", _mid)
-			_head = _node(ModelsSpuk.CAT_NECK, _mid)
+			_head = _node(_k.get("neck", ModelsSpuk.CAT_NECK), _mid)
 			part(id + "_head", _head)
-			_tail = _node(ModelsSpuk.CAT_TAIL, _mid)
+			_tail = _node(_k.get("tail", ModelsSpuk.CAT_TAIL), _mid)
 			part(id + "_tail", _tail)
-			_seats(_mid, ModelsSpuk.CAT_BACK)
+			_seats(_mid, _k.get("back", ModelsSpuk.CAT_BACK))
 		"jets":
 			nods = true
 			for i: int in _k.n:
@@ -126,6 +133,21 @@ func _build() -> void:
 			_hub = _node(_k.hook)
 			part(id + "_ship", _hub)
 			_seats(_hub)
+		"tiers":
+			nods = true
+			for q in 3:
+				var t: Array = ModelsXmas.TIERS[q]
+				var n := _node(Vector3(0, t[0], -1.0))
+				part("%s_tier%d" % [id, q], n)
+				_cars.push_back(n)
+				_y.push_back(float(t[0]))
+				for i: int in int(t[2]):
+					var a := TAU * i / float(t[2])
+					var b := Basis(Vector3.UP, a + PI * 0.5)
+					for x: float in [-0.22, 0.22]:
+						seat(n, Vector3(sin(a) * float(t[1]), 0.0, cos(a) * float(t[1])) + b * Vector3(x, 0.58, -0.10), a + PI * 0.5)
+			_top = _node(Vector3(0, _k.top, -1.0))
+			part(id + "_wheel", _top)
 	if _k.has("wings"):
 		for g: float in [1.0, -1.0]:
 			var w := _node((_k.wings as Vector3) * Vector3(g, 1, 1), _hub)
@@ -144,6 +166,7 @@ func _place(dt: float) -> void:
 		"jets": _jets(dt)
 		"tower": _tower(dt)
 		"swing": _swing(dt)
+		"tiers": _tiers()
 
 
 func _fly() -> void:
@@ -258,6 +281,14 @@ func _swing(_dt: float) -> void:
 		var g := 1.0 if i % 2 == 0 else -1.0
 		_wings[i].rotation.z = g * (0.10 + sin(_t * 2.64) * 0.30 * pw + sin(_t * 0.9) * 0.05)
 		_wings[i].rotation.y = -g * 0.10
+
+
+## Weihnachtspyramide: jedes Stockwerk dreht andersherum und wiegt sich leise auf und ab
+func _tiers() -> void:
+	for q in _cars.size():
+		_cars[q].rotation.y = _a * [1.0, -1.25, 1.6][q]
+		_cars[q].position.y = _y[q] + pw * (0.10 + 0.10 * sin(_t * 1.1 + q * 1.7)) * _by(0.8, 1.0, 1.3)
+	_top.rotation.y = -_t * 0.5 - _a * 1.2
 
 
 func _run(dt: float) -> void:

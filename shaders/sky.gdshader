@@ -57,6 +57,15 @@ void sky() {
 		vec3 sq = EYEDIR * 60.0; float st = hash(floor(sq));
 		c += vec3(1.0, 0.92, 0.70) * step(0.988, st) * smoothstep(0.34, 0.06, length(fract(sq) - 0.5)) * smoothstep(0.18, 0.5, h) * (0.45 + 0.35 * sin(TIME * 2.0 + st * 900.0));
 	}
+	if (biome == 8) {   // Weihnachten: rosa Zuckerwolken, goldener Horizont, funkelnde Sterne schon am Tag
+		vec2 q = EYEDIR.xz / (h + 0.28);
+		float hz = puff(q * vec2(0.4, 0.8) + 11.0);
+		c = mix(c, mix(vec3(1.0, 0.86, 0.90), vec3(1.0, 0.80, 0.62), smoothstep(0.32, 0.02, h)), 0.65 * smoothstep(0.38, 0.78, hz) * smoothstep(0.02, 0.10, h) * (1.0 - night * 0.65));
+		c = mix(c, mix(horizon, vec3(1.0, 0.84, 0.58), 0.45), 0.55 * smoothstep(0.26, 0.0, h) * (1.0 - night * 0.7));
+		vec3 sq = EYEDIR * 52.0; float st = hash(floor(sq)); vec3 sf = abs(fract(sq) - 0.5);
+		float tw = max(smoothstep(0.30, 0.02, length(sf)), 0.0);
+		c += vec3(1.0, 0.94, 0.72) * step(0.990, st) * tw * smoothstep(0.16, 0.45, h) * (0.55 + 0.45 * sin(TIME * 1.6 + st * 900.0));
+	}
 	if (biome == 3) {   // feuchter Dunst, der zum Horizont hin golden wird
 		float hz = puff(EYEDIR.xz / (h + 0.30) * 0.6 + 3.0);
 		c = mix(c, mix(horizon, vec3(1.0, 0.98, 0.84), 0.4), (0.30 + 0.5 * hz) * smoothstep(0.75, 0.05, h) * (1.0 - night * 0.75));

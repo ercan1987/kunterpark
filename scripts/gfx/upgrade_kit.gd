@@ -99,6 +99,20 @@ static func garden(w: float, d: float, lvl: int, small: bool, open := false) -> 
 					else:
 						k.paint(DressSpuk.WOOD if i % 3 else DressSpuk.WOOD3, 0.1).push(p + Vector3(0, h * 0.75, 0), Vector3(sin(i * 1.7) * 5.0, 0, sin(i * 2.3) * 7.0)).rbox(Vector3(0.24, h * 1.6, 0.07) if side < 2 else Vector3(0.07, h * 1.6, 0.24), 0.025, 1).pop()
 					continue
+				if Catalog.land == "xmas":    # Weihnachtsland: kleine Zuckerstangen, dazwischen Geschenke, Tännchen und Gummitropfen
+					if i % 4 == 0:
+						if lvl > 2:
+							XmasKit.gift(k, p + Vector3(0, 0.04, 0), Vector3(0.34, 0.30 + 0.08 * (i / 4 % 2), 0.34), XmasKit.COATS[(i / 4 + side) % 5], XmasKit.ICING if (i / 4 + side) % 5 == 2 else XmasKit.GOLD, i * 21.0)
+						else:
+							XmasKit.gumdrop(k, p + Vector3(0, 0.04, 0), 0.19, XmasKit.COATS[(i / 4 + side) % 5], 10)
+					elif i % 4 == 2:
+						SpukKit.fine = 0.5
+						XmasKit.tree(k, p + Vector3(0, 0.03, 0), 0.62 + 0.20 * (lvl - 2), lvl - 1 if lvl < 3 else 2, float(i))
+						SpukKit.fine = 1.0
+					else:
+						XmasKit.striped(k, [p + Vector3(0, 0.03, 0), p + Vector3(0, h * 0.8, 0), p + Vector3(0, h * 1.6, 0)], 0.055, XmasKit.RED if i % 8 < 4 else XmasKit.GREEN, XmasKit.ICING, 5, 7)
+						k.paint(XmasKit.GOLD, 0.7).push(p + Vector3(0, h * 1.6 + 0.05, 0)).ball(0.075, 7).pop()
+					continue
 				if Catalog.land == "jungle":  # Dschungel: Bambushecke, dazwischen Blattbüschel und Blüten
 					if i % 3 == 0:
 						for q in 5:
@@ -128,7 +142,7 @@ static func garden(w: float, d: float, lvl: int, small: bool, open := false) -> 
 					var ln: float = (e[0] as Vector3).distance_to(e[1])
 					k.paint(Color("dba873"), 0.08).push(mid + Vector3(0, 0.16, 0)).rbox(Vector3(ln, 0.34, 0.34) if side < 2 else Vector3(0.34, 0.34, ln), 0.06, 1).pop()
 				continue
-			if Catalog.land in ["snow", "jungle", "cloud", "deep", "dino", "spuk"]:
+			if Catalog.land in ["snow", "jungle", "cloud", "deep", "dino", "spuk", "xmas"]:
 				continue
 			# Randsteine
 			var st := int(len_ / 0.55)
@@ -185,6 +199,12 @@ static func _pot(k: MeshKit, p: Vector3, s: float, tall: bool) -> void:
 			SpukKit.lolly(k, Vector3(0.10, 0.27, -0.10), 0.62, 0.17, SpukKit.PLUM, SpukKit.CREAM, Vector3(0, 0, -8))
 		k.pop()
 		return
+	if Catalog.land == "xmas":                    # Tännchen mit Kugeln
+		SpukKit.fine = 0.5
+		XmasKit.tree(k, Vector3(0, 0.22, 0), 1.05 if tall else 0.62, 2, 1.0)
+		SpukKit.fine = 1.0
+		k.pop()
+		return
 	k.paint(ModelsFilm.PINE, 0.05).push(Vector3(0, 0.44, 0)).sph(Vector3(0.21, 0.2, 0.21), 9, 6).pop()
 	if tall:
 		k.paint(ModelsFilm.TIMBER, 0.1).rod(Vector3(0, 0.5, 0), Vector3(0, 0.86, 0), 0.03, 5)
@@ -229,6 +249,12 @@ static func arch(lvl: int) -> Mesh:
 						SpukKit.candy(k, p, 0.075, SpukKit.COATS[i % 7], Vector3(0, -rad_to_deg(a), 20))
 					else:
 						SpukKit.pumpkin(k, p - Vector3(0, 0.08, 0), 0.115, SpukKit.ORANGE, 1, 90.0 - rad_to_deg(a), true, 20)
+				continue
+			if Catalog.land == "xmas":            # Tannengrün mit Kugeln am Pfosten
+				for i in 9:
+					var a := i * 2.4
+					XmasKit.ell(k, Vector3(s * hw + cos(a) * 0.12, 0.35 + i * 0.21, sin(a) * 0.12), Vector3(0.13, 0.10, 0.13), [XmasKit.PINE, XmasKit.PINE2][i % 2], Vector3.ZERO, 7, 0.1)
+					XmasKit.bauble(k, Vector3(s * hw + cos(a + 1.0) * 0.20, 0.42 + i * 0.21, sin(a + 1.0) * 0.20), 0.055, XmasKit.COATS[i % 5], 7)
 				continue
 			for i in 9:
 				var a := i * 2.4

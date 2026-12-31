@@ -80,6 +80,12 @@ static func _points(id: String) -> Array:
 		"slimetub":       # hinten um den Riesenkessel hinauf, links die Rutsche hinunter
 			return [Vector3(0, 0.5, 3.1), Vector3(3.2, 0.5, 3.1), Vector3(5.5, 0.55, 2.5), Vector3(6.1, 1.0, 0.5), Vector3(6.0, 2.2, -2.0), Vector3(5.1, 3.4, -4.2), Vector3(3.0, 4.3, -5.3), Vector3(0, 4.75, -5.3), Vector3(-3.0, 4.8, -5.2), Vector3(-5.2, 4.7, -4.4), Vector3(-6.1, 4.1, -2.8), Vector3(-6.1, 2.6, -1.2), Vector3(-5.7, 1.35, 0.1), Vector3(-4.3, 1.0, 0.55), Vector3(-2.6, 0.85, -0.4), Vector3(-0.7, 0.7, -0.75), Vector3(0.9, 0.58, 0.0),
 				Vector3(0.4, 0.5, 1.2), Vector3(-1.7, 0.46, 1.5), Vector3(-4.0, 0.45, 1.6), Vector3(-5.5, 0.46, 2.2), Vector3(-4.6, 0.5, 3.0), Vector3(-2.4, 0.5, 3.1)]
+		"toytrain":       # hoch hinauf und hinten herum, dann mitten durch das Riesenpaket
+			return [Vector3(0, 0.6, 3.1), Vector3(3.4, 0.6, 3.1), Vector3(5.6, 0.75, 2.5), Vector3(6.2, 1.5, 0.4), Vector3(6.1, 2.8, -2.2), Vector3(4.8, 3.9, -4.6), Vector3(2.0, 4.5, -5.3), Vector3(-1.2, 4.8, -5.3), Vector3(-4.0, 4.6, -5.0), Vector3(-5.8, 3.9, -3.7), Vector3(-6.1, 3.0, -2.2), Vector3(-5.1, 2.2, -1.3), Vector3(-3.0, 1.75, -1.2),
+				Vector3(-0.5, 1.6, -1.2), Vector3(2.0, 1.5, -1.2), Vector3(4.0, 1.35, -0.85), Vector3(4.8, 1.2, 0.25), Vector3(3.6, 1.05, 1.3), Vector3(1.2, 0.88, 1.62), Vector3(-1.6, 0.75, 1.55), Vector3(-4.0, 0.62, 1.4), Vector3(-5.2, 0.6, 2.0), Vector3(-4.5, 0.6, 2.95), Vector3(-2.6, 0.6, 3.1)]
+		"cocoaride":      # hinter dem Riesenbecher hinauf, in der Mitte die Rutsche hinunter
+			return [Vector3(0, 0.5, 3.1), Vector3(3.2, 0.5, 3.1), Vector3(5.5, 0.55, 2.5), Vector3(6.1, 0.95, 0.6), Vector3(6.05, 2.0, -1.8), Vector3(5.3, 3.1, -4.1), Vector3(3.2, 3.9, -5.2), Vector3(0.6, 4.3, -5.3), Vector3(-1.5, 4.4, -4.7), Vector3(-2.35, 4.2, -3.4), Vector3(-2.35, 3.0, -2.0), Vector3(-2.3, 1.5, -0.7), Vector3(-2.7, 0.70, 0.5),
+				Vector3(-3.9, 0.48, 1.0), Vector3(-5.3, 0.46, 0.9), Vector3(-6.0, 0.46, 1.8), Vector3(-5.0, 0.48, 2.95), Vector3(-2.6, 0.5, 3.1)]
 		"turtles":        # eine Strömung in Wellen
 			return _oval(5.6, 3.85, 22, func(a: float) -> float: return 0.55 + 2.2 * pow((1.0 - cos(a)) * 0.5, 1.2) + 0.42 * sin(a * 5.0) * smoothstep(0.5, 1.2, a) * smoothstep(0.5, 1.2, TAU - a), 0.70)
 		"subs":           # über den Hang, hinab in die Höhle, am Schatz vorbei

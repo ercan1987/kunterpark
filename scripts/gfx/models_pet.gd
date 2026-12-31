@@ -218,3 +218,12 @@ static func _hats(o: Dictionary) -> void:
 		k.paint(Color("e2455a"), 0.3).tube([Vector3(s * 0.12, 0.52, -0.18), Vector3(s * 0.27, 0.63, -0.14), Vector3(s * 0.355, 0.79, -0.08)], [0.07, 0.10, 0.02], 8)
 	SpukKit.bat(k, Vector3(0, 0.47, 0.24), 0.17, Color("e2455a"), true)
 	o["hat23"] = k
+	k = MeshKit.new()                                        # 24 Lebkuchenhäuschen als Hut
+	cap.call(k, Color("8a5a3a"))
+	k.paint(XmasKit.ICING, 0.25).push(Vector3(0, 0.98, 0.0), Vector3(-6, 0, 0)).lathe([Vector2(0.42, 0.0), Vector2(0.43, 0.05), Vector2(0.30, 0.10), Vector2(0, 0.10)], 20).pop()
+	k.push(Vector3(0, 1.04, -0.02), Vector3(-6, 0, 0))
+	XmasKit.hut(k, Vector3.ZERO, 0.56, XmasKit.RED)
+	k.pop()
+	XmasKit.gumdrop(k, Vector3(0.28, 1.05, 0.16), 0.055, XmasKit.GREEN, 8)
+	XmasKit.gumdrop(k, Vector3(-0.28, 1.05, 0.16), 0.055, XmasKit.GOLD, 8)
+	o["hat24"] = k

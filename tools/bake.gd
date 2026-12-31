@@ -22,7 +22,7 @@ func _init() -> void:
 		all = Models.all(OS.get_environment("NURLAND"))
 	else:
 		all = Models.all()
-		for land: String in ["desert", "snow", "jungle", "cloud", "deep", "dino", "spuk"]:
+		for land: String in ["desert", "snow", "jungle", "cloud", "deep", "dino", "spuk", "xmas"]:
 			all.merge(Models.all(land))
 	var total := 0
 	var land_only := OS.get_environment("NURLAND")   # NURLAND=cloud: nur die Fassungen dieses Landes

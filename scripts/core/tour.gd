@@ -8,7 +8,7 @@ extends Node
 const BOOK := "user://reise.cfg"
 const SAVE := "user://reise.save"
 ## So viele Sterne braucht man, damit ein Land aufgeht.
-const NEED := {"home": 0, "desert": 4, "snow": 10, "jungle": 17, "cloud": 25, "deep": 34, "dino": 44, "spuk": 55}
+const NEED := {"home": 0, "desert": 4, "snow": 10, "jungle": 17, "cloud": 25, "deep": 34, "dino": 44, "spuk": 55, "xmas": 66}
 
 ## kind: was zählt, siehe count(). of: worauf es sich bezieht. steps: für ein, zwei, drei Sterne.
 ## size: gewürfelter Park dieser Größe, -1 = nur Tor und Wege. zone: nur dieses Stück Land ist erlaubt.
@@ -78,6 +78,14 @@ const STOPS := [
 		"text": "Gewinne als Besucher %s-mal an den Spielbuden!", "one": "Gewinne als Besucher an einer Spielbude!", "kind": "stat", "of": "wins", "steps": [1, 3, 6], "size": 0, "seed": 1312, "money": 16000, "people": 60, "stars": 40, "gift": "trip_owl"},
 	{"id": "g4", "land": "spuk", "name": "Die Halloweennacht", "icon": "moon", "say": "Heute kommen alle Gespenster, Hexen und Kürbisse der Welt. Alle auf einmal!",
 		"text": "Hab %s Besucher auf einmal im Park!", "kind": "guests", "steps": [220, 340, 480], "size": 1, "seed": 1313, "money": 45000, "people": 90, "gang": 2, "stars": 68, "gift": "trip_moon"},
+	{"id": "x1", "land": "xmas", "name": "Die Wichtelkantine", "icon": "burger", "say": "Alle Wichtel haben gleichzeitig Mittagspause, und in der Küche steht kein einziger Topf!",
+		"text": "Verkaufe %s warme Mahlzeiten!", "kind": "sold", "of": ["burger", "pizza", "fries", "pretzel"], "steps": [50, 120, 220], "size": 0, "seed": 1410, "money": 14000, "people": 80, "gone": ["food"], "stars": 40, "gift": "trip_ginger"},
+	{"id": "x2", "land": "xmas", "name": "Der Wald der Christbäume", "icon": "tree", "say": "Der Weihnachtsmann wünscht sich einen Wald voller Christbäume. Und Zuckerstangen dazwischen!",
+		"text": "Stell %s Bäume und Zuckerstangen auf!", "kind": "count", "of": ["tree", "pine", "palm", "cane"], "steps": [40, 90, 150], "size": 0, "seed": 1411, "money": 16000, "people": 60, "stars": 60, "gift": "trip_sledge"},
+	{"id": "x3", "land": "xmas", "name": "Die Spielzeugeisenbahn", "icon": "tracks", "say": "Unterm Christbaum fährt immer ein Zug im Kreis. Hier sollen alle selbst darin sitzen!",
+		"text": "Lass %s Gäste auf Schienen fahren!", "kind": "served", "of": {"group": "track"}, "steps": [80, 200, 380], "size": -1, "money": 70000, "only": {"ride": ["group:track"]}, "stars": 60, "gift": "trip_cracker"},
+	{"id": "x4", "land": "xmas", "name": "Der große Weihnachtsabend", "icon": "gift", "say": "Heute feiern alle zusammen, wirklich alle! Schaffst du es, dass jeder strahlt?",
+		"text": "Hab %s % gute Laune mit mindestens 300 Besuchern!", "kind": "mood", "of": 300, "steps": [70, 80, 90], "size": 1, "seed": 1413, "money": 50000, "people": 180, "crowd": 1.3, "stars": 76, "gift": "trip_santa"},
 ]
 ## Das kommt beim Park des Tages obendrauf.
 const TWIST := [

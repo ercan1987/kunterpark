@@ -12,10 +12,10 @@ const SAND := Color("eec98a")
 
 
 static func add(o: Dictionary) -> void:
-	for id: String in ["broom", "globe", "lolly", "hat", "shade", "camel", "clock", "cup", "mug", "bear", "shovel", "tree", "basket", "pig", "duck", "camera", "kite", "balloons", "rainbow", "drum", "shell", "whale", "bottle", "sub", "volcano", "egg", "bones", "theo", "kettle", "hatcat", "owl", "moon"]:
+	for id: String in ["broom", "globe", "lolly", "hat", "shade", "camel", "clock", "cup", "mug", "bear", "shovel", "tree", "basket", "pig", "duck", "camera", "kite", "balloons", "rainbow", "drum", "shell", "whale", "bottle", "sub", "volcano", "egg", "bones", "theo", "kettle", "hatcat", "owl", "moon", "ginger", "sledge", "cracker", "santa"]:
 		var k := MeshKit.new()
 		_foot(k, {"broom": Color("6cc24a"), "globe": Color("4fb562"), "lolly": Color("ff9ec4"), "hat": Color("7a6bd0")}.get(id, SAND if id in ["shade", "camel", "clock", "cup"] else ICE if id in ["mug", "bear", "shovel", "tree"] else Color("5fae4e") if id in ["basket", "pig", "duck", "camera"]
-			else Color("d9c4f5") if id in ["kite", "balloons", "rainbow", "drum"] else Color("4f9fd6") if id in ["shell", "whale", "bottle", "sub"] else Color("a884e0") if id in ["kettle", "hatcat", "owl", "moon"] else Color("d9804a")))
+			else Color("d9c4f5") if id in ["kite", "balloons", "rainbow", "drum"] else Color("4f9fd6") if id in ["shell", "whale", "bottle", "sub"] else Color("a884e0") if id in ["kettle", "hatcat", "owl", "moon"] else Color("e8434a") if id in ["ginger", "sledge", "cracker", "santa"] else Color("d9804a")))
 		k.push(Vector3(0, 0.34, 0))
 		ModelsTrip.new().call("_" + id, k)
 		k.pop()
@@ -544,3 +544,25 @@ func _moon(k: MeshKit) -> void:
 	SpukKit.ell(k, Vector3(0.57, 1.14, 0.03), Vector3(0.07, 0.07, 0.07), Color("fff4e0"))
 	for e: Array in [[0.42, 0.62, 0.14], [0.52, 0.28, 0.10], [-0.52, 0.30, 0.11]]:
 		k.paint(Color("fff0a0"), 0.6, 0.9).rod(Vector3(e[0], 0.0, 0.02), Vector3(e[0], e[1], 0.02), 0.012, 4).push(Vector3(e[0], e[1], 0.02)).prism(MeshKit.star(5, e[2], float(e[2]) * 0.45), 0.05).pop()
+
+
+func _ginger(k: MeshKit) -> void:
+	XmasKit.hut(k, Vector3(0, 0, -0.05), 1.0, XmasKit.RED)
+	XmasKit.gumdrop(k, Vector3(-0.42, 0, 0.42), 0.11, XmasKit.GREEN, 10)
+	XmasKit.cane(k, Vector3(0.46, 0, 0.40), 0.62, 0.035, 180.0)
+
+
+func _sledge(k: MeshKit) -> void:
+	XmasKit.sled(k, Vector3(0, 0.02, 0), 0.62, GOLD, 62.0)
+	for i in 3:
+		XmasKit.gift(k, Vector3(-0.16 + i * 0.15, 0.30 + 0.24 * (i % 2), -0.06 * i), Vector3(0.30, 0.26, 0.28), [XmasKit.RED, XmasKit.GREEN, XmasKit.BLUE][i], XmasKit.ICING, i * 24.0)
+	XmasKit.star(k, Vector3(0, 1.12, -0.05), 0.17)
+
+
+func _cracker(k: MeshKit) -> void:
+	XmasKit.cracker(k, Vector3(0, 0, 0), 0.50, XmasKit.RED, 0.0)
+
+
+func _santa(k: MeshKit) -> void:
+	XmasKit.santa(k, Vector3(0, 0, 0), 0.62, 1)
+	XmasKit.gift(k, Vector3(-0.48, 0, 0.30), Vector3(0.30, 0.26, 0.28), XmasKit.GREEN, XmasKit.GOLD, 18.0)

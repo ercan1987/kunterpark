@@ -39,6 +39,7 @@ def lines():
                 L += re.findall(r'\["theo", ' + STR, row)
                 if '"opts"' in row: L += re.findall(r'\["(?:[^"\\]|\\.)*", ' + STR + r'\]', row.split('"opts"')[1])
     grab('core/director.gd', r'return "((?:Upsi|Das Geld)[^"]*)"'); grab('world/isles.gd', r'"(Ein Sandsturm![^"]*)"'); grab('world/isles.gd', r'"(Es hat geschneit![^"]*)"')
+    storm = re.search(r'const STORM := \{(.*?)\}', open(HERE + '/scripts/world/isles.gd', encoding='utf-8').read(), re.S)[1]; L += re.findall(r'"\w+": ' + STR, storm)
     grab('world/isles.gd', r'"(Über Nacht[^"]*)"'); grab('world/isles.gd', r'"(Kleine Wölkchen[^"]*)"'); grab('world/isles.gd', r'"(Die Strömung[^"]*)"')
     town = open(HERE + '/scripts/world/outside.gd', encoding='utf-8').read()
     for k in ('park', 'bus', 'harbor', 'hangar', 'station'):

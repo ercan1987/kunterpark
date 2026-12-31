@@ -1,8 +1,8 @@
 class_name Isles
 extends RefCounted
-## Die acht Länder: Aussehen, Regeln, Preise für die Überfahrt und die Aufgaben auf jeder Insel.
+## Die neun Länder: Aussehen, Regeln, Preise für die Überfahrt und die Aufgaben auf jeder Insel.
 
-const LIST := ["home", "desert", "snow", "jungle", "cloud", "deep", "dino", "spuk"]
+const LIST := ["home", "desert", "snow", "jungle", "cloud", "deep", "dino", "spuk", "xmas"]
 ## stars, cost: ab wann und für wie viel man dorthin darf. mess: was der Wind auf die Wege weht.
 ## need: so viel schneller wachsen Bedürfnisse.
 const T := {
@@ -22,9 +22,11 @@ const T := {
 		"rule": "Hier leben echte Saurier! Der Vulkan pustet manchmal Asche auf die Wege, und wer sich so richtig gruselt, muss schneller aufs Klo."},
 	"spuk": {"name": "Halloweenland", "icon": "ghost", "stars": 68, "cost": 1000000, "need": {"hunger": 1.25, "toilet": 1.2}, "season": "summer", "nr": 7, "mess": "candy",
 		"rule": "Hier ist immer Halloween! Alle naschen den ganzen Tag, und die frechen Gespenster lassen überall Bonbonpapier fallen."},
+	"xmas": {"name": "Weihnachtswunderland", "icon": "gift", "stars": 76, "cost": 1500000, "need": {"hunger": 1.3, "tired": 1.3}, "season": "winter", "nr": 8, "mess": "wrap",
+		"rule": "Hier ist jeden Tag Weihnachten! Vom vielen Naschen und Staunen werden alle schneller hungrig und müde. Und die Wichtel lassen beim Auspacken das Geschenkpapier liegen."},
 }
 const STORM := {"sand": "Ein Sandsturm! Putzi muss die Wege freifegen.", "snow": "Es hat geschneit! Putzi muss die Wege freischaufeln.",
-	"vine": "Über Nacht sind Ranken über die Wege gewachsen!", "puff": "Kleine Wölkchen sind auf den Wegen gelandet!", "kelp": "Die Strömung hat Algen auf die Wege gespült!", "ash": "Puff! Der Vulkan hat Asche auf die Wege gepustet!", "candy": "Hihi! Die Gespenster haben Bonbonpapier auf die Wege geworfen!"}
+	"vine": "Über Nacht sind Ranken über die Wege gewachsen!", "puff": "Kleine Wölkchen sind auf den Wegen gelandet!", "kelp": "Die Strömung hat Algen auf die Wege gespült!", "ash": "Puff! Der Vulkan hat Asche auf die Wege gepustet!", "candy": "Hihi! Die Gespenster haben Bonbonpapier auf die Wege geworfen!", "wrap": "Ratsch! Die Wichtel haben ausgepackt. Überall auf den Wegen liegt Geschenkpapier!"}
 
 const MISSIONS := {
 	"desert": [
@@ -97,6 +99,16 @@ const MISSIONS := {
 		{"k": "levels", "need": 9, "reward": 60000, "text": "Bring 9 Gebäude auf Mega", "tip": "Mega-Bahnen leuchten hier heller als der Mond."},
 		{"k": "guests", "need": 230, "reward": 130000, "text": "Hab 230 Besucher auf einmal im Halloweenland", "tip": "Das letzte Ziel hier. Danach gehört dir ganz Halloween! Hörst du die Glöckchen? Da klingelt noch etwas in der Ferne …"},
 	],
+	"xmas": [
+		{"k": "build", "id": "baubles", "need": 1, "reward": 34000, "text": "Baue den Kugelflug", "tip": "Hörst du die Glöckchen? Hier ist jeden Tag Weihnachten! Bau zuerst den Kugelflug. Und in der Plätzchendose dreht sich auch schon alles."},
+		{"k": "food", "need": 8, "reward": 34000, "text": "Hab 8 Buden mit etwas zu essen", "tip": "Mmh, hier duftet es nach Plätzchen! Neu für dich: das große Rentier Rosine und die Springgeschenke."},
+		{"k": "guests", "need": 160, "reward": 38000, "text": "Hab 160 Besucher auf einmal im Weihnachtswunderland", "tip": "Drei Stockwerke, und alle drehen sich! Die Weihnachtspyramide ist fertig."},
+		{"k": "ridekinds", "need": 13, "reward": 42000, "text": "Hab 13 verschiedene Fahrgeschäfte", "tip": "Der Nussknackerturm steht stramm, und die große Glocke läutet dich durch die Luft. Danach pfeift ein ganz besonderer Zug."},
+		{"k": "build", "id": "toytrain", "need": 1, "reward": 46000, "text": "Baue den Spielzeugexpress", "tip": "Du findest ihn bei den Schienen. Er fährt mitten durch einen Berg aus Geschenken! Und nebenan treiben Marshmallows durch warmen Kakao."},
+		{"k": "clean", "need": 150, "reward": 48000, "text": "Lass 150 Haufen Geschenkpapier wegfegen", "tip": "Mehr Putzis schaffen es schneller. Und schau mal: Beim Weihnachtsmann ist die Tür offen! Er zeigt dir sein ganzes Haus."},
+		{"k": "levels", "need": 10, "reward": 75000, "text": "Bring 10 Gebäude auf Mega", "tip": "Mega-Bahnen glitzern hier wie der Stern auf dem Christbaum."},
+		{"k": "guests", "need": 240, "reward": 160000, "text": "Hab 240 Besucher auf einmal im Weihnachtswunderland", "tip": "Das letzte Ziel hier. Danach steht dein Name auf der goldenen Liste vom Weihnachtsmann!"},
+	],
 }
 
 
@@ -116,12 +128,13 @@ const HERE := {"desert": ["coaster", "ferris", "carousel", "cups", "bumper", "tr
 	"cloud": ["coaster", "ferris", "cups", "bumper", "train", "slide", "fun", "stage", "puppet"],
 	"deep": ["coaster", "ferris", "cups", "bumper", "train", "slide", "fun", "stage", "puppet"],
 	"dino": ["coaster", "ferris", "cups", "bumper", "train", "slide", "fun", "stage", "puppet"],
-	"spuk": ["coaster", "ferris", "cups", "bumper", "train", "slide", "ghost", "fun", "stage", "puppet"]}
+	"spuk": ["coaster", "ferris", "cups", "bumper", "train", "slide", "ghost", "fun", "stage", "puppet"],
+	"xmas": ["coaster", "ferris", "carousel", "cups", "bumper", "train", "slide", "fun", "stage", "puppet"]}
 
 
 ## "auf der Wolkeninsel", aber "in der Unterwasserwelt"
 static func where(id: String) -> String:
-	return ({"deep": "in der ", "dino": "im ", "spuk": "im "}.get(id, "auf der ") as String) + str(T[id].name)
+	return ({"deep": "in der ", "dino": "im ", "spuk": "im ", "xmas": "im "}.get(id, "auf der ") as String) + str(T[id].name)
 
 
 static var old := false             ## ein geteilter Park von früher wird aufgebaut: seine Bahnen dürfen bleiben

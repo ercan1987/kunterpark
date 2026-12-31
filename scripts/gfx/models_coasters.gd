@@ -6,6 +6,7 @@ extends RefCounted
 const M := preload("res://scripts/gfx/models.gd")
 const G := preload("res://scripts/gfx/models_grow.gd")
 const SK := preload("res://scripts/gfx/spuk_kit.gd")
+const XK := preload("res://scripts/gfx/xmas_kit.gd")
 const GOLD := Color("ffd23c")
 const PINKY := Color("ff9fb8")
 
@@ -57,9 +58,10 @@ static func _station(k: MeshKit, id: String) -> void:
 		"deep": _shellroof(k, c[0], c[1])
 		"dino": _boneroof(k, c[0], c[1], c[2])
 		"spuk": _crookroof(k, c[0], c[1], c[2])
+		"xmas": _gingerroof(k, c[0], c[1])
 	k.pop()
 	# große Figur auf dem Dach
-	k.push(Vector3(0, y + {"home": 1.55, "desert": 1.5, "snow": 1.6, "jungle": 1.35, "cloud": 0.95, "deep": 1.3, "dino": 1.05, "spuk": 1.55}[t.land], -0.9), Vector3.ZERO, Vector3.ONE * 1.25)
+	k.push(Vector3(0, y + {"home": 1.55, "desert": 1.5, "snow": 1.6, "jungle": 1.35, "cloud": 0.95, "deep": 1.3, "dino": 1.05, "spuk": 1.55, "xmas": 1.60}[t.land], -0.9), Vector3.ZERO, Vector3.ONE * 1.25)
 	ModelsCoasters.new().call("_top_" + id, k)
 	k.pop()
 
@@ -142,12 +144,31 @@ static func _crookroof(k: MeshKit, c1: Color, c2: Color, c3: Color) -> void:
 		SK.pumpkin(k, Vector3(x, -0.62, 2.16), 0.24, SK.ORANGE if i % 2 else SK.GOLD, 1 + i % 4, 0.0, true, 20)
 
 
+## Lebkuchendach: zwei Farben Dachziegel, dicker Zuckerguss, Gummitropfen auf dem First, Lichterkette vorn
+static func _gingerroof(k: MeshKit, c1: Color, c2: Color) -> void:
+	for s: float in [-1.0, 1.0]:
+		for i in 10:
+			k.paint(c1 if i % 2 == 0 else c2, 0.3).push(Vector3(-4.5 + i, 0.72, s * 1.08), Vector3(s * 34, 0, 0)).rbox(Vector3(0.99, 0.14, 2.7), 0.05, 1).pop()
+		for i in 27:                                 # Zuckergussnasen an der Traufe
+			XK.ell(k, Vector3(-4.95 + i * 0.38, 0.02 - 0.05 * (i % 2), s * 2.18), Vector3(0.26, 0.14 + 0.10 * absf(sin(i * 1.7)), 0.20), XK.ICING, Vector3.ZERO, 8, 0.3)
+		for x: float in [-4.9, 4.9]:
+			for i in 7:
+				XK.ell(k, Vector3(x, 0.12 + i * 0.215, s * (2.02 - i * 0.32)), Vector3(0.17, 0.18, 0.24), XK.ICING, Vector3.ZERO, 8, 0.3)
+	for x: float in [-4.9, 4.9]:
+		k.paint(XK.GINGER, 0.12).push(Vector3(x * 0.99, 0.05, 0), Vector3(0, 90, 0)).prism(PackedVector2Array([Vector2(-1.9, 0), Vector2(1.9, 0), Vector2(0, 1.3)]), 0.12).pop()
+	for i in 11:
+		XK.gumdrop(k, Vector3(-4.7 + i * 0.94, 1.44, 0), 0.24, XK.COATS[i % 7], 10)
+	for i in 6:
+		XK.bauble(k, Vector3(-4.4 + i * 1.76, -0.42, 2.16), 0.20, XK.COATS[i % 5], 12)
+		k.paint(GOLD, 0.6).rod(Vector3(-4.4 + i * 1.76, -0.02, 2.16), Vector3(-4.4 + i * 1.76, -0.24, 2.16), 0.02, 4)
+
+
 ## Super: kleine Geschwister auf den Dachenden und Lichterketten. Mega: zwei Türme und die Figur riesengroß über dem Bahnhof.
 static func _grow(o: Dictionary, id: String) -> void:
 	var t: Dictionary = CoasterTypes.T[id]
 	var c: Array = t.roof
 	var y: float = 4.75 if t.has("drop") else 3.3
-	var top: float = y + {"home": 1.2, "desert": 1.1, "snow": 1.25, "jungle": 1.0, "cloud": 0.7, "deep": 1.0, "dino": 0.85, "spuk": 1.25}[t.land]
+	var top: float = y + {"home": 1.2, "desert": 1.1, "snow": 1.25, "jungle": 1.0, "cloud": 0.7, "deep": 1.0, "dino": 0.85, "spuk": 1.25, "xmas": 1.30}[t.land]
 	var me := ModelsCoasters.new()
 	var k := _new(o, "grow_%s_2" % id)
 	for s: float in [-1.0, 1.0]:
@@ -1050,3 +1071,91 @@ func _top_hexe(k: MeshKit) -> void:
 	k.push(Vector3(0, 0.62, 0.95), Vector3(0, 90, 14))
 	SK.broom(k, Vector3(0, 0, 1.25), Vector3(0, 0, -1.25), 0.075, Color("8a5a3c"), SK.GOLD)
 	k.pop()
+
+
+# --- Weihnachtswunderland -------------------------------------------------------------------------------------------------
+
+func _xsled(o: Dictionary) -> void:
+	var k := _new(o, "xsled_head")                   # zwei Rentiere ziehen
+	M._bogie(k)
+	k.paint(GOLD, 0.7).rod(Vector3(0, 0.2, 0.2), Vector3(0, 0.5, 0.2), 0.08, 8).rod(Vector3(-0.42, 0.5, 0.2), Vector3(0.42, 0.5, 0.2), 0.06, 7)
+	for g: float in [-1.0, 1.0]:
+		XK.deer(k, Vector3(g * 0.40, 0.16, 0.10), 0.82, 0.0, XK.FUR.lightened(0.10 * float(g > 0.0)), XK.RED if g < 0.0 else XK.INK, 1.0)
+	k.paint(XK.RED, 0.3).rod(Vector3(-0.40, 0.92, -0.45), Vector3(0, 0.62, -0.95), 0.03, 5).rod(Vector3(0.40, 0.92, -0.45), Vector3(0, 0.62, -0.95), 0.03, 5)
+	for i in 2:
+		k = _new(o, "xsled_car%d" % i)
+		M._bogie(k)
+		var c: Color = [XK.RED, XK.GREEN][i]
+		for g: float in [-1.0, 1.0]:
+			k.paint(GOLD, 0.8)
+			SK.hose(k, [Vector3(g * 0.44, 0.22, -0.80), Vector3(g * 0.44, 0.17, -0.5), Vector3(g * 0.44, 0.17, 0.55), Vector3(g * 0.44, 0.27, 0.86), Vector3(g * 0.44, 0.50, 0.90), Vector3(g * 0.44, 0.56, 0.74)], 0.040, 7)
+			k.paint(c, 0.5).push(Vector3(g * 0.56, 0.08, -0.02), Vector3(0, 90, 0)).prism(PackedVector2Array([Vector2(0.74, 0.20), Vector2(-0.68, 0.20), Vector2(-0.86, 0.48), Vector2(-0.74, 0.70), Vector2(-0.36, 0.58), Vector2(0.18, 0.62), Vector2(0.52, 1.10), Vector2(0.78, 1.06)]), 0.09).pop()
+			XK.star(k, Vector3(g * 0.615, 0.48, 0.10), 0.15, Vector3(0, g * 90, 0), GOLD, 0.3)
+		k.paint(c.darkened(0.12), 0.3).push(Vector3(0, 0.27, 0)).rbox(Vector3(1.10, 0.10, 1.4), 0.03, 1).pop().push(Vector3(0, 0.50, 0.74), Vector3(-24, 0, 0)).rbox(Vector3(1.12, 0.46, 0.09), 0.03, 1).pop()
+		k.paint(XK.CREAM, 0.2).push(Vector3(0, 0.42, 0.02)).rbox(Vector3(0.98, 0.14, 0.74), 0.06, 2).pop()
+		k.paint([XK.GREEN, XK.RED][i], 0.2).push(Vector3(0, 0.90, -0.46), Vector3(-8, 0, 0)).rbox(Vector3(1.0, 0.82, 0.18), 0.09, 3).pop()
+		k.paint(XK.ICING, 0.15).push(Vector3(0, 1.32, -0.53)).rbox(Vector3(1.08, 0.16, 0.24), 0.08, 2).pop()
+		if i == 0:                                    # hinten drauf ein Sack oder Pakete
+			XK.ell(k, Vector3(0, 0.88, -0.74), Vector3(0.40, 0.46, 0.24), Color("a8744c"), Vector3.ZERO, 13, 0.1)
+		else:
+			XK.gift(k, Vector3(0, 0.55, -0.76), Vector3(0.62, 0.50, 0.34), XK.BLUE, GOLD, 0.0)
+		_bar(k, 1.10, 0.42, 0.40)
+
+
+func _top_xsled(k: MeshKit) -> void:
+	XK.santa(k, Vector3(0, -0.1, 0.15), 0.98, 1, 0.0, false, false)
+
+
+## bunter Kreisel mit drei Plätzen, dreht sich um sich selbst
+func _xtop(o: Dictionary) -> void:
+	for i in 2:
+		var k := _new(o, "xtop_car%d" % i)
+		var c: Color = [XK.BLUE, XK.RED][i]
+		M._bogie(k)
+		k.paint(GOLD, 0.7).push(Vector3(0, 0.14, 0)).cyl(0.16, 0.16, 0.03, 14).pop()
+		k.paint(c, 0.75).push(Vector3(0, 0.24, 0)).lathe([Vector2(0.16, 0), Vector2(0.55, 0.12), Vector2(0.92, 0.38), Vector2(0.94, 0.56), Vector2(0.80, 0.62), Vector2(0.74, 0.40), Vector2(0, 0.30)], 30).pop()
+		k.paint(GOLD, 0.8).push(Vector3(0, 0.70, 0)).torus(0.92, 0.060, 30, 8).pop()
+		for q in 8:
+			var a := TAU * q / 8.0
+			XK.star(k, Vector3(sin(a) * 0.70, 0.44, cos(a) * 0.70), 0.14, Vector3(38, rad_to_deg(a), 0), XK.ICING if q % 2 else GOLD, 0.2)
+		k.paint(XK.CREAM, 0.3)
+		for a: float in [0.0, 2.1, -2.1]:
+			k.push(Vector3(sin(a) * 0.5, 0.62, cos(a) * 0.5), Vector3(0, rad_to_deg(a), 0)).rbox(Vector3(0.5, 0.1, 0.36), 0.05, 2).pop()
+		XK.striped(k, [Vector3(0, 0.55, 0), Vector3(0, 1.0, 0), Vector3(0, 1.45, 0)], 0.065, c, XK.ICING, 5, 9)      # Griff in der Mitte
+		k.paint(GOLD, 0.8).push(Vector3(0, 1.10, 0)).torus(0.24, 0.035, 18, 6).pop().push(Vector3(0, 1.52, 0)).ball(0.13, 12).pop()
+
+
+func _top_xtop(k: MeshKit) -> void:
+	k.push(Vector3(0, -0.1, 0), Vector3(0, 0, 12))
+	k.paint(XK.BLUE, 0.75).lathe([Vector2(0, 0), Vector2(0.22, 0.12), Vector2(1.05, 0.95), Vector2(1.10, 1.22), Vector2(0.62, 1.50), Vector2(0, 1.58)], 32)
+	k.paint(GOLD, 0.8).push(Vector3(0, 1.10, 0)).torus(1.10, 0.085, 34, 8).pop()
+	for q in 9:
+		var a := TAU * q / 9.0
+		XK.star(k, Vector3(sin(a) * 0.80, 0.70, cos(a) * 0.80), 0.22, Vector3(42, rad_to_deg(a), 0), XK.ICING if q % 2 else GOLD, 0.25)
+	XK.striped(k, [Vector3(0, 1.55, 0), Vector3(0, 1.95, 0), Vector3(0, 2.35, 0)], 0.10, XK.RED, XK.ICING, 5, 10)
+	k.paint(GOLD, 0.8).push(Vector3(0, 2.42, 0)).ball(0.19, 14).pop()
+	k.pop()
+
+
+## Sitz an einer Zuckerstange, die oben über die Schiene greift
+func _xcane(o: Dictionary) -> void:
+	_hanger(o, "xcane", XK.RED)
+	for i in 2:
+		var k := _new(o, "xcane_car%d" % i)
+		var c: Color = [XK.RED, XK.GREEN][i]
+		for g: float in [-1.0, 1.0]:
+			XK.striped(k, [Vector3(g * 0.10, -0.25, 0), Vector3(g * 0.46, -0.42, -0.05), Vector3(g * 0.62, -0.95, -0.12), Vector3(g * 0.62, -1.60, -0.20), Vector3(g * 0.60, -2.25, -0.26)], 0.075, c, XK.ICING, 11, 9)
+		XK.bell(k, Vector3(0, -0.62, 0.08), 0.24)
+		k.paint(XK.RED if i else XK.GREEN, 0.3)
+		for g: float in [-1.0, 1.0]:
+			SK.hose(k, [Vector3(0, -0.34, 0.12), Vector3(g * 0.26, -0.18, 0.14), Vector3(g * 0.42, -0.34, 0.14), Vector3(g * 0.22, -0.42, 0.14), Vector3(0, -0.36, 0.12)], 0.060, 7, 3)
+		_chair(k, -2.32, c, XK.CREAM)
+
+
+func _top_xcane(k: MeshKit) -> void:
+	XK.cane(k, Vector3(-0.35, -0.2, 0.1), 2.7, 0.21, 0.0, XK.RED, 8.0)
+	XK.cane(k, Vector3(0.35, -0.2, 0.0), 2.7, 0.21, 180.0, XK.GREEN, 8.0)
+	for g: float in [-1.0, 1.0]:
+		k.paint(GOLD, 0.6)
+		SK.hose(k, [Vector3(0, 0.62, 0.36), Vector3(g * 0.52, 1.0, 0.38), Vector3(g * 0.86, 0.72, 0.38), Vector3(g * 0.46, 0.46, 0.38), Vector3(0, 0.60, 0.36)], 0.12, 8, 3)
+	XK.ell(k, Vector3(0, 0.62, 0.40), Vector3(0.20, 0.18, 0.18), GOLD, Vector3.ZERO, 12, 0.6)

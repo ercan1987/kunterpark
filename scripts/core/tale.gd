@@ -12,7 +12,7 @@ extends RefCounted
 const WHO := {
 	"trudel": ["Tante Trudel", "heart", Color("8f6aa6"), 1.0], "gerti": ["Gräfin Glitzer", "crown", Color("d2608f"), 1.25], "uhu": ["Professor Uhu", "idea", Color("8d6446"), 0.75],
 	"theo": ["Theo", "talk", Color("e0713a"), 1.6], "fennek": ["Fridolin", "desert", Color("c98a3f"), 1.45], "pinguin": ["Pia", "snowland", Color("4a62a0"), 1.7],
-	"faultier": ["Fiete", "forest", Color("8a6f52"), 0.6], "schaf": ["Wilma", "cloud", Color("5f9cc4"), 1.35], "krake": ["Olli", "fish", Color("8a5fc0"), 1.2], "rexi": ["Rumpel", "dino", Color("5f9a3c"), 1.55], "geist": ["Hui", "ghost", Color("7d62b8"), 1.65], "du": ["Du", "smile", Color("57a35a"), 1.3], "all": ["Alle", "people", Color("57a35a"), 1.3],
+	"faultier": ["Fiete", "forest", Color("8a6f52"), 0.6], "schaf": ["Wilma", "cloud", Color("5f9cc4"), 1.35], "krake": ["Olli", "fish", Color("8a5fc0"), 1.2], "rexi": ["Rumpel", "dino", Color("5f9a3c"), 1.55], "geist": ["Hui", "ghost", Color("7d62b8"), 1.65], "wicht": ["Knopf", "gift", Color("c8404a"), 1.6], "du": ["Du", "smile", Color("57a35a"), 1.3], "all": ["Alle", "people", Color("57a35a"), 1.3],
 }
 const CHAPTERS := [
 	["Das rostige Tor", "Tante Trudel schenkt dir eine Insel mit einem Geheimnis."],
@@ -29,6 +29,7 @@ const CHAPTERS := [
 	["Das Lied der Singmuschel", "Olli hat acht Arme und trotzdem alles fallen gelassen."],
 	["Das kleinste Brüllen der Welt", "Rumpel will brüllen wie ein T-Rex. Heraus kommt nur ein Miep."],
 	["Das Gespenst, das keiner sah", "Hui ist so schüchtern, dass alle durch sie hindurchschauen."],
+	["Das Geschenk ohne Namen", "Knopf packt für alle Geschenke ein. Eins bleibt übrig, und niemand vermisst es."],
 ]
 ## ch Kapitel, at so viele Aufgaben müssen auf der Insel geschafft sein, who wartet am Tor,
 ## task danach zu tun: hunt = suchen, crowd = viele fröhliche Gäste auf einmal
@@ -81,6 +82,11 @@ const BEATS := {
 		{"id": "g1", "ch": 13, "at": 0, "who": "geist"},
 		{"id": "g2", "ch": 13, "at": 3, "who": "geist", "task": {"k": "hunt", "thing": "glim", "n": 5, "name": "Hüpfkerzen", "icon": "ghost"}},
 		{"id": "g3", "ch": 13, "at": 3, "who": "geist"},
+	],
+	"xmas": [
+		{"id": "x1", "ch": 14, "at": 0, "who": "wicht"},
+		{"id": "x2", "ch": 14, "at": 3, "who": "wicht", "task": {"k": "hunt", "thing": "letter", "n": 5, "name": "Goldene Buchstaben", "icon": "gift"}},
+		{"id": "x3", "ch": 14, "at": 3, "who": "wicht"},
 	],
 }
 const SHARD_ISLES := ["desert", "snow", "jungle", "cloud"]

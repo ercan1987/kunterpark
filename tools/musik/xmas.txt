@@ -1,0 +1,51 @@
+# Weihnachtswunderland: Dur, Glöckchen, Chor und Blechbläser – warm und feierlich, alles eigene Melodien
+= Lichter im Dorf | 0 | 6 | 88 | glocken6
+A: G4 c2 | d4 g2 | e2 c2 g2 | a6 | g4 e2 | f4 d2 | e2 c2 d2 | c6
+a: C | G | C | F | C | Dm | C G7 | C
+B: a4 c'2 | b4 g2 | a2 g2 f2 | e6 | f4 a2 | g4 e2 | d2 e2 B2 | c6
+b: F | G | F | C | Dm | C | G7 | C
+= Die Wichtel haben es eilig | 2 | 8 | 138 | wichtel
+A: c c e c g2 e2 | f f a f e2 c2 | d d f d a2 f2 | g f e d G2 z2 | c c e c g2 e2 | f f a f c'2 a2 | g e f d B2 d2 | c2 G2 c2 z2
+a: C | F C | Dm | G7 | C | F | C G7 | C
+B: a2 c' a f2 a2 | g2 b g e2 g2 | f2 a f d2 f2 | e f g a g4 | a2 c' a f2 a2 | g2 b g e2 g2 | f e d c B2 d2 | c2 G2 c2 z2
+b: F | C | Dm | C G | F | Em | Dm G7 | C
+= Schlittenglöckchen | 5 | 8 | 124 | schlitten
+A: c2 G c e2 d c | d2 A d f4 | e2 c e g2 f e | d2 G2 d4 | c2 G c e2 d c | a2 f a c'4 | b a g f e2 d2 | c2 e2 c4
+a: C | Dm | C | G7 | C | F | G7 | C
+B: a3 g f2 a2 | g3 f e2 g2 | f3 e d2 f2 | e2 d2 G4 | a3 g f2 a2 | c'3 b a2 c'2 | b2 g2 f2 d2 | c2 e2 c4
+b: F | C | Dm | C G | F | Am | G7 | C
+= Der erste Stern | -3 | 8 | 66 | ballade
+A: e4 g4 | c'6 b2 | a4 f4 | g8 | f4 a4 | e6 c2 | d4 f2 e2 | d8
+a: C | Am | F | C | Dm | Am | Dm | G
+B: e4 g4 | c'6 d'2 | b4 g4 | a8 | f4 a2 g2 | e4 c4 | d2 e2 f2 B2 | c8
+b: C | Am | Em | F | Dm | C | G7 | C
+= Plätzchen backen | -2 | 8 | 104 | kakao
+A: G2 A c e2 d c | A2 c d c4 | G2 A c e2 g2 | d2 e d G4 | G2 A c e2 d c | f2 a g f2 e2 | d2 f e d2 B2 | c4 z4
+a: C | F | C Am | G7 | C | F | Dm G7 | C
+B: f2 a2 c'3 a | g2 e2 c4 | d2 f a g2 f2 | e4 g4 | f2 a2 c'3 a | g2 e c' b2 a2 | g f e d G2 B2 | c4 z4
+b: F | C | Dm G7 | C C7 | F | C Am | G7 | C
+= Parade der Nussknacker | 3 | 8 | 112 | marsch
+A: G2 G G c2 c2 | e2 d c G4 | A2 A A f2 e2 | d2 e2 d4 | G2 G G c2 c2 | e2 f g a4 | g2 e c d2 B2 | c2 c2 c2 z2
+a: C | C | F | G | C | C F | C G7 | C
+B: a2 a g f2 a2 | g2 g f e2 g2 | f2 f e d2 f2 | e2 f2 g4 | a2 a g f2 a2 | c'2 b a g2 e2 | f2 d B c2 d2 | c2 c2 c2 z2
+b: F | C | Dm | C G | F | C | G7 | C
+= Spieluhr auf dem Kaminsims | 1 | 6 | 96 | spieluhr
+A: c'2 g2 e2 | f4 a2 | g2 e2 c2 | d6 | e2 g2 c'2 | b4 a2 | g2 f2 d2 | c6
+a: C | F | C | G | C | Em Am | G7 | C
+B: a2 c'2 a2 | g4 e2 | f2 a2 f2 | e6 | d2 f2 a2 | g4 e2 | f2 d2 B2 | c6
+b: F | C | Dm | C | Dm | C | G7 | C
+= Rentierpolka | 0 | 8 | 132 | polka
+A: e e e g c'2 g2 | a a a f d4 | d d d f b2 f2 | g g g e c4 | e e e g c'2 g2 | a b c' a f2 a2 | g e f d G2 B2 | c2 c2 c2 z2
+a: C | Dm | G7 | C | C | F | C G7 | C
+B: a2 f a c'2 a2 | g2 e g c'2 g2 | f2 d f a2 f2 | e f g a b2 g2 | a2 f a c'2 a2 | g2 e g c'2 g2 | f e d c B A G B | c2 c2 c2 z2
+b: F | C | Dm | G7 | F | C | G7 | C
+= Leise rieselt der Zucker | -1 | 6 | 80 | schnee
+A: e2 f2 g2 | c'4 a2 | g2 e2 d2 | e6 | d2 e2 f2 | a4 f2 | e2 d2 G2 | c6
+a: C | F | C | Am | Dm | F | G7 | C
+B: g2 a2 b2 | c'4 g2 | a2 f2 c'2 | b6 | a2 g2 f2 | e4 c2 | d2 f2 B2 | c6
+b: G | C | F | G | F | Am | G7 | C
+= Fest unterm großen Baum | -2 | 8 | 96 | hymne
+A: G4 c3 d | e4 g4 | a4 g2 e2 | f8 | e4 c'3 b | a4 g2 f2 | e4 d4 | c8
+a: C | C | F C | Dm | C | F | C G7 | C
+B: f4 a3 g | e4 c'4 | d'4 b2 g2 | a8 | f4 a2 c'2 | g4 e4 | f2 e2 d2 B2 | c8
+b: F | C Am | G | Am F | F | C | G7 | C

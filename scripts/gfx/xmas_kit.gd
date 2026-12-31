@@ -7,8 +7,8 @@ const M := preload("res://scripts/gfx/models.gd")
 const K := preload("res://scripts/gfx/spuk_kit.gd")
 const RED := Color("e8434a")
 const GREEN := Color("3aa866")
-const PINE := Color("2f8a5c")
-const PINE2 := Color("57b878")
+const PINE := Color("389a69")
+const PINE2 := Color("66c789")
 const GOLD := Color("ffc93c")
 const CREAM := Color("fff6e8")
 const GINGER := Color("d9975a")
@@ -79,7 +79,7 @@ static func tree(k: MeshKit, p: Vector3, h: float, decor := 1, seed_ := 0.0, c :
 				var a := TAU * i / seg
 				var w := 1.0 + (0.11 if i % 2 == 0 else -0.05) * (1.0 - v) * 1.0
 				var rr: float = r * [1.0, 0.72, 0.36, 0.02][j] * w
-				k.paint(c.darkened(0.14 * (1.0 - v)).lerp(PINE2, 0.35 * v + (0.18 if i % 2 == 0 else 0.0)), 0.12)
+				k.paint(c.darkened(0.10 * (1.0 - v)).lerp(PINE2, 0.35 * v + (0.18 if i % 2 == 0 else 0.0)).lerp(ICING, 0.0 if j != 1 else 0.80 if (i * 7 + q * 3) % 5 < 2 else 0.12), 0.12)
 				k._vert(Vector3(sin(a) * rr, y0 + hh * [0.0, 0.30, 0.66, 1.0][j] - (0.05 * h if j == 0 and i % 2 == 0 else 0.0), cos(a) * rr), Vector3(sin(a), 0.55, cos(a)).normalized())
 		k._grid(first, seg + 1, 4)
 		k.paint(c.darkened(0.3), 0.05).push(Vector3(0, y0 + 0.02 * h, 0)).cyl(r * 0.80, 0.01, 0.0, seg).pop()
@@ -91,13 +91,11 @@ static func tree(k: MeshKit, p: Vector3, h: float, decor := 1, seed_ := 0.0, c :
 				bauble(k, at, h * 0.030 + 0.02, COATS[(i * 3 + q + int(seed_)) % 5], 8)
 			else:
 				k.paint(GLOW, 0.5, 1.3).push(at + Vector3(0, h * 0.035, 0)).ball(h * 0.020 + 0.015, 6).pop()
-		for i in 5 if K.fine > 0.7 else 3:        # Zuckerguss auf den Zweigen
-			var a := i * 2.4 + q * 1.3 + seed_
-			ell(k, Vector3(sin(a) * r * 0.66, y0 + hh * 0.36, cos(a) * r * 0.66), Vector3(r * 0.24, r * 0.09, r * 0.18), ICING, Vector3(cos(a) * 38.0, 0, -sin(a) * 38.0), 8, 0.25)
+	var tip := h * (0.14 + 0.62 * (tiers - 1.0) / tiers + lerpf(0.42, 0.30, (tiers - 1.0) / tiers))
 	if decor > 1:
-		star(k, Vector3(0, h * 1.055, 0), h * 0.085 + 0.04)
+		star(k, Vector3(0, tip + h * 0.045, 0), h * 0.085 + 0.04)
 	else:
-		ell(k, Vector3(0, h * 1.0, 0), Vector3(h * 0.028, h * 0.035, h * 0.028), ICING, Vector3.ZERO, 7)
+		ell(k, Vector3(0, tip - h * 0.012, 0), Vector3(h * 0.032, h * 0.036, h * 0.032), ICING, Vector3.ZERO, 7)
 	k.pop()
 
 
@@ -273,13 +271,22 @@ static func cracker(k: MeshKit, p: Vector3, s: float, c := RED, yaw := 0.0, jaw 
 	k.pop()
 
 
-static func cracker_head(k: MeshKit, p: Vector3, jaw := 0.0, c := Color("4a86d8")) -> void:
+static func cracker_hat(k: MeshKit, p: Vector3, c := Color("4a86d8")) -> void:      ## hoher Hut, sitzt ab 0.36 über der Kopfmitte
+	k.push(p)
+	k.paint(c, 0.45).push(Vector3(0, 0.36, 0)).cyl(0.40, 0.58, 0.06, 20).pop()
+	k.paint(GOLD, 0.8).push(Vector3(0, 0.41, 0)).torus(0.40, 0.045, 22, 6).pop().push(Vector3(0, 0.90, 0)).torus(0.40, 0.035, 22, 6).pop()
+	star(k, Vector3(0, 0.66, 0.405), 0.13, Vector3.ZERO, GOLD, 0.2)
+	ell(k, Vector3(0, 0.99, 0), Vector3(0.09, 0.14, 0.09), RED, Vector3.ZERO, 10)
+	k.pop()
+
+
+static func cracker_head(k: MeshKit, p: Vector3, jaw := 0.0, c := Color("4a86d8"), hat := true) -> void:
 	k.push(p)
 	k.paint(SKIN, 0.35).push(Vector3(0, -0.34, 0)).cyl(0.36, 0.72, 0.09, 20).pop()
 	_eyes(k, Vector3(0.13, 0.13, 0.350), 0.058)
 	for g: float in [-1.0, 1.0]:
 		ell(k, Vector3(g * 0.215, 0.0, 0.295), Vector3(0.055, 0.037, 0.02), PINK, Vector3(0, g * 36, 0), 8)
-		k.paint(INK, 0.3).tube([Vector3(g * 0.19, 0.245, 0.315), Vector3(g * 0.13, 0.27, 0.345), Vector3(g * 0.07, 0.25, 0.360)], 0.020, 5)
+		k.paint(INK, 0.3).tube([Vector3(g * 0.20, 0.232, 0.310), Vector3(g * 0.13, 0.278, 0.345), Vector3(g * 0.065, 0.275, 0.360)], 0.018, 5)
 		k.paint(ICING, 0.1)                        # Schnurrbart
 		K.hose(k, [Vector3(0, -0.055, 0.375), Vector3(g * 0.13, -0.085, 0.365), Vector3(g * 0.24, -0.03, 0.315)], [0.045, 0.045, 0.012], 7)
 	ell(k, Vector3(0, 0.035, 0.375), Vector3(0.055, 0.060, 0.055), SKIN.darkened(0.08), Vector3.ZERO, 10)
@@ -289,10 +296,8 @@ static func cracker_head(k: MeshKit, p: Vector3, jaw := 0.0, c := Color("4a86d8"
 	for i in 7:
 		var a := deg_to_rad(-62.0 + i * 20.7)
 		K.hose(k, [Vector3(sin(a) * 0.34, -0.20 - jaw * 0.12, cos(a) * 0.33), Vector3(sin(a) * 0.36, -0.36 - jaw * 0.12, cos(a) * 0.37), Vector3(sin(a) * 0.24, -0.56 - jaw * 0.12, cos(a) * 0.36)], [0.075, 0.080, 0.022], 7)
-	k.paint(c, 0.45).push(Vector3(0, 0.36, 0)).cyl(0.40, 0.58, 0.06, 20).pop()
-	k.paint(GOLD, 0.8).push(Vector3(0, 0.41, 0)).torus(0.40, 0.045, 22, 6).pop().push(Vector3(0, 0.90, 0)).torus(0.40, 0.035, 22, 6).pop()
-	star(k, Vector3(0, 0.66, 0.405), 0.13, Vector3.ZERO, GOLD, 0.2)
-	ell(k, Vector3(0, 0.99, 0), Vector3(0.09, 0.14, 0.09), RED, Vector3.ZERO, 10)
+	if hat:
+		cracker_hat(k, Vector3.ZERO, c)
 	k.pop()
 
 
@@ -328,11 +333,13 @@ static func santa(k: MeshKit, p: Vector3, s: float, arms := 1, yaw := 0.0, sleep
 	for g: float in [-1.0, 1.0]:
 		ell(k, Vector3(g * 0.115, -0.045, 0.375), Vector3(0.14, 0.066, 0.07), ICING, Vector3(0, 0, -g * 16), 10, 0.08)
 		ell(k, Vector3(g * 0.20, 0.02, 0.315), Vector3(0.062, 0.045, 0.02), PINK, Vector3(0, g * 32, 0), 8)
-		ell(k, Vector3(g * 0.13, 0.205, 0.315), Vector3(0.085, 0.030, 0.035), ICING, Vector3(0, 0, g * 12), 8, 0.08)
+		ell(k, Vector3(g * 0.13, 0.205, 0.315), Vector3(0.085, 0.030, 0.035), ICING, Vector3(0, 0, -g * 4), 8, 0.08)
 		if sleep:
 			k.paint(INK, 0.3).tube([Vector3(g * 0.18, 0.10, 0.325), Vector3(g * 0.12, 0.07, 0.345), Vector3(g * 0.06, 0.10, 0.355)], 0.014, 5)
 	if not sleep:
 		_eyes(k, Vector3(0.115, 0.105, 0.335), 0.045)
+	ell(k, Vector3(0, -0.122, 0.425), Vector3(0.090, 0.036, 0.035), Color("c8404a"), Vector3.ZERO, 11)      # lachender Mund im Bart
+	ell(k, Vector3(0, -0.136, 0.448), Vector3(0.050, 0.016, 0.016), PINK, Vector3.ZERO, 8)
 	ell(k, Vector3(0, 0.035, 0.405), Vector3(0.075, 0.068, 0.065), Color("f7b09a"), Vector3.ZERO, 11)
 	cap(k, Vector3(0, 0.235, -0.03), 0.35, RED, Vector3(-9, 0, -4))
 	k.pop()
