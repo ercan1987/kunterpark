@@ -60,7 +60,7 @@ func open(pick := "") -> void:
 		var sum := 0
 		for s: Dictionary in Tour.STOPS:
 			sum += Tour.got(s.id) if s.land == l else 0
-		var b := UiKit.button("%d/12" % sum if on else "ab %d" % Tour.NEED[l], str(Isles.T[l].icon) if on else "lock", UiKit.YELLOW if l == land else UiKit.PAPER if on else UiKit.GREY, func() -> void: open(l), Vector2((w - 36.0) / 7.0 if wide else 116.0, 54), 18, Isles.T[l].name)
+		var b := UiKit.button("%d/12" % sum if on else "ab %d" % Tour.NEED[l], str(Isles.T[l].icon) if on else "lock", UiKit.YELLOW if l == land else UiKit.PAPER if on else UiKit.GREY, func() -> void: open(l), Vector2((w - 6.0 * Tour.NEED.size()) / Tour.NEED.size() if wide else 116.0, 54), 18, Isles.T[l].name)
 		tabs.add_child(b)
 	var g := GridContainer.new()
 	g.columns = 4 if wide else 2

@@ -88,6 +88,17 @@ static func garden(w: float, d: float, lvl: int, small: bool, open := false) -> 
 					else:
 						DressDino.rock(k, p + Vector3(0, 0.05, 0), Vector3(0.24, h * 1.05, 0.22), i + side * 7.0, [DressDino.ROCK, DressDino.ROCK2, DressDino.ROCK3][i % 3], i % 3 == 0)
 					continue
+				if Catalog.land == "spuk":    # Halloweenland: krumme Latten, dazwischen Kürbisse, Kerzen und Leuchtpilze
+					if i % 4 == 0:
+						SpukKit.pumpkin(k, p + Vector3(0, 0.04, 0), 0.20 + 0.05 * (lvl - 2), SpukKit.ORANGE if i % 8 else SpukKit.GOLD, 1 + (i / 4 + side) % 4 if lvl > 2 else 0, [0.0, 180.0, 90.0, -90.0][side], true, 20)
+					elif i % 4 == 2:
+						if lvl > 2:
+							SpukKit.candle(k, p + Vector3(0, 0.05, 0), 0.34 + 0.12 * (i / 4 % 2), 0.075, [SpukKit.CREAM, SpukKit.LILAC][i / 4 % 2])
+						else:
+							SpukKit.shroom(k, p + Vector3(0, 0.04, 0), 0.42, [SpukKit.TEAL, SpukKit.PINK, SpukKit.SLIME][i / 4 % 3], sin(i * 2.0) * 10.0)
+					else:
+						k.paint(DressSpuk.WOOD if i % 3 else DressSpuk.WOOD3, 0.1).push(p + Vector3(0, h * 0.75, 0), Vector3(sin(i * 1.7) * 5.0, 0, sin(i * 2.3) * 7.0)).rbox(Vector3(0.24, h * 1.6, 0.07) if side < 2 else Vector3(0.07, h * 1.6, 0.24), 0.025, 1).pop()
+					continue
 				if Catalog.land == "jungle":  # Dschungel: Bambushecke, dazwischen Blattbüschel und Blüten
 					if i % 3 == 0:
 						for q in 5:
@@ -117,7 +128,7 @@ static func garden(w: float, d: float, lvl: int, small: bool, open := false) -> 
 					var ln: float = (e[0] as Vector3).distance_to(e[1])
 					k.paint(Color("dba873"), 0.08).push(mid + Vector3(0, 0.16, 0)).rbox(Vector3(ln, 0.34, 0.34) if side < 2 else Vector3(0.34, 0.34, ln), 0.06, 1).pop()
 				continue
-			if Catalog.land in ["snow", "jungle", "cloud", "deep", "dino"]:
+			if Catalog.land in ["snow", "jungle", "cloud", "deep", "dino", "spuk"]:
 				continue
 			# Randsteine
 			var st := int(len_ / 0.55)
@@ -168,6 +179,12 @@ static func _pot(k: MeshKit, p: Vector3, s: float, tall: bool) -> void:
 		DinoKit.egg(k, Vector3(0, 0.24, 0), 0.52 if tall else 0.34, DressDino.CREAM, DinoKit.RUST, Vector3.ZERO, 11)
 		k.pop()
 		return
+	if Catalog.land == "spuk":                    # Kürbis und Lutscher
+		SpukKit.pumpkin(k, Vector3(0, 0.26, 0), 0.20, SpukKit.ORANGE, 1, 0.0, true, 20)
+		if tall:
+			SpukKit.lolly(k, Vector3(0.10, 0.27, -0.10), 0.62, 0.17, SpukKit.PLUM, SpukKit.CREAM, Vector3(0, 0, -8))
+		k.pop()
+		return
 	k.paint(ModelsFilm.PINE, 0.05).push(Vector3(0, 0.44, 0)).sph(Vector3(0.21, 0.2, 0.21), 9, 6).pop()
 	if tall:
 		k.paint(ModelsFilm.TIMBER, 0.1).rod(Vector3(0, 0.5, 0), Vector3(0, 0.86, 0), 0.03, 5)
@@ -203,6 +220,15 @@ static func arch(lvl: int) -> Mesh:
 					DinoKit.bone(k, Vector3(s * hw, 0.52 + i * 0.44, 0) - Basis(Vector3.UP, deg_to_rad(yaw)) * Vector3(0.20, 0.03, 0), Vector3(s * hw, 0.52 + i * 0.44, 0) + Basis(Vector3.UP, deg_to_rad(yaw)) * Vector3(0.20, 0.03, 0), 0.045)
 				DressDino.fern(k, Vector3(s * hw, y + 0.05, 0), 0.40, DressDino.FERN, 7)
 				DressDino.fern(k, Vector3(s * hw, 0.10, 0), 0.40, DressDino.FERN2, 7)
+				continue
+			if Catalog.land == "spuk":            # Kürbisse und Süßes am Pfosten
+				for i in 6:
+					var a := i * 2.4
+					var p := Vector3(s * hw + cos(a) * 0.15, 0.40 + i * 0.30, sin(a) * 0.15)
+					if i % 2:
+						SpukKit.candy(k, p, 0.075, SpukKit.COATS[i % 7], Vector3(0, -rad_to_deg(a), 20))
+					else:
+						SpukKit.pumpkin(k, p - Vector3(0, 0.08, 0), 0.115, SpukKit.ORANGE, 1, 90.0 - rad_to_deg(a), true, 20)
 				continue
 			for i in 9:
 				var a := i * 2.4

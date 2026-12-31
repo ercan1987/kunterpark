@@ -1,6 +1,6 @@
 class_name ModelsTrip
 extends RefCounted
-## Andenken von Theos Weltreise (Tour): 28 kleine Denkmäler auf einem runden Sockel, je eins für jede Station.
+## Andenken von Theos Weltreise (Tour): kleine Denkmäler auf einem runden Sockel, je eins für jede Station.
 
 const M := preload("res://scripts/gfx/models.gd")
 const GOLD := Color("ffd23c")
@@ -12,10 +12,10 @@ const SAND := Color("eec98a")
 
 
 static func add(o: Dictionary) -> void:
-	for id: String in ["broom", "globe", "lolly", "hat", "shade", "camel", "clock", "cup", "mug", "bear", "shovel", "tree", "basket", "pig", "duck", "camera", "kite", "balloons", "rainbow", "drum", "shell", "whale", "bottle", "sub", "volcano", "egg", "bones", "theo"]:
+	for id: String in ["broom", "globe", "lolly", "hat", "shade", "camel", "clock", "cup", "mug", "bear", "shovel", "tree", "basket", "pig", "duck", "camera", "kite", "balloons", "rainbow", "drum", "shell", "whale", "bottle", "sub", "volcano", "egg", "bones", "theo", "kettle", "hatcat", "owl", "moon"]:
 		var k := MeshKit.new()
 		_foot(k, {"broom": Color("6cc24a"), "globe": Color("4fb562"), "lolly": Color("ff9ec4"), "hat": Color("7a6bd0")}.get(id, SAND if id in ["shade", "camel", "clock", "cup"] else ICE if id in ["mug", "bear", "shovel", "tree"] else Color("5fae4e") if id in ["basket", "pig", "duck", "camera"]
-			else Color("d9c4f5") if id in ["kite", "balloons", "rainbow", "drum"] else Color("4f9fd6") if id in ["shell", "whale", "bottle", "sub"] else Color("d9804a")))
+			else Color("d9c4f5") if id in ["kite", "balloons", "rainbow", "drum"] else Color("4f9fd6") if id in ["shell", "whale", "bottle", "sub"] else Color("a884e0") if id in ["kettle", "hatcat", "owl", "moon"] else Color("d9804a")))
 		k.push(Vector3(0, 0.34, 0))
 		ModelsTrip.new().call("_" + id, k)
 		k.pop()
@@ -505,3 +505,42 @@ func _theo(k: MeshKit) -> void:
 	for p: Vector3 in [Vector3(0.05, 0.08, 0.15), Vector3(-0.09, -0.02, 0.14), Vector3(0.1, -0.09, 0.1), Vector3(0.0, 0.17, 0.02)]:
 		k.push(Vector3(0.55, 1.36, 0.16) + p).sph(Vector3(0.07, 0.06, 0.045), 8, 6).pop()
 	k.pop()
+
+
+func _kettle(k: MeshKit) -> void:
+	SpukKit.cauldron(k, Vector3(0, 0.02, 0), 0.52)
+	SpukKit.ghost(k, Vector3(0.02, 0.80, 0), 0.62, Color("e9ffd0"), 2)
+
+
+func _hatcat(k: MeshKit) -> void:
+	k.push(Vector3(0, 0.02, 0), Vector3.ZERO, Vector3(1, 0.62, 1))
+	SpukKit.hat(k, Vector3.ZERO, 0.44, SpukKit.NIGHT, SpukKit.ORANGE, 0.0)
+	k.pop()
+	SpukKit.cat(k, Vector3(0, 0.52, 0), 0.66, SpukKit.INK, 0)
+	SpukKit.hat(k, Vector3(0, 1.48, 0.03), 0.16, SpukKit.PLUM, SpukKit.GOLD, 1.0, Vector3(-6, 0, -10))
+
+
+func _owl(k: MeshKit) -> void:
+	SpukKit.owl(k, Vector3(0, 0.30, 0), 1.15, Color("a8744c"))
+	for i in 3:                              # sitzt auf dicken Büchern
+		k.paint([Color("7c55b8"), Color("f5872e"), Color("4fc7b4")][i], 0.3).push(Vector3(0, 0.05 + i * 0.10, 0), Vector3(0, -12 + i * 14, 0)).rbox(Vector3(0.82 - i * 0.08, 0.095, 0.56 - i * 0.04), 0.02, 1).pop()
+		k.paint(Color("fff4e0"), 0.1).push(Vector3(0, 0.05 + i * 0.10, 0.02), Vector3(0, -12 + i * 14, 0)).rbox(Vector3(0.78 - i * 0.08, 0.065, 0.57 - i * 0.04), 0.01, 1).pop()
+
+
+func _moon(k: MeshKit) -> void:
+	var pts := []
+	var rr := []
+	for i in 13:                             # Mondsichel mit Schlafmütze
+		var a := deg_to_rad(-128.0 + 256.0 * i / 12.0)
+		pts.push_back(Vector3(-cos(a) * 0.50 + 0.14, 0.86 + sin(a) * 0.62, 0))
+		rr.push_back(0.03 + 0.19 * sin(PI * i / 12.0))
+	k.paint(Color("ffe08a"), 0.4, 0.25).tube(pts, rr, 14)
+	for y: float in [1.00]:
+		k.paint(Color("7a5a2a"), 0.3).tube([Vector3(-0.30, y, 0.21), Vector3(-0.23, y - 0.05, 0.21), Vector3(-0.16, y, 0.19)], 0.018, 5)
+	k.tube([Vector3(-0.27, 0.80, 0.21), Vector3(-0.21, 0.76, 0.215), Vector3(-0.15, 0.79, 0.20)], 0.018, 5)
+	SpukKit.ell(k, Vector3(-0.38, 0.87, 0.18), Vector3(0.055, 0.035, 0.02), Color("ffb08a"))
+	k.paint(Color("7c55b8"), 0.2)
+	SpukKit.hose(k, [Vector3(-0.02, 1.38, 0), Vector3(0.22, 1.58, 0), Vector3(0.48, 1.50, 0.02), Vector3(0.56, 1.20, 0.03)], [0.20, 0.14, 0.08, 0.02], 11)
+	SpukKit.ell(k, Vector3(0.57, 1.14, 0.03), Vector3(0.07, 0.07, 0.07), Color("fff4e0"))
+	for e: Array in [[0.42, 0.62, 0.14], [0.52, 0.28, 0.10], [-0.52, 0.30, 0.11]]:
+		k.paint(Color("fff0a0"), 0.6, 0.9).rod(Vector3(e[0], 0.0, 0.02), Vector3(e[0], e[1], 0.02), 0.012, 4).push(Vector3(e[0], e[1], 0.02)).prism(MeshKit.star(5, e[2], float(e[2]) * 0.45), 0.05).pop()

@@ -18,6 +18,7 @@ const CAST := {
 	"j1": ["faultier", "du"], "j2": ["faultier", "du"], "j3": ["faultier", "du", "theo"],
 	"c1": ["schaf", "du"], "c2": ["schaf", "du"], "c3": ["schaf", "du", "theo"],
 	"u1": ["krake", "du"], "u2": ["krake", "du"], "u3": ["krake", "du", "theo"], "r1": ["rexi", "du"], "r2": ["rexi", "du"], "r3": ["rexi", "du", "theo"],
+	"g1": ["geist", "du"], "g2": ["geist", "du"], "g3": ["geist", "du", "theo"],
 }
 
 const S := {
@@ -214,6 +215,25 @@ const S := {
 		["rexi", "Na gut. Ich hol ganz, ganz tief Luft. Und dann … MIEP!", {"do": "roar", "p": 8, "m": 2}],
 		["rexi", "Hast du das gehört? Der Vulkan hat Miep gesagt! Er hat noch nie jemandem mit Miep geantwortet!", {"p": 4, "m": 2}],
 		["rexi", "Mama sagt, ein Brüllen hat jeder. Aber mein Miep, das hab nur ich.", {"m": 2, "opts": [["Das ist das beste Miep der Welt!", "Miep! Das heißt: Danke!"], ["Bringst du es mir bei?", "Klar! Mund auf, Augen zu, und an Pudding denken."]]}],
+	],
+	"g1": [
+		["geist", "Huhu? Kannst du mich etwa sehen? Sonst schauen alle durch mich hindurch.", {"m": 1}],
+		["geist", "Ich bin Hui. Wenn ich mich nicht traue, werde ich ganz durchsichtig. Wie eine Fensterscheibe.", {"p": 9, "m": 0, "opts": [["Ich sehe dich ganz genau!", "Wirklich? Dann werde ich jetzt rot. Geht das bei Gespenstern?"], ["Durchsichtig ist doch praktisch!", "Beim Verstecken schon. Beim Kuchenverteilen gar nicht."]]}],
+		["geist", "Heute Abend ist Laternenfest. Da bringen alle eine Laterne mit und singen.", {"m": 1}],
+		["geist", "Ich war noch nie dabei. Ich schwebe immer nur hinter dem Baum und singe ganz leise mit.", {"show": "lampion", "m": 0}],
+		["geist", "Bau du ruhig deinen Park! Ich schwebe nebenher. Du merkst es gar nicht.", {"m": 1}],
+	],
+	"g2": [
+		["geist", "Ich war mutig! Ich hab eine eigene Laterne gebaut! Die größte von allen!", {"show": "lampion", "p": 4, "m": 2}],
+		["geist", "Aber dann hat jemand Hallo gesagt. Da bin ich so erschrocken, dass alle fünf Kerzen davongehüpft sind.", {"m": 0}],
+		["geist", "Jetzt sitzen sie irgendwo in deinem Park. Hilfst du mir suchen?", {"show": "find_glim", "m": 0, "opts": [["Klar, gemeinsam!", "Gemeinsam! Oh. Jetzt bin ich schon ein bisschen weniger durchsichtig."], ["Kerzen können hüpfen?", "Hier schon. Gestern hat sogar mein Kissen gekichert."]]}],
+	],
+	"g3": [
+		["geist", "Fünf Kerzen! Du hast sie alle gefunden! Und jetzt … zünden wir sie an?", {"show": "lampion", "p": 4, "m": 1}],
+		["theo", "Ich halte deine Hand. Äh, deinen Zipfel. Eins, zwei …", {"p": 8, "m": 2}],
+		["geist", "Drei! Huhu, alle zusammen! Ich bin es, Hui!", {"do": "glow", "p": 8, "m": 2}],
+		["geist", "Schau mal! Ich bin gar nicht mehr durchsichtig! Und alle winken mir!", {"p": 4, "m": 2}],
+		["geist", "Ich dachte, ich muss ganz laut Buh machen, damit mich jemand sieht. Dabei reicht ein kleines Hallo.", {"m": 2, "opts": [["Hallo, Hui!", "Hallo! Hallo! Das sag ich jetzt den ganzen Abend!"], ["Schwebst du wieder neben mir?", "Jeden Tag! Und du merkst es ganz bestimmt."]]}],
 	],
 	"u1": [
 		["krake", "Blubb! Huch! Hast du mich erschreckt. Jetzt ist meine ganze Tinte weg.", {"m": 1}],

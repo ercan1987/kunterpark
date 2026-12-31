@@ -1,10 +1,11 @@
 class_name ModelsCoasters
 extends RefCounted
-## Bahnhöfe und Wagen der 21 Achterbahnen aus CoasterTypes: je Bahn <id>_station, <id>_head (nicht jede), <id>_car0, <id>_car1, dazu _top und _wing.
+## Bahnhöfe und Wagen der Achterbahnen aus CoasterTypes: je Bahn <id>_station, <id>_head (nicht jede), <id>_car0, <id>_car1, dazu _top und _wing.
 ## Wagen: Ursprung auf Schienenhöhe, vorne ist +Z.
 
 const M := preload("res://scripts/gfx/models.gd")
 const G := preload("res://scripts/gfx/models_grow.gd")
+const SK := preload("res://scripts/gfx/spuk_kit.gd")
 const GOLD := Color("ffd23c")
 const PINKY := Color("ff9fb8")
 
@@ -55,9 +56,10 @@ static func _station(k: MeshKit, id: String) -> void:
 		"cloud": _cloudroof(k, c[0], c[1])
 		"deep": _shellroof(k, c[0], c[1])
 		"dino": _boneroof(k, c[0], c[1], c[2])
+		"spuk": _crookroof(k, c[0], c[1], c[2])
 	k.pop()
 	# große Figur auf dem Dach
-	k.push(Vector3(0, y + {"home": 1.55, "desert": 1.5, "snow": 1.6, "jungle": 1.35, "cloud": 0.95, "deep": 1.3, "dino": 1.05}[t.land], -0.9), Vector3.ZERO, Vector3.ONE * 1.25)
+	k.push(Vector3(0, y + {"home": 1.55, "desert": 1.5, "snow": 1.6, "jungle": 1.35, "cloud": 0.95, "deep": 1.3, "dino": 1.05, "spuk": 1.55}[t.land], -0.9), Vector3.ZERO, Vector3.ONE * 1.25)
 	ModelsCoasters.new().call("_top_" + id, k)
 	k.pop()
 
@@ -122,12 +124,30 @@ static func _boneroof(k: MeshKit, c1: Color, c2: Color, c3: Color) -> void:
 	k.paint(c3, 0.2).push(Vector3(0, 0.0, 2.3)).rbox(Vector3(9.9, 0.16, 0.2), 0.06, 1).pop()
 
 
+## Krummes Flickendach mit hängenden Kürbislaternen
+static func _crookroof(k: MeshKit, c1: Color, c2: Color, c3: Color) -> void:
+	for s: float in [-1.0, 1.0]:
+		for i in 10:
+			for r in 2:
+				var x := -4.5 + i
+				k.paint([c1, c2, c1.lightened(0.10), c1.darkened(0.06)][(i * 3 + r * 2 + int(s > 0.0)) % 4], 0.15).push(Vector3(x, 1.12 - r * 0.72 + 0.16 * sin(x * 1.1), s * (0.58 + r * 1.05)), Vector3(s * 35, 0, 7.0 * cos(x * 1.1))).rbox(Vector3(1.03, 0.13, 1.36), 0.05, 1).pop()
+	var ridge := []
+	for i in 13:
+		var x := -5.1 + i * 0.85
+		ridge.push_back(Vector3(x, 1.50 + 0.16 * sin(x * 1.1), 0))
+	k.paint(c3, 0.15).tube(ridge, 0.13, 8)
+	for i in 6:
+		var x := -4.4 + i * 1.76
+		k.paint(c3, 0.3).rod(Vector3(x, -0.02, 2.16), Vector3(x, -0.24, 2.16), 0.02, 4)
+		SK.pumpkin(k, Vector3(x, -0.62, 2.16), 0.24, SK.ORANGE if i % 2 else SK.GOLD, 1 + i % 4, 0.0, true, 20)
+
+
 ## Super: kleine Geschwister auf den Dachenden und Lichterketten. Mega: zwei Türme und die Figur riesengroß über dem Bahnhof.
 static func _grow(o: Dictionary, id: String) -> void:
 	var t: Dictionary = CoasterTypes.T[id]
 	var c: Array = t.roof
 	var y: float = 4.75 if t.has("drop") else 3.3
-	var top: float = y + {"home": 1.2, "desert": 1.1, "snow": 1.25, "jungle": 1.0, "cloud": 0.7, "deep": 1.0, "dino": 0.85}[t.land]
+	var top: float = y + {"home": 1.2, "desert": 1.1, "snow": 1.25, "jungle": 1.0, "cloud": 0.7, "deep": 1.0, "dino": 0.85, "spuk": 1.25}[t.land]
 	var me := ModelsCoasters.new()
 	var k := _new(o, "grow_%s_2" % id)
 	for s: float in [-1.0, 1.0]:
@@ -958,4 +978,75 @@ func _donnerechse(o: Dictionary) -> void:
 func _top_donnerechse(k: MeshKit) -> void:
 	k.push(Vector3(0, -0.1, 0.1), Vector3(-6, 0, 0), Vector3.ONE * 1.45)
 	_thunder_head(k)
+	k.pop()
+
+
+# --- Halloweenland -----------------------------------------------------------------------------------------------------
+
+func _kuerbis(o: Dictionary) -> void:
+	var k := _new(o, "kuerbis_head")                 # großer Kürbis grinst voraus
+	M._bogie(k)
+	k.push(Vector3(0, 0.12, 0.05), Vector3(-6, 0, 0))
+	SK.pumpkin(k, Vector3.ZERO, 0.86, SK.ORANGE, 4)
+	k.pop()
+	for i in 2:
+		k = _new(o, "kuerbis_car%d" % i)
+		M._bogie(k)
+		var c: Color = [SK.ORANGE, SK.GOLD][i]
+		for q in 14:
+			var a := TAU * q / 14.0
+			var e := Vector3(sin(a) * 0.62, 0, cos(a) * 0.74)
+			k.paint(c if q % 2 else c.darkened(0.10), 0.45)
+			SK.hose(k, [e * 0.66 + Vector3(0, 0.16, 0), e * 0.96 + Vector3(0, 0.30, 0), e + Vector3(0, 0.56, 0), e * 0.88 + Vector3(0, 0.78, 0)], [0.10, 0.17, 0.17, 0.07], 7, 2)
+		k.paint(SK.PLUM, 0.3).push(Vector3(0, 0.42, 0.02)).rbox(Vector3(0.92, 0.14, 0.80), 0.06, 2).pop()
+		k.push(Vector3(0, 0.92, -0.46), Vector3(-8, 0, 0)).rbox(Vector3(0.98, 0.84, 0.20), 0.10, 3).pop()
+		k.paint(SK.STEM, 0.2)                          # Ranke hinten hoch
+		SK.hose(k, [Vector3(0, 0.95, -0.62), Vector3(0.06, 1.42, -0.62), Vector3(0.22, 1.56, -0.55)], [0.09, 0.07, 0.08], 7)
+		for g: float in [-1.0, 1.0]:
+			SK.ell(k, Vector3(g * 0.24, 1.32, -0.62), Vector3(0.22, 0.04, 0.14), Color("7cb33a"), Vector3(0, g * 20, g * 16), 9)
+		_bar(k, 1.10, 0.42, 0.40)
+
+
+func _top_kuerbis(k: MeshKit) -> void:
+	SK.pumpkin(k, Vector3(0, 0, 0.1), 1.12, SK.ORANGE, 2)
+	SK.hat(k, Vector3(-0.05, 1.42, 0.05), 0.46, SK.NIGHT, SK.GOLD, 1.0, Vector3(-4, 0, 9))
+
+
+func _fleder(o: Dictionary) -> void:
+	_hanger(o, "fleder", SK.PLUM)
+	for i in 2:
+		var k := _new(o, "fleder_car%d" % i)
+		var c: Color = [SK.PLUM, SK.TEAL][i]
+		SK.bat(k, Vector3(0, -0.62, 0.10), 1.02, c, false)
+		_chair(k, -2.32, SK.ORANGE, c)
+	var w := _new(o, "fleder_wing")
+	SK.bat_wing(w, 1.0, 1.15, SK.PLUM.lightened(0.08), Vector3.ZERO)
+
+
+func _top_fleder(k: MeshKit) -> void:
+	SK.bat(k, Vector3(0, 1.05, 0.1), 1.9, SK.PLUM, true)
+
+
+## Besen mit zwei Sätteln, vorn sitzt eine Katze oder Eule
+func _hexe(o: Dictionary) -> void:
+	for i in 2:
+		var k := _new(o, "hexe_car%d" % i)
+		M._bogie(k)
+		k.paint(SK.GOLD, 0.7).rod(Vector3(0, 0.2, 0.35), Vector3(0, 0.80, 0.35), 0.07, 8).rod(Vector3(0, 0.2, -0.45), Vector3(0, 0.76, -0.45), 0.07, 8)
+		SK.broom(k, Vector3(0, 0.90, 1.12), Vector3(0, 0.76, -1.50), 0.085, Color("8a5a3c"), [SK.GOLD, SK.PINK][i])
+		for z: float in [0.16, -0.46]:
+			k.paint([SK.PLUM, SK.RUSTY][i], 0.25).push(Vector3(0, 0.93, z)).sph(Vector3(0.24, 0.09, 0.26), 13, 7).pop()
+			k.push(Vector3(0, 1.10, z - 0.27), Vector3(-12, 0, 0)).rbox(Vector3(0.38, 0.42, 0.08), 0.04, 2).pop()
+			k.paint(SK.GOLD, 0.7).rod(Vector3(-0.24, 1.16, z + 0.30), Vector3(0.24, 1.16, z + 0.30), 0.03, 6).rod(Vector3(0, 0.9, z + 0.30), Vector3(0, 1.16, z + 0.30), 0.026, 6)
+		if i == 0:
+			SK.cat(k, Vector3(0, 0.90, 0.86), 0.50, SK.INK, 0)
+			SK.hat(k, Vector3(0, 1.62, 0.89), 0.12, SK.PLUM, SK.ORANGE, 1.0, Vector3(-6, 0, -10))
+		else:
+			SK.owl(k, Vector3(0, 0.92, 0.86), 0.62, Color("a8744c"))
+
+
+func _top_hexe(k: MeshKit) -> void:
+	SK.hat(k, Vector3(0, 0.05, 0), 1.25, SK.NIGHT, SK.ORANGE)
+	k.push(Vector3(0, 0.62, 0.95), Vector3(0, 90, 14))
+	SK.broom(k, Vector3(0, 0, 1.25), Vector3(0, 0, -1.25), 0.075, Color("8a5a3c"), SK.GOLD)
 	k.pop()

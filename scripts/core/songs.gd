@@ -11,9 +11,10 @@ const TITLES := {
 	"cloud": ["Schäfchenwolken", "Die Regenbogenrutsche", "Die Himmelsharfe", "Luftschiff Ahoi", "Mondlied für kleine Riesen", "Einhorn-Galopp", "Der Traumtänzer", "Gewitterkobold", "Wunsch an eine Sternschnuppe", "Über allen Dächern"],
 	"deep": ["Die versunkene Stadt", "Blasenpolka", "Gesang der Wale", "Quallenballett", "Seepferdchenrennen", "In der Krakenkneipe", "Der Perlentaucher", "U-Boot Nummer 7", "Das Lied der Meerjungfrau", "Mit der großen Strömung"],
 	"dino": ["Das große Erwachen", "Stampf, stampf, stampf", "Die kleinen Eierdiebe", "Im Farnwald der Urzeit", "T-Rex tanzt Tango", "Langhals träumt", "Raptorenrennen", "Vulkanglut", "Schlaf, kleiner Dreihorn", "Freunde seit der Urzeit"],
+	"spuk": ["Nebel über dem Kürbisfeld", "Süßes oder Saures!", "Tanz um den Hexenkessel", "Die Katze auf dem Zaun", "Gespensterwalzer", "Kürbis-Boogie", "Fledermauspolka", "Mondlicht im Maisfeld", "Spinnis Strickliedchen", "Das große Laternenfest"],
 }
 ## die ruhigen, für den Abend
-const CALM := {"home": [3, 6, 9], "desert": [2, 6, 9], "snow": [0, 2, 7], "jungle": [2, 4, 7], "cloud": [0, 4, 8], "deep": [0, 2, 3, 8], "dino": [3, 5, 8]}
+const CALM := {"home": [3, 6, 9], "desert": [2, 6, 9], "snow": [0, 2, 7], "jungle": [2, 4, 7], "cloud": [0, 4, 8], "deep": [0, 2, 3, 8], "dino": [3, 5, 8], "spuk": [0, 7, 8]}
 
 
 static func path(isle: String, n: int) -> String:

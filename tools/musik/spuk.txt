@@ -1,0 +1,53 @@
+# Halloweenland: Moll mit Augenzwinkern, Cembalo, summende Gespenster, Zupfbass – geheimnisvoll, nie bedrohlich
+= Nebel über dem Kürbisfeld | -2 | 8 | 72 | zauber
+A: A2 c2 e4 | f2 e2 c4 | B2 d2 f4 | e6 z2 | A2 c2 e4 | a4 g2 e2 | f2 d2 B2 ^G2 | A8
+a: Am | F Am | Bm7b5 | E | Am | Am C | Dm E7 | Am
+B: c'4 b2 a2 | g6 e2 | f4 a2 d'2 | c'6 z2 | b4 a2 f2 | e4 c2 A2 | B2 c2 d2 ^G2 | A8
+b: Am | C | Dm | F | Bm7b5 | Am | Dm E7 | Am
+solo: celesta stimme+celesta oboe+stimme geige+celesta
+= Süßes oder Saures! | -2 | 8 | 132 | kobold
+A: A A c A e2 z2 | ^d d c A B2 z2 | A A c A e2 a2 | ^g2 e2 z4 | f f e d c2 z2 | B B A ^G A2 z2 | c B A ^G A2 E2 | A2 z2 A2 z2
+a: Am | B7 E | Am | E | Dm Am | E7 Am | E7 | Am
+B: e2 a e c'2 a2 | b a ^g f e2 z2 | d2 g d b2 g2 | a g ^f e d2 z2 | c2 f c a2 f2 | g f e d c2 z2 | B c d ^d e2 ^G2 | A2 z2 A2 z2
+b: Am | E | G | D G | F | C | B7 E7 | Am
+solo: xylophone fagott+xylophone klarinette+piccolo xylophone+geige
+= Tanz um den Hexenkessel | 0 | 6 | 108 | hexentanz
+A: D2 F A2 d | c2 A F3 | G2 _B d2 g | f2 e d3 | D2 F A2 d | c2 A f3 | e d ^c A2 ^c | d3 D3
+a: Dm | F | Gm | Dm | Dm | F | A7 | Dm
+B: a2 f d2 f | g2 e c2 e | f2 d _B2 d | e2 ^c A3 | a2 f d2 f | g2 a _b2 g | f2 e ^c2 e | d3 d3
+b: Dm | C | Bb | A | Dm | Gm | A7 | Dm
+= Die Katze auf dem Zaun | -3 | 8 | 104 | swing
+A: E2 A B c2 A2 | _e e c A2 z3 | D2 ^G A B2 A2 | c2 B A E4 | E2 A B c2 e2 | g2 f ^d e4 | f e d B ^G2 B2 | A4 z4
+a: Am | Am7 | E7 | Am | Am | Am E7 | Dm E7 | Am
+B: a3 g e2 c2 | d c A G A4 | g3 f d2 B2 | c B A ^G A4 | f3 e d2 A2 | e3 d c2 A2 | B c d ^d e2 ^G2 | A4 z4
+b: Am | Am7 | G7 | E7 Am | Dm | Am | B7 E7 | Am
+= Gespensterwalzer | -1 | 6 | 126 | spukwalzer
+A: e4 c2 | a4 f2 | e2 d2 c2 | B6 | d4 B2 | f4 d2 | c2 B2 ^G2 | A6
+a: Am | F | Am | E | G | Dm | E7 | Am
+B: c'4 a2 | b4 g2 | a2 g2 f2 | e6 | f4 a2 | e4 c2 | d2 B2 ^G2 | A6
+b: Am | G | F | C | Dm | Am | E7 | Am
+= Kürbis-Boogie | -2 | 8 | 138 | boogie
+A: c2 _e e g2 a2 | _b2 a g e4 | c2 _e e g2 a2 | c'2 _b a g4 | f2 _a a c'2 a2 | g2 e c g4 | g f d B G2 B2 | c2 c2 c2 z2
+a: C7 | C7 | C7 | C7 | F7 | C | G7 | C
+B: g g z g a2 g2 | f f z f g2 f2 | e e z e f ^f g2 | c'4 z4 | a a z a _b2 a2 | g2 e2 c2 e2 | d e f ^f g2 B2 | c2 c2 c2 z2
+b: C | F | C | C7 | F7 | C | G7 | C
+= Fledermauspolka | -2 | 8 | 126 | polka
+A: A2 e2 e d c B | c2 a2 a4 | g2 f e d2 f2 | e6 z2 | A2 e2 e d c B | c2 f2 f4 | e2 d c B2 ^G2 | A2 A2 A2 z2
+a: Am | Am | G7 | C | Am | F | E7 | Am
+B: c'2 c' b a2 e2 | g2 g f e2 c2 | f2 f e d2 f2 | e2 ^g2 b4 | c'2 c' b a2 e2 | g2 g a _b2 g2 | a2 f2 e2 ^G2 | A2 A2 A2 z2
+b: Am | C | Dm | E | Am | C7 | F E7 | Am
+= Mondlicht im Maisfeld | -3 | 8 | 66 | ballade
+A: G2 c2 e4 | d4 B2 G2 | A2 c2 f4 | e6 z2 | G2 c2 e4 | g4 f2 d2 | c2 e2 d2 B2 | c8
+a: C | G | F | C | C | G7 | Am G7 | C
+B: a4 g2 e2 | f4 e2 c2 | d4 f2 a2 | g8 | a4 g2 e2 | f4 _a2 f2 | e2 g2 d2 B2 | c8
+b: Am | F | Dm | G | Am | Fm | C G7 | C
+= Spinnis Strickliedchen | 2 | 6 | 96 | spieluhr
+A: c2 e2 g2 | a4 g2 | f2 e2 d2 | e6 | c2 e2 g2 | c'4 a2 | g2 f2 B2 | c6
+a: C | F | Dm | C | C | F | G7 | C
+B: e2 d2 c2 | A4 c2 | d2 c2 B2 | G6 | e2 f2 g2 | a4 f2 | e2 d2 B2 | c6
+b: Am | F | G | C | C | Dm | G7 | C
+= Das große Laternenfest | -2 | 8 | 92 | hymne
+A: c3 d e2 g2 | a4 g4 | f3 e d2 f2 | e6 z2 | c3 d e2 g2 | c'4 a4 | g2 f2 e2 d2 | c6 z2
+a: C | F C | Dm | C | C | F | C G7 | C
+B: a3 b c'2 a2 | g4 e4 | f3 g a2 f2 | d6 z2 | e3 f g2 e2 | a4 c'4 | b2 a2 g2 B2 | c6 z2
+b: Am | C | F | G | Em | F | G G7 | C

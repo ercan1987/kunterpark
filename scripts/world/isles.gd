@@ -1,8 +1,8 @@
 class_name Isles
 extends RefCounted
-## Die sieben Länder: Aussehen, Regeln, Preise für die Überfahrt und die Aufgaben auf jeder Insel.
+## Die acht Länder: Aussehen, Regeln, Preise für die Überfahrt und die Aufgaben auf jeder Insel.
 
-const LIST := ["home", "desert", "snow", "jungle", "cloud", "deep", "dino"]
+const LIST := ["home", "desert", "snow", "jungle", "cloud", "deep", "dino", "spuk"]
 ## stars, cost: ab wann und für wie viel man dorthin darf. mess: was der Wind auf die Wege weht.
 ## need: so viel schneller wachsen Bedürfnisse.
 const T := {
@@ -20,9 +20,11 @@ const T := {
 		"rule": "Alle tragen eine Luftblase um den Kopf und schweben: Das macht nicht müde, aber hungrig! Die Strömung spült Algen auf die Wege."},
 	"dino": {"name": "Dinoland", "icon": "dino", "stars": 60, "cost": 650000, "need": {"thirst": 1.3, "toilet": 1.25}, "season": "summer", "nr": 6, "mess": "ash",
 		"rule": "Hier leben echte Saurier! Der Vulkan pustet manchmal Asche auf die Wege, und wer sich so richtig gruselt, muss schneller aufs Klo."},
+	"spuk": {"name": "Halloweenland", "icon": "ghost", "stars": 68, "cost": 1000000, "need": {"hunger": 1.25, "toilet": 1.2}, "season": "summer", "nr": 7, "mess": "candy",
+		"rule": "Hier ist immer Halloween! Alle naschen den ganzen Tag, und die frechen Gespenster lassen überall Bonbonpapier fallen."},
 }
 const STORM := {"sand": "Ein Sandsturm! Putzi muss die Wege freifegen.", "snow": "Es hat geschneit! Putzi muss die Wege freischaufeln.",
-	"vine": "Über Nacht sind Ranken über die Wege gewachsen!", "puff": "Kleine Wölkchen sind auf den Wegen gelandet!", "kelp": "Die Strömung hat Algen auf die Wege gespült!", "ash": "Puff! Der Vulkan hat Asche auf die Wege gepustet!"}
+	"vine": "Über Nacht sind Ranken über die Wege gewachsen!", "puff": "Kleine Wölkchen sind auf den Wegen gelandet!", "kelp": "Die Strömung hat Algen auf die Wege gespült!", "ash": "Puff! Der Vulkan hat Asche auf die Wege gepustet!", "candy": "Hihi! Die Gespenster haben Bonbonpapier auf die Wege geworfen!"}
 
 const MISSIONS := {
 	"desert": [
@@ -83,7 +85,17 @@ const MISSIONS := {
 		{"k": "build", "id": "lavaboat", "need": 1, "reward": 30000, "text": "Baue die Lavafahrt", "tip": "Du findest sie bei den Wasserbahnen. Die Boote sind aus Stein, da wird keiner nass! Und die Flitzer scharren schon mit den Krallen."},
 		{"k": "clean", "need": 110, "reward": 32000, "text": "Lass 110 Aschehaufen wegfegen", "tip": "Mehr Putzis schaffen es schneller. Und in der Knochenhöhle hat jemand geniest! Ob da noch einer wohnt?"},
 		{"k": "levels", "need": 7, "reward": 50000, "text": "Bring 7 Gebäude auf Mega", "tip": "Mega-Bahnen findet sogar der T-Rex riesig."},
-		{"k": "guests", "need": 220, "reward": 100000, "text": "Hab 220 Besucher auf einmal im Dinoland", "tip": "Das allerletzte Ziel. Danach bist du der König der Saurier!"},
+		{"k": "guests", "need": 220, "reward": 100000, "text": "Hab 220 Besucher auf einmal im Dinoland", "tip": "Das letzte Ziel hier. Danach bist du der König der Saurier! Und hinter dem Vulkan kichert schon ein Kürbis …"},
+	],
+	"spuk": [
+		{"k": "build", "id": "brooms", "need": 1, "reward": 26000, "text": "Baue den Hexenbesenflug", "tip": "Buh! Haha, hast du dich erschreckt? Hier sind alle Gespenster nett. Bau zuerst den Hexenbesenflug! Und im Hexenkessel blubbert es auch schon."},
+		{"k": "food", "need": 7, "reward": 26000, "text": "Hab 7 Buden mit etwas zu essen", "tip": "Süßes oder Saures? Süßes natürlich! Neu für dich: die Buckelkatze und das Gespensterhüpfen."},
+		{"k": "guests", "need": 150, "reward": 30000, "text": "Hab 150 Besucher auf einmal im Halloweenland", "tip": "Acht Beine und in jedem sitzt jemand! Die Spinne Spinni hat ihr Karussell geöffnet."},
+		{"k": "ridekinds", "need": 12, "reward": 32000, "text": "Hab 12 verschiedene Fahrgeschäfte", "tip": "Der Hexenturm reckt sich in den Himmel, und die Fledermäuse schaukeln kopfüber. Danach fährt ein ganz besonderer Zug ein."},
+		{"k": "build", "id": "ghosttrain", "need": 1, "reward": 36000, "text": "Baue den Gespensterexpress", "tip": "Du findest ihn bei den Schienen. Er fährt mitten durch einen Riesenkürbis! Und in den Badewannen geht es jetzt durch den grünen Schleim."},
+		{"k": "clean", "need": 130, "reward": 38000, "text": "Lass 130 Haufen Bonbonpapier wegfegen", "tip": "Mehr Putzis schaffen es schneller. Und schau mal: Im Hexenhaus brennt Licht! Drinnen kocht jemand Suppe."},
+		{"k": "levels", "need": 9, "reward": 60000, "text": "Bring 9 Gebäude auf Mega", "tip": "Mega-Bahnen leuchten hier heller als der Mond."},
+		{"k": "guests", "need": 230, "reward": 130000, "text": "Hab 230 Besucher auf einmal im Halloweenland", "tip": "Das letzte Ziel hier. Danach gehört dir ganz Halloween! Hörst du die Glöckchen? Da klingelt noch etwas in der Ferne …"},
 	],
 }
 
@@ -103,12 +115,13 @@ const HERE := {"desert": ["coaster", "ferris", "carousel", "cups", "bumper", "tr
 	"jungle": ["coaster", "ferris", "carousel", "cups", "bumper", "train", "slide", "fun", "stage", "puppet", "flume", "raft"],
 	"cloud": ["coaster", "ferris", "cups", "bumper", "train", "slide", "fun", "stage", "puppet"],
 	"deep": ["coaster", "ferris", "cups", "bumper", "train", "slide", "fun", "stage", "puppet"],
-	"dino": ["coaster", "ferris", "cups", "bumper", "train", "slide", "fun", "stage", "puppet"]}
+	"dino": ["coaster", "ferris", "cups", "bumper", "train", "slide", "fun", "stage", "puppet"],
+	"spuk": ["coaster", "ferris", "cups", "bumper", "train", "slide", "ghost", "fun", "stage", "puppet"]}
 
 
 ## "auf der Wolkeninsel", aber "in der Unterwasserwelt"
 static func where(id: String) -> String:
-	return ({"deep": "in der ", "dino": "im "}.get(id, "auf der ") as String) + str(T[id].name)
+	return ({"deep": "in der ", "dino": "im ", "spuk": "im "}.get(id, "auf der ") as String) + str(T[id].name)
 
 
 static var old := false             ## ein geteilter Park von früher wird aufgebaut: seine Bahnen dürfen bleiben

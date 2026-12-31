@@ -78,6 +78,12 @@ void fragment() {
 		col = mix(rim, sea, smoothstep(4.0, 11.0, e)) + smoothstep(0.98, 1.12, w) * 0.10 * smoothstep(260.0, 60.0, length(p));
 		col = mix(col, vec3(1.0, 0.96, 0.84), foam * 0.45);
 	}
+	if (biome == 7) {   // Zaubersee: am Ufer schleimgrün, weiter draußen violett, mit goldenem Mondschimmer
+		vec3 sea = mix(vec3(0.44, 0.36, 0.78), vec3(0.26, 0.22, 0.56), smoothstep(6.0, 70.0, e));
+		vec3 rim = mix(vec3(0.70, 0.90, 0.36), vec3(0.46, 0.66, 0.52), smoothstep(-2.0, 5.0, e));
+		col = mix(rim, sea, smoothstep(2.0, 12.0, e)) + vec3(1.0, 0.74, 0.44) * smoothstep(0.98, 1.12, w) * 0.16 * smoothstep(300.0, 60.0, length(p));
+		col = mix(col, vec3(0.90, 0.96, 0.70), foam * 0.4);
+	}
 	if (biome == 5) {   // unter Wasser gibt es keine Wasserfläche: Der Grund fällt ab und wird blau
 		col = mix(vec3(0.60, 0.76, 0.74), vec3(0.24, 0.55, 0.72), smoothstep(-6.0, 34.0, e));
 		col = mix(col, vec3(0.13, 0.38, 0.62), smoothstep(30.0, 120.0, e));

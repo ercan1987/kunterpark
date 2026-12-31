@@ -257,7 +257,7 @@ func _chapter_done(ch: int) -> void:
 		Game.unlocked.emit(["lantern"])
 		hud.say("Die Lachlaterne brennt! Jetzt kommen noch mehr Gäste. Und du kannst kleine Laternen in deinem Park aufstellen.")
 	elif ch > Tale.FINALE:
-		hud.say(["Olli ist jetzt dein Freund. Hör mal, die Singmuschel singt wieder!", "Rumpel ist jetzt dein Freund. Wenn der Vulkan Miep macht, meint er euch zwei!"][ch - Tale.FINALE - 1])
+		hud.say(["Olli ist jetzt dein Freund. Hör mal, die Singmuschel singt wieder!", "Rumpel ist jetzt dein Freund. Wenn der Vulkan Miep macht, meint er euch zwei!", "Hui ist jetzt deine Freundin. Und durchsichtig wird sie nur noch beim Verstecken!"][ch - Tale.FINALE - 1])
 	elif ch >= 6:
 		hud.say("Du hast einen Lichtsplitter! %s" % ("Das war der letzte. Ab nach Hause, zur Heimatinsel!" if Tale.shards() == 4 else "Jetzt sind es %d von 4." % Tale.shards()))
 
@@ -573,6 +573,16 @@ func _act(what: String, again: bool) -> void:
 				Fx.burst(stage, TaleStage.PLACE + Vector3(-1.6 + i * 0.8, 1.6 + 0.5 * (i % 2), 0.4), ["stars", "dust", "confetti", "dust", "stars"][i], 1.1)
 			park.crowd.cheer_all()
 			stage.get_tree().create_timer(1.1).timeout.connect(func() -> void: Sfx.ui("roar", 0.35))
+		"glow":                            # Huis Laterne geht an, die fünf Kerzen hüpfen daneben
+			_drop_prop()
+			var m := _mesh("lampion2", TaleStage.PLACE + Vector3(0.12, 0, 0.95), 0.62)
+			_extra.push_back(m)
+			for i in 5:
+				_extra.push_back(_mesh("find_glim", TaleStage.PLACE + Vector3(-1.9 + i * 0.95, 0, 1.45 + 0.25 * (i % 2)), 0.8))
+				Fx.burst(stage, TaleStage.PLACE + Vector3(-1.7 + i * 0.85, 1.4 + 0.4 * (i % 2), 0.5), ["stars", "hearts", "stars", "confetti", "stars"][i], 1.1)
+			park.crowd.cheer_all()
+			Sfx.ui("huhu", 0.8)
+			stage.get_tree().create_timer(0.8).timeout.connect(func() -> void: Sfx.ui("fanfare", 0.7))
 		"lambs":
 			for i in 5:
 				var m := _mesh("find_lamb", TaleStage.PLACE + Vector3(-2.2 + i * 0.95, 0, 1.15 + (i % 2) * 0.35), 0.75)

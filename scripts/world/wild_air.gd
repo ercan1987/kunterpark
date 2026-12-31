@@ -7,11 +7,12 @@ const FLY := {
 	"jungle": [["parrot", 12, 1.5, 1, 9.0, 0.55, 26.0, 13.0, 0.10], ["butterfly", 34, 1.0, 1, 11.0, 0.40, 0.0, 1.8, 0.0]],
 	"desert": [["vulture", 5, 1.7, 1, 1.2, 0.10, 20.0, 30.0, 0.06]],
 	"dino": [["ptero", 11, 2.1, 1, 3.4, 0.42, 30.0, 17.0, 0.055]],
+	"spuk": [["bat", 16, 1.5, 1, 6.5, 0.50, 26.0, 13.0, 0.075], ["wisp", 22, 1.0, 1, 2.0, 0.0, 0.0, 1.8, 0.0]],
 	"cloud": [["swan", 8, 1.7, 1, 3.2, 0.35, 34.0, 20.0, 0.05], ["starlet", 40, 1.0, 1, 2.0, 0.0, 0.0, 1.8, 0.0]],
 }
 ## Nebel: [Farbe, Stärke, Anzahl, Breite, Höhe, Lage y, Weg]; Strahlen: [Farbe, Anzahl]
-const MIST := {"jungle": [Color("e6f5da"), 0.46, 34, 46.0, 9.0, 3.0, 34.0], "snow": [Color("f4faff"), 0.42, 30, 60.0, 11.0, 4.0, 70.0], "desert": [Color("f6d9a0"), 0.34, 26, 70.0, 7.0, 2.0, 80.0], "cloud": [Color("fff2fb"), 0.42, 34, 60.0, 12.0, 0.0, 30.0], "deep": [Color("8fd8ea"), 0.22, 20, 60.0, 14.0, 4.0, 30.0], "dino": [Color("ffd9b0"), 0.40, 30, 52.0, 10.0, 3.0, 50.0]}
-const RAYS := {"dino": [Color("ffd79a"), 9], "jungle": [Color("fff0b4"), 15], "cloud": [Color("fff0d8"), 10]}
+const MIST := {"jungle": [Color("e6f5da"), 0.46, 34, 46.0, 9.0, 3.0, 34.0], "snow": [Color("f4faff"), 0.42, 30, 60.0, 11.0, 4.0, 70.0], "desert": [Color("f6d9a0"), 0.34, 26, 70.0, 7.0, 2.0, 80.0], "cloud": [Color("fff2fb"), 0.42, 34, 60.0, 12.0, 0.0, 30.0], "deep": [Color("8fd8ea"), 0.22, 20, 60.0, 14.0, 4.0, 30.0], "dino": [Color("ffd9b0"), 0.40, 30, 52.0, 10.0, 3.0, 50.0], "spuk": [Color("d9b8f0"), 0.40, 32, 54.0, 9.0, 2.0, 40.0]}
+const RAYS := {"spuk": [Color("ffcf8a"), 10], "dino": [Color("ffd79a"), 9], "jungle": [Color("fff0b4"), 15], "cloud": [Color("fff0d8"), 10]}
 
 var _fly: Array = []
 var _mist: MultiMeshInstance3D
@@ -104,7 +105,7 @@ func _process(_dt: float) -> void:
 		for i in mm.instance_count:
 			var p: Vector3
 			var q: Vector3
-			if e[0] in ["butterfly", "starlet"]:   # flattern im Zickzack über den Blumen
+			if e[0] in ["butterfly", "starlet", "wisp"]:   # flattern im Zickzack über den Blumen
 				var home := Vector3(cos(i * 2.4) * (8.0 + i * 1.1), 0, sin(i * 2.4) * (8.0 + i * 1.1))
 				p = home + _flit(t * 0.55 + i * 3.7)
 				q = home + _flit(t * 0.55 + i * 3.7 - 0.05)
@@ -115,6 +116,8 @@ func _process(_dt: float) -> void:
 				var r: float = float(e[6]) + grp * 13.0 + g * 0.6
 				p = _loop(t * w + grp * 2.2 - (i % 4) * 0.035 * signf(w), r, float(e[7]) + grp * 2.5, grp) + off
 				q = _loop(t * w + grp * 2.2 - (i % 4) * 0.035 * signf(w) - 0.02 * signf(w), r, float(e[7]) + grp * 2.5, grp) + off
+			if e[0] == "wisp":                   # Gespenster bleiben aufrecht
+				q.y = p.y
 			if (p - q).length_squared() > 0.000001:
 				mm.set_instance_transform(i, Transform3D(Basis.looking_at(q - p, Vector3.UP).scaled_local(Vector3.ONE * float(e[2]) * (0.86 + 0.07 * (i % 5))), p))
 

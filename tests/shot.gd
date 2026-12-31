@@ -17,6 +17,7 @@ func _ready() -> void:
 	add_child(main)
 	Look.mode = "test"; Look.level = int(OS.get_environment("STUFE")) if OS.get_environment("STUFE") != "" else 3; main.hud.apply_quality()
 	main.park.season.fix = OS.get_environment("ZEIT") if OS.get_environment("ZEIT") != "" else "summer"; main.park.season.update(true)
+	RenderingServer.render_loop_enabled = OS.get_environment("DAUER") != ""
 	if a.size() > 1:
 		await call(a[1] + ("_da" if trip else ""))
 	get_tree().quit()
@@ -33,10 +34,12 @@ func sim(secs: float) -> void:
 		Game.gtime += H
 		if i % 10 == 0: Game.check_mission()
 func shot(name: String, frames := 4) -> void:
-	for i in frames: await get_tree().process_frame
+	RenderingServer.render_loop_enabled = true          # nur für Fotos zeichnen, das Warten dazwischen kostet dann nichts
+	for i in maxi(frames, 5): await get_tree().process_frame
 	if DisplayServer.get_name() == "headless": return
 	await RenderingServer.frame_post_draw
 	get_viewport().get_texture().get_image().save_png("/tmp/s/%s.png" % name)
+	RenderingServer.render_loop_enabled = OS.get_environment("DAUER") != ""
 	print("shot ", name)
 func menu() -> void:
 	sim(40); await shot("menu", 6)
@@ -239,6 +242,7 @@ func magicmany() -> void:
 
 func perf() -> void:
 	sim(60)
+	RenderingServer.render_loop_enabled = true
 	var tri := func(tag: String) -> void:
 		for i in 3: await get_tree().process_frame
 		await RenderingServer.frame_post_draw
@@ -1460,7 +1464,7 @@ func karte() -> void:
 func inselspiel() -> void:
 	# der Roboter spielt auf einer fernen Insel: inselspiel desert 8
 	var a := OS.get_cmdline_user_args(); H = 0.1; Saves.use(3); seed(4)
-	Game.mode = "story"; Game.mission = 30; Game.stars = {"desert": 22, "snow": 30, "jungle": 38, "cloud": 46, "deep": 54, "dino": 62}[a[2]]; Game.money = 900000
+	Game.mode = "story"; Game.mission = 30; Game.stars = {"desert": 22, "snow": 30, "jungle": 38, "cloud": 46, "deep": 54, "dino": 62, "spuk": 70}[a[2]]; Game.money = 900000
 	print("Reise ", Game.travel(a[2])); await _reload(); main.hud.saves.close()
 	for id in ["snacks", "rides", "wins", "photos", "trash", "bumps", "cashed", "inventions", "parades", "lost_kids", "starred", "hunts", "trained"]: Game.stats[id] = 99
 	Game.mission_done.connect(func(t, r): print("  geschafft: ", t, " +", r, " Tag ", main.park.director.day_no, " Sterne ", Game.stars))
@@ -2371,7 +2375,7 @@ func figuren() -> void:
 	await tale_skip()
 	main.hud._show_game(false); main.hud._toasts.visible = false; if main.hud._guide: main.hud._guide.queue_free()
 	var st: TaleStage = main.park.tale; var i := 0
-	for w in ["trudel", "gerti", "uhu", "theo", "fennek", "pinguin", "faultier", "schaf", "krake", "rexi"]:
+	for w in ["trudel", "gerti", "uhu", "theo", "fennek", "pinguin", "faultier", "schaf", "krake", "rexi", "geist"]:
 		var a := Actor.new(w); a.position = TaleStage.PLACE + Vector3(-3.9 + i * 1.1, 0, 1.2); a.mood = 2; a.talking = i % 2 == 0; st.add_child(a); i += 1
 	main.rig.film(TaleStage.PLACE + Vector3(0, 1.3, 9.0), TaleStage.PLACE + Vector3(0, 0.8, 0), 34.0, true); await get_tree().create_timer(1.0).timeout; await shot("t_figuren", 6)
 	for k in 4: main.rig.film(TaleStage.PLACE + Vector3(-2.8 + k * 2.2, 1.1, 4.4), TaleStage.PLACE + Vector3(-3.35 + k * 2.2, 0.78, 0), 32.0, true); await shot("t_nah%d" % k, 6)
@@ -2467,7 +2471,7 @@ func durchlauf() -> void:
 	Game.money = 200000; await erzaehlt()
 	for m in [3, 7, 12, 17, 22, 30, 34, 40]: Game.mission = m; await erzaehlt("dl" if m == 7 else "")
 	Game.stars = 60; print("Kapitel ", range(Tale.CHAPTERS.size()).map(func(i): return Tale.state(i)), " Zeile: ", main.hud.tale.line_now())
-	for isle in ["desert", "snow", "jungle", "cloud", "deep", "dino"]:
+	for isle in ["desert", "snow", "jungle", "cloud", "deep", "dino", "spuk"]:
 		Game.stars = 60; Game.money = 900000; print("Reise ", isle, " ", Game.travel(isle)); await _reload(); await get_tree().process_frame; main.hud.saves.close()
 		await get_tree().create_timer(1.0).timeout; Game.money = 50000
 		await erzaehlt("dl"); Game.mission = 3; await erzaehlt("dl" if isle in ["desert", "cloud"] else "")
@@ -2482,7 +2486,7 @@ func kapitelbilder() -> void:
 	# Bilder fürs Geschichtenbuch: k_1 … k_11 (danach verkleinern nach assets/tale/chN.jpg)
 	Saves.use(3); await tale_skip(); Game.stars = 60; Game.money = 90000
 	var L := {"home": [[1, ["trudel", "du", "theo"], "", [9, 0, 0]], [2, ["gerti", "du"], "", [25, 0]], [3, ["trudel", "du", "theo"], "find_photo", [25, 0, 0]], [4, ["uhu", "du", "theo"], "find_dust", [25, 0, 0]], [5, ["trudel", "du"], "letter", [4, 0]], [6, ["gerti", "du", "trudel", "theo"], "", [25, 0, 25, 15]], [11, [], "", []]],
-		"desert": [[7, ["fennek", "du"], "shard0", [4, 0]]], "snow": [[8, ["pinguin", "du"], "shard1", [9, 0]]], "jungle": [[9, ["faultier", "du"], "shard2", [9, 0]]], "cloud": [[10, ["schaf", "du"], "shard3", [4, 0]]], "deep": [[12, ["krake", "du", "theo"], "conch", [9, 0, 0]]], "dino": [[13, ["rexi", "du", "theo"], "horn", [9, 0, 0]]]}
+		"desert": [[7, ["fennek", "du"], "shard0", [4, 0]]], "snow": [[8, ["pinguin", "du"], "shard1", [9, 0]]], "jungle": [[9, ["faultier", "du"], "shard2", [9, 0]]], "cloud": [[10, ["schaf", "du"], "shard3", [4, 0]]], "deep": [[12, ["krake", "du", "theo"], "conch", [9, 0, 0]]], "dino": [[13, ["rexi", "du", "theo"], "horn", [9, 0, 0]]], "spuk": [[14, ["geist", "du", "theo"], "lampion2", [9, 0, 0]]]}
 	if OS.get_environment("NUR") != "": L = {OS.get_environment("NUR"): L[OS.get_environment("NUR")]}
 	for isle in L:
 		if isle != "home":
@@ -4484,6 +4488,7 @@ func menge() -> void:
 
 func gross() -> void:
 	# free gross <größe> <gäste>: großer fertiger Park, Dreiecke und Zeichenaufrufe je Ansicht und wer sie verursacht. Bilder gr_<größe>_<ansicht>
+	RenderingServer.render_loop_enabled = true
 	var a2 := OS.get_cmdline_user_args(); var sz := int(a2[2]); var n := int(a2[3]); var pk: Park = main.park; ParkMaker.clear(pk)
 	var m := ParkMaker.new(pk); m.make({"isle": Game.isle, "size": sz, "seed": 1000}); main.hud.root.visible = false
 	pk.crowd.prefill(n); sim(20); Game.speed = 0.0; main.set_process(false)
@@ -4785,9 +4790,9 @@ func raupen() -> void:
 						_:
 							c = e._train[2].global_position; var fw: Vector3 = e._train[2].global_basis.z; off = fw.cross(Vector3.UP).normalized() * (6.5 if pics != 2 else -6.5) + fw * 5.0 + Vector3(0, 2.0, 0)
 					main.rig.cam.global_position = c + off; main.rig.cam.look_at(c); main.park.crowd.draw(); await shot("bk_%s_%d" % [id, pics], 3)
-					if pics == 3:
+					if pics > 0:
 						var st: Transform3D = e.eye_seat(0); main.rig.cam.fov = 70
-						main.rig.cam.global_transform = Transform3D(st.basis, st * e.cam_off).looking_at(st * e.cam_off + st.basis.z * 5.0); await shot("bk_%s_i" % id, 2)
+						main.rig.cam.global_transform = Transform3D(st.basis, st * e.cam_off).looking_at(st * e.cam_off + st.basis.z * 5.0); Engine.time_scale = 0.0; await shot("bk_%s_i%s" % [id, ["", "1", "2", ""][pics]], 2); Engine.time_scale = 1.0      # sonst fährt der Zug während des Fotos weiter
 					pics += 1
 		if see:
 			main.rig.cam.fov = 42; var c2 := e.position + Vector3(0, 4, -9); main.rig.cam.global_position = c2 + Vector3(16, 17, 34); main.rig.cam.look_at(c2); await shot("bk_%s_w" % id, 3)
@@ -4809,3 +4814,11 @@ func raupenpark() -> void:
 	var d: Dictionary = JSON.parse_string(JSON.stringify(pk.to_dict())); ParkMaker.clear(pk); pk.from_dict(d)
 	var c2 := pk.buildings.filter(func(b): return b is Coaster and b.id == c.id)[0] as Coaster
 	print("geladen ", c2.id, " Stufe ", c2.level, " fertig ", c2.finished_track, " Punkte ", c2.points.size())
+
+
+## Landkarte und Weltreise mit einem bestimmten Land offen: story kartenland spuk
+func kartenland() -> void:
+	var l := OS.get_cmdline_user_args()[2]
+	Game.mission = 30; Game.stars = 90; Game.money = 9000000
+	main.hud.map.open(); await shot("kl_karte", 8); main.hud.map.open(l); await shot("kl_land", 8); main.hud.saves.close()
+	main.hud.tour.open(l); await shot("kl_reise", 8); main.hud.saves.close()

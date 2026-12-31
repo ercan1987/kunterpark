@@ -11,6 +11,8 @@ const D := preload("res://scripts/gfx/models_wild_desert.gd")
 const C := preload("res://scripts/gfx/models_wild_cloud.gd")
 const U := preload("res://scripts/gfx/models_wild_deep.gd")
 const N := preload("res://scripts/gfx/models_wild_dino.gd")
+const H := preload("res://scripts/gfx/models_wild_spuk.gd")
+const K := preload("res://scripts/gfx/spuk_kit.gd")
 const F := preload("res://scripts/gfx/models_film.gd")
 const SNOW := Color("ffffff")
 const SHADE := Color("cfe2fa")
@@ -49,7 +51,14 @@ static func add(o: Dictionary) -> void:
 	o["deco_palm__dino"] = _size(N._cycad(), 1.0)
 	o["deco_mushroom__dino"] = _shroom([Color("d9683c"), Color("f3b13f")], Color("e9c99a"), Color("fff3d8"), 0.08)
 	o["deco_hedge__dino"] = _bunny("dino", DressDino.FERN.darkened(0.15), DressDino.FERN2)
-	for land: String in ["jungle", "snow", "desert", "cloud", "deep", "dino"]:
+	K.fine = 0.6
+	o["deco_tree__spuk"] = _size(H._crook(5.2, 0, 0.0), 0.62)
+	o["deco_pine__spuk"] = _corn_stack()
+	o["deco_palm__spuk"] = _lolly_palm()
+	o["deco_mushroom__spuk"] = _shroom([Color("7c55b8"), Color("b795e8")], Color("fff4e0"), Color("c9f56a"), 0.30)
+	o["deco_hedge__spuk"] = _bunny("spuk", H.P0, H.P1)
+	K.fine = 1.0
+	for land: String in ["jungle", "snow", "desert", "cloud", "deep", "dino", "spuk"]:
 		o["world_tree__" + land] = o["deco_tree__" + land]
 	MeshKit.recolor = was
 
@@ -282,6 +291,40 @@ static func _umbrella() -> MeshKit:                ## kleine Schirmaraukarie mit
 	return k
 
 
+# --- Halloweenland ---------------------------------------------------------------------------------------------------
+
+static func _corn_stack() -> MeshKit:              ## zusammengebundene Maisgarbe mit Kürbis und Hut
+	var k := MeshKit.new()
+	for i in 16:
+		var a := TAU * i / 16.0
+		var d := Vector3(cos(a), 0, sin(a))
+		k.paint([H.G1, H.G2, H.L2][i % 3], 0.1).tube([d * 0.62, d * 0.20 + Vector3(0, 1.45, 0), d * 0.52 + Vector3(0, 2.35 + 0.15 * sin(i * 2.0), 0)], [0.09, 0.07, 0.03], 6)
+		W.leaf(k, d * 0.42 + Vector3(0, 1.75, 0), a, 0.55, 0.07, 0.25, 0.35, H.G1, H.G2, 4)
+		if i % 4 == 0:
+			k.paint(H.L2, 0.4).push(d * 0.46 + Vector3(0, 0.85, 0), Vector3(sin(a) * -14, 0, cos(a) * 14)).sph(Vector3(0.10, 0.26, 0.10), 9, 7).pop()
+	k.paint(K.RUSTY, 0.2).push(Vector3(0, 1.45, 0)).torus(0.27, 0.075, 18, 7).pop()
+	K.pumpkin(k, Vector3(0.52, 0.0, 0.52), 0.30, K.ORANGE, 1, 30.0, true, 20)
+	K.pumpkin(k, Vector3(-0.50, 0.0, 0.56), 0.20, K.GOLD, 0, 0.0, true, 20)
+	return k
+
+
+static func _lolly_palm() -> MeshKit:              ## Lutscherpalme: geringelter Stamm, oben Lutscher und Bonbons
+	var k := MeshKit.new()
+	k.paint(K.CREAM, 0.5)
+	var pts := [Vector3(0, 0, 0), Vector3(0.10, 0.9, 0), Vector3(-0.04, 1.8, 0), Vector3(0.12, 2.5, 0)]
+	K.hose(k, pts, [0.20, 0.15, 0.13, 0.12], 11)
+	var c := K.soft(pts, 5)
+	for i in range(0, c.size() - 1):
+		k.paint([K.ORANGE, K.PLUM][i % 2], 0.5).push((c[i] as Vector3) + Vector3(0, 0.05, 0)).torus(lerpf(0.19, 0.12, i / 15.0), 0.045, 14, 6).pop()
+	for i in 7:
+		var a := TAU * i / 7.0
+		k.push(Vector3(0.12, 2.45, 0), Vector3(0, -rad_to_deg(a), 0))
+		K.lolly(k, Vector3.ZERO, 0.62, 0.27, [K.PINK, K.SLIME, K.ORANGE, K.PLUM, K.TEAL, K.GOLD, K.RUSTY][i], K.CREAM, Vector3(0, 0, -62 - 14 * (i % 2)))
+		k.pop()
+	K.candy(k, Vector3(0.12, 2.62, 0), 0.22, K.PINK)
+	return k
+
+
 # --- überall -------------------------------------------------------------------------------------------------------
 
 ## Der freundliche Riesenpilz: Hut in zwei Farben, Punkte, leuchtet ein wenig
@@ -307,7 +350,7 @@ static func _shroom(hat: Array, stem: Color, dots: Color, glow: float) -> MeshKi
 ## Der Heckenhase, geschnitten aus dem, was im Land wächst
 static func _bunny(land: String, low: Color, high: Color) -> MeshKit:
 	var k := MeshKit.new()
-	var pot: Color = {"jungle": Color("8a5a3a"), "snow": Color("7fc4ee"), "desert": Color("cf6a3c"), "cloud": Color("ffb6d8"), "deep": Color("ffe0b0"), "dino": Color("b5825c")}[land]
+	var pot: Color = {"jungle": Color("8a5a3a"), "snow": Color("7fc4ee"), "desert": Color("cf6a3c"), "cloud": Color("ffb6d8"), "deep": Color("ffe0b0"), "dino": Color("b5825c"), "spuk": Color("f5872e")}[land]
 	k.paint(pot, 0.4).cyl(0.42, 0.4, 0.05, 18, 0.55)
 	var body := func(p: Vector3, r: Vector3, segs: int) -> void:
 		var first := k.v.size()
@@ -343,12 +386,19 @@ static func _bunny(land: String, low: Color, high: Color) -> MeshKit:
 					DressDino.fern(k, p * Vector3(0.94, 1, 0.94), 0.17, DressDino.FERN2, 5)
 				elif i % 3 == 0:
 					DinoKit.egg(k, p * Vector3(1.0, 1, 1.0) + Vector3(0, -0.08, 0), 0.20, DressDino.CREAM, DinoKit.RUST, Vector3.ZERO, 8)
+			"spuk":
+				if i % 3 == 0:
+					K.pumpkin(k, p * Vector3(1.0, 1, 1.0) + Vector3(0, -0.06, 0), 0.085, [K.ORANGE, K.GOLD, K.RUSTY][i / 3 % 3], 0, 0.0, true, 20)
+				elif i % 3 == 1:
+					W.leaf(k, p * Vector3(0.94, 1, 0.94), a, 0.24, 0.08, 0.10, 0.10, H.L0, H.L1, 3)
 			"deep":
 				k.paint(U.REEF[(i * 2 + 1) % 7], 0.35).push(p).ball(0.07 + 0.02 * (i % 3), 7).pop()
 			"cloud":
 				if i % 3 == 0:
 					k.paint(C.CANDY[i / 3], 0.5, 0.2).push(p, Vector3(0, 90 - rad_to_deg(a), 0)).prism(MeshKit.star(5, 0.12, 0.055), 0.05).pop()
 	match land:
+		"spuk":
+			K.hat(k, Vector3(0.0, 1.78, 0.04), 0.17, K.NIGHT, K.ORANGE, 1.0, Vector3(-6, 0, -10))
 		"snow":                                           # Schal und Mütze aus Schnee
 			k.paint(Color("e8413c"), 0.2).push(Vector3(0, 1.16, 0.05)).torus(0.36, 0.085, 20, 8).pop()
 			k.paint(Color("e8413c"), 0.2).push(Vector3(0.20, 0.98, 0.44), Vector3(-12, 0, 8)).rbox(Vector3(0.15, 0.36, 0.05), 0.02).pop()

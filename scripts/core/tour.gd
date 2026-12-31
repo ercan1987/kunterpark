@@ -8,7 +8,7 @@ extends Node
 const BOOK := "user://reise.cfg"
 const SAVE := "user://reise.save"
 ## So viele Sterne braucht man, damit ein Land aufgeht.
-const NEED := {"home": 0, "desert": 4, "snow": 10, "jungle": 17, "cloud": 25, "deep": 34, "dino": 44}
+const NEED := {"home": 0, "desert": 4, "snow": 10, "jungle": 17, "cloud": 25, "deep": 34, "dino": 44, "spuk": 55}
 
 ## kind: was zählt, siehe count(). of: worauf es sich bezieht. steps: für ein, zwei, drei Sterne.
 ## size: gewürfelter Park dieser Größe, -1 = nur Tor und Wege. zone: nur dieses Stück Land ist erlaubt.
@@ -68,8 +68,16 @@ const STOPS := [
 		"text": "Fahre selbst mit %s verschiedenen Bahnen!", "kind": "stamps", "steps": [4, 8, 13], "size": 1, "seed": 318, "money": 6000, "people": 80, "stars": 30, "gift": "trip_egg"},
 	{"id": "r3", "land": "dino", "name": "Die längste Bahn", "icon": "tracks", "say": "Urzeitriesen brauchen Riesenbahnen. Bau die längste, die es je gab!",
 		"text": "Baue eine Strecke, die %s Meter lang ist!", "kind": "length", "steps": [150, 240, 350], "size": -1, "money": 160000, "stars": 40, "gift": "trip_bones"},
-	{"id": "r4", "land": "dino", "name": "Der Weltpark", "icon": "crown", "say": "Das ist die letzte Station. Zeig allen, was du auf der Reise gelernt hast!",
+	{"id": "r4", "land": "dino", "name": "Der Weltpark", "icon": "crown", "say": "So viele wollten noch nie auf einmal herein. Zeig allen, was du auf der Reise gelernt hast!",
 		"text": "Hab %s Besucher auf einmal im Park!", "kind": "guests", "steps": [180, 280, 400], "size": 1, "seed": 999, "money": 40000, "people": 70, "gang": 3, "stars": 60, "gift": "trip_theo"},
+	{"id": "g1", "land": "spuk", "name": "Der Zaubertrankstand", "icon": "drink", "say": "Heute haben alle Durst auf etwas, das blubbert und leuchtet!",
+		"text": "Schenke %s Zaubertränke aus!", "kind": "sold", "of": ["drink", "slush", "cocoa"], "steps": [40, 90, 160], "size": 0, "seed": 1310, "money": 9000, "people": 80, "gone": ["drink"], "stars": 40, "gift": "trip_kettle"},
+	{"id": "g2", "land": "spuk", "name": "Einmal im Kreis herum", "icon": "carousel", "say": "Die Hexen haben gewettet: Wem wird zuletzt schwindlig? Bau alles, was sich dreht!",
+		"text": "Lass %s Gäste im Kreis wirbeln!", "kind": "served", "of": {"group": "spin"}, "steps": [60, 140, 260], "size": 0, "seed": 1311, "money": 26000, "people": 80, "stars": 40, "gift": "trip_hatcat"},
+	{"id": "g3", "land": "spuk", "name": "Der Hexenjahrmarkt", "icon": "target", "say": "An den Spielbuden warten kleine Hexen. Sie sagen, gegen sie gewinnt keiner!",
+		"text": "Gewinne als Besucher %s-mal an den Spielbuden!", "one": "Gewinne als Besucher an einer Spielbude!", "kind": "stat", "of": "wins", "steps": [1, 3, 6], "size": 0, "seed": 1312, "money": 16000, "people": 60, "stars": 40, "gift": "trip_owl"},
+	{"id": "g4", "land": "spuk", "name": "Die Halloweennacht", "icon": "moon", "say": "Heute kommen alle Gespenster, Hexen und Kürbisse der Welt. Alle auf einmal!",
+		"text": "Hab %s Besucher auf einmal im Park!", "kind": "guests", "steps": [220, 340, 480], "size": 1, "seed": 1313, "money": 45000, "people": 90, "gang": 2, "stars": 68, "gift": "trip_moon"},
 ]
 ## Das kommt beim Park des Tages obendrauf.
 const TWIST := [

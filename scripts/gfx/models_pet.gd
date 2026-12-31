@@ -210,3 +210,11 @@ static func _hats(o: Dictionary) -> void:
 	k.pop()
 	DressDino.fern(k, Vector3(0.33, 1.05, -0.16), 0.20, DressDino.FERN, 5)
 	o["hat22"] = k
+	k = MeshKit.new()                                        # 23 Grafenfrisur mit hohem Kragen und Fledermausschleife
+	cap.call(k, Color("4a3d78"))
+	k.paint(Color("4a3d78"), 0.6).push(Vector3(0, 1.02, 0.17), Vector3(62, 0, 0)).lathe([Vector2(0.13, -0.06), Vector2(0.09, 0.05), Vector2(0, 0.15)], 10).pop()
+	for s: float in [-1.0, 1.0]:
+		k.paint(Color("5b3f9a"), 0.3).tube([Vector3(s * 0.10, 0.50, -0.24), Vector3(s * 0.28, 0.62, -0.20), Vector3(s * 0.38, 0.82, -0.12)], [0.10, 0.13, 0.03], 8)
+		k.paint(Color("e2455a"), 0.3).tube([Vector3(s * 0.12, 0.52, -0.18), Vector3(s * 0.27, 0.63, -0.14), Vector3(s * 0.355, 0.79, -0.08)], [0.07, 0.10, 0.02], 8)
+	SpukKit.bat(k, Vector3(0, 0.47, 0.24), 0.17, Color("e2455a"), true)
+	o["hat23"] = k

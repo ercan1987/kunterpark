@@ -6,7 +6,7 @@ extends RefCounted
 const F := preload("res://scripts/gfx/models_film.gd")
 const G := preload("res://scripts/gfx/models_grow.gd")
 
-const FIGURES := ["trudel", "gerti", "uhu", "fennek", "pinguin", "faultier", "schaf", "krake", "rexi"]
+const FIGURES := ["trudel", "gerti", "uhu", "fennek", "pinguin", "faultier", "schaf", "krake", "rexi", "geist"]
 const HEAD := Vector2(5, 6)
 const TORSO := Vector2(0, 6)
 const LEFT := Vector2(3, 6)
@@ -35,6 +35,7 @@ static func add(o: Dictionary) -> void:
 	_schaf(o)
 	_krake(o)
 	_rexi(o)
+	_geist(o)
 	_things(o)
 	_tower(o)
 
@@ -312,6 +313,33 @@ static func _rexi(o: Dictionary) -> void:
 	_brows(k, Color("5f8f3c"))
 
 
+## Hui: kleines Gespenst mit welligem Saum, Zipfel auf dem Kopf und einem Schal aus Laub
+static func _geist(o: Dictionary) -> void:
+	var k := _fig(o, "geist", true)
+	var c := Color("e8dcfb")
+	k.part = TORSO
+	k.push(Vector3.ZERO, Vector3.ZERO, Vector3(1, 1, 0.94))
+	k.paint(c, 0.15, 0.10).lathe([Vector2(0.250, 0.10), Vector2(0.252, 0.16), Vector2(0.232, 0.30), Vector2(0.205, 0.46), Vector2(0.165, 0.60), Vector2(0, 0.64)], 20)
+	k.pop()
+	for i in 9:                                # welliger Saum
+		var a := TAU * i / 9.0
+		_e(k, Vector3(sin(a) * 0.215, 0.095 + 0.018 * (i % 2), cos(a) * 0.200), Vector3(0.088, 0.075, 0.085), c, Vector3.ZERO, 9)
+	for i in 11:                               # Schal aus Herbstlaub
+		var a := TAU * i / 11.0
+		_e(k, Vector3(sin(a) * 0.135, 0.625 + 0.012 * (i % 2), cos(a) * 0.125 + 0.01), Vector3(0.060, 0.030, 0.044), [Color("f5872e"), Color("d8602a"), Color("ffc93c")][i % 3], Vector3(20, rad_to_deg(a), 14 * (1 if i % 2 else -1)), 7)
+	k.part = HEAD
+	_e(k, Vector3(0, 0.955, -0.045), Vector3(0.262, 0.215, 0.240), c, Vector3.ZERO, 16)
+	k.paint(c, 0.15, 0.10).tube([Vector3(0, 1.10, -0.06), Vector3(0.02, 1.21, -0.09), Vector3(0.09, 1.27, -0.12), Vector3(0.15, 1.245, -0.12)], [0.115, 0.070, 0.036, 0.012], 9)
+	for s: float in [-1.0, 1.0]:
+		_e(k, Vector3(s * 0.165, 0.80, 0.175), Vector3(0.042, 0.028, 0.016), Color("ffaccb"), Vector3(0, s * 38, 0), 8)
+	k.push(Vector3(-0.17, 1.10, 0.05), Vector3(0, 0, 24))      # Schleife
+	for s: float in [-1.0, 1.0]:
+		_e(k, Vector3(s * 0.055, 0, 0), Vector3(0.055, 0.042, 0.024), Color("f5872e"), Vector3(0, 0, s * 18), 8)
+	_e(k, Vector3.ZERO, Vector3.ONE * 0.026, Color("ffc93c"), Vector3.ZERO, 7)
+	k.pop()
+	_brows(k, Color("9a86c4"))
+
+
 ## Olli: großer weicher Kopf, sechs Arme als Rock, zwei zum Winken. Rote Fliege, Matrosenmütze.
 static func _krake(o: Dictionary) -> void:
 	var k := _fig(o, "krake", true)
@@ -432,6 +460,27 @@ static func _things(o: Dictionary) -> void:
 		k.push(Vector3(e[0], e[1], 0), Vector3(0, 0, float(e[3]) - 90.0)).torus(float(e[2]), 0.018, 16, 5).pop()
 	k.push(Vector3(0.40, 0.86, 0), Vector3(0, 0, -48)).paint(Color("fff0cc"), 0.45).lathe([Vector2(0.19, -0.02), Vector2(0.24, 0.10), Vector2(0.34, 0.20), Vector2(0.30, 0.20), Vector2(0.19, 0.10), Vector2(0, 0.02)], 20).pop()
 	o["tale_horn"] = k
+	k = MeshKit.new()                      # Hüpfkerze mit Gesicht und Füßchen
+	SpukKit.candle(k, Vector3(0, 0.07, 0), 0.34, 0.12, Color("fff4e0"))
+	for s: float in [-1.0, 1.0]:
+		_e(k, Vector3(s * 0.07, 0.05, 0.03), Vector3(0.06, 0.045, 0.085), Color("f5872e"), Vector3.ZERO, 8)
+		_e(k, Vector3(s * 0.045, 0.27, 0.112), Vector3(0.018, 0.026, 0.010), Color("4a3b60"), Vector3.ZERO, 7)
+		_e(k, Vector3(s * 0.078, 0.225, 0.098), Vector3(0.020, 0.012, 0.010), Color("ffaccb"), Vector3.ZERO, 6)
+	k.paint(Color("4a3b60"), 0.2).tube([Vector3(-0.028, 0.225, 0.118), Vector3(0, 0.212, 0.122), Vector3(0.028, 0.225, 0.118)], 0.007, 5)
+	o["tale_find_glim"] = k
+	for lit in 2:                          # Huis Riesenlaterne, dunkel und angezündet
+		k = MeshKit.new()
+		SpukKit.pumpkin(k, Vector3(0, 0.10, 0), 0.52, Color("f5872e") if lit else Color("c98a5c"), 1 if lit else 0)
+		if not lit:
+			for s: float in [-1.0, 1.0]:
+				_e(k, Vector3(s * 0.19, 0.52, 0.42), Vector3(0.075, 0.075, 0.05), Color("6a4a6a"), Vector3(0, s * 22, 0), 10)
+			k.paint(Color("6a4a6a"), 0.2).tube([Vector3(-0.22, 0.33, 0.42), Vector3(-0.10, 0.25, 0.49), Vector3(0.10, 0.25, 0.49), Vector3(0.22, 0.33, 0.42)], 0.035, 7)
+		k.paint(Color("8467ac"), 0.2).cyl(0.34, 0.12, 0.04, 18)
+		k.paint(Color("8467ac"), 0.2).tube([Vector3(-0.50, 0.55, 0), Vector3(-0.42, 1.05, 0), Vector3(0, 1.28, 0), Vector3(0.42, 1.05, 0), Vector3(0.50, 0.55, 0)], 0.026, 6)
+		for i in 5:
+			var a := PI * (i + 0.5) / 5.0
+			_e(k, Vector3(cos(a) * 0.47, 0.62 + sin(a) * 0.60, 0.03), Vector3.ONE * 0.050, [Color("9be04a"), Color("ff8fc0"), Color("ffc93c"), Color("4fc7b4"), Color("b795e8")][i], Vector3.ZERO, 8)
+		o["tale_lampion" + ("2" if lit else "")] = k
 	k = MeshKit.new()                      # Singperle auf kleiner Muschel
 	for half: float in [0.0, 1.0]:           # unten flach, oben aufgeklappt
 		k.push(Vector3(0, 0.06, -0.10), Vector3(-6 - half * 66, 0, 0))
