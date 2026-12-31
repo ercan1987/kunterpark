@@ -286,7 +286,7 @@ func _seat_view(r: Ride, i: int) -> Transform3D:
 		_blend = 1.0
 	if Look.calm or r is BumperCrabs:
 		return _calm_view(r, i)
-	var s := r.seat_transform(i).orthonormalized()
+	var s := r.eye_seat(i).orthonormalized()
 	var dt := _dt
 	var fresh := _seen != r
 	if fresh:
@@ -335,7 +335,7 @@ func _seat_view(r: Ride, i: int) -> Transform3D:
 ## Ruhiger Blick (Einstellungen) und Autoscooter: Der Horizont bleibt immer waagerecht. Die Kamera
 ## folgt der Fahrtrichtung nur langsam und schaut beim Kreiseln einfach in die Ferne.
 func _calm_view(r: Ride, i: int) -> Transform3D:
-	var s := r.seat_transform(i).orthonormalized()
+	var s := r.eye_seat(i).orthonormalized()
 	var f := s.basis.z
 	var yaw_ := atan2(f.x, f.z)
 	var dt := _dt

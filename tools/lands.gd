@@ -51,6 +51,8 @@ func _files(land: String) -> Array:
 		if CoasterTypes.T[id].land == land:
 			for part: String in ["station", "head", "car0", "car1", "top", "wing"]:
 				o[id + "_" + part] = true
+			o["grow_%s_2" % id] = true
+			o["grow_%s_3" % id] = true
 	var l := []
 	for f in DirAccess.get_files_at("res://assets/meshes"):
 		if f.ends_with(".res") and (f.ends_with("__%s.res" % land) or f.begins_with("wild_%s_" % land) or o.has(f.get_basename()) and not f.get_basename() in BOTH):

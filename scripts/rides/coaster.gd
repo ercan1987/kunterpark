@@ -22,6 +22,8 @@ var _foot: MultiMeshInstance3D
 var _clack := 0.0
 var _bodies: Array[Node3D] = []    ## bei den Bahnen aus CoasterTypes: pendelt und dreht sich im Wagen
 var _wings: Array[Node3D] = []
+var _steam: CPUParticles3D
+var _shot := false
 var _sway := PackedFloat32Array()
 var _turn := PackedFloat32Array()
 var _beat := 0.0
@@ -45,6 +47,11 @@ func skin() -> Dictionary:
 
 static func skin_for(st: String) -> Dictionary:
 	return SKIN[st] if SKIN.has(st) else CoasterTypes.T[st] if CoasterTypes.has(st) else TrackExtra.skin_of(st)
+
+
+## Gehört diese Bahn zu denen, die man selbst baut?
+static func knows(st: String) -> bool:
+	return SKIN.has(st) or CoasterTypes.has(st)
 
 
 func kind() -> String:
@@ -145,18 +152,30 @@ func _build_type(st: String) -> void:
 			continue
 		for p: Array in k.seats:
 			seat(b, Vector3(p[0], p[1], p[2]), float(p[3]) if p.size() > 3 else 0.0)
+	if k.get("smoke", false):          # Dampf aus dem Schornstein der Lok
+		_steam = Fx.smoke()
+		_steam.position = Vector3(0, 1.5, 0.3)
+		_steam.amount = 12
+		_steam.lifetime = 1.5
+		_steam.scale_amount_min = 0.2
+		_steam.scale_amount_max = 0.55
+		_steam.color = Color("f4f0ea")
+		_steam.emitting = false
+		_bodies[0].add_child(_steam)
 	_sway.resize(_bodies.size())
 	_turn.resize(_bodies.size())
 
 
 ## 0 steht: auf Skiern und Surfbrettern fährt niemand im Sitzen.
 func pose_of(i: int) -> int:
-	return (3 if arms_up else 0) if skin().get("stand", false) else super(i)
+	return (9 if arms_up and i % 2 == 0 else 0) if skin().get("stand", false) else super(i)
 
 
 ## Pendeln, Drehen, Galoppieren, Flügelschlag.
 func _move_bodies(dt: float, v: float) -> void:
 	var k := skin()
+	if _steam and _steam.emitting != (v > 0.5):
+		_steam.emitting = v > 0.5
 	for i in _bodies.size():
 		var b := _bodies[i]
 		var q := s - i * gap
@@ -255,8 +274,22 @@ func _place_train(dt := 0.0, v := 0.0) -> void:
 		_move_bodies(dt, v)
 
 
+## In drehenden Wagen dreht sich der Blick nicht mit, er zeigt in Fahrtrichtung.
+func eye_seat(i: int) -> Transform3D:
+	if not skin().has("spin"):
+		return super(i)
+	var per: int = (skin().seats as Array).size()
+	var c := _train[clampi(i / per, 0, _train.size() - 1)].global_transform
+	return c.translated_local(Vector3(0, skin().seats[0][1], 0))
+
+
+func ear() -> Vector3:
+	return _train[0].global_position
+
+
 func _start() -> void:
 	s = PARK_S
+	_shot = false
 	_falling = false
 	Sfx.at("latch", global_position, 0.6)
 	Sfx.at("hiss", _train[0].global_position, 0.45)
@@ -269,6 +302,11 @@ func _run(dt: float) -> void:
 	# ruhiger als die echte Physik
 	v = minf(v, 5.0 + (v - 5.0) * 0.55) if v > 5.0 else v
 	s += v * dt
+	if track.launch and not _shot and s > PARK_S + 5.0:        # Katapultstart
+		_shot = true
+		Sfx.on("roar" if skin().get("roar", false) else "whoosh", _train[0], 0.8)
+		if rider_count() > 0:
+			Sfx.on("woo", _train[1], 0.7)
 	var i := int(fposmod(s, track.length) / track.length * track.pos.size()) % track.pos.size()
 	arms_up = kind() != "mono" and (track.tan_[i].y < -0.25 or track.in_loop[i] == 1)
 	_cheers(i, v * dt)

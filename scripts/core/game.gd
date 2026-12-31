@@ -236,7 +236,7 @@ func progress() -> int:
 		"ridekinds": return park.count_kinds("ride")
 		"group": return park.count_group(m.id)
 		"barrier": return park.outside.sites.values().filter(func(o: Outside.Site) -> bool: return o.gate).size()
-		"tracks": return ["coaster", "mono", "river"].filter(func(k: String) -> bool: return park.count_open(k) > 0).size()
+		"tracks": return (["coaster", "mono", "river"] + CoasterTypes.T.keys()).filter(func(k: String) -> bool: return park.count_open(k) > 0).size()
 		"hotels": return park.count_hotels()
 		"travel": return park.count_travel()
 		"land": return Park.land

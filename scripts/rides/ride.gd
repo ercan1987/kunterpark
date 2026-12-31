@@ -156,11 +156,16 @@ func tick(dt: float) -> void:
 				Fx.burst(park, global_position + Vector3(randf_range(-1.5, 1.5), 1.6, randf_range(-1.5, 1.5)), "sparks")
 
 
+## Von hier kommen die Geräusche der Bahn.
+func ear() -> Vector3:
+	return global_position + Vector3.UP * 1.5
+
+
 ## Freude hört man nur hier an der Bahn, mal lauter, mal leiser, mal gar nicht.
 func _voices(dt: float) -> void:
 	if id == "carousel":
 		Sfx.tune(global_position)
-	RideSounds.run(id, _clocks, dt, global_position + Vector3.UP * 1.5)
+	RideSounds.run(id, _clocks, dt, ear())
 	if rider_count() == 0:
 		return
 	var p := global_position + Vector3.UP * minf(4.0, float(def.h) * 0.5)
@@ -193,7 +198,7 @@ func _decorate() -> void:
 	super()
 	# Was an der Bahn selbst dazukommt
 	for l in range(2, level + 1):
-		if l < level and id in ModelsGrow.SWAP:
+		if l < level and (id in ModelsGrow.SWAP or CoasterTypes.has(id)):
 			continue
 		var n := "grow_%s_%d" % [id, l]
 		if ResourceLoader.exists("res://assets/meshes/%s.res" % n):
@@ -394,6 +399,11 @@ func evacuate() -> void:
 func clear_out() -> void:
 	evacuate()
 	state = LOAD
+
+
+## Von diesem Platz aus schaut, wer selbst mitfährt.
+func eye_seat(i: int) -> Transform3D:
+	return seat_transform(i)
 
 
 func seat_transform(i: int) -> Transform3D:

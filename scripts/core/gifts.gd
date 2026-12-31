@@ -65,7 +65,7 @@ static func check(v: Variant, mine := false) -> Dictionary:
 			if Catalog.ITEMS.has(id) and Catalog.item(id).cat == "deco" and not Catalog.item(id).has("mark") and not Catalog.item(id).has("fixed"):
 				return o
 		"ride":
-			if Coaster.SKIN.has(id) and g.get("pts") is Array:
+			if Coaster.knows(id) and g.get("pts") is Array:
 				var c := []
 				for q: Variant in (g.pts as Array).slice(0, BuildTools.MOST):
 					if q is Array and q.size() == 4:
@@ -84,7 +84,7 @@ static func title(g: Dictionary) -> String:
 	match str(g.t):
 		"thing": return Catalog.THINGS[g.id].name
 		"coins": return "Sternenbeutel"
-		"ride": return "Selbst gebaute " + Coaster.SKIN[g.id].word
+		"ride": return "Selbst gebaute " + Coaster.skin_for(g.id).word
 	return Catalog.item(g.id).name
 
 
@@ -123,7 +123,7 @@ static func my_rides() -> Array:
 			if not p is Dictionary:
 				continue
 			for e: Variant in p.get("b", []):
-				if e is Dictionary and Coaster.SKIN.has(str(e.get("id", ""))) and (e.get("pts", []) as Array).size() >= 3:
+				if e is Dictionary and Coaster.knows(str(e.get("id", ""))) and (e.get("pts", []) as Array).size() >= 3:
 					var s := Share.one(e, "")
 					o.push_back({"t": "ride", "id": str(e.id), "pts": s[7], "h": s[5], "nick": str(e.get("n", ""))})
 	return o.slice(0, 8)

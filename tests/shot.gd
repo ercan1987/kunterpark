@@ -4762,6 +4762,9 @@ func raupen() -> void:
 			for i in e.track.pos.size(): low = minf(low, e.track.pos[i].y); hi = maxf(hi, e.track.pos[i].y)
 			if k == N - 1: main.tools.finish_track()
 		main.hud.show_building(null)
+		for l in range(2, int(OS.get_environment("STUFE")) + 1): e.set_level(l)
+		if OS.get_environment("STUFE") != "":
+			main.rig.cam.fov = 40; var c3 := e.position + Vector3(0, 4.6, 0); main.rig.cam.global_position = c3 + Vector3(8, 4, 22); main.rig.cam.look_at(c3); main.park.crowd.draw(); await shot("st_%s_%d" % [id, e.level], 3); main.park.remove(e); continue
 		for i in e.riders.size():
 			var g: Guest = main.park.crowd.spawn(); e.riders[i] = g; g.board(e, i)
 		var jump := 0.0; var last := []; var t := 0.0; var pics := 0; var top_v := 0.0
@@ -4783,10 +4786,26 @@ func raupen() -> void:
 							c = e._train[2].global_position; var fw: Vector3 = e._train[2].global_basis.z; off = fw.cross(Vector3.UP).normalized() * (6.5 if pics != 2 else -6.5) + fw * 5.0 + Vector3(0, 2.0, 0)
 					main.rig.cam.global_position = c + off; main.rig.cam.look_at(c); main.park.crowd.draw(); await shot("bk_%s_%d" % [id, pics], 3)
 					if pics == 3:
-						var st: Transform3D = e.seat_transform(mini(2, e.seats.size() - 1)); main.rig.cam.fov = 70
+						var st: Transform3D = e.eye_seat(0); main.rig.cam.fov = 70
 						main.rig.cam.global_transform = Transform3D(st.basis, st * e.cam_off).looking_at(st * e.cam_off + st.basis.z * 5.0); await shot("bk_%s_i" % id, 2)
 					pics += 1
 		if see:
 			main.rig.cam.fov = 42; var c2 := e.position + Vector3(0, 4, -9); main.rig.cam.global_position = c2 + Vector3(16, 17, 34); main.rig.cam.look_at(c2); await shot("bk_%s_w" % id, 3)
 		print("%-12s gültig %d/%d  %3d m  Spaß %d  Höhe %.1f–%.1f  Fahrt %d s  höchstens %.1f m/s  Schritt %.1f" % [id, ok, N, len / N, fun / N, low, hi, int(t), top_v, jump / H])
 		main.park.remove(e)
+
+
+## free raupenpark: welche Achterbahnen stehen in fertigen Parks (LAND)? Dazu Speichern, Laden, Park-Code und ein Tag Betrieb.
+func raupenpark() -> void:
+	H = 0.1
+	var pk: Park = main.park
+	for n in 3:
+		ParkMaker.clear(pk); var m := ParkMaker.new(pk); m.make({"isle": Game.isle, "size": 3, "seed": 1000 + n})
+		print(Game.isle, " ", n, ": ", pk.buildings.filter(func(b): return b is Coaster).map(func(b): return b.id))
+	var c := pk.buildings.filter(func(b): return b is Coaster and CoasterTypes.has(b.id))[0] as Coaster
+	c.set_level(3)
+	for i in 6: sim(60)
+	print(c.id, " gefahren ", c.served if "served" in c else "?", " Zustand ", c.state, " Preis ", c.price)
+	var d: Dictionary = JSON.parse_string(JSON.stringify(pk.to_dict())); ParkMaker.clear(pk); pk.from_dict(d)
+	var c2 := pk.buildings.filter(func(b): return b is Coaster and b.id == c.id)[0] as Coaster
+	print("geladen ", c2.id, " Stufe ", c2.level, " fertig ", c2.finished_track, " Punkte ", c2.points.size())

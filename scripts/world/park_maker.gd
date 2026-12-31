@@ -255,14 +255,20 @@ func _track(id: String) -> void:
 	park.update_low(c)
 
 
+## Eine Achterbahn, am liebsten eine, die es nur in diesem Land gibt.
+func _coaster() -> String:
+	var own := CoasterTypes.T.keys().filter(func(k: String) -> bool: return CoasterTypes.T[k].land == Game.isle and park.count(k) == 0)
+	return "coaster" if own.is_empty() else str(own.pick_random())
+
+
 func _rides() -> void:
-	_track("coaster")
+	_track(_coaster())
 	if size > 0:
 		_track(["mono", "river"].pick_random() if Game.isle != "snow" else "mono")
 	if size > 1:
-		_track("river" if park.count("river") == 0 and Game.isle != "snow" else "mono" if park.count("mono") == 0 else "coaster")
+		_track("river" if park.count("river") == 0 and Game.isle != "snow" else "mono" if park.count("mono") == 0 else _coaster())
 	for i in size - 2:
-		_track(["coaster", "mono"][i % 2])
+		_track([_coaster(), "mono"][i % 2])
 	var l := Catalog.ids("ride").filter(func(k: String) -> bool: return not Catalog.item(k).has("style") and park.count(k) == 0 and Isles.forbids(k) == "")
 	l.shuffle()
 	# Große zuerst, sonst finden sie keinen Platz mehr

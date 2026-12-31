@@ -16,6 +16,7 @@ static func add(o: Dictionary) -> void:
 		_station(k, id)
 		o[id + "_station"] = k
 		me.call("_" + id, o)
+		_grow(o, id)
 
 
 static func _new(o: Dictionary, n: String) -> MeshKit:
@@ -119,6 +120,37 @@ static func _boneroof(k: MeshKit, c1: Color, c2: Color, c3: Color) -> void:
 		k.tube([Vector3(x, -0.35, 2.3), Vector3(x, 0.5, 2.0), Vector3(x, 0.95, 0.9), Vector3(x, 1.05, 0)], [0.06, 0.12, 0.12, 0.1], 8)
 		k.tube([Vector3(x, -0.35, -2.3), Vector3(x, 0.5, -2.0), Vector3(x, 0.95, -0.9), Vector3(x, 1.05, 0)], [0.06, 0.12, 0.12, 0.1], 8)
 	k.paint(c3, 0.2).push(Vector3(0, 0.0, 2.3)).rbox(Vector3(9.9, 0.16, 0.2), 0.06, 1).pop()
+
+
+## Super: kleine Geschwister auf den Dachenden und Lichterketten. Mega: zwei Türme und die Figur riesengroß über dem Bahnhof.
+static func _grow(o: Dictionary, id: String) -> void:
+	var t: Dictionary = CoasterTypes.T[id]
+	var c: Array = t.roof
+	var y: float = 4.75 if t.has("drop") else 3.3
+	var top: float = y + {"home": 1.2, "desert": 1.1, "snow": 1.25, "jungle": 1.0, "cloud": 0.7, "deep": 1.0, "dino": 0.85}[t.land]
+	var me := ModelsCoasters.new()
+	var k := _new(o, "grow_%s_2" % id)
+	for s: float in [-1.0, 1.0]:
+		k.paint(GOLD, 0.8).push(Vector3(s * 3.75, top - 0.35, -0.9)).cyl(0.62, 0.42, 0.08, 18).pop()
+		k.push(Vector3(s * 3.75, top + 0.05, -0.9), Vector3(0, s * 24, 0), Vector3.ONE * 0.72)
+		me.call("_top_" + id, k)
+		k.pop()
+		G._post(k, Vector3(s * 4.45, 0, 1.35), 3.4, 0.11, c[2], GOLD)
+	G._line(k, Vector3(-4.45, 3.4, 1.35), Vector3(4.45, 3.4, 1.35), 0.7)
+	k = _new(o, "grow_%s_3" % id)
+	for s: float in [-1.0, 1.0]:
+		G._turret(k, Vector3(s * 4.35, 0, 1.3), 0.42, 3.9, c[3], c[0], 1.7, GOLD)
+		G._turret(k, Vector3(s * 4.3, y - 0.3, -1.5), 0.6, 2.4, c[3], c[0], 2.2, c[1])
+	G._line(k, Vector3(-4.35, 3.8, 1.35), Vector3(4.35, 3.8, 1.35), 0.8)
+	var h := y + 2.1
+	G._turret(k, Vector3(0, y - 0.5, -2.3), 1.25, 2.5, c[3], c[0], 0.0)
+	k.paint(GOLD, 0.8).push(Vector3(0, h - 0.05, -2.3)).cyl(1.6, 0.22, 0.08, 28).pop()
+	G._bulbs(k, Vector3(0, h + 0.08, -2.3), 1.62, 18)
+	k.push(Vector3(0, h + 0.16, -2.3), Vector3.ZERO, Vector3.ONE * 2.3)
+	me.call("_top_" + id, k)
+	k.pop()
+	for s: float in [-1.0, 1.0]:
+		G._line(k, Vector3(s * 4.3, y + 2.1, -1.5), Vector3(s * 1.5, h + 0.1, -2.1), 0.4)
 
 
 # --- Bausteine für Wagen --------------------------------------------------------------------------------
