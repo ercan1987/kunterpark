@@ -1,5 +1,5 @@
 # Begleitungen der Parkkapelle. Jede Stimme: (Instrument, Muster je Takt, Lautstärke, Seite, Lage als MIDI-Mitte, Notenlänge).
-SIX = {'segeln', 'shanty', 'galopp6', 'wiege6', 'gigue', 'gleiten6', 'hexentanz'}
+SIX = {'segeln', 'shanty', 'galopp6', 'wiege6', 'gigue', 'gleiten6', 'hexentanz', 'glocken6'}
 FORM2 = 'I0 A1 A2 B1 A3 B3 A4 O'
 FORM3 = 'I0 A1 A2 B1 A3 C2 B3 A4 O'
 STILE = {
@@ -117,4 +117,9 @@ STILE = {
         stimmen={'bass': ('zupf', 'R--F--', .3, 0, 42, .7), 'cembalo': ('cembalo', 'x.xx.x', .09, .3, 62, .5), 'summ': ('stimme', 'x-----', .06, -.3, 60, .98)}, trommeln={'k': 'x..x..@.7', 'w': 'x.xx.x@.5', 'r': '.o..o.@.6', 'j': '...x..@.4'}),
     'spukwalzer': dict(solo='stimme geige+stimme* klarinette+spieluhr* geige+stimme'.replace('*', '*.7'), gap=.98, hall=.4, raum=.6, gegen=('fagott', .13, 54), schluss='celesta', terz=0,
         stimmen={'bass': ('zupf', 'R../F..', .28, 0, 43, 1.4), 'nach': ('cembalo', '.xx', .10, .3, 64, .6), 'teppich': ('zitter', 'x--', .05, -.3, 62, .98)}, trommeln={'k': 'x..@.5', 'g': 'x...../......@.5', 'w': '.xx@.25'}),
+    # Weihnachtswunderland
+    'glocken6': dict(solo='horn chor+glocke* geige+roehren* trompete+chor'.replace('*', '*.45'), gap=.98, hall=.42, raum=.65, gegen=('cello', .16, 55), schluss='tubular_bells',
+        stimmen={'arp': ('harfe', '012321', .14, .3, 64, 2.6), 'bass': ('kbass', 'R--F--', .24, 0, 41, .95), 'teppich': ('streicher', 'x-----', .10, -.25, 62, .98)}, stufen={0: 'arp', 1: 'arp bass'}, trommeln={'j': 'x..x..@.8', 'g': 'x.....@.5', 'T': 'x.....@.35'}),
+    'wichtel': dict(solo='xylophone piccolo+xylophone* klarinette+glocke* xylophone+floete'.replace('*', '*.5'), gap=.62, gegen=('fagott', .12, 52), schluss='pizzicato_strings', raum=.28,
+        stimmen={'bass': ('zupf', 'R.F.', .3, 0, 43, .6), 'nach': ('zupf', '.x.x', .15, .25, 64, .5), 'glanz': ('celesta', '..01..21', .09, -.3, 74, .9)}, immer=1, trommeln={'w': 'x.xxx.x.@.45', 'j': '.x.x.x.x@.8', 'k': 'x.x.@.55', 'c': '...x@.25'}),
 }

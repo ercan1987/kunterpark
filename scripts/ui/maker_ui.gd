@@ -66,7 +66,7 @@ func _fill() -> void:
 	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_box.add_child(t)
 	_head("Land: %s" % Isles.T[spec.isle].name)
-	var r := UiKit.row(8)
+	var r := UiKit.row(6)
 	r.alignment = BoxContainer.ALIGNMENT_CENTER
 	_box.add_child(r)
 	for id: String in Isles.LIST:
@@ -74,7 +74,7 @@ func _fill() -> void:
 			if id != spec.isle:
 				_go(func() -> void:
 					var s := ParkMaker.roll(id, spec.size)
-					hud.wants_new.emit({"look": s})), Vector2(64, 60), 20, Isles.T[id].name))
+					hud.wants_new.emit({"look": s})), Vector2(57, 60), 20, Isles.T[id].name))
 	_head("Größe")
 	var q := GridContainer.new()
 	q.columns = 3

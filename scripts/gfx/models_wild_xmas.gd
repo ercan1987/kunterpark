@@ -7,8 +7,8 @@ const W := preload("res://scripts/gfx/models_wild.gd")
 const K := preload("res://scripts/gfx/spuk_kit.gd")
 const X := preload("res://scripts/gfx/xmas_kit.gd")
 const M := preload("res://scripts/gfx/models.gd")
-const I0 := Color("e9cfd6")          ## Zuckerguss im Schatten
-const I1 := Color("fff6ef")
+const I0 := Color("dfaec2")          ## Zuckerguss im Schatten
+const I1 := Color("fbe9ea")
 const T0 := Color("2f7a58")          ## Tannenmoos
 const T1 := Color("63b47a")
 
@@ -58,7 +58,7 @@ static func add(o: Dictionary) -> void:
 static func _fir(h: float, decor: int, seed_: float) -> MeshKit:
 	var k := MeshKit.new()
 	k.paint(I1, 0.2).push(Vector3(0, -0.05 * h, 0)).sph(Vector3(h * 0.16, h * 0.075, h * 0.16), 10, 5).pop()
-	X.tree(k, Vector3(0, -0.02 * h, 0), h, decor, seed_, X.PINE if decor != 0 else Color("2a7d5e"))
+	X.tree(k, Vector3(0, -0.02 * h, 0), h, decor, seed_, X.PINE if decor != 0 else Color("31906c"))
 	return k
 
 
@@ -281,7 +281,7 @@ static func _guard() -> MeshKit:                   ## zwei Nussknacker halten Wa
 
 static func _icing(p: Vector3, n: Vector3) -> Color:     ## Lebkuchen unten, Zuckerguss oben drüber
 	var line := 0.42 + 0.18 * sin(p.x * 0.55) + 0.10 * sin(p.z * 0.7 + 1.0)
-	return X.GINGER2.lerp(X.GINGER, clampf(0.4 + 0.5 * n.x, 0.0, 1.0)).lerp(I0.lerp(I1, clampf(n.y * 0.8 + 0.2 - n.x * 0.15, 0.0, 1.0)), smoothstep(line - 0.04, line + 0.05, n.y * 0.72 + 0.10))
+	return X.GINGER2.lerp(X.GINGER, clampf(0.4 + 0.5 * n.x, 0.0, 1.0)).lerp(I0.lerp(I1, clampf(n.y * 1.4 - 0.55 - n.x * 0.30, 0.0, 1.0)), smoothstep(line - 0.05, line + 0.05, p.y * 0.075 + 0.02))
 
 
 static func _hill(kind: int) -> MeshKit:           ## Lebkuchenhügel unter Zuckerguss: mit Tannen (0) oder Dorf (1)

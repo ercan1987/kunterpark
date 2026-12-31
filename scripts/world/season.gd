@@ -118,7 +118,7 @@ func wears(g: Guest) -> void:
 
 
 func _goal() -> Vector3:
-	return Vector3(float(now == "spring"), float(now == "autumn"), float(now == "winter"))
+	return Vector3(float(now == "spring"), float(now == "autumn"), float(now == "winter" and Game.isle != "xmas"))      # im Weihnachtsland liegt schon Zuckerguss auf allem
 
 
 func _push() -> void:

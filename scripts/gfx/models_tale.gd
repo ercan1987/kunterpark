@@ -6,7 +6,7 @@ extends RefCounted
 const F := preload("res://scripts/gfx/models_film.gd")
 const G := preload("res://scripts/gfx/models_grow.gd")
 
-const FIGURES := ["trudel", "gerti", "uhu", "fennek", "pinguin", "faultier", "schaf", "krake", "rexi", "geist"]
+const FIGURES := ["trudel", "gerti", "uhu", "fennek", "pinguin", "faultier", "schaf", "krake", "rexi", "geist", "wicht"]
 const HEAD := Vector2(5, 6)
 const TORSO := Vector2(0, 6)
 const LEFT := Vector2(3, 6)
@@ -36,6 +36,7 @@ static func add(o: Dictionary) -> void:
 	_krake(o)
 	_rexi(o)
 	_geist(o)
+	_wicht(o)
 	_things(o)
 	_tower(o)
 
@@ -340,6 +341,51 @@ static func _geist(o: Dictionary) -> void:
 	_brows(k, Color("9a86c4"))
 
 
+## Knopf: kleiner Wichtel mit viel zu großer Zipfelmütze, spitzen Ohren und einem dicken goldenen Knopf auf dem Kittel
+static func _wicht(o: Dictionary) -> void:
+	var X := XmasKit
+	var k := _fig(o, "wicht")
+	k.part = TORSO
+	k.push(Vector3.ZERO, Vector3.ZERO, Vector3(1, 1, 0.92))
+	k.paint(X.GREEN, 0.2).lathe([Vector2(0.232, 0.19), Vector2(0.240, 0.25), Vector2(0.205, 0.42), Vector2(0.165, 0.58), Vector2(0, 0.62)], 20)      # Kittel
+	k.paint(X.ICING, 0.1).push(Vector3(0, 0.205, 0)).torus(0.228, 0.036, 20, 6).pop()
+	k.paint(X.INK, 0.4).push(Vector3(0, 0.355, 0)).torus(0.218, 0.024, 20, 5).pop()
+	k.pop()
+	for i in 9:                                # Zackenkragen
+		var a := TAU * i / 9.0
+		_e(k, Vector3(sin(a) * 0.140, 0.615, cos(a) * 0.130 + 0.005), Vector3(0.062, 0.024, 0.050), X.RED, Vector3(24, rad_to_deg(a), 0), 7)
+	k.paint(X.GOLD, 0.8).push(Vector3(0, 0.475, 0.176), Vector3(78, 0, 0)).cyl(0.056, 0.024, 0.010, 16).pop()      # der Knopf
+	for s: float in [-1.0, 1.0]:
+		_e(k, Vector3(s * 0.017, 0.475, 0.203), Vector3(0.009, 0.009, 0.006), Color("a8741e"), Vector3.ZERO, 6)
+	k.part = HEAD
+	for s: float in [-1.0, 1.0]:                # spitze Ohren
+		k.paint(X.SKIN, 0.2).push(Vector3(s * 0.235, 0.845, 0.0), Vector3(0, 0, -s * 66), Vector3(1, 1, 0.45)).lathe([Vector2(0.075, 0), Vector2(0.050, 0.10), Vector2(0, 0.20)], 9).pop()
+		_e(k, Vector3(s * 0.165, 0.80, 0.180), Vector3(0.040, 0.028, 0.016), Color("ff9fae"), Vector3(0, s * 38, 0), 8)
+	for i in 5:                                 # Haarfransen
+		var u := (i - 2) / 2.0
+		_e(k, Vector3(u * 0.155, 0.985 - absf(u) * 0.03, 0.178 - absf(u) * 0.055), Vector3(0.055, 0.040, 0.030), Color("e8a04a"), Vector3(0, u * 34, u * 14), 8)
+	k.push(Vector3(0, 0.0, 0))
+	X.cap(k, Vector3(0, 1.005, -0.035), 0.270, X.RED, Vector3(-10, 0, -6))
+	k.pop()
+	_brows(k, Color("c9812f"), -0.015)
+
+
+## goldener Keksbuchstabe, h hoch, steht auf dem Boden
+static func _letter(k: MeshKit, c: String, h: float) -> void:
+	var w := h * 0.56
+	var P: Array = {"K": [[0, 0, 0, 1], [0, 0.45, 1, 1], [0.25, 0.60, 1, 0]], "N": [[0, 0, 0, 1], [0, 1, 1, 0], [1, 0, 1, 1]], "O": [], "P": [[0, 0, 0, 1]], "F": [[0, 0, 0, 1], [0, 1, 1, 1], [0, 0.55, 0.8, 0.55]]}[c]
+	var r := h * 0.095
+	k.paint(Color("ffc93c"), 0.75, 0.25)
+	for e: Array in P:
+		k.tube([Vector3((float(e[0]) - 0.5) * w, r + float(e[1]) * (h - 2.0 * r), 0), Vector3((float(e[2]) - 0.5) * w, r + float(e[3]) * (h - 2.0 * r), 0)], r, 9)
+	if c in ["O", "P"]:
+		var pts := []
+		for i in 18:
+			var a := TAU * i / 16.0
+			pts.push_back(Vector3(cos(a) * w * 0.52, h * 0.5 + sin(a) * (h * 0.5 - r), 0) if c == "O" else Vector3(clampf(cos(a - PI * 0.5) * w * 0.75, 0.0, 9.0) - w * 0.5 + cos(a - PI * 0.5) * 0.0, h * 0.72 + sin(a - PI * 0.5) * (h * 0.28 - r), 0))
+		k.tube(pts, r, 9, false)
+
+
 ## Olli: großer weicher Kopf, sechs Arme als Rock, zwei zum Winken. Rote Fliege, Matrosenmütze.
 static func _krake(o: Dictionary) -> void:
 	var k := _fig(o, "krake", true)
@@ -481,6 +527,40 @@ static func _things(o: Dictionary) -> void:
 			var a := PI * (i + 0.5) / 5.0
 			_e(k, Vector3(cos(a) * 0.47, 0.62 + sin(a) * 0.60, 0.03), Vector3.ONE * 0.050, [Color("9be04a"), Color("ff8fc0"), Color("ffc93c"), Color("4fc7b4"), Color("b795e8")][i], Vector3.ZERO, 8)
 		o["tale_lampion" + ("2" if lit else "")] = k
+	k = MeshKit.new()                      # ein goldener Buchstabe steckt schief im Boden
+	k.push(Vector3(0, 0.0, 0), Vector3(-8, 14, 10))
+	_letter(k, "K", 0.62)
+	k.pop()
+	for i in 5:
+		_e(k, Vector3(cos(i * 1.257) * 0.17, 0.02, sin(i * 1.257) * 0.14), Vector3(0.10, 0.045, 0.09), XmasKit.ICING, Vector3.ZERO, 8)
+	o["tale_find_letter"] = k
+	for i in 5:
+		k = MeshKit.new()
+		_letter(k, "KNOPF"[i], 0.66)
+		o["tale_letter%d" % i] = k
+	k = MeshKit.new()                      # das Geschenk ohne Namen, vorn hängt ein leeres Schild
+	k.push(Vector3.ZERO, Vector3.ZERO, Vector3.ONE * 0.74)
+	XmasKit.gift(k, Vector3(0, 0, 0), Vector3(0.95, 0.78, 0.85), XmasKit.RED, XmasKit.GOLD, 0.0)
+	k.push(Vector3(0.22, 0.52, 0.47), Vector3(-4, 0, -9)).paint(XmasKit.CREAM, 0.15).rbox(Vector3(0.52, 0.27, 0.03), 0.02, 1)
+	k.paint(Color("d9c4a0"), 0.1)
+	for i in 5:                                # helle Flecken, wo die Buchstaben klebten
+		k.push(Vector3(-0.18 + i * 0.09, 0, 0.016)).rbox(Vector3(0.055, 0.10, 0.006), 0.004, 1).pop()
+	k.pop()
+	k.pop()
+	o["tale_paket"] = k
+	k = MeshKit.new()                      # ausgepackt: Papier offen, darüber schwebt der leuchtende Stern voller Unterschriften
+	for s: float in [-1.0, 1.0]:
+		k.paint(XmasKit.RED, 0.4).push(Vector3(s * 0.44, 0.22, 0)).rbox(Vector3(0.06, 0.44, 0.84), 0.02, 1).pop().push(Vector3(0, 0.22, s * 0.40)).rbox(Vector3(0.92, 0.44, 0.06), 0.02, 1).pop()
+		k.push(Vector3(s * 0.62, 0.42, 0), Vector3(0, 0, -s * 58)).rbox(Vector3(0.05, 0.42, 0.80), 0.02, 1).pop()
+	for i in 6:
+		var a := TAU * i / 6.0
+		_e(k, Vector3(cos(a) * 0.27, 0.40, sin(a) * 0.24), Vector3(0.17, 0.10, 0.15), XmasKit.ICING, Vector3.ZERO, 8)
+	XmasKit.star(k, Vector3(0, 0.98, 0), 0.52)
+	k.paint(Color("c8872a"), 0.2)
+	for e: Array in [[-0.12, 1.06, 0.16], [0.10, 1.03, 0.13], [-0.05, 0.94, 0.20], [0.08, 0.86, 0.12], [-0.12, 0.83, 0.10]]:
+		var z := 0.135
+		k.tube([Vector3(e[0], e[1], z), Vector3(float(e[0]) + float(e[2]) * 0.3, float(e[1]) + 0.025, z), Vector3(float(e[0]) + float(e[2]) * 0.6, float(e[1]) - 0.015, z), Vector3(float(e[0]) + float(e[2]), float(e[1]) + 0.012, z)], 0.008, 4)
+	o["tale_paket2"] = k
 	k = MeshKit.new()                      # Singperle auf kleiner Muschel
 	for half: float in [0.0, 1.0]:           # unten flach, oben aufgeklappt
 		k.push(Vector3(0, 0.06, -0.10), Vector3(-6 - half * 66, 0, 0))

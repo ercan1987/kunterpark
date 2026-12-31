@@ -1464,7 +1464,7 @@ func karte() -> void:
 func inselspiel() -> void:
 	# der Roboter spielt auf einer fernen Insel: inselspiel desert 8
 	var a := OS.get_cmdline_user_args(); H = 0.1; Saves.use(3); seed(4)
-	Game.mode = "story"; Game.mission = 30; Game.stars = {"desert": 22, "snow": 30, "jungle": 38, "cloud": 46, "deep": 54, "dino": 62, "spuk": 70}[a[2]]; Game.money = 900000
+	Game.mode = "story"; Game.mission = 30; Game.stars = {"desert": 22, "snow": 30, "jungle": 38, "cloud": 46, "deep": 54, "dino": 62, "spuk": 70, "xmas": 78}[a[2]]; Game.money = 900000
 	print("Reise ", Game.travel(a[2])); await _reload(); main.hud.saves.close()
 	for id in ["snacks", "rides", "wins", "photos", "trash", "bumps", "cashed", "inventions", "parades", "lost_kids", "starred", "hunts", "trained"]: Game.stats[id] = 99
 	Game.mission_done.connect(func(t, r): print("  geschafft: ", t, " +", r, " Tag ", main.park.director.day_no, " Sterne ", Game.stars))
@@ -2471,8 +2471,8 @@ func durchlauf() -> void:
 	Game.money = 200000; await erzaehlt()
 	for m in [3, 7, 12, 17, 22, 30, 34, 40]: Game.mission = m; await erzaehlt("dl" if m == 7 else "")
 	Game.stars = 60; print("Kapitel ", range(Tale.CHAPTERS.size()).map(func(i): return Tale.state(i)), " Zeile: ", main.hud.tale.line_now())
-	for isle in ["desert", "snow", "jungle", "cloud", "deep", "dino", "spuk"]:
-		Game.stars = 60; Game.money = 900000; print("Reise ", isle, " ", Game.travel(isle)); await _reload(); await get_tree().process_frame; main.hud.saves.close()
+	for isle in ["desert", "snow", "jungle", "cloud", "deep", "dino", "spuk", "xmas"]:
+		Game.stars = 99; Game.money = 9000000; print("Reise ", isle, " ", Game.travel(isle)); await _reload(); await get_tree().process_frame; main.hud.saves.close()
 		await get_tree().create_timer(1.0).timeout; Game.money = 50000
 		await erzaehlt("dl"); Game.mission = 3; await erzaehlt("dl" if isle in ["desert", "cloud"] else "")
 	print("Heim ", Game.travel("home")); await _reload(); main.hud.saves.close(); await get_tree().create_timer(1.0).timeout
@@ -2486,11 +2486,11 @@ func kapitelbilder() -> void:
 	# Bilder fürs Geschichtenbuch: k_1 … k_11 (danach verkleinern nach assets/tale/chN.jpg)
 	Saves.use(3); await tale_skip(); Game.stars = 60; Game.money = 90000
 	var L := {"home": [[1, ["trudel", "du", "theo"], "", [9, 0, 0]], [2, ["gerti", "du"], "", [25, 0]], [3, ["trudel", "du", "theo"], "find_photo", [25, 0, 0]], [4, ["uhu", "du", "theo"], "find_dust", [25, 0, 0]], [5, ["trudel", "du"], "letter", [4, 0]], [6, ["gerti", "du", "trudel", "theo"], "", [25, 0, 25, 15]], [11, [], "", []]],
-		"desert": [[7, ["fennek", "du"], "shard0", [4, 0]]], "snow": [[8, ["pinguin", "du"], "shard1", [9, 0]]], "jungle": [[9, ["faultier", "du"], "shard2", [9, 0]]], "cloud": [[10, ["schaf", "du"], "shard3", [4, 0]]], "deep": [[12, ["krake", "du", "theo"], "conch", [9, 0, 0]]], "dino": [[13, ["rexi", "du", "theo"], "horn", [9, 0, 0]]], "spuk": [[14, ["geist", "du", "theo"], "lampion2", [9, 0, 0]]]}
+		"desert": [[7, ["fennek", "du"], "shard0", [4, 0]]], "snow": [[8, ["pinguin", "du"], "shard1", [9, 0]]], "jungle": [[9, ["faultier", "du"], "shard2", [9, 0]]], "cloud": [[10, ["schaf", "du"], "shard3", [4, 0]]], "deep": [[12, ["krake", "du", "theo"], "conch", [9, 0, 0]]], "dino": [[13, ["rexi", "du", "theo"], "horn", [9, 0, 0]]], "spuk": [[14, ["geist", "du", "theo"], "lampion2", [9, 0, 0]]], "xmas": [[15, ["wicht", "du", "theo"], "paket", [9, 0, 0]]]}
 	if OS.get_environment("NUR") != "": L = {OS.get_environment("NUR"): L[OS.get_environment("NUR")]}
 	for isle in L:
 		if isle != "home":
-			Game.stars = 60; Game.money = 900000; print("Reise ", isle, " ", Game.travel(isle)); await _reload(); main.hud.saves.close(); await get_tree().create_timer(0.6).timeout
+			Game.stars = 99; Game.money = 9000000; print("Reise ", isle, " ", Game.travel(isle)); await _reload(); main.hud.saves.close(); await get_tree().create_timer(0.6).timeout
 		var ui: TaleUi = main.hud.tale
 		for e in L[isle]:
 			main.hud._show_game(false); main.hud._toasts.visible = false; Game.day_auto = false; Game.day = 0.26

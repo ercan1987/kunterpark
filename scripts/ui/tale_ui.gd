@@ -257,7 +257,7 @@ func _chapter_done(ch: int) -> void:
 		Game.unlocked.emit(["lantern"])
 		hud.say("Die Lachlaterne brennt! Jetzt kommen noch mehr Gäste. Und du kannst kleine Laternen in deinem Park aufstellen.")
 	elif ch > Tale.FINALE:
-		hud.say(["Olli ist jetzt dein Freund. Hör mal, die Singmuschel singt wieder!", "Rumpel ist jetzt dein Freund. Wenn der Vulkan Miep macht, meint er euch zwei!", "Hui ist jetzt deine Freundin. Und durchsichtig wird sie nur noch beim Verstecken!"][ch - Tale.FINALE - 1])
+		hud.say(["Olli ist jetzt dein Freund. Hör mal, die Singmuschel singt wieder!", "Rumpel ist jetzt dein Freund. Wenn der Vulkan Miep macht, meint er euch zwei!", "Hui ist jetzt deine Freundin. Und durchsichtig wird sie nur noch beim Verstecken!", "Knopf ist jetzt dein Freund. Und sein Stern leuchtet ganz oben auf dem Baum!"][ch - Tale.FINALE - 1])
 	elif ch >= 6:
 		hud.say("Du hast einen Lichtsplitter! %s" % ("Das war der letzte. Ab nach Hause, zur Heimatinsel!" if Tale.shards() == 4 else "Jetzt sind es %d von 4." % Tale.shards()))
 
@@ -583,6 +583,23 @@ func _act(what: String, again: bool) -> void:
 			park.crowd.cheer_all()
 			Sfx.ui("huhu", 0.8)
 			stage.get_tree().create_timer(0.8).timeout.connect(func() -> void: Sfx.ui("fanfare", 0.7))
+		"letters":                         # die goldenen Buchstaben schweben nebeneinander: KNOPF
+			_drop_prop()
+			for i in 5:
+				var at := TaleStage.PLACE + Vector3(-0.95 + i * 0.42, 1.20 + 0.07 * (2 - absi(i - 2)), 0.1)      # im Bogen über den Köpfen
+				_extra.push_back(_mesh("letter%d" % i, at, 0.74))
+				Fx.burst(stage, at + Vector3(0, 0.3, 0), "stars", 0.6)
+			Sfx.ui("jingles", 0.8)
+		"unwrap":                          # das Paket geht auf, darin leuchtet der Stern
+			for e in _extra:
+				e.queue_free()
+			_extra.clear()
+			_extra.push_back(_mesh("paket2", TaleStage.PLACE + Vector3(0.12, 0, 0.95), 0.66))
+			for i in 5:
+				Fx.burst(stage, TaleStage.PLACE + Vector3(-1.7 + i * 0.85, 1.4 + 0.4 * (i % 2), 0.5), ["stars", "hearts", "stars", "confetti", "hearts"][i], 1.1)
+			park.crowd.cheer_all()
+			Sfx.ui("jingles", 0.8)
+			stage.get_tree().create_timer(0.7).timeout.connect(func() -> void: Sfx.ui("fanfare", 0.7))
 		"lambs":
 			for i in 5:
 				var m := _mesh("find_lamb", TaleStage.PLACE + Vector3(-2.2 + i * 0.95, 0, 1.15 + (i % 2) * 0.35), 0.75)

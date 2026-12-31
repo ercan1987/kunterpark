@@ -11,6 +11,7 @@ const MOOD := {
 	"snow": [Color("3f8fe0"), Color("d6ecff"), Color("fff4e4"), 80.0, 430.0, 0.72],
 	"dino": [Color("4fa6b8"), Color("ffd2a0"), Color("ffe2ac"), 62.0, 330.0, 0.76],
 	"spuk": [Color("7257d0"), Color("ffab98"), Color("ffd2a2"), 62.0, 330.0, 0.80],
+	"xmas": [Color("4f9cf0"), Color("ffe4ea"), Color("ffe8c4"), 82.0, 430.0, 0.70],
 	"jungle": [Color("5cb8b4"), Color("dcebb4"), Color("ffeeb0"), 58.0, 290.0, 0.78],
 }
 const DEEP := [Color("7fdcec"), Color("3d9fcd"), Color("16407e"), Color("12305f")]      ## unter Wasser: oben und Ferne, am Tag und in der Nacht
@@ -88,7 +89,7 @@ func _indoors() -> void:
 
 func _light() -> void:
 	sun.shadow_enabled = true
-	sun.shadow_opacity = {"cloud": 0.55, "snow": 0.8, "deep": 0.75}.get(Game.isle, 1.0)      # auf hellem Boden sonst fast schwarz
+	sun.shadow_opacity = {"cloud": 0.55, "snow": 0.8, "deep": 0.75, "xmas": 0.8}.get(Game.isle, 1.0)      # auf hellem Boden sonst fast schwarz
 	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
 	sun.directional_shadow_max_distance = 130.0
 	sun.directional_shadow_split_1 = 0.3
@@ -321,7 +322,7 @@ func set_sign(text: String) -> void:
 	for l in _signs:
 		l.text = text.to_upper()
 		var w := l.font.get_string_size(l.text, HORIZONTAL_ALIGNMENT_LEFT, -1, 150).x * 0.0063
-		l.pixel_size = 0.0063 * minf(1.0, float({"dino": 4.2}.get(Game.isle, 5.4)) / maxf(w, 0.1))      # im Dinoland schauen rechts und links Köpfe ins Schild
+		l.pixel_size = 0.0063 * minf(1.0, float({"dino": 4.2, "xmas": 4.6}.get(Game.isle, 5.4)) / maxf(w, 0.1))      # im Dinoland schauen rechts und links Köpfe ins Schild
 
 
 func _props() -> void:

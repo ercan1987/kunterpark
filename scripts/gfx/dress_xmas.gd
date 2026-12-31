@@ -528,7 +528,7 @@ static func _street(o: Dictionary) -> void:
 	k.paint(X.RED, 0.45).push(Vector3(0, 0.05, -0.04)).lathe([Vector2(0.42, 0), Vector2(0.45, 0.10), Vector2(0.43, 0.42), Vector2(0, 0.44)], 22).pop()
 	k.paint(X.GOLD, 0.8).push(Vector3(0, 0.14, -0.04)).torus(0.45, 0.035, 24, 6).pop()
 	k.paint(X.SKIN, 0.35).push(Vector3(0, 0.48, -0.04)).cyl(0.40, 0.56, 0.08, 22).pop()
-	k.paint(Color("a83a3a"), 0.2).push(Vector3(0, 0.60, 0.27)).sph(Vector3(0.30, 0.19, 0.12), 18, 10).pop()
+	k.paint(Color("b8474a"), 0.2).push(Vector3(0, 0.665, 0.275)).sph(Vector3(0.27, 0.125, 0.115), 18, 10).pop()
 	k.paint(Color.WHITE, 0.5).push(Vector3(0, 0.755, 0.33)).rbox(Vector3(0.40, 0.07, 0.10), 0.02, 1).pop()
 	for g: float in [-1.0, 1.0]:
 		k.paint(X.ICING, 0.1)
@@ -538,7 +538,7 @@ static func _street(o: Dictionary) -> void:
 	k.paint(X.ICING, 0.08)
 	for i in 7:
 		var a := deg_to_rad(-60.0 + i * 20.0)
-		K.hose(k, [Vector3(sin(a) * 0.38, 0.46, cos(a) * 0.36 - 0.03), Vector3(sin(a) * 0.40, 0.34, cos(a) * 0.40 - 0.03), Vector3(sin(a) * 0.30, 0.18, cos(a) * 0.42 - 0.03)], [0.075, 0.08, 0.025], 7)
+		K.hose(k, [Vector3(sin(a) * 0.38, 0.52, cos(a) * 0.36 - 0.03), Vector3(sin(a) * 0.40, 0.40, cos(a) * 0.40 - 0.03), Vector3(sin(a) * 0.36, 0.24 + 0.05 * absf(i - 3.0) * 0.6, cos(a) * 0.41 - 0.03)], [0.085, 0.095, 0.070], 7)
 	k.paint(X.BLUE, 0.45).push(Vector3(0, 1.05, -0.04)).cyl(0.42, 0.34, 0.05, 22).pop()
 	k.paint(X.GOLD, 0.8).push(Vector3(0, 1.08, -0.04)).torus(0.42, 0.035, 24, 6).pop()
 	X.star(k, Vector3(0, 1.22, 0.385), 0.10, Vector3.ZERO, X.GOLD, 0.2)

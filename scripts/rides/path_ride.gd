@@ -56,6 +56,10 @@ const KINDS := {
 		"seats": [[-0.21, 0.58, -0.18], [0.21, 0.58, -0.18]]},
 	"slimetub": {"n": 3, "mesh": ["slimetub_boat0", "slimetub_boat1", "slimetub_boat2"], "len": 3.4, "at": 3.6, "half": 0.8, "gap": 4.4, "laps": 1, "lift": 1.6, "cruise": 2.1, "pull": 6.0, "relax": 1.4,
 		"seats": [[-0.21, 0.48, 0.36], [0.21, 0.48, 0.36], [-0.21, 0.48, -0.40], [0.21, 0.48, -0.40]]},
+	"toytrain": {"n": 5, "mesh": ["toytrain_car0", "toytrain_car1", "toytrain_car2", "toytrain_car3", "toytrain_car1"], "len": 1.72, "at": 4.6, "half": 0.6, "gap": 0.0, "laps": 1, "lift": 1.7, "cruise": 2.3, "pull": 1.4, "relax": 0.9,
+		"seats": [[-0.21, 0.58, -0.18], [0.21, 0.58, -0.18]]},
+	"cocoaride": {"n": 3, "mesh": ["cocoaride_boat0", "cocoaride_boat1", "cocoaride_boat2"], "len": 3.4, "at": 3.6, "half": 0.8, "gap": 4.4, "laps": 1, "lift": 1.6, "cruise": 2.1, "pull": 6.0, "relax": 1.4,
+		"seats": [[-0.21, 0.48, 0.36], [0.21, 0.48, 0.36], [-0.21, 0.48, -0.40], [0.21, 0.48, -0.40]]},
 	"zip": {"n": 4, "mesh": ["zip_car0", "zip_car1", "zip_car2"], "len": 1.75, "at": 2.6, "half": 0.95, "gap": 3.4, "laps": 1, "lift": 1.7, "cruise": 2.3, "pull": 3.0, "relax": 0.7,
 		"seats": [[-0.25, -1.62, -0.08], [0.25, -1.62, -0.08]]},
 	"comet": {"n": 4, "mesh": ["comet_car0", "comet_car1", "comet_car2"], "len": 2.1, "at": 3.2, "half": 0.4, "gap": 3.4, "laps": 1, "lift": 1.8, "cruise": 2.6, "pull": 5.0, "relax": 0.6,
@@ -118,7 +122,7 @@ func _build() -> void:
 			for j: int in _c.ring:
 				var a := TAU * j / float(_c.ring)
 				seat(body, Vector3(sin(a) * 0.5, 0.05, cos(a) * 0.5), a + PI)
-		elif not (id in ["train", "drake", "ghosttrain"] and i == 0):
+		elif not (id in ["train", "drake", "ghosttrain", "toytrain"] and i == 0):
 			for p: Array in _c.seats:
 				seat(body, Vector3(p[0], p[1], p[2]))
 	if id in ["husky", "skate"]:
@@ -339,7 +343,7 @@ func _run(dt: float) -> void:
 			arms_up = true
 			if not _down[i]:
 				_down[i] = true
-				if id in ["flume", "mouse", "bob", "pyramid", "oasis", "ape", "falls", "storm", "moby", "subs", "trex", "lavaboat", "slimetub", "ghosttrain"] and rider_count() > 0:
+				if id in ["flume", "mouse", "bob", "pyramid", "oasis", "ape", "falls", "storm", "moby", "subs", "trex", "lavaboat", "slimetub", "ghosttrain", "toytrain", "cocoaride"] and rider_count() > 0:
 					Sfx.on("scream" if slope < -0.6 else "woo", _cars[i], 0.7)
 		elif _down[i] and slope > -0.12:
 			_down[i] = false

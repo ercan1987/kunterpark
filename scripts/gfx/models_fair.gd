@@ -3,7 +3,7 @@ extends RefCounted
 ## Neue Spielbuden (Tierrennen, Ringe, Krakel, Greifer), Renntiere je Land und die großen Preise.
 
 const M := preload("res://scripts/gfx/models.gd")
-const RACERS := {"home": "race_horse", "desert": "race_camel", "snow": "race_penguin", "jungle": "race_turtle", "cloud": "race_unicorn", "deep": "race_seahorse", "dino": "race_raptor", "spuk": "race_cat"}
+const RACERS := {"home": "race_horse", "desert": "race_camel", "snow": "race_penguin", "jungle": "race_turtle", "cloud": "race_unicorn", "deep": "race_seahorse", "dino": "race_raptor", "spuk": "race_cat", "xmas": "race_reindeer"}
 
 
 static func add(o: Dictionary) -> void:
