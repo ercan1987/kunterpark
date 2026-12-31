@@ -161,8 +161,8 @@ static func _caravan(o: Dictionary) -> void:
 	var k := MeshKit.new()
 	M.queue(k, 7, 5, CLAY, M.TEAL)
 	_floor(k, 7, 5, SAND)
-	var r := RidePath.of("caravan")
-	r.ribbon(k.paint(Color("e3b36c"), 0.1), [Vector2(-0.75, -0.06), Vector2(-0.55, 0.03), Vector2(0.55, 0.03), Vector2(0.75, -0.06)], 2)
+	var back := RidePath.lay(o, "caravan", k, func(k: MeshKit, r: RidePath) -> void:
+		r.ribbon(k.paint(Color("e3b36c"), 0.1), [Vector2(-0.75, -0.06), Vector2(-0.55, 0.03), Vector2(0.55, 0.03), Vector2(0.75, -0.06)], 2))
 	for e: Array in [[-1.9, -1.9, 1.5, 0.85], [0.4, -2.2, 1.9, 1.05], [-3.6, -0.6, 1.0, 0.5]]:
 		k.paint(SAND.darkened(0.04), 0.08).push(Vector3(e[0], 0, e[1])).sph(Vector3(e[2], e[3], e[2] * 0.7), 16, 9).pop()
 	k.paint(M.SKY, 0.95).push(Vector3(2.6, 0.08, -0.4)).sph(Vector3(1.35, 0.06, 0.85), 22, 5).pop()
@@ -245,10 +245,10 @@ static func _bob(o: Dictionary) -> void:
 	var k := MeshKit.new()
 	M.queue(k, 7, 6, M.SKY, M.CORAL)
 	_floor(k, 7, 6, Color("eaf6ff"))
-	var r := RidePath.of("bob")
-	r.ribbon(k.paint(ICE2, 0.9), [Vector2(-0.62, 0.34), Vector2(-0.52, 0.06), Vector2(-0.24, -0.06), Vector2(0.24, -0.06), Vector2(0.52, 0.06), Vector2(0.62, 0.34)], 1)
-	r.ribbon(k.paint(M.WHITE, 0.2), [Vector2(0.62, 0.34), Vector2(0.74, 0.36), Vector2(0.7, -0.1), Vector2(-0.7, -0.1), Vector2(-0.74, 0.36), Vector2(-0.62, 0.34)], 1)
-	r.posts(k, M.CORAL, M.WHITE, 2.6, 1.2, 0.14)
+	var back := RidePath.lay(o, "bob", k, func(k: MeshKit, r: RidePath) -> void:
+		r.ribbon(k.paint(ICE2, 0.9), [Vector2(-0.62, 0.34), Vector2(-0.52, 0.06), Vector2(-0.24, -0.06), Vector2(0.24, -0.06), Vector2(0.52, 0.06), Vector2(0.62, 0.34)], 1)
+		r.ribbon(k.paint(M.WHITE, 0.2), [Vector2(0.62, 0.34), Vector2(0.74, 0.36), Vector2(0.7, -0.1), Vector2(-0.7, -0.1), Vector2(-0.74, 0.36), Vector2(-0.62, 0.34)], 1), func(k: MeshKit, r: RidePath) -> void:
+		r.posts(k, M.CORAL, M.WHITE, 2.6, 1.2, 0.14))
 	# Schneeberg mit Höhle in der Mitte
 	k.paint(Color("9fb4d8"), 0.15).push(Vector3(0.2, 0, -2.2)).lathe([Vector2(3.1, 0), Vector2(2.5, 1.0), Vector2(1.7, 2.3), Vector2(0, 4.9)], 12).pop()
 	k.paint(M.WHITE, 0.15).push(Vector3(0.2, 2.0, -2.2)).lathe([Vector2(2.1, 0), Vector2(1.5, 0.75), Vector2(0.8, 2.0), Vector2(0, 3.0)], 12).pop()
@@ -426,18 +426,18 @@ static func _comet(o: Dictionary) -> void:
 	var k := MeshKit.new()
 	M.queue(k, 7, 6, M.LILAC, M.SUN)
 	_floor(k, 7, 6, Color("e8defc"))
-	var r := RidePath.of("comet")
 	# Schiene als Regenbogenband
-	var rb := [M.RED, M.ORANGE, M.SUN, M.LEAF, M.SKY, M.LILAC]
-	for i in 6:
-		var x := -0.48 + i * 0.16
-		r.ribbon(k.paint(rb[i], 0.6, 0.12), [Vector2(x, -0.02), Vector2(x + 0.16, -0.02)], 1)
-	r.ribbon(k.paint(M.WHITE, 0.5), [Vector2(0.48, -0.02), Vector2(0.48, -0.14), Vector2(-0.48, -0.14), Vector2(-0.48, -0.02)], 1)
-	r.posts(k, M.WHITE, Color("cdbdf5"), 2.7, 1.1, 0.13)
-	for i in 12:
-		var p := r.pos(r.length * (0.12 + i * 0.066))
-		if p.y > 2.2:
-			k.paint(PUFF, 0.05).push(Vector3(p.x, p.y - 0.55, p.z)).sph(Vector3(0.75, 0.32, 0.6), 11, 7).pop()
+	var back := RidePath.lay(o, "comet", k, func(k: MeshKit, r: RidePath) -> void:
+		var rb := [M.RED, M.ORANGE, M.SUN, M.LEAF, M.SKY, M.LILAC]
+		for i in 6:
+			var x := -0.48 + i * 0.16
+			r.ribbon(k.paint(rb[i], 0.6, 0.12), [Vector2(x, -0.02), Vector2(x + 0.16, -0.02)], 1)
+		r.ribbon(k.paint(M.WHITE, 0.5), [Vector2(0.48, -0.02), Vector2(0.48, -0.14), Vector2(-0.48, -0.14), Vector2(-0.48, -0.02)], 1), func(k: MeshKit, r: RidePath) -> void:
+		r.posts(k, M.WHITE, Color("cdbdf5"), 2.7, 1.1, 0.13)
+		for i in r.marks(2.7):
+			var p := r.pos(i * 2.7)
+			if p.y > 2.2:
+				k.paint(PUFF, 0.05).push(Vector3(p.x, p.y - 0.55, p.z)).sph(Vector3(0.75, 0.32, 0.6), 11, 7).pop())
 	# Mond mit Schlafmütze
 	k.push(Vector3(0.2, 2.4, -1.9), Vector3(0, 0, 0))
 	k.paint(Color("ffe58a"), 0.4, 0.55).tube([Vector3(0.75, 1.55, 0), Vector3(-0.35, 1.35, 0), Vector3(-1.05, 0.3, 0), Vector3(-0.75, -0.9, 0), Vector3(0.35, -1.45, 0), Vector3(1.0, -1.3, 0)], [0.05, 0.42, 0.62, 0.55, 0.32, 0.05], 14)

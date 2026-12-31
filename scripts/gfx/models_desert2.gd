@@ -149,21 +149,21 @@ static func _oasis(o: Dictionary) -> void:
 	var k := MeshKit.new()
 	M.queue(k, 7, 6, D.TURK, F.HONEY)
 	D._floor(k, 7, 6)
-	var r := RidePath.of("oasis")
-	k.paint(D.STONE.lightened(0.05), 0.12)
-	r.ribbon(k, [Vector2(-0.98, -0.42), Vector2(-0.94, 0.34), Vector2(-0.72, 0.34), Vector2(-0.70, 0.0)])
-	r.ribbon(k, [Vector2(0.70, 0.0), Vector2(0.72, 0.34), Vector2(0.94, 0.34), Vector2(0.98, -0.42)])
-	k.paint(D.BRICK, 0.1)
-	r.ribbon(k, [Vector2(0.98, -0.42), Vector2(-0.98, -0.42)], 2)
-	k.paint(WATER, 0.95, 0.15).lit(0.85)
-	r.ribbon(k, [Vector2(-0.71, 0.10), Vector2(0.71, 0.10)])
-	for i in 46:           # Fliesen auf dem Rand
-		var t := r.at(r.length * i / 46.0)
-		var side := Vector3(t.basis.x.x, 0, t.basis.x.z).normalized()
-		var tl := (Basis(side, t.basis.z.cross(side).normalized(), t.basis.z.normalized()) * Basis(Vector3.UP, PI / 4)).orthonormalized().get_euler() * (180.0 / PI)
-		for g: float in [-1.0, 1.0]:
-			k.paint([D.TURK, F.CREAM, D.LAPIS][i % 3], 0.4).push(t.origin + Vector3(t.basis.x.x, 0, t.basis.x.z).normalized() * g * 0.83 + Vector3.UP * 0.35, tl).rbox(Vector3(0.16, 0.04, 0.16), 0.01, 1).pop()
-	r.posts(k, D.STONE, D.BRICK, 1.7, 0.95, 0.17)
+	var back := RidePath.lay(o, "oasis", k, func(k: MeshKit, r: RidePath) -> void:
+		k.paint(D.STONE.lightened(0.05), 0.12)
+		r.ribbon(k, [Vector2(-0.98, -0.42), Vector2(-0.94, 0.34), Vector2(-0.72, 0.34), Vector2(-0.70, 0.0)])
+		r.ribbon(k, [Vector2(0.70, 0.0), Vector2(0.72, 0.34), Vector2(0.94, 0.34), Vector2(0.98, -0.42)])
+		k.paint(D.BRICK, 0.1)
+		r.ribbon(k, [Vector2(0.98, -0.42), Vector2(-0.98, -0.42)], 2)
+		k.paint(WATER, 0.95, 0.15).lit(0.85)
+		r.ribbon(k, [Vector2(-0.71, 0.10), Vector2(0.71, 0.10)])
+		for i in r.marks(0.9):           # Fliesen auf dem Rand
+			var t := r.at(i * 0.9)
+			var side := Vector3(t.basis.x.x, 0, t.basis.x.z).normalized()
+			var tl := (Basis(side, t.basis.z.cross(side).normalized(), t.basis.z.normalized()) * Basis(Vector3.UP, PI / 4)).orthonormalized().get_euler() * (180.0 / PI)
+			for g: float in [-1.0, 1.0]:
+				k.paint([D.TURK, F.CREAM, D.LAPIS][i % 3], 0.4).push(t.origin + Vector3(t.basis.x.x, 0, t.basis.x.z).normalized() * g * 0.83 + Vector3.UP * 0.35, tl).rbox(Vector3(0.16, 0.04, 0.16), 0.01, 1).pop(), func(k: MeshKit, r: RidePath) -> void:
+		r.posts(k, D.STONE, D.BRICK, 1.7, 0.95, 0.17), 8.1)
 	# Teich in der Mitte mit Quelle, Palmen und einem trinkenden Kamel
 	k.push(Vector3(0.2, 0, -1.3))
 	k.paint(D.SAND.darkened(0.05), 0.08).push(Vector3(0, 0.08, 0)).sph(Vector3(4.2, 0.36, 2.5), 32, 10).pop()
@@ -184,7 +184,10 @@ static func _oasis(o: Dictionary) -> void:
 		G._bush(k, e[0] + Vector3(0.3, 0.0, 0.35), 0.6, [D.RUBY, F.HONEY, Color("f7a8c0")][int(e[3]) % 3])
 	k.pop()
 	# Lehmbogen über der höchsten Stelle, mit Schöpfrad-Wasserfall
+	var r := RidePath.of("oasis")
 	var top := r.pos(r.length * 0.52)
+	var front := k                                 # der Bogen gehört zum Rückstück
+	k = back
 	k.push(Vector3(top.x, 0, top.z))
 	for g: float in [-1.0, 1.0]:
 		k.paint(DD.CLAY, 0.1).push(Vector3(0, 0, g * 1.25)).lathe([Vector2(0.36, 0), Vector2(0.36, 0.2), Vector2(0.28, 0.3), Vector2(0.24, top.y + 1.7), Vector2(0.34, top.y + 1.85), Vector2(0.34, top.y + 2.0), Vector2(0, top.y + 2.0)], 14).pop()
@@ -193,6 +196,7 @@ static func _oasis(o: Dictionary) -> void:
 	for i in 5:
 		DD.lantern(k, Vector3(0, top.y + 1.52, -0.8 + i * 0.4), 0.55)
 	k.pop()
+	k = front
 	o["oasis_base"] = k
 	for ci in 3:           # Schilfboot mit hochgezogenem Bug und Heck
 		k = MeshKit.new()

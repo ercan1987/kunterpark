@@ -17,7 +17,7 @@ const GOLD := Color("f3c04b")
 const INK := Color("4a4266")
 const BOW := [Color("f58fa0"), Color("fab777"), Color("fae07c"), Color("9bdca0"), Color("8fc8f5"), Color("bfa2ea")]
 const NAMES := ["hotel_", "staff_cleaner", "staff_mechanic", "staff_guard", "staff_watch", "shop_", "seller_shop_", "toilet_door", "world_gate", "world_fence", "desk_booth", "desk_post", "deco_bench", "deco_lamp", "deco_bin", "deco_flowers", "deco_planter",
-	"ferris_base", "ferris_wheel", "ferris_gondola", "cups_base", "cups_cup", "bumper_base", "bumper_car", "slide_base", "train_base", "stage_base", "puppet_base", "fun_base",
+	"ferris_base", "ferris_wheel", "ferris_gondola", "cups_base", "cups_cup", "bumper_base", "bumper_car", "slide_base", "train_base", "train_tail", "train_piece", "train_piecehi", "stage_base", "puppet_base", "fun_base",
 	"comet_base", "dream_base", "game_ducks", "game_cans", "game_wheel", "game_rings", "game_whack", "game_race", "game_claw", "held_ice", "toss_ice", "held_donut", "toss_donut", "held_cup", "toss_cup"]
 
 
@@ -842,7 +842,7 @@ static func _slide(o: Dictionary) -> void:
 
 ## Die übrigen Bahnen: Zirkusfarben werden zu Pastell, Holz zu Flieder.
 static func _tint(o: Dictionary) -> void:
-	for id: String in ["train_base", "stage_base", "puppet_base", "fun_base", "game_race", "game_claw", "bumper_base", "cups_base", "ferris_base", "ferris_wheel", "ferris_wheel2", "ferris_wheel3"]:
+	for id: String in ["train_base", "train_tail", "train_piece", "train_piecehi", "stage_base", "puppet_base", "fun_base", "game_race", "game_claw", "bumper_base", "cups_base", "ferris_base", "ferris_wheel", "ferris_wheel2", "ferris_wheel3"]:
 		if not o.has(id):
 			continue
 		var k: MeshKit = o[id]

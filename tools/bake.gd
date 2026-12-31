@@ -1,6 +1,36 @@
 extends SceneTree
 ## Backt alle Modelle nach res://assets/meshes. Unkomprimiert, denn klein macht sie erst tools/pack.py. Aufruf: godot --headless -s tools/bake.gd
 
+var TRACKS: Array = RidePath.DEEP.keys()
+
+## Gleismuster: vorn und hinten geht es in Wirklichkeit weiter, darum mit Nachbarstücken schattieren. up: so hoch über dem Boden
+static func _shade_piece(k: MeshKit, up: float) -> void:
+	var n := k.v.size()
+	var m := k.idx.size()
+	var long := 0.0
+	for q in k.v:
+		long = maxf(long, q.z)
+	for side: float in [-1.0, 1.0]:
+		var first := k.v.size()
+		for i in n:
+			k.v.push_back(k.v[i] + Vector3(0, 0, long * side))
+			k.n.push_back(k.n[i])
+			k.c.push_back(k.c[i])
+			k.lo.push_back(k.lo[i])
+		for i in m:
+			k.idx.push_back(first + k.idx[i])
+	for i in k.v.size():
+		k.v[i].y += up
+	k.bake_ao(1.2)
+	k.v.resize(n)
+	k.n.resize(n)
+	k.c.resize(n)
+	k.lo.resize(n)
+	k.idx.resize(m)
+	for i in n:
+		k.v[i].y -= up
+
+
 func _init() -> void:
 	var t := Time.get_ticks_msec()
 	var only := Array(OS.get_cmdline_user_args())     # nur Modelle, deren Name so anfängt
@@ -33,7 +63,10 @@ func _init() -> void:
 			continue
 		var k: MeshKit = all[name]
 		if not (name in ["deco_tree", "world_tree", "deco_pine", "world_pine", "isle_jtree"] or name.begins_with("world_cloud") or name.begins_with("wild_") or name.begins_with("pal_") or name.begins_with("cap_") or name.begins_with("held_") or name.begins_with("toss_") or name.begins_with("litter_") or name.begins_with("hat")):
-			k.bake_ao(1.2 if k.v.size() > 1500 else 0.7, not name.begins_with("carousel_s") or name == "carousel_base")
+			if name.contains("_piece") and TRACKS.has(name.get_slice("_", 0)):
+				_shade_piece(k, 6.0 if name.ends_with("hi") else 0.0)
+			else:
+				k.bake_ao(1.2 if k.v.size() > 1500 or name.ends_with("_tail") else 0.7, not name.begins_with("carousel_s") or name == "carousel_base")
 		total += k.idx.size() / 3
 		if name == "guest_tiny":           # Farbe und Deckung tragen dort je Gast etwas anderes, die Schattierung zieht nach UV um
 			for i in k.v.size():

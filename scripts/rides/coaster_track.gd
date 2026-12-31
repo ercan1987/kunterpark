@@ -29,6 +29,9 @@ var fun := 50.0
 var parts: Array = []          ## Urteil je Punkt: [Name, erreicht, möglich, Tipp], siehe TrackJudge
 var faults: Array = []         ## Abzüge: [Name, Punkte, Tipp]
 var spots: Array = []          ## Stellen zum Verbessern: [Index, "dull" | "rough" | "slow"]
+var way := PackedVector3Array() ## nur Zusatzstrecke: ihre genaue Linie vom offenen Ende bis zum anderen
+var way_in := Vector3.RIGHT
+var way_out := Vector3.RIGHT
 var _low := {}                 ## Feld -> tiefste Stelle, siehe lowest()
 var duration := 20.0
 var style := "coaster"         ## Schlüssel in Coaster.SKIN
@@ -74,17 +77,32 @@ static func exit(xf: Transform3D, y := TRACK_Y) -> Vector3:
 
 func build(xf: Transform3D, pts: Array) -> CoasterTrack:
 	var fwd := (xf.basis * Vector3.RIGHT).normalized()
-	_st = entry(xf).distance_to(exit(xf))
-	var ground := minf(low_y, minf(entry(xf, high).y, exit(xf, high).y))
-	var k: Array[Vector3] = [entry(xf, high), exit(xf, high)]
-	var d: Array[Vector3] = [fwd, fwd]
+	var k: Array[Vector3] = []
+	var d: Array[Vector3] = []
 	var is_loop: Array[bool] = [false, false]
+	if extra:                              # die feste Bahn ist hinten offen: hier hinaus und dort wieder herein
+		var l := RidePath.leads(style.substr(4))
+		for e: Array in [l[3], l[0], l[1]]:
+			k.push_back(xf * (e[0] as Vector3))
+			d.push_back((xf.basis * (e[1] as Vector3)).normalized())
+		is_loop.push_back(false)
+	else:
+		k = [entry(xf, high), exit(xf, high)]
+		d = [fwd, fwd]
+	_st = k[0].distance_to(k[1])
+	var ground := minf(low_y, minf(k[0].y, k[1].y))
+	var own := k.size()
 	for q: Dictionary in pts:
 		k.push_back(q.p)
 		d.push_back(Vector3.ZERO)
 		is_loop.push_back(q.loop)
+	if extra:
+		var e: Array = RidePath.leads(style.substr(4))[2]
+		k.push_back(xf * (e[0] as Vector3))
+		d.push_back((xf.basis * (e[1] as Vector3)).normalized())
+		is_loop.push_back(false)
 	var n := k.size()
-	for i in range(2, n):
+	for i in range(own, own + pts.size()):
 		var a := (k[i] - k[i - 1]).normalized()
 		var b := (k[(i + 1) % n] - k[i]).normalized()
 		var t := a + b
@@ -121,6 +139,11 @@ func build(xf: Transform3D, pts: Array) -> CoasterTrack:
 		var steps := maxi(6, int(l * 2.5))
 		for j in steps:
 			var t := float(j) / steps
+			if extra and i == 0:           # das alte Rückstück, davon ist nichts zu sehen
+				raw.push_back(p0.lerp(p1, t))
+				rup.push_back(Vector3.ZERO)
+				rseg.push_back(0)
+				continue
 			var t2 := t * t
 			var t3 := t2 * t
 			var p := p0 * (2 * t3 - 3 * t2 + 1) + d0 * l * (t3 - 2 * t2 + t) + p1 * (-2 * t3 + 3 * t2) + d1 * l * (t3 - t2)
@@ -128,6 +151,15 @@ func build(xf: Transform3D, pts: Array) -> CoasterTrack:
 			raw.push_back(p)
 			rup.push_back(Vector3.ZERO)
 			rseg.push_back(i)
+	if extra:
+		way = PackedVector3Array()
+		for i in raw.size():
+			if rseg[i] > 0:
+				way.push_back(raw[i])
+				rseg[i] = clampi(rseg[i] - 1, 1, pts.size() + 1)
+		way.push_back(k[0])
+		way_in = d[0]
+		way_out = d[1]
 	# gleichmäßig neu abtasten
 	var cum := PackedFloat32Array([0.0])
 	var rn := raw.size()
@@ -158,6 +190,10 @@ func build(xf: Transform3D, pts: Array) -> CoasterTrack:
 		seg[i] = rseg[ri]
 	for i in cnt:
 		tan_[i] = (pos[(i + 1) % cnt] - pos[(i - 1 + cnt) % cnt]).normalized()
+	if extra:
+		pos[station()] = k[1]
+		tan_[station()] = d[1]
+		tan_[0] = d[0]
 	_speeds(cnt)
 	_bank(cnt)
 	TrackJudge.rate(self)
@@ -487,7 +523,7 @@ func pillars(park: Park, own: Building) -> Array:
 	var cnt := pos.size()
 	var station := int(_st / DS) + 2
 	var skin: Dictionary = Coaster.skin_for(style)
-	var step: int = 4 if skin.get("look", {}).has("timber") else 9
+	var step: int = 4 if skin.get("look", {}).has("timber") else 5 if extra else 9
 	var arm: bool = skin.get("look", {}).has("arm")
 	var i := station + 4
 	while i < cnt - 3:
@@ -518,7 +554,7 @@ func pillars(park: Park, own: Building) -> Array:
 			if g == 0.0:
 				i += 1
 				continue
-		spots_for_posts.push_back([Vector3(p.x, h, p.z), atan2(tan_[i].x, tan_[i].z), g])
+		spots_for_posts.push_back([Vector3(p.x, h, p.z), atan2(tan_[i].x, tan_[i].z), g, p.y])
 		var y := h
 		while y > 0.0:
 			var l := minf(1.0, y)
@@ -533,6 +569,10 @@ func pillars(park: Park, own: Building) -> Array:
 ## Größen, dann wird der beste so lange zurechtgerückt, bis nichts mehr im Weg ist.
 static func magic(coaster: Coaster) -> Array:
 	var xf := coaster.global_transform
+	var home: Array = []
+	if coaster is TrackExtra:              # hinter der Bahn, und zum Schluss gerade auf das offene Ende zu
+		xf = xf * Transform3D(Basis.IDENTITY, Vector3(0, 0, 1.0 - float(coaster.def.d)))
+		home = [{"p": coaster.way_in() - coaster.dir_in() * 6.5 + Vector3.UP * 0.4, "loop": false}]
 	var best := []
 	var best_score := -INF
 	var good := 0
@@ -554,7 +594,8 @@ static func magic(coaster: Coaster) -> Array:
 			var p: Vector3 = xf * ps[i]
 			p.y = maxf(hs[i], coaster.floor_y())
 			pts.push_back({"p": _clamp(p), "loop": hs[i] < 2.0 and coaster.can_loop() and coaster.floor_y() < 9.0})
-		var score := _score(coaster, xf, pts)
+		pts.append_array(home.duplicate(true))
+		var score := _score(coaster, coaster.global_transform, pts)
 		if score > best_score:
 			best_score = score
 			best = pts
@@ -578,7 +619,8 @@ static func magic(coaster: Coaster) -> Array:
 					pts.push_back({"p": _clamp(p), "loop": false})
 				if side < 0.0:
 					pts.reverse()
-				var score := _score(coaster, xf, pts)
+				pts.append_array(home.duplicate(true))
+				var score := _score(coaster, coaster.global_transform, pts)
 				if score > best_score:
 					best_score = score
 					best = pts
@@ -591,7 +633,7 @@ static func magic(coaster: Coaster) -> Array:
 				q.p = _clamp(q.p + Vector3(randf_range(-4, 4), randf_range(-1.5, 3.5), randf_range(-4, 4)))
 			for q2: Dictionary in pts:
 				q2.p.y = maxf(q2.p.y, coaster.floor_y())
-			var score := _score(coaster, xf, pts)
+			var score := _score(coaster, coaster.global_transform, pts)
 			if score >= best_score:
 				best_score = score
 				best = pts
@@ -613,7 +655,7 @@ static func magic(coaster: Coaster) -> Array:
 				q.p.y = minf(q.p.y, 8.5)
 		for q2: Dictionary in pts:
 			q2.p.y = maxf(q2.p.y, coaster.floor_y())
-		var score := _score(coaster, xf, pts)
+		var score := _score(coaster, coaster.global_transform, pts)
 		if score > best_score:
 			best_score = score
 			best = pts

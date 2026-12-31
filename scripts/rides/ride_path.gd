@@ -131,46 +131,109 @@ func _even(raw: PackedVector3Array) -> RidePath:
 
 
 # --- Verlängern ----------------------------------------------------------------------
+# Eine verlängerte Bahn ist hinten wirklich offen: Zwischen den Stellen cut.x und cut.y fehlt das alte Gleis (Modell <id>_tail),
+# dafür führt die eigene Strecke dort geradeaus nach hinten hinaus und kommt an der anderen Ecke gerade wieder herein.
 
-## Das gerade Stück auf der Rückseite: Am Ende führt die eigene Strecke hinaus, am Anfang kommt sie wieder herein.
-## x und y sind die Stellen auf der Bahn (Anfang, Ende). (0, 0) = geht bei dieser Bahn nicht.
-static var _tails := {}
+## Hier bleibt das Rückstück mit seinem Tunnel stehen, aufgetrennt wird nur die Ecke davor.
+const CORNER := {"train": 3.9, "subs": 4.6}
+## Bahnen, die man verlängern kann, und wie tief ihre Grundfläche ist (Felder zu 2 m).
+const DEEP := {"flume": 6, "raft": 6, "mouse": 6, "train": 6, "cycle": 5, "caravan": 5, "pyramid": 6, "oasis": 6, "bob": 6, "husky": 5, "ape": 6, "croc": 6, "falls": 6, "storm": 6, "drake": 6, "comet": 6, "moby": 6, "turtles": 6, "subs": 6, "trex": 6, "lavaboat": 6, "toytrain": 6, "cocoaride": 6, "ghosttrain": 6, "slimetub": 6, "raptors": 5}
+static var _cuts := {}
+static var _leads := {}
 
-static func tail(id: String) -> Vector2:
-	if _tails.has(id):
-		return _tails[id]
+## x und y: Stellen auf der Bahn, dazwischen wird aufgetrennt. (0, 0) = geht bei dieser Bahn nicht.
+static func cut(id: String) -> Vector2:
+	if _cuts.has(id):
+		return _cuts[id]
+	var o := Vector2.ZERO
+	if DEEP.has(id):
+		var r := of(id)
+		var far := INF
+		var back := 0.0                    # hinterste Stelle
+		for i in r.n:
+			if r.p[i].z < far:
+				far = r.p[i].z
+				back = r.length * i / r.n
+		# rechts geht es nach hinten (-Z): die letzte Stelle vor der Kurve, an der das fast genau stimmt
+		var best := -INF
+		var s := back
+		while s > 0.0:
+			s -= 0.05
+			var d := -r.flat(s).z
+			if d > best:
+				best = d
+				o.x = s
+			if best > 0.985 or best > 0.8 and d < best - 0.05:
+				break
+		# links kommt sie wieder nach vorn (+Z)
+		best = -INF
+		s = back
+		while s < r.length:
+			s += 0.05
+			var d := r.flat(s).z
+			if d > best:
+				best = d
+				o.y = s
+			if best > 0.985 or best > 0.7 and d < best - 0.05:
+				break
+		if CORNER.has(id):
+			s = o.x
+			while r.flat(s).x > -0.97:
+				s += 0.05
+			o.y = s
+	_cuts[id] = o
+	return o
+
+
+## Vier Stellen am Übergang, in den Koordinaten der Bahn: [Ort, Richtung] für Hinaus am Gleis, Hinaus hinter dem Gebäude, Herein dahinter, Herein am Gleis.
+static func leads(id: String) -> Array:
+	if _leads.has(id):
+		return _leads[id]
 	var r := of(id)
-	var far := INF
-	for q in r.p:
-		far = minf(far, q.z)
-	var best := Vector2.ZERO
-	var from := -1.0
-	var s := 0.0
-	while s < r.length:
-		var t := r.pos(s + 0.25) - r.pos(s - 0.25)
-		var ok := r.pos(s).z < far + 1.7 and t.x / maxf(0.001, Vector2(t.x, t.z).length()) < -0.86
-		if ok and from < 0.0:
-			from = s
-		if not ok and from >= 0.0:
-			if s - from > best.y - best.x:
-				best = Vector2(from, s)
-			from = -1.0
-		s += 0.1
-	_tails[id] = best
-	return best
+	var c := cut(id)
+	var edge := -float(DEEP[id]) - 0.6      # hinter der Grundfläche, ein Feld ist 2 m
+	var o := []
+	for k in 2:
+		var s := c[k]
+		var at := r.pos(s)
+		var d := r.at(s).basis.z
+		var g := -1.0 if k == 0 else 1.0                # hinaus nach -Z, herein nach +Z
+		var way := at.z - edge
+		var x := at.x - g * d.x / maxf(0.5, absf(d.z)) * way * 0.4
+		if k == 1 and CORNER.has(id):
+			x = CORNER[id]
+		var dy := d.y / maxf(0.5, Vector2(d.x, d.z).length())
+		var y := maxf(minf(at.y, 0.9), at.y + (dy if k == 0 else -dy) * way * 0.6)
+		var e := [Vector3(x, y, edge), Vector3(0, clampf(dy, -0.5, 0.5) * 0.35, g).normalized()]
+		o.append_array([[at, d], e] if k == 0 else [e, [at, d]])
+	_leads[id] = o
+	return o
 
 
-## Dieselbe Bahn mit einer zusätzlichen Strecke: erst bis zum Ende des geraden Stücks, dann hinaus, zurück an seinen Anfang und weiter wie immer.
+## Steht hier etwas der eigenen Strecke im Weg? Bäume und Büsche an dieser Stelle gehören zum Rückstück und gehen mit ihm.
+static func lane(id: String, x: float, z: float, wide := 1.7) -> bool:
+	if cut(id) == Vector2.ZERO:
+		return false
+	var l := leads(id)
+	for k in 2:
+		var a: Vector3 = l[k * 3][0]
+		var b: Vector3 = l[1 + k][0]
+		if Geometry2D.get_closest_point_to_segment(Vector2(x, z), Vector2(a.x, a.z), Vector2(b.x, b.z)).distance_to(Vector2(x, z)) < wide:
+			return true
+	return false
+
+
+## Dieselbe Bahn mit der eigenen Strecke an der Stelle des alten Rückstücks.
 static func with(id: String, extra: PackedVector3Array) -> RidePath:
 	var o := of(id)
-	var t := tail(id)
+	var c := cut(id)
 	var raw := PackedVector3Array()
 	var s := 0.0
-	while s < t.y:
+	while s < c.x - 0.1:
 		raw.push_back(o.pos(s))
 		s += 0.2
 	raw.append_array(extra)
-	s = t.x
+	s = c.y + 0.2
 	while s < o.length:
 		raw.push_back(o.pos(s))
 		s += 0.2
@@ -179,7 +242,110 @@ static func with(id: String, extra: PackedVector3Array) -> RidePath:
 	return r._even(raw)
 
 
+var only: Array = []               ## [[von, bis], …]: nur diese Stücke zeichnen. Leer = alles
+var open := false                  ## gerades Musterstück nach +Z
+var pick := -1                     ## nur diese eine Nummer zeichnen (Musterstütze, steht dann im Ursprung)
+var zero := 0.0
+
+func part(ranges: Array) -> RidePath:
+	var r := RidePath.new()
+	r.n = n
+	r.p = p
+	r.length = length
+	r.only = ranges
+	return r
+
+
+static func straight(l: float, y := 0.0) -> RidePath:
+	var r := RidePath.new()
+	r.open = true
+	r.length = l
+	r.n = ceili(l / 0.4)
+	for i in r.n:
+		r.p.push_back(Vector3(0, y, l * i / r.n))
+	r.only = [[0.0, l]]
+	return r
+
+
+func has(s: float) -> bool:
+	if only.is_empty():
+		return true
+	for e: Array in only:
+		for k in 2:
+			if s + k * length >= float(e[0]) - 0.001 and s + k * length < float(e[1]) - 0.001:
+				return true
+		if open:
+			break
+	return false
+
+
+## 0 an den offenen Enden, 1 ab einem Meter davon. Damit laufen bunte Flüssigkeiten dort in ihrer Grundfarbe zusammen.
+func calm(q: Vector3) -> float:
+	var d := INF
+	for e: Array in only:
+		for s: float in e:
+			d = minf(d, Vector2(q.x, q.z).distance_to(Vector2(pos(s).x, pos(s).z)) if not open else absf(q.z - s))
+	return smoothstep(0.9, 2.0, d) if not open else smoothstep(0.0, 1.1, d)
+
+
+## Nummern j aller Stellen j * step + off, die gezeichnet werden.
+func marks(step: float, off := 0.0) -> Array[int]:
+	var o: Array[int] = []
+	if pick >= 0:
+		zero = pick * step + off
+		return [pick]
+	for j in ceili(length / step - 0.02) if open else int(length / step + 0.001):
+		if has(fposmod(j * step + off, length)):
+			o.push_back(j)
+	return o
+
+
+## Richtung in der Ebene.
+func flat(s: float) -> Vector3:
+	var d := pos(s + 0.12) - pos(s - 0.12)
+	d.y = 0.0
+	return d.normalized()
+
+
+const POST_H := [3.0, 8.0]        ## so hoch sind die beiden Musterstützen
+
+## Gleis einer Bahn zeichnen: draw(kit, bahn) für alles, was mitläuft, posts(kit, bahn) für die Stützen.
+## Es entstehen <id>_base ohne und <id>_tail mit dem Rückstück, dazu ein gerades Muster und zwei Stützen für eigene Strecken.
+## Zurück kommt das Rückstück (für Bäume, die dort im Weg stehen).
+static func lay(o: Dictionary, id: String, k: MeshKit, draw: Callable, posts := Callable(), chunk := 6.0) -> MeshKit:
+	var r := of(id)
+	var c := cut(id)
+	if c == Vector2.ZERO:
+		draw.call(k, r)
+		if posts.is_valid():
+			posts.call(k, r)
+		return k
+	var t := MeshKit.new()
+	for q: Array in [[k, r.part([[c.y, r.length + c.x]])], [t, r.part([[c.x, c.y]])]]:
+		draw.call(q[0], q[1])
+		if posts.is_valid():
+			posts.call(q[0], q[1])
+	o[id + "_tail"] = t
+	var m := MeshKit.new()
+	draw.call(m, straight(chunk))
+	o[id + "_piece"] = m
+	m = MeshKit.new()                      # dasselbe hoch über dem Boden, dort fällt weniger Schatten darauf
+	draw.call(m, straight(chunk))
+	o[id + "_piecehi"] = m
+	if posts.is_valid():
+		for i in 2:
+			m = MeshKit.new()
+			var one := straight(chunk, POST_H[i])
+			one.pick = 2 + i
+			posts.call(m, one)
+			if m.v.size() > 0:
+				o["%s_post%d" % [id, i]] = m
+	return t
+
+
 func pos(s: float) -> Vector3:
+	if open:
+		return Vector3(0, p[0].y, s - zero)
 	var f := fposmod(s, length) / length * n
 	var i := int(f) % n
 	return p[i].lerp(p[(i + 1) % n], f - floorf(f))
@@ -213,32 +379,43 @@ func ribbon(k: MeshKit, section: Array, step := 1) -> void:
 		var a: Vector2 = section[i]
 		var b: Vector2 = section[i + 1]
 		var d := (b - a).normalized()
-		var first := k.v.size()
-		var cnt := n / step
+		for e: Array in (only if not only.is_empty() else [[0.0, length]]):
+			var first := k.v.size()
+			var cnt := maxi(1, ceili((float(e[1]) - float(e[0])) / (length / n * step) - 0.01))
+			for j in cnt + 1:
+				var t := at(lerpf(e[0], e[1], float(j) / cnt))
+				var r := Vector3(t.basis.x.x, 0, t.basis.x.z).normalized()
+				var nn := r * -d.y + Vector3.UP * d.x
+				k._vert(t.origin + r * a.x + Vector3.UP * a.y, nn)
+				k._vert(t.origin + r * b.x + Vector3.UP * b.y, nn)
+			k._grid(first, 2, cnt + 1)
+
+
+## Linie neben der Bahn: off(s) = Versatz quer (x) und hoch (y).
+func line(k: MeshKit, off: Callable, radius: float, sides := 6, step := 0.0) -> void:
+	for e: Array in (only if not only.is_empty() else [[0.0, length]]):
+		var ds := step if step > 0.0 else 0.4 if open else length / 110.0
+		var cnt := maxi(1, ceili((float(e[1]) - float(e[0])) / ds - 0.01))
+		var pts := []
 		for j in cnt + 1:
-			var t := at(length * j / cnt)
-			var r := Vector3(t.basis.x.x, 0, t.basis.x.z).normalized()
-			var nn := r * -d.y + Vector3.UP * d.x
-			k._vert(t.origin + r * a.x + Vector3.UP * a.y, nn)
-			k._vert(t.origin + r * b.x + Vector3.UP * b.y, nn)
-		k._grid(first, 2, cnt + 1)
+			var s := lerpf(e[0], e[1], float(j) / cnt)
+			var t := at(s)
+			var q: Vector2 = off.call(s)
+			pts.push_back(t.origin + t.basis.x * q.x + Vector3.UP * q.y)
+		k.tube(pts, radius, sides, false)
 
 
 func rails(k: MeshKit, gauge: float, c1: Color, c2: Color, ties := 1.0) -> void:
 	for s: float in [-1.0, 1.0]:
-		var pts := []
-		for j in 111:
-			var t := at(length * j / 110.0)
-			pts.push_back(t.origin + t.basis.x * s * gauge)
-		k.paint(c1, 0.6).tube(pts, 0.06, 6, false)
+		line(k.paint(c1, 0.6), func(_s: float) -> Vector2: return Vector2(s * gauge, 0), 0.06)
 	if ties > 0.0:
-		for j in int(length / ties):
+		for j in marks(ties):
 			var t := at(j * ties)
 			k.paint(c2, 0.3).rod(t * Vector3(-gauge - 0.08, -0.07, 0), t * Vector3(gauge + 0.08, -0.07, 0), 0.05, 5)
 
 
 func posts(k: MeshKit, c1: Color, c2: Color, every := 2.6, min_y := 0.9, r := 0.13) -> void:
-	for j in int(length / every):
+	for j in marks(every):
 		var o := pos(j * every)
 		if o.y < min_y:
 			continue

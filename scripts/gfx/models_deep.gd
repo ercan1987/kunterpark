@@ -308,15 +308,15 @@ static func _moby(o: Dictionary) -> void:
 	var k := MeshKit.new()
 	W.queue(k, 7, 6, M.CORAL, M.SKY)
 	floor_(k, 7, 6)
-	var r := RidePath.of("moby")
-	r.rails(k, 0.30, W.CORAL, W.PEARL2, 0.85)
-	for j in int(r.length / 2.5):                      # Stützen: Korallenäste
-		var p := r.pos(j * 2.5)
-		if p.y < 1.0 or absf(p.x) < 3.6 and p.z > -2.4 and p.z < 0.6 and p.y < 2.4:
-			continue
-		var side := Vector3(sin(j * 2.0), 0, cos(j * 2.0)) * 0.30
-		k.paint([W.LILA, W.TEAL][j % 2], 0.3).tube([Vector3(p.x, 0.0, p.z) + side, Vector3(p.x, p.y * 0.5, p.z) - side * 0.4, p + Vector3(0, -0.10, 0)], [0.19, 0.13, 0.10], 8, false)
-		k.push(Vector3(p.x, 0.05, p.z) + side).sph(Vector3(0.34, 0.14, 0.34), 10, 5).pop()
+	var back := RidePath.lay(o, "moby", k, func(k: MeshKit, r: RidePath) -> void:
+		r.rails(k, 0.30, W.CORAL, W.PEARL2, 0.85), func(k: MeshKit, r: RidePath) -> void:
+		for j in r.marks(2.5):                      # Stützen: Korallenäste
+			var p := r.pos(j * 2.5)
+			if p.y < 1.0 or not r.open and absf(p.x) < 3.6 and p.z > -2.4 and p.z < 0.6 and p.y < 2.4:
+				continue
+			var side := Vector3(sin(j * 2.0), 0, cos(j * 2.0)) * 0.30
+			k.paint([W.LILA, W.TEAL][j % 2], 0.3).tube([Vector3(p.x, 0.0, p.z) + side, Vector3(p.x, p.y * 0.5, p.z) - side * 0.4, p + Vector3(0, -0.10, 0)], [0.19, 0.13, 0.10], 8, false)
+			k.push(Vector3(p.x, 0.05, p.z) + side).sph(Vector3(0.34, 0.14, 0.34), 10, 5).pop(), 5.95)
 	# Der Wal: hohler Bauch, das Maul weit offen nach links, hinten geht es durch einen goldenen Ring wieder hinaus
 	k.push(BELLY)
 	var prof := [[-3.55, 0.10, 1.95, 1.62], [-3.1, 0.12, 2.12, 1.80], [-2.2, 0.10, 2.22, 1.92], [-1.0, 0.06, 2.22, 1.95], [0.3, 0.0, 2.12, 1.88], [1.4, -0.08, 1.92, 1.74], [2.35, -0.18, 1.62, 1.50]]
@@ -724,26 +724,22 @@ static func _turtles(o: Dictionary) -> void:
 	var k := MeshKit.new()
 	W.queue(k, 7, 6, M.LEAF, M.SKY)
 	floor_(k, 7, 6)
-	var r := RidePath.of("turtles")
-	r.ribbon(k.paint(Color("7fd8ea"), 0.9, 0.18).lit(0.8), [Vector2(-0.95, 0.10), Vector2(-0.62, -0.06), Vector2(0.0, -0.12), Vector2(0.62, -0.06), Vector2(0.95, 0.10)], 1)          # die Strömung
-	r.ribbon(k.paint(W.TEAL, 0.5), [Vector2(0.95, 0.10), Vector2(0.80, -0.22), Vector2(0, -0.34), Vector2(-0.80, -0.22), Vector2(-0.95, 0.10)], 1)
-	for q in 5:                                        # helle Wirbellinien
-		var pts := []
-		for j in 111:
-			var t := r.at(r.length * j / 110.0)
-			var s := Vector3(t.basis.x.x, 0, t.basis.x.z).normalized()
-			var x := -0.62 + q * 0.31 + 0.12 * sin(j * 0.75 + q * 2.0)
-			pts.push_back(t.origin + s * x + Vector3.UP * (-0.075 + 0.11 * x * x))
-		k.paint(Color("e4fbff"), 0.8, 0.25).tube(pts, 0.024, 4, false)
-	for s: float in [-1.0, 1.0]:                       # Schaumkrone am Rand
-		for j in 88:
-			var t := r.at(r.length * j / 88.0)
-			var d := Vector3(t.basis.x.x, 0, t.basis.x.z).normalized()
-			k.paint([Color("f4feff"), Color("c9f2fa")][j % 2], 0.7, 0.1).push(t.origin + d * s * 0.97 + Vector3(0, 0.10, 0)).ball(0.125 + 0.04 * (j % 3), 7).pop()
-	for j in int(r.length / 2.7):                      # Steine tragen sie
-		var p := r.pos(j * 2.7)
-		if p.y > 0.9:
-			W.rock(k, Vector3(p.x, 0.0, p.z), Vector3(1.0, p.y * 0.66, 0.95), W.ROCK.lerp(W.TEAL, 0.12 * (j % 3)), j)
+	var back := RidePath.lay(o, "turtles", k, func(k: MeshKit, r: RidePath) -> void:
+		r.ribbon(k.paint(Color("7fd8ea"), 0.9, 0.18).lit(0.8), [Vector2(-0.95, 0.10), Vector2(-0.62, -0.06), Vector2(0.0, -0.12), Vector2(0.62, -0.06), Vector2(0.95, 0.10)], 1)          # die Strömung
+		r.ribbon(k.paint(W.TEAL, 0.5), [Vector2(0.95, 0.10), Vector2(0.80, -0.22), Vector2(0, -0.34), Vector2(-0.80, -0.22), Vector2(-0.95, 0.10)], 1)
+		for q in 5:                                        # helle Wirbellinien
+			r.line(k.paint(Color("e4fbff"), 0.8, 0.25), func(s: float) -> Vector2:
+				var x := -0.62 + q * 0.31 + 0.12 * sin(s * TAU / 3.0 + q * 2.0)
+				return Vector2(x, -0.075 + 0.11 * x * x), 0.024, 4)
+		for s: float in [-1.0, 1.0]:                       # Schaumkrone am Rand
+			for j in r.marks(0.4):
+				var t := r.at(j * 0.4)
+				var d := Vector3(t.basis.x.x, 0, t.basis.x.z).normalized()
+				k.paint([Color("f4feff"), Color("c9f2fa")][j % 2], 0.7, 0.1).push(t.origin + d * s * 0.97 + Vector3(0, 0.10, 0)).ball(0.125 + 0.04 * (j % 3), 7).pop(), func(k: MeshKit, r: RidePath) -> void:
+		for j in r.marks(2.7):                      # Steine tragen sie
+			var p := r.pos(j * 2.7)
+			if p.y > 0.9:
+				W.rock(k, Vector3(p.x, 0.0, p.z), Vector3(1.0, p.y * 0.66, 0.95), W.ROCK.lerp(W.TEAL, 0.12 * (j % 3)), j), 6.0)
 	for e: Array in [[-2.0, -1.2, 2.2, W.CORAL], [1.9, -1.3, 1.9, W.PINK], [0.2, -1.4, 1.5, W.SUNNY], [-6.4, 2.0, 1.2, W.LILA], [6.4, 2.2, 1.3, W.CORAL], [-6.4, -5.4, 1.5, W.PINK]]:
 		W.coral(k, Vector3(e[0], 0.08, e[1]), e[2], e[3], e[0], 6)
 	for e: Array in [[-3.0, -1.0, 2.8], [3.1, -1.0, 2.5], [0.9, -0.7, 1.7], [-1.0, -2.0, 2.4]]:
@@ -778,13 +774,13 @@ static func _subs(o: Dictionary) -> void:
 	var k := MeshKit.new()
 	W.queue(k, 7, 6, M.SUN, M.TEAL)
 	floor_(k, 7, 6)
-	var r := RidePath.of("subs")
-	r.rails(k, 0.34, W.GOLD, W.DRIFT, 0.9)
-	for j in int(r.length / 2.3):
-		var p := r.pos(j * 2.3)
-		if p.y > 0.9:
-			k.paint(W.DRIFT, 0.15).push(Vector3(p.x, 0, p.z)).lathe([Vector2(0.24, 0), Vector2(0.14, 0.2), Vector2(0.12, p.y - 0.12), Vector2(0, p.y - 0.12)], 9).pop()
-			k.paint(W.GOLD, 0.6).push(Vector3(p.x, p.y * 0.6, p.z)).torus(0.135, 0.03, 11, 5).pop()
+	var back := RidePath.lay(o, "subs", k, func(k: MeshKit, r: RidePath) -> void:
+		r.rails(k, 0.34, W.GOLD, W.DRIFT, 0.9), func(k: MeshKit, r: RidePath) -> void:
+		for j in r.marks(2.3):
+			var p := r.pos(j * 2.3)
+			if p.y > 0.9:
+				k.paint(W.DRIFT, 0.15).push(Vector3(p.x, 0, p.z)).lathe([Vector2(0.24, 0), Vector2(0.14, 0.2), Vector2(0.12, p.y - 0.12), Vector2(0, p.y - 0.12)], 9).pop()
+				k.paint(W.GOLD, 0.6).push(Vector3(p.x, p.y * 0.6, p.z)).torus(0.135, 0.03, 11, 5).pop(), 6.3)
 	for side in 2:                                     # Höhle hinten: ein buckliger Felsrücken, innen dunkel und voller Leuchtkristalle
 		var first := k.v.size()
 		for q in 15:

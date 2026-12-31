@@ -14,7 +14,7 @@ const TEA := Color("a8652f")
 
 const WATERY := Color("58c4d6")
 const NAMES := ["hotel_", "staff_cleaner", "staff_mechanic", "staff_guard", "staff_watch", "shop_", "seller_shop_", "toilet_door", "world_gate", "world_fence", "desk_booth", "desk_post", "desk_rope", "out_gate", "deco_bench", "deco_lamp", "deco_bin", "deco_flowers", "deco_planter",
-	"ferris_base", "ferris_gondola", "carousel_base", "carousel_snail", "carousel_duck", "carousel_bunny", "cups_base", "cups_cup", "bumper_base", "bumper_car", "slide_base", "train_base", "stage_base", "puppet_base", "fun_base",
+	"ferris_base", "ferris_gondola", "carousel_base", "carousel_snail", "carousel_duck", "carousel_bunny", "cups_base", "cups_cup", "bumper_base", "bumper_car", "slide_base", "train_base", "train_tail", "train_piece", "train_piecehi", "stage_base", "puppet_base", "fun_base",
 	"caravan_base", "carpet_base", "game_ducks", "game_cans", "game_wheel", "game_rings", "game_whack", "game_race", "game_claw"]
 
 
@@ -768,7 +768,7 @@ static func _slide(o: Dictionary) -> void:
 
 ## Die übrigen Bahnen: grüne Hügel werden Dünen, Bonbonfarben werden Lehm, Rubin, Türkis und Lapis.
 static func _sandy(o: Dictionary) -> void:
-	for id: String in ["train_base", "stage_base", "puppet_base", "fun_base", "game_race", "game_claw"]:
+	for id: String in ["train_base", "train_tail", "train_piece", "train_piecehi", "stage_base", "puppet_base", "fun_base", "game_race", "game_claw"]:
 		var k: MeshKit = o[id]
 		for i in k.c.size():
 			var c := k.c[i]

@@ -89,15 +89,15 @@ static func _ape(o: Dictionary) -> void:
 	var k := MeshKit.new()
 	W.queue(k, 7, 6, W.SUNNY, W.ORA)
 	floor_(k, 7, 6)
-	var r := RidePath.of("ape")
-	r.rails(k, 0.36, Color("e8b83c"), W.TRUNK, 0.62)
-	for j in int(r.length / 2.3):                      # Bambusstützen, oben gegabelt
-		var p := r.pos(j * 2.3 + 0.4)
-		if p.y < 0.85:
-			continue
-		for g: float in [-1.0, 1.0]:
-			var side := r.at(j * 2.3 + 0.4).basis.x * g * 0.30
-			W.bamboo(k, Vector3(p.x, 0, p.z) + side * 1.5, p + side - Vector3(0, 0.12, 0), 0.085, W.BAMB if j % 2 else W.BAMB2, 6)
+	var back := RidePath.lay(o, "ape", k, func(k: MeshKit, r: RidePath) -> void:
+		r.rails(k, 0.36, Color("e8b83c"), W.TRUNK, 0.62), func(k: MeshKit, r: RidePath) -> void:
+		for j in r.marks(2.3, 0.4):                        # Bambusstützen, oben gegabelt
+			var p := r.pos(j * 2.3 + 0.4)
+			if p.y < 0.85:
+				continue
+			for g: float in [-1.0, 1.0]:
+				var side := r.at(j * 2.3 + 0.4).basis.x * g * 0.30
+				W.bamboo(k, Vector3(p.x, 0, p.z) + side * 1.5, p + side - Vector3(0, 0.12, 0), 0.085, W.BAMB if j % 2 else W.BAMB2, 6), 6.2)
 	# Bananenstaude in der Mitte
 	k.push(Vector3(0.9, 0.05, -1.45))
 	k.paint(W.MOSS, 0.1).sph(Vector3(1.25, 0.42, 1.0), 16, 7)
@@ -113,8 +113,8 @@ static func _ape(o: Dictionary) -> void:
 		ape(k, e[2], e[3], APE.lightened(0.05), false, e[4])
 		k.pop()
 	for e: Array in [[-6.3, -5.9, 2.9, 1.3], [6.3, -6.1, 3.4, 1.2], [-3.3, 1.35, 1.6, 0.85], [4.6, -0.6, 1.8, 0.9]]:
-		tree(k, Vector3(e[0], 0.05, e[1]), e[2], e[3], W.LEAFY.lerp(W.LEAF2, 0.3 * (int(absf(e[0])) % 2)))
-	var s := r.at(5.6)                                 # Tor aus zwei Riesenbananen
+		tree(back if RidePath.lane("ape", e[0], e[1]) else k, Vector3(e[0], 0.05, e[1]), e[2], e[3], W.LEAFY.lerp(W.LEAF2, 0.3 * (int(absf(e[0])) % 2)))
+	var s := RidePath.of("ape").at(5.6)                                 # Tor aus zwei Riesenbananen
 	k.push(Vector3(s.origin.x, 0, s.origin.z), Vector3(0, rad_to_deg(atan2(s.basis.z.x, s.basis.z.z)), 0))
 	for g: float in [-1.0, 1.0]:
 		W.banana(k, Vector3(g * 1.02, 1.35, 0), Vector3(0, 0, g * 78.0 + (180.0 if g > 0 else 0.0)), 2.5)
@@ -168,28 +168,33 @@ static func _croc(o: Dictionary) -> void:
 	var k := MeshKit.new()
 	W.queue(k, 7, 6, W.LEAF2, W.SUNNY)
 	floor_(k, 7, 6)
-	var r := RidePath.of("croc")
-	r.ribbon(k.paint(SAND, 0.08), [Vector2(-1.42, -0.36), Vector2(-1.06, 0.06), Vector2(-0.88, 0.09), Vector2(-0.80, -0.16)])
-	r.ribbon(k, [Vector2(0.80, -0.16), Vector2(0.88, 0.09), Vector2(1.06, 0.06), Vector2(1.42, -0.36)])
-	r.ribbon(k.paint(LAKE, 0.95, 0.10), [Vector2(-0.84, -0.12), Vector2(0.84, -0.12)])
-	for g: float in [-1.0, 1.0]:
-		r.ribbon(k.paint(FOAM, 0.8), [Vector2(g * 0.76 - 0.03, -0.11), Vector2(g * 0.76 + 0.03, -0.11)])
-	for i in 44:                                       # Ufersteine und Schilf
-		var t := r.at(r.length * (i + 0.5) / 44.0)
-		var side := Vector3(t.basis.x.x, 0, t.basis.x.z).normalized()
-		var g := 1.0 if i % 2 else -1.0
-		var p := t.origin + side * g * (1.02 + 0.06 * sin(i * 2.3))
-		if p.z > 3.6:
-			continue
-		if i % 3 == 0:
-			for q in 3:
-				k.paint(W.LEAF2, 0.2).tube([p, p + Vector3((q - 1) * 0.09, 0.42 + 0.12 * q, 0.03), p + Vector3((q - 1) * 0.24, 0.66 + 0.10 * q, 0.06)], [0.028, 0.024, 0.008], 4)
-			k.paint(W.TRUNK, 0.2).push(p + Vector3(0.02, 0.62, 0)).sph(Vector3(0.05, 0.14, 0.05), 7, 5).pop()
-		else:
-			k.paint(W.ROCK.darkened(0.06 * (i % 3)).lerp(W.MOSS, 0.12 * (i % 2)), 0.1).push(p + Vector3(0, 0.03, 0), Vector3(0, i * 40, 0)).sph(Vector3(0.24, 0.16, 0.19), 9, 5).pop()
+	var back := RidePath.lay(o, "croc", k, func(k: MeshKit, r: RidePath) -> void:
+		r.ribbon(k.paint(SAND, 0.08), [Vector2(-1.42, -0.36), Vector2(-1.06, 0.06), Vector2(-0.88, 0.09), Vector2(-0.80, -0.16)])
+		r.ribbon(k, [Vector2(0.80, -0.16), Vector2(0.88, 0.09), Vector2(1.06, 0.06), Vector2(1.42, -0.36)])
+		r.ribbon(k.paint(LAKE, 0.95, 0.10), [Vector2(-0.84, -0.12), Vector2(0.84, -0.12)])
+		for g: float in [-1.0, 1.0]:
+			r.ribbon(k.paint(FOAM, 0.8), [Vector2(g * 0.76 - 0.03, -0.11), Vector2(g * 0.76 + 0.03, -0.11)])
+		var st := RidePath.of("croc").length / 44.0
+		for i in r.marks(st, st * 0.5):                    # Ufersteine und Schilf
+			var t := r.at((i + 0.5) * st)
+			var side := Vector3(t.basis.x.x, 0, t.basis.x.z).normalized()
+			var g := 1.0 if i % 2 else -1.0
+			var p := t.origin + side * g * (1.02 + 0.06 * sin(i * 2.3))
+			if p.z > 3.6 and not r.open:
+				continue
+			if i % 3 == 0:
+				for q in 3:
+					k.paint(W.LEAF2, 0.2).tube([p, p + Vector3((q - 1) * 0.09, 0.42 + 0.12 * q, 0.03), p + Vector3((q - 1) * 0.24, 0.66 + 0.10 * q, 0.06)], [0.028, 0.024, 0.008], 4)
+				k.paint(W.TRUNK, 0.2).push(p + Vector3(0.02, 0.62, 0)).sph(Vector3(0.05, 0.14, 0.05), 7, 5).pop()
+			else:
+				k.paint(W.ROCK.darkened(0.06 * (i % 3)).lerp(W.MOSS, 0.12 * (i % 2)), 0.1).push(p + Vector3(0, 0.03, 0), Vector3(0, i * 40, 0)).sph(Vector3(0.24, 0.16, 0.19), 9, 5).pop(), Callable(), RidePath.of("croc").length / 44.0 * 6.0)
 	# versunkener Tempelbogen über dem Kanal
+	var r := RidePath.of("croc")
+	var front := k
 	for e: Array in [[0.29, W.ORA], [0.70, W.RIVER]]:
-		var s := r.at(r.length * float(e[0]))
+		var at := RidePath.of("croc").length * float(e[0])
+		var s := r.at(at)
+		k = front if at < RidePath.cut("croc").x or at > RidePath.cut("croc").y else back
 		k.push(Vector3(s.origin.x, 0, s.origin.z), Vector3(0, rad_to_deg(atan2(s.basis.z.x, s.basis.z.z)), 0))
 		for g: float in [-1.0, 1.0]:
 			W.stones(k, Vector3(g * 1.26, 0, 0), Vector3(0.60, 2.4, 0.66), 4, 1)
@@ -198,6 +203,7 @@ static func _croc(o: Dictionary) -> void:
 		for z: float in [0.42, -0.42]:
 			W.mask(k, Vector3(0, 2.86, z), 0.50, e[1], 0.0 if z > 0 else 180.0)
 		k.pop()
+	k = front
 	# Inselchen: links und rechts vom Mittelbogen
 	for e: Array in [[Vector3(3.55, 0.06, -1.1), 2.6, 1.15], [Vector3(-3.75, 0.06, -0.9), 2.2, 1.05]]:
 		tree(k, e[0], e[1], e[2], W.LEAFY.lerp(W.LEAF2, 0.25), [W.ORA, W.SUNNY][int((e[0] as Vector3).x > 0)])
@@ -213,7 +219,7 @@ static func _croc(o: Dictionary) -> void:
 	k.pop()
 	k.pop()
 	for i in 6:
-		W.bush(k, Vector3([-6.5, 6.5, -0.05, 0.2, -6.5, 6.5][i], 0.05, [-6.4, -6.4, 1.15, -5.6, 1.4, 1.2][i]), [1.0, 1.1, 0.75, 0.9, 0.5, 0.5][i], [W.LEAFY, W.LEAF2][i % 2], [W.BLOOM, W.ORA, W.SUNNY][i % 3])
+		W.bush(back if i == 0 else k, Vector3([-6.5, 6.5, -0.05, 0.2, -6.5, 6.5][i], 0.05, [-6.4, -6.4, 1.15, -5.6, 1.4, 1.2][i]), [1.0, 1.1, 0.75, 0.9, 0.5, 0.5][i], [W.LEAFY, W.LEAF2][i % 2], [W.BLOOM, W.ORA, W.SUNNY][i % 3])
 	o["croc_base"] = k
 	for i in 3:
 		k = MeshKit.new()
@@ -255,18 +261,18 @@ static func _falls(o: Dictionary) -> void:
 	var k := MeshKit.new()
 	W.queue(k, 7, 6, W.RIVER, W.BLOOM)
 	floor_(k, 7, 6)
-	var r := RidePath.of("falls")
-	r.ribbon(k.paint(W.ROCK, 0.1), [Vector2(-0.90, -0.40), Vector2(-0.90, 0.24), Vector2(-0.66, 0.24), Vector2(-0.62, -0.10)])
-	r.ribbon(k, [Vector2(0.62, -0.10), Vector2(0.66, 0.24), Vector2(0.90, 0.24), Vector2(0.90, -0.40), Vector2(-0.90, -0.40)])
-	r.ribbon(k.paint(LAKE, 0.95, 0.12), [Vector2(-0.64, -0.05), Vector2(0.64, -0.05)])
-	for g: float in [-0.42, 0.0, 0.42]:
-		r.ribbon(k.paint(FOAM, 0.85, 0.08), [Vector2(g - 0.028, -0.035), Vector2(g + 0.028, -0.035)])
-	for j in int(r.length / 2.0):                      # Säulen
-		var p := r.pos(j * 2.0)
-		if p.y > 0.8 and p.z < -0.9 and not (absf(p.x) < 3.6 and p.z > -4.9):
-			for q in int((p.y - 0.3) / 0.55) + 1:
-				var y := minf(0.27 + q * 0.55, p.y - 0.62)
-				k.paint(W.ROCK.darkened(0.05 * (q % 3)).lerp(W.MOSS, 0.12 * (q % 2)), 0.1).push(Vector3(p.x, y, p.z), Vector3(0, q * 9, 0)).rbox(Vector3(0.80, 0.54, 0.80), 0.09, 1).pop()
+	var back := RidePath.lay(o, "falls", k, func(k: MeshKit, r: RidePath) -> void:
+		r.ribbon(k.paint(W.ROCK, 0.1), [Vector2(-0.90, -0.40), Vector2(-0.90, 0.24), Vector2(-0.66, 0.24), Vector2(-0.62, -0.10)])
+		r.ribbon(k, [Vector2(0.62, -0.10), Vector2(0.66, 0.24), Vector2(0.90, 0.24), Vector2(0.90, -0.40), Vector2(-0.90, -0.40)])
+		r.ribbon(k.paint(LAKE, 0.95, 0.12), [Vector2(-0.64, -0.05), Vector2(0.64, -0.05)])
+		for g: float in [-0.42, 0.0, 0.42]:
+			r.ribbon(k.paint(FOAM, 0.85, 0.08), [Vector2(g - 0.028, -0.035), Vector2(g + 0.028, -0.035)]), func(k: MeshKit, r: RidePath) -> void:
+		for j in r.marks(2.0):                      # Säulen
+			var p := r.pos(j * 2.0)
+			if p.y > 0.8 and r.open or p.y > 0.8 and p.z < -0.9 and not (absf(p.x) < 3.6 and p.z > -4.9):
+				for q in int((p.y - 0.3) / 0.55) + 1:
+					var y := minf(0.27 + q * 0.55, p.y - 0.62)
+					k.paint(W.ROCK.darkened(0.05 * (q % 3)).lerp(W.MOSS, 0.12 * (q % 2)), 0.1).push(Vector3(p.x, y, p.z), Vector3(0, q * 9, 0)).rbox(Vector3(0.80, 0.54, 0.80), 0.09, 1).pop())
 	# der Felsentempel, aus dem das Wasser stürzt
 	k.push(Vector3(-1.6, 0, -3.55))
 	for e: Array in [[-2.25, 1.3, 1.9, 4.2], [2.25, 1.3, 1.9, 4.2]]:
@@ -287,7 +293,7 @@ static func _falls(o: Dictionary) -> void:
 	for i in 9:                                        # Gischt am Fuß des Sturzes
 		k.paint(FOAM, 0.4, 0.1).push(Vector3(-1.6 + sin(i * 2.1) * 0.95, 0.35, 0.30 + cos(i * 1.3) * 0.30)).ball(0.16 + 0.06 * (i % 3), 8).pop()
 	for e: Array in [[2.2, -1.6, 3.4, 1.4], [3.6, 0.6, 2.4, 1.05], [-6.2, -5.9, 3.6, 1.2], [1.0, 0.7, 1.7, 0.8]]:
-		tree(k, Vector3(e[0], 0.05, e[1]), e[2], e[3], W.LEAFY.lerp(W.LEAF2, 0.2 * (int(absf(e[1])) % 2)), [W.ORA, W.BLOOM][int(e[0] > 0)])
+		tree(back if RidePath.lane("falls", e[0], e[1]) else k, Vector3(e[0], 0.05, e[1]), e[2], e[3], W.LEAFY.lerp(W.LEAF2, 0.2 * (int(absf(e[1])) % 2)), [W.ORA, W.BLOOM][int(e[0] > 0)])
 	k.push(Vector3(3.0, 0.08, -3.2), Vector3(0, -34, 0))
 	ape(k, 1.25, 1.0, APE, false, W.SUNNY)
 	k.pop()

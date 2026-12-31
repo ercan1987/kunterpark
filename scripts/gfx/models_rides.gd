@@ -53,15 +53,15 @@ static func _flume(o: Dictionary) -> void:
 	var k := MeshKit.new()
 	M.queue(k, 7, 6, M.WOOD, M.SKY)
 	_floor(k, 7, 6, Color("a9dc7f"))
-	var r := RidePath.of("flume")
-	k.paint(M.WOOD, 0.25)
-	r.ribbon(k, [Vector2(-0.8, -0.3), Vector2(-0.8, 0.42), Vector2(-0.66, 0.42), Vector2(-0.66, 0.05)])
-	r.ribbon(k, [Vector2(0.66, 0.05), Vector2(0.66, 0.42), Vector2(0.8, 0.42), Vector2(0.8, -0.3)])
-	k.paint(M.WOOD2, 0.2)
-	r.ribbon(k, [Vector2(0.8, -0.3), Vector2(-0.8, -0.3)])
-	k.paint(WATER, 0.95, 0.15).lit(0.85)
-	r.ribbon(k, [Vector2(-0.66, 0.08), Vector2(0.66, 0.08)])
-	r.posts(k, M.WOOD, M.WOOD2, 1.9, 1.2, 0.15)
+	var back := RidePath.lay(o, "flume", k, func(k: MeshKit, r: RidePath) -> void:
+		k.paint(M.WOOD, 0.25)
+		r.ribbon(k, [Vector2(-0.8, -0.3), Vector2(-0.8, 0.42), Vector2(-0.66, 0.42), Vector2(-0.66, 0.05)])
+		r.ribbon(k, [Vector2(0.66, 0.05), Vector2(0.66, 0.42), Vector2(0.8, 0.42), Vector2(0.8, -0.3)])
+		k.paint(M.WOOD2, 0.2)
+		r.ribbon(k, [Vector2(0.8, -0.3), Vector2(-0.8, -0.3)])
+		k.paint(WATER, 0.95, 0.15).lit(0.85)
+		r.ribbon(k, [Vector2(-0.66, 0.08), Vector2(0.66, 0.08)]), func(k: MeshKit, r: RidePath) -> void:
+		r.posts(k, M.WOOD, M.WOOD2, 1.9, 1.2, 0.15))
 	# Platschbecken
 	k.paint(WATER, 0.95, 0.15).lit(0.85).push(Vector3(-0.6, 0.12, 2.9)).rbox(Vector3(4.6, 0.2, 2.1), 0.1).pop()
 	# Riesenbiber
@@ -102,17 +102,18 @@ static func _raft(o: Dictionary) -> void:
 	var k := MeshKit.new()
 	M.queue(k, 7, 6, M.TEAL, M.ORANGE)
 	_floor(k, 7, 6, Color("d9c39a"))
-	var r := RidePath.of("raft")
-	k.paint(Color("b98f63"), 0.15)
-	r.ribbon(k, [Vector2(-1.35, -0.6), Vector2(-1.3, 0.3), Vector2(-1.02, 0.3), Vector2(-0.95, -0.1)])
-	r.ribbon(k, [Vector2(0.95, -0.1), Vector2(1.02, 0.3), Vector2(1.3, 0.3), Vector2(1.35, -0.6)])
-	k.paint(Color("6fd6fa"), 0.95, 0.15).lit(0.85)
-	r.ribbon(k, [Vector2(-1.0, 0.0), Vector2(1.0, 0.0)])
-	for i in 26:
-		var t := r.at(r.length * i / 26.0)
-		k.paint(M.WHITE, 0.6, 0.1).push(t * Vector3(sin(i * 2.3) * 0.6, 0.02, 0)).sph(Vector3(0.3, 0.05, 0.13), 8, 4).pop()
-		if i > 2 and i < 24:
-			k.paint(M.STONE.darkened(0.12 * (i % 3)), 0.15).push(t * Vector3(1.35 if i % 2 else -1.35, 0.15, 0), Vector3(i * 20, i * 50, 0)).rbox(Vector3(0.75, 0.6, 0.65), 0.2).pop()
+	var back := RidePath.lay(o, "raft", k, func(k: MeshKit, r: RidePath) -> void:
+		k.paint(Color("b98f63"), 0.15)
+		r.ribbon(k, [Vector2(-1.35, -0.6), Vector2(-1.3, 0.3), Vector2(-1.02, 0.3), Vector2(-0.95, -0.1)])
+		r.ribbon(k, [Vector2(0.95, -0.1), Vector2(1.02, 0.3), Vector2(1.3, 0.3), Vector2(1.35, -0.6)])
+		k.paint(Color("6fd6fa"), 0.95, 0.15).lit(0.85)
+		r.ribbon(k, [Vector2(-1.0, 0.0), Vector2(1.0, 0.0)])
+		var st := RidePath.of("raft").length / 26.0
+		for i in r.marks(st):
+			var t := r.at(i * st)
+			k.paint(M.WHITE, 0.6, 0.1).push(t * Vector3(sin(i * 2.3) * 0.6, 0.02, 0)).sph(Vector3(0.3, 0.05, 0.13), 8, 4).pop()
+			if r.open or i > 2 and i < 24:
+				k.paint(M.STONE.darkened(0.12 * (i % 3)), 0.15).push(t * Vector3(1.35 if i % 2 else -1.35, 0.15, 0), Vector3(i * 20, i * 50, 0)).rbox(Vector3(0.75, 0.6, 0.65), 0.2).pop(), Callable(), RidePath.of("raft").length / 26.0 * 5.0)
 	# Berg mit Wasserfall
 	k.push(Vector3(0, 0.05, -1.4))
 	k.paint(Color("b0886a"), 0.12).lathe([Vector2(2.6, 0), Vector2(2.2, 0.9), Vector2(1.7, 1.5), Vector2(1.35, 2.7), Vector2(0.8, 3.4), Vector2(0, 3.7)], 11)
@@ -182,9 +183,9 @@ static func _mouse(o: Dictionary) -> void:
 	var k := MeshKit.new()
 	M.queue(k, 7, 6, M.SUN, M.CORAL)
 	_floor(k, 7, 6, Color("fff0c0"))
-	var r := RidePath.of("mouse")
-	r.rails(k, 0.36, M.CORAL, M.CREAM, 0.8)
-	r.posts(k, M.SUN, M.WHITE, 2.1, 1.3, 0.1)
+	var back := RidePath.lay(o, "mouse", k, func(k: MeshKit, r: RidePath) -> void:
+		r.rails(k, 0.36, M.CORAL, M.CREAM, 0.8), func(k: MeshKit, r: RidePath) -> void:
+		r.posts(k, M.SUN, M.WHITE, 2.1, 1.3, 0.1), 6.4)
 	# Käseberg
 	k.push(Vector3(-1.0, 0.05, -2.6))
 	k.paint(Color("ffcf45"), 0.35).push(Vector3(0, 0.0, 0)).prism(PackedVector2Array([Vector2(-3.2, 0), Vector2(-3.2, 1.7), Vector2(3.4, 0.7), Vector2(3.4, 0)]), 3.0).pop()
@@ -226,10 +227,10 @@ static func _train(o: Dictionary) -> void:
 	var k := MeshKit.new()
 	M.queue(k, 7, 6, M.RED, M.LEAF)
 	_floor(k, 7, 6, Color("a9dc7f"))
-	var r := RidePath.of("train")
-	k.paint(M.STONE.lerp(M.CREAM, 0.4), 0.1)
-	r.ribbon(k, [Vector2(-0.62, -0.12), Vector2(-0.45, -0.08), Vector2(0.45, -0.08), Vector2(0.62, -0.12)])
-	r.rails(k, 0.3, Color("8d97b8"), M.WOOD2, 0.6)
+	var back := RidePath.lay(o, "train", k, func(k: MeshKit, r: RidePath) -> void:
+		k.paint(M.STONE.lerp(M.CREAM, 0.4), 0.1)
+		r.ribbon(k, [Vector2(-0.62, -0.12), Vector2(-0.45, -0.08), Vector2(0.45, -0.08), Vector2(0.62, -0.12)])
+		r.rails(k, 0.3, Color("8d97b8"), M.WOOD2, 0.6))
 	# Tunnelberg hinten
 	for x: float in [-1.5, 1.5]:
 		k.paint(Color("8ccf63"), 0.12).push(Vector3(x, 0, -4.9)).lathe([Vector2(1.0, 0), Vector2(1.0, 0.0)], 4).pop()
@@ -295,9 +296,9 @@ static func _cycle(o: Dictionary) -> void:
 	var k := MeshKit.new()
 	M.queue(k, 7, 5, M.SKY, M.PINK)
 	_floor(k, 7, 5, Color("c9eaff"))
-	var r := RidePath.of("cycle")
-	r.rails(k, 0.32, M.PINK, M.WHITE, 0.9)
-	r.posts(k, M.WHITE, M.SKY, 2.4, 1.1, 0.13)
+	var back := RidePath.lay(o, "cycle", k, func(k: MeshKit, r: RidePath) -> void:
+		r.rails(k, 0.32, M.PINK, M.WHITE, 0.9), func(k: MeshKit, r: RidePath) -> void:
+		r.posts(k, M.WHITE, M.SKY, 2.4, 1.1, 0.13), 6.3)
 	# Wolken unter der Bahn
 	for i in 6:
 		var x := -4.0 + i * 1.6

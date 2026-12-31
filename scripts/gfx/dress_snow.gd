@@ -19,7 +19,7 @@ const SKYE := Color("5b8fc4")
 const IRON := Color("56607e")
 const FUR := Color("eef4fb")
 const NAMES := ["hotel_", "staff_cleaner", "staff_mechanic", "staff_guard", "staff_watch", "shop_", "seller_shop_", "toilet_door", "world_gate", "world_fence", "desk_booth", "desk_post", "deco_bench", "deco_lamp", "deco_bin", "deco_flowers", "deco_planter",
-	"ferris_base", "ferris_gondola", "carousel_base", "carousel_snail", "carousel_duck", "carousel_bunny", "cups_base", "cups_cup", "bumper_base", "bumper_car", "slide_base", "train_base", "stage_base", "puppet_base", "fun_base",
+	"ferris_base", "ferris_gondola", "carousel_base", "carousel_snail", "carousel_duck", "carousel_bunny", "cups_base", "cups_cup", "bumper_base", "bumper_car", "slide_base", "train_base", "train_tail", "train_piece", "train_piecehi", "stage_base", "puppet_base", "fun_base",
 	"bob_base", "floe_base", "game_ducks", "game_cans", "game_wheel", "game_rings", "game_whack", "game_race", "game_claw", "held_donut", "toss_donut", "held_fruit", "toss_fruit", "held_cup", "toss_cup"]
 
 
@@ -1007,7 +1007,7 @@ static func _slide(o: Dictionary) -> void:
 
 ## Die übrigen Bahnen: Wiese wird Schnee, Bonbonfarben werden Preiselbeer, Tanne und Eisblau.
 static func _frosty(o: Dictionary) -> void:
-	for id: String in ["train_base", "stage_base", "puppet_base", "fun_base", "game_race", "game_claw", "bumper_base", "carousel_base", "cups_base", "ferris_base"]:
+	for id: String in ["train_base", "train_tail", "train_piece", "train_piecehi", "stage_base", "puppet_base", "fun_base", "game_race", "game_claw", "bumper_base", "carousel_base", "cups_base", "ferris_base"]:
 		var k: MeshKit = o[id]
 		for i in k.c.size():
 			var c := k.c[i]

@@ -45,7 +45,7 @@ static func encode(mark: String, o: Dictionary) -> String:
 
 ## Ein Gebäude in Kurzform: [Art, x, y, Drehung, Stufe, Farbe, Name, Strecke], hinten weggelassen, was normal ist.
 static func one(e: Dictionary, kind: Variant) -> Array:
-	var pts: Array = (e.get("pts", []) as Array).map(func(q: Array) -> Array: return [snappedf(q[0], 0.1), snappedf(q[1], 0.1), snappedf(q[2], 0.1), int(bool(q[3]))])
+	var pts: Array = (e.get("pts", []) as Array).map(func(q: Array) -> Array: return [snappedf(q[0], 0.1), snappedf(q[1], 0.1), snappedf(q[2], 0.1), int(q[3])])
 	if e.has("rooms"):                 # Zimmer von Spukvilla und Lachhaus stehen am Platz der Strecke
 		pts = e.rooms
 	var more := [int(e.get("l", 1)), int(round(float(e.get("h", 0.0)) * 100.0)), str(e.get("n", "")), pts]
@@ -202,4 +202,6 @@ static func _track(c: Coaster, pts: Array) -> void:
 	c.points = []
 	for q: Variant in pts.slice(0, 80):
 		if q is Array and q.size() == 4 and (q[0] is float or q[0] is int) and (q[1] is float or q[1] is int) and (q[2] is float or q[2] is int):
-			c.points.push_back({"p": Vector3(clampf(q[0], -220, 220), clampf(q[1], 0, 60), clampf(q[2], -220, 220)), "loop": bool(int(q[3]) if q[3] is float or q[3] is int else 0)})
+			c.points.push_back({"p": Vector3(clampf(q[0], -220, 220), clampf(q[1], 0, 60), clampf(q[2], -220, 220)), "loop": not c is TrackExtra and bool(int(q[3]) if q[3] is float or q[3] is int else 0)})
+	if c is TrackExtra:
+		TrackExtra.turned(c.points, pts)

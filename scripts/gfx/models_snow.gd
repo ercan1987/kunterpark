@@ -68,20 +68,21 @@ static func _husky(o: Dictionary) -> void:
 	var k := MeshKit.new()
 	W.queue(k, 7, 5, SKYE, CRAN)
 	floor_(k, 7, 5)
-	var r := RidePath.of("husky")
-	r.ribbon(k.paint(SNOW, 0.12), [Vector2(-1.75, -1.35), Vector2(-1.02, 0.20), Vector2(-0.84, 0.26), Vector2(-0.70, 0.20), Vector2(-0.62, 0.0)])
-	r.ribbon(k, [Vector2(0.62, 0.0), Vector2(0.70, 0.20), Vector2(0.84, 0.26), Vector2(1.02, 0.20), Vector2(1.75, -1.35)])
-	r.ribbon(k.paint(ICE2, 0.88), [Vector2(-0.64, 0.01), Vector2(0.64, 0.01)])
-	for g: float in [-1.0, 1.0]:                       # Kufenspuren
-		r.ribbon(k.paint(ICE.lerp(SKYE, 0.2), 0.88), [Vector2(g * 0.30 - 0.035, 0.022), Vector2(g * 0.30 + 0.035, 0.022)])
-	for i in 26:                                       # rot-weiße Pfosten am Rand
-		var t := r.at(r.length * i / 26.0)
-		var side := Vector3(t.basis.x.x, 0, t.basis.x.z).normalized()
-		var g := 1.0 if i % 2 else -1.0
-		for q in 3:
-			k.paint([CRAN, SNOW, CRAN][q], 0.62).push(t.origin + side * g * 0.88 + Vector3(0, 0.20 + q * 0.13, 0)).cyl(0.035, 0.13, 0.0, 6).pop()
+	var back := RidePath.lay(o, "husky", k, func(k: MeshKit, r: RidePath) -> void:
+		r.ribbon(k.paint(SNOW, 0.12), [Vector2(-1.75, -1.35), Vector2(-1.02, 0.20), Vector2(-0.84, 0.26), Vector2(-0.70, 0.20), Vector2(-0.62, 0.0)])
+		r.ribbon(k, [Vector2(0.62, 0.0), Vector2(0.70, 0.20), Vector2(0.84, 0.26), Vector2(1.02, 0.20), Vector2(1.75, -1.35)])
+		r.ribbon(k.paint(ICE2, 0.88), [Vector2(-0.64, 0.01), Vector2(0.64, 0.01)])
+		for g: float in [-1.0, 1.0]:                       # Kufenspuren
+			r.ribbon(k.paint(ICE.lerp(SKYE, 0.2), 0.88), [Vector2(g * 0.30 - 0.035, 0.022), Vector2(g * 0.30 + 0.035, 0.022)])
+		var st := RidePath.of("husky").length / 26.0
+		for i in r.marks(st):                              # rot-weiße Pfosten am Rand
+			var t := r.at(i * st)
+			var side := Vector3(t.basis.x.x, 0, t.basis.x.z).normalized()
+			var g := 1.0 if i % 2 else -1.0
+			for q in 3:
+				k.paint([CRAN, SNOW, CRAN][q], 0.62).push(t.origin + side * g * 0.88 + Vector3(0, 0.20 + q * 0.13, 0)).cyl(0.035, 0.13, 0.0, 6).pop(), Callable(), RidePath.of("husky").length / 26.0 * 4.0)
 	# Zielbogen
-	var s := r.at(4.0)
+	var s := RidePath.of("husky").at(4.0)
 	k.push(s.origin, Vector3(0, rad_to_deg(atan2(s.basis.z.x, s.basis.z.z)), 0))
 	for g: float in [-1.0, 1.0]:
 		for q in 6:
@@ -114,7 +115,7 @@ static func _husky(o: Dictionary) -> void:
 	k.pop()
 	snowman(k, Vector3(-3.4, 0.08, 0.1), 0.62, 0.0, SKYE)
 	for e: Array in [[-2.2, -3.6, 1.0], [-1.6, 0.35, 0.75], [3.2, -2.3, 0.85], [6.4, 1.6, 0.8], [-6.4, -4.2, 1.05], [-0.6, -4.5, 0.7]]:
-		W.fir(k, Vector3(e[0], 0.05, e[1]), e[2])
+		W.fir(back if RidePath.lane("husky", e[0], e[1]) else k, Vector3(e[0], 0.05, e[1]), e[2])
 	o["husky_base"] = k
 	for i in 3:                                        # Schlitten
 		k = MeshKit.new()

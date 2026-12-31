@@ -759,7 +759,7 @@ static func _slide(o: Dictionary) -> void:
 
 ## Die übrigen Bahnen: Zirkusfarben werden Rot, Grün, Gold und Creme.
 static func _tint(o: Dictionary) -> void:
-	for id: String in ["train_base", "stage_base", "puppet_base", "fun_base", "game_race", "game_claw", "bumper_base", "cups_base", "ferris_base", "ferris_wheel", "ferris_wheel2", "ferris_wheel3"]:
+	for id: String in ["train_base", "train_tail", "train_piece", "train_piecehi", "stage_base", "puppet_base", "fun_base", "game_race", "game_claw", "bumper_base", "cups_base", "ferris_base", "ferris_wheel", "ferris_wheel2", "ferris_wheel3"]:
 		if not o.has(id):
 			continue
 		var k: MeshKit = o[id]

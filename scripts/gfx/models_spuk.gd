@@ -89,7 +89,7 @@ static func bench(k: MeshKit, p: Vector3, w: float, c: Color, bar := true) -> vo
 
 ## Krumme Stützen unter der Strecke
 static func props(k: MeshKit, r: RidePath, every: float, skip: Callable) -> void:
-	for j in int(r.length / every):
+	for j in r.marks(every):
 		var p := r.pos(j * every)
 		if p.y < 0.95 or skip.call(p):
 			continue
@@ -411,10 +411,10 @@ static func _ghosttrain(o: Dictionary) -> void:
 	var k := _new(o, "ghosttrain_base")
 	W.queue(k, 7, 6, M.LILAC, M.SUN)
 	floor_(k, 7, 6)
-	var r := RidePath.of("ghosttrain")
-	r.rails(k, 0.30, K.SLIME.darkened(0.2), W.WOOD2, 0.85)
 	var c := Vector3(-0.4, 0.05, -1.35)
-	props(k, r, 2.3, func(p: Vector3) -> bool: return Vector2(p.x - c.x, p.z - c.z).length() < 3.7 and p.y < 2.9)
+	var back := RidePath.lay(o, "ghosttrain", k, func(k: MeshKit, r: RidePath) -> void:
+		r.rails(k, 0.30, K.SLIME.darkened(0.2), W.WOOD2, 0.85), func(k: MeshKit, r: RidePath) -> void:
+		props(k, r, 2.3, func(p: Vector3) -> bool: return not r.open and Vector2(p.x - c.x, p.z - c.z).length() < 3.7 and p.y < 2.9), 5.95)
 	# Riesenkürbis mit zwei Toren: Der Zug fährt links hinein und kommt rechts durch den Mund heraus
 	k.push(c, Vector3(0, 90, 0), Vector3(1.0, 0.92, 1.0) * 3.15)
 	for side in 2:
@@ -491,32 +491,32 @@ static func _slimetub(o: Dictionary) -> void:
 	var k := _new(o, "slimetub_base")
 	W.queue(k, 7, 6, M.LILAC, M.SUN)
 	floor_(k, 7, 6)
-	var r := RidePath.of("slimetub")
-	k.paint(W.WOOD, 0.1)                               # Holzrinne, darin leuchtet der Schleim
-	r.ribbon(k, [Vector2(-0.98, -0.42), Vector2(-0.98, 0.20), Vector2(-0.76, 0.20), Vector2(-0.72, -0.16)])
-	r.ribbon(k, [Vector2(0.72, -0.16), Vector2(0.76, 0.20), Vector2(0.98, 0.20), Vector2(0.98, -0.42), Vector2(-0.98, -0.42)])
-	var first := k.v.size()
-	k.paint(K.SLIME, 0.85, 0.35)
-	r.ribbon(k, [Vector2(-0.74, -0.02), Vector2(0.74, -0.02)])
-	for i in range(first, k.v.size()):
-		var p := k.v[i]
-		k.n[i] = Vector3.UP
-		var q := L.ns(p.x * 1.6 + 3.0, p.z * 1.6 + p.y)
-		k.c[i] = K.SLIME.lerp(Color("dcff9a"), smoothstep(0.45, 0.8, q)).lerp(Color("6fae2e"), smoothstep(0.42, 0.15, q))
-	for j in int(r.length / 1.1):                       # Schleimnasen über den Rand
-		var t := r.at(j * 1.1)
-		var g := 1.0 if j % 2 else -1.0
-		var d := Vector3(t.basis.x.x, 0, t.basis.x.z).normalized() * g
-		var p := t.origin + d * 0.94 + Vector3(0, 0.20, 0)
-		k.paint(K.SLIME, 0.85, 0.3).tube([p - d * 0.14, p + d * 0.10, p + d * 0.12 - Vector3(0, 0.22 + 0.24 * absf(sin(j * 1.9)), 0)], [0.09, 0.10, 0.075], 7)
-	for j in int(r.length / 2.2):
-		var p := r.pos(j * 2.2)
-		if p.y < 1.0:
-			continue
-		for g: float in [-1.0, 1.0]:
-			var t := r.at(j * 2.2)
+	var back := RidePath.lay(o, "slimetub", k, func(k: MeshKit, r: RidePath) -> void:
+		k.paint(W.WOOD, 0.1)                               # Holzrinne, darin leuchtet der Schleim
+		r.ribbon(k, [Vector2(-0.98, -0.42), Vector2(-0.98, 0.20), Vector2(-0.76, 0.20), Vector2(-0.72, -0.16)])
+		r.ribbon(k, [Vector2(0.72, -0.16), Vector2(0.76, 0.20), Vector2(0.98, 0.20), Vector2(0.98, -0.42), Vector2(-0.98, -0.42)])
+		var first := k.v.size()
+		k.paint(K.SLIME, 0.85, 0.35)
+		r.ribbon(k, [Vector2(-0.74, -0.02), Vector2(0.74, -0.02)])
+		for i in range(first, k.v.size()):
+			var p := k.v[i]
+			k.n[i] = Vector3.UP
+			var q := L.ns(p.x * 1.6 + 3.0, p.z * 1.6 + p.y)
+			k.c[i] = K.SLIME.lerp(K.SLIME.lerp(Color("dcff9a"), smoothstep(0.45, 0.8, q)).lerp(Color("6fae2e"), smoothstep(0.42, 0.15, q)), r.calm(p))
+		for j in r.marks(1.1):                       # Schleimnasen über den Rand
+			var t := r.at(j * 1.1)
+			var g := 1.0 if j % 2 else -1.0
 			var d := Vector3(t.basis.x.x, 0, t.basis.x.z).normalized() * g
-			W.beam(k, Vector3(p.x, 0.05, p.z) + d * 0.95, p + d * 0.70 - Vector3(0, 0.40, 0), 0.11, [W.WOOD, W.WOOD2][j % 2])
+			var p := t.origin + d * 0.94 + Vector3(0, 0.20, 0)
+			k.paint(K.SLIME, 0.85, 0.3).tube([p - d * 0.14, p + d * 0.10, p + d * 0.12 - Vector3(0, 0.22 + 0.24 * absf(sin(j * 1.9)), 0)], [0.09, 0.10, 0.075], 7), func(k: MeshKit, r: RidePath) -> void:
+		for j in r.marks(2.2):
+			var p := r.pos(j * 2.2)
+			if p.y < 1.0:
+				continue
+			for g: float in [-1.0, 1.0]:
+				var t := r.at(j * 2.2)
+				var d := Vector3(t.basis.x.x, 0, t.basis.x.z).normalized() * g
+				W.beam(k, Vector3(p.x, 0.05, p.z) + d * 0.95, p + d * 0.70 - Vector3(0, 0.40, 0), 0.11, [W.WOOD, W.WOOD2][j % 2]), 6.6)
 	# Riesenkessel überm Feuer, die Hexenkatze rührt
 	k.push(KETTLE)
 	for i in 8:

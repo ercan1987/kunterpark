@@ -23,7 +23,7 @@ const NAVY := Color("46639f")
 const INK := Color("2f3d63")
 const REEF := [Color("f58d7d"), Color("f8d571"), Color("b39ce8"), Color("77c79c"), Color("f7a6c0"), Color("72cfe0")]
 const NAMES := ["hotel_", "staff_cleaner", "staff_mechanic", "staff_guard", "staff_watch", "shop_", "seller_shop_", "toilet_door", "world_gate", "world_fence", "world_pier", "world_ferry", "world_ship", "out_sail", "desk_booth", "desk_post", "deco_bench", "deco_lamp", "deco_bin", "deco_flowers", "deco_planter",
-	"ferris_base", "ferris_wheel", "ferris_gondola", "cups_base", "cups_cup", "bumper_base", "bumper_car", "slide_base", "train_base", "stage_base", "puppet_base", "fun_base",
+	"ferris_base", "ferris_wheel", "ferris_gondola", "cups_base", "cups_cup", "bumper_base", "bumper_car", "slide_base", "train_base", "train_tail", "train_piece", "train_piecehi", "stage_base", "puppet_base", "fun_base",
 	"game_ducks", "game_cans", "game_wheel", "game_rings", "game_whack", "game_race", "game_claw", "held_ice", "toss_ice", "held_donut", "toss_donut", "held_cup", "toss_cup"]
 
 
@@ -1106,7 +1106,7 @@ static func _slide(o: Dictionary) -> void:
 
 ## Die übrigen Bahnen: Zirkusfarben werden zu Rifffarben.
 static func _tint(o: Dictionary) -> void:
-	for id: String in ["train_base", "stage_base", "puppet_base", "fun_base", "game_race", "game_claw", "bumper_base", "cups_base", "ferris_base", "ferris_wheel", "ferris_wheel2", "ferris_wheel3"]:
+	for id: String in ["train_base", "train_tail", "train_piece", "train_piecehi", "stage_base", "puppet_base", "fun_base", "game_race", "game_claw", "bumper_base", "cups_base", "ferris_base", "ferris_wheel", "ferris_wheel2", "ferris_wheel3"]:
 		if not o.has(id):
 			continue
 		var k: MeshKit = o[id]

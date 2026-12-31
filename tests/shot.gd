@@ -4735,6 +4735,33 @@ func laenger() -> void:
 		main.park.remove(b); print("   gespeichert ", (c2.pts as Array).size(), " übrige Strecken ", main.park.tracks().size(), " niedrige Felder ", main.park.low.size())
 
 
+## Übergang Bahn -> eigene Strecke von nah: free nahtlos <Bahn …> (LAND). nt_<id>_0 von hinten, _1 und _2 die beiden Enden, _3 Mitfahrt am Ende, _4 im Baukasten
+func nahtlos() -> void:
+	H = 1.0 / 30.0
+	road(-8, 30, 47, 30)
+	main.hud.root.visible = false; main.hud._enter_walk(); await get_tree().process_frame; main.rig.set_process(false)
+	for id: String in OS.get_cmdline_user_args().slice(2):
+		var b := main.park.place(id, Vector2i(16, 30 - int(Catalog.item(id).d)), 0, true) as PathRide
+		var e := b.own_track(); main.tools.edit_track(e); seed(5)
+		e.points = CoasterTrack.magic(e); e.rebuild(); print(id, " rot ", e.track.bad_count, " Punkte ", e.points.size())
+		var cam: Camera3D = main.rig.cam; cam.fov = 45
+		var g := e.global_transform; var l := RidePath.leads(id)
+		var eye := func(c: Vector3, off: Vector3) -> void:
+			cam.global_position = g * (c + off); cam.look_at(g * c)
+		eye.call(Vector3(0, 2, -7), Vector3(9, 13, -24)); await shot("nt_%s_4" % id, 3)
+		main.tools.finish_track(); main.hud.show_building(null)
+		var t0 := Time.get_ticks_usec(); e.rebuild(); print("   Neubau ", (Time.get_ticks_usec() - t0) / 1000, " ms, ", int(e.meters()), " m, Punkte im Modell ", e._rail.mesh.surface_get_array_len(0))
+		b.open_back(true); cam.fov = 45
+		eye.call(Vector3(0, 2, -7), Vector3(9, 13, -24)); await shot("nt_%s_0" % id, 3)
+		eye.call(l[0][0], Vector3(7, 4.5, 1.5)); await shot("nt_%s_1" % id, 3)
+		eye.call(l[3][0], Vector3(-7 if not RidePath.CORNER.has(id) else 3.0, 5.5, 1.5 if not RidePath.CORNER.has(id) else -8.0)); await shot("nt_%s_2" % id, 3)
+		b._start(); b.state = Ride.RUN; var t := 0.0
+		while b._s[0] + float(b._c.at) < RidePath.cut(id).x - 1.0: b.run_t = t; b._run(H); t += H
+		var st := b.eye_seat(4 if id in ["train", "drake", "ghosttrain", "toytrain"] else 0); cam.fov = 70
+		cam.global_transform = Transform3D(st.basis, st * b.cam_off).looking_at(st * b.cam_off + st.basis.z * 5.0); await shot("nt_%s_3" % id, 2)
+		main.park.remove(b)
+
+
 func laenger_save() -> void:
 	road(-8, 30, 47, 30); road(-8, 12, 47, 12)
 	var b := main.park.place("flume", Vector2i(16, 24), 0, true) as PathRide; var c := main.park.place("mouse", Vector2i(30, 24), 0, true) as PathRide

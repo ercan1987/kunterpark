@@ -34,8 +34,7 @@ func height() -> float:
 
 ## Hier fährt die Bahn wieder in den Bahnhof.
 func goal() -> Vector3:
-	var xf := t.coaster.global_transform
-	var g := t.coaster.way_in() - (xf.basis * Vector3.RIGHT).normalized() * 6.0
+	var g := t.coaster.way_in() - t.coaster.dir_in() * 6.0
 	return Vector3(g.x, 0, g.z)
 
 
@@ -47,7 +46,7 @@ func closed() -> bool:
 		return true
 	var p := t._last()
 	var g := goal()
-	return Vector2(p.x - g.x, p.z - g.z).length() < 3.2 and t._heading().dot((t.coaster.global_transform.basis * Vector3.RIGHT).normalized()) > 0.6
+	return Vector2(p.x - g.x, p.z - g.z).length() < 3.2 and t._heading().dot(t.coaster.dir_in()) > 0.6
 
 
 func tip() -> Vector3:
@@ -320,7 +319,7 @@ func _show() -> void:
 	_ring.visible = t.tool == BuildTools.TRACK and mode == "draw" and t.coaster.points.size() >= 3 and not closed()
 	if _ring.visible:
 		_ring.position = goal() + Vector3.UP * 0.25
-		_ring.rotation.y = t.coaster.global_rotation.y
+		_ring.rotation.y = atan2(-t.coaster.dir_in().z, t.coaster.dir_in().x)
 		_ring.scale = Vector3.ONE * ((1.18 if near else 1.0) + 0.06 * sin(Time.get_ticks_msec() * 0.006))
 
 

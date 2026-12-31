@@ -492,6 +492,8 @@ func edit_track(c: Coaster) -> void:
 	pen.mode = "draw"
 	pen.level = 1
 	tool = TRACK
+	if c is TrackExtra:
+		c.rebuild()
 	_refresh_handles()
 	rig.follow = null
 	rig.focus = c.position - Vector3(0, 0, 8).rotated(Vector3.UP, c.rotation.y)
@@ -583,7 +585,7 @@ func _keep() -> void:
 ## In welche Richtung geht es am letzten Punkt weiter?
 func _heading() -> Vector3:
 	var pts := coaster.points
-	var out := (coaster.global_transform.basis * Vector3.RIGHT).normalized()
+	var out := coaster.dir_out()
 	if pts.is_empty():
 		return out
 	if pts[-1].has("d"):
@@ -671,8 +673,7 @@ func _lift_free() -> bool:
 
 ## Schöner Bogen zurück in den Bahnhof.
 func _home() -> void:
-	var xf := coaster.global_transform
-	var f := (xf.basis * Vector3.RIGHT).normalized()
+	var f := coaster.dir_in()
 	var goal := coaster.way_in() - f * 7.0
 	goal.y = maxf(maxf(1.6, coaster.floor_y()), coaster.way_in().y + 0.4)
 	var p := _last()
@@ -680,7 +681,7 @@ func _home() -> void:
 	way.y = 0.0
 	# kommt man von vorn, erst einmal außen herum
 	if way.dot(f) < 4.0 and way.length() > 6.0:
-		var back := (xf.basis * Vector3.FORWARD).normalized()
+		var back := Vector3.UP.cross(f)
 		var side := back if (p - goal).dot(back) > -2.0 else -back
 		var off := maxf(8.0, absf((p - goal).dot(back)) * 0.6)
 		_push(Vector3(goal.x, lerpf(p.y, 2.4, 0.6), goal.z) + side * off + f * minf(6.0, -way.dot(f) * 0.5), -f)

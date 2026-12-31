@@ -82,17 +82,17 @@ static func _storm(o: Dictionary) -> void:
 	var k := MeshKit.new()
 	W.queue(k, 7, 6, M.LILAC, M.SUN)
 	floor_(k, 7, 6)
-	var r := RidePath.of("storm")
-	r.rails(k, 0.36, W.GOLD, NIGHT.lightened(0.15), 0.62)
-	for j in int(r.length / 2.4):                      # Säulen mit Wolkenfuß
-		var p := r.pos(j * 2.4 + 0.3)
-		if p.y < 0.9:
-			continue
-		k.paint([NIGHT.lightened(0.30), W.LILA][j % 2], 0.4).push(Vector3(p.x, 0, p.z)).cyl(0.11, p.y - 0.12, 0.01, 9).pop()
-		if j % 2 == 0:
-			W.cloud(k, Vector3(p.x, 0.02, p.z), Vector3(0.9, 0.5, 0.9), 5, W.PUFF, 8)
-		else:
-			k.paint(W.GOLD, 0.7).push(Vector3(p.x, p.y * 0.5, p.z)).torus(0.14, 0.045, 11, 5).pop()
+	var back := RidePath.lay(o, "storm", k, func(k: MeshKit, r: RidePath) -> void:
+		r.rails(k, 0.36, W.GOLD, NIGHT.lightened(0.15), 0.62), func(k: MeshKit, r: RidePath) -> void:
+		for j in r.marks(2.4, 0.3):                        # Säulen mit Wolkenfuß
+			var p := r.pos(j * 2.4 + 0.3)
+			if p.y < 0.9:
+				continue
+			k.paint([NIGHT.lightened(0.30), W.LILA][j % 2], 0.4).push(Vector3(p.x, 0, p.z)).cyl(0.11, p.y - 0.12, 0.01, 9).pop()
+			if j % 2 == 0:
+				W.cloud(k, Vector3(p.x, 0.02, p.z), Vector3(0.9, 0.5, 0.9), 5, W.PUFF, 8)
+			else:
+				k.paint(W.GOLD, 0.7).push(Vector3(p.x, p.y * 0.5, p.z)).torus(0.14, 0.045, 11, 5).pop(), 6.2)
 	thunder(k, FLASH[0], 1.25, 24.0)
 	thunder(k, FLASH[1], 1.35, -10.0, false)
 	thunder(k, FLASH[2], 1.0, -26.0)
@@ -104,7 +104,7 @@ static func _storm(o: Dictionary) -> void:
 		var p := c + Vector3(sin(i * 2.4) * 0.85, -0.55 - 0.55 * fposmod(i * 0.37, 1.0) - 0.2, cos(i * 1.7) * 0.45)
 		k.paint(W.SKYB, 0.95, 0.2).push(p).lathe([Vector2(0, -0.10), Vector2(0.075, -0.03), Vector2(0.055, 0.05), Vector2(0, 0.16)], 7).pop()
 	for g: float in [-1.0, 1.0]:                       # Blitztor vorn
-		var s := r.at(5.4)
+		var s := RidePath.of("storm").at(5.4)
 		k.push(Vector3(s.origin.x, 0, s.origin.z), Vector3(0, rad_to_deg(atan2(s.basis.z.x, s.basis.z.z)), 0))
 		bolt(k, Vector3(g * 1.12, 1.75, 0), 1.30, W.GOLD, Vector3(0, 0, g * -6))
 		W.cloud(k, Vector3(g * 1.12, 0.02, 0), Vector3(1.1, 0.55, 0.9), 6, W.PUFF, 9)
@@ -144,15 +144,16 @@ static func _drake(o: Dictionary) -> void:
 	var k := MeshKit.new()
 	W.queue(k, 7, 6, M.LEAF, M.PINK)
 	floor_(k, 7, 6)
-	var r := RidePath.of("drake")
-	for i in int(r.length / 0.62):                     # Wolkenstraße unter dem Drachen
-		var p := r.pos(i * 0.62)
-		k.paint(W.PUFF.lerp([W.ROSE, W.SKYB, W.BUTTER][(i / 3) % 3], 0.22), 0.06).push(p + Vector3(0.10 * sin(i * 2.1), -0.42, 0.10 * cos(i * 1.7))).sph(Vector3(0.62, 0.24, 0.60), 10, 6).pop()
-	for i in 16:
-		var t := r.at(r.length * i / 16.0)
-		if t.origin.y > 1.3:
-			for g: float in [-1.0, 1.0]:
-				W.star(k, t.origin + t.basis.x * g * 0.78 + Vector3(0, -0.28, 0), 0.13, W.GOLD, i * 30.0, 0.6)
+	var back := RidePath.lay(o, "drake", k, func(k: MeshKit, r: RidePath) -> void:
+		for i in r.marks(0.62):                     # Wolkenstraße unter dem Drachen
+			var p := r.pos(i * 0.62)
+			k.paint(W.PUFF.lerp([W.ROSE, W.SKYB, W.BUTTER][(i / 3) % 3], 0.22), 0.06).push(p + Vector3(0.10 * sin(i * 2.1), -0.42, 0.10 * cos(i * 1.7))).sph(Vector3(0.62, 0.24, 0.60), 10, 6).pop()
+		var st := RidePath.of("drake").length / 16.0
+		for i in r.marks(st):
+			var t := r.at(i * st)
+			if r.open or t.origin.y > 1.3:
+				for g: float in [-1.0, 1.0]:
+					W.star(k, t.origin + t.basis.x * g * 0.78 + Vector3(0, -0.28, 0), 0.13, W.GOLD, i * 30.0, 0.6), Callable(), 6.2)
 	# Drachenburg auf dem Wolkenberg
 	k.push(Vector3(0, 0, -1.2))
 	for e: Array in [[0.0, 0.0, 0.0, 4.6, 1.2], [-0.5, 0.75, 0.1, 3.3, 1.1], [0.4, 1.4, -0.1, 2.4, 0.95]]:

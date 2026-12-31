@@ -169,14 +169,15 @@ static func _pyramid(o: Dictionary) -> void:
 			k._grid(first, 2, 2)
 		k.pop()
 	# Gleis
-	r.ribbon(k.paint(BRICK.darkened(0.18), 0.1), [Vector2(-0.34, -0.10), Vector2(0.34, -0.10)], 2)
-	r.rails(k, 0.36, F.GOLD, F.TIMBER.darkened(0.1), 0.62)
-	for j in int(r.length / 2.5):
-		var q := r.pos(j * 2.5)
-		if q.y > 1.0:
-			k.paint(STONE, 0.2).push(Vector3(q.x, 0, q.z)).lathe([Vector2(0.20, 0), Vector2(0.20, 0.14), Vector2(0.12, 0.22), Vector2(0.11, q.y - 0.12)], 9).pop()
-			for i in 2:
-				k.paint(RUBY, 0.4).push(Vector3(q.x, q.y * (0.4 + i * 0.35), q.z)).cyl(0.145, 0.22, 0.02, 9).pop()
+	var back := RidePath.lay(o, "pyramid", k, func(k: MeshKit, r: RidePath) -> void:
+		r.ribbon(k.paint(BRICK.darkened(0.18), 0.1), [Vector2(-0.34, -0.10), Vector2(0.34, -0.10)], 2)
+		r.rails(k, 0.36, F.GOLD, F.TIMBER.darkened(0.1), 0.62), func(k: MeshKit, r: RidePath) -> void:
+		for j in r.marks(2.5):
+			var q := r.pos(j * 2.5)
+			if q.y > 1.0:
+				k.paint(STONE, 0.2).push(Vector3(q.x, 0, q.z)).lathe([Vector2(0.20, 0), Vector2(0.20, 0.14), Vector2(0.12, 0.22), Vector2(0.11, q.y - 0.12)], 9).pop()
+				for i in 2:
+					k.paint(RUBY, 0.4).push(Vector3(q.x, q.y * (0.4 + i * 0.35), q.z)).cyl(0.145, 0.22, 0.02, 9).pop(), 6.2)
 	# Schauseite: verschlossenes Tor mit Auge, Katzen, Palmen, Fackeln
 	var z := PYR.z + half(0.6) + 0.12
 	k.push(Vector3(0, 0, z))
@@ -191,7 +192,7 @@ static func _pyramid(o: Dictionary) -> void:
 	k.pop()
 	for g: float in [-1.0, 1.0]:
 		_cat(k, Vector3(g * 2.1, 0.06, z + 0.16), 0.66, 0)
-		G._palm(k, Vector3(g * 6.4, 0, -5.2), 3.2, 0.5, 90 + g * 90)
+		G._palm(back, Vector3(g * 6.4, 0, -5.2), 3.2, 0.5, 90 + g * 90)
 		_torch(k, Vector3(g * 1.5, 0.08, z + 0.42), 1.0)
 	o["pyramid_base"] = k
 	for ci in 3:

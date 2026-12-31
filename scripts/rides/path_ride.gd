@@ -86,6 +86,7 @@ var _goal := 0.0
 var _hit := 0.0
 var hits := 0
 var _roll := 0.0
+var _tail: MeshInstance3D           ## das hintere Gleisstück, macht einer eigenen Strecke Platz
 var extra: TrackExtra               ## eigene Zusatzstrecke, siehe TrackExtra
 var _go := 0.0                     ## 0..1, blendet Flüge und Wellen ein
 
@@ -106,6 +107,8 @@ func _build() -> void:
 		cam_off = Vector3(0, 1.5, -0.62)
 	snap = {"train": Vector3(2.1, 1.7, 1.7), "raft": Vector3(0.2, 2.2, 1.7)}.get(id, snap)
 	part(id + "_base")
+	if TrackExtra.fits(id):
+		_tail = part(id + "_tail")
 	for i: int in _c.n:
 		var n := Node3D.new()
 		add_child(n)
@@ -282,10 +285,19 @@ func own_track() -> TrackExtra:
 	return extra
 
 
+## Hinten auftrennen oder wieder schließen.
+func open_back(on: bool) -> void:
+	if _tail:
+		_tail.visible = not on
+	if extra:
+		extra.show_rail(on)
+
+
 ## Ab jetzt mit oder ohne Umweg über die Zusatzstrecke.
 func reroute() -> void:
 	evacuate()
 	var on := extra != null and extra.finished_track and extra.points.size() > 2
+	open_back(on)
 	_path = RidePath.with(id, extra.line()) if on else RidePath.of(id)
 	fun = float(def.fun) + (minf(12.0, extra.meters() * 0.1) + extra.track.fun * 0.16 if on else 0.0)
 	thrill = clampf(float(def.thrill) + (extra.track.max_h * 0.008 + extra.track.drops * 0.02 if on else 0.0), 0.0, 1.0)
@@ -438,7 +450,7 @@ func _idle(dt: float) -> void:
 func to_dict() -> Dictionary:
 	var d := super()
 	if extra and not extra.points.is_empty():
-		d["pts"] = extra.points.map(func(q: Dictionary) -> Array: return [q.p.x, q.p.y, q.p.z, q.loop])
+		d["pts"] = extra.points.map(func(q: Dictionary) -> Array: return [q.p.x, q.p.y, q.p.z, 2])      # 2: seit die Bahn hinten offen ist
 		d["paid"] = extra.paid
 	return d
 
@@ -450,4 +462,5 @@ func from_dict(d: Dictionary) -> void:
 		extra.points = []
 		for q: Array in d.pts:
 			extra.points.push_back({"p": Vector3(q[0], q[1], q[2]), "loop": false})
+		TrackExtra.turned(extra.points, d.pts)
 		extra.paid = int(d.get("paid", 0))

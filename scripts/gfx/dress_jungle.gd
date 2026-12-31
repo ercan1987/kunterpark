@@ -21,7 +21,7 @@ const RIVER := Color("3fb3a6")
 const DARK := Color("34402f")
 const APE_SCARF := [Color("e35d84"), Color("3fb3a6"), Color("f6c545")]
 const NAMES := ["hotel_", "staff_cleaner", "staff_mechanic", "staff_guard", "staff_watch", "shop_", "seller_shop_", "toilet_door", "world_gate", "world_fence", "desk_booth", "desk_post", "deco_bench", "deco_lamp", "deco_bin", "deco_flowers", "deco_planter",
-	"ferris_base", "ferris_wheel", "ferris_gondola", "carousel_base", "carousel_spin", "carousel_snail", "carousel_duck", "carousel_bunny", "cups_base", "cups_cup", "bumper_base", "bumper_car", "slide_base", "train_base", "stage_base", "puppet_base", "fun_base",
+	"ferris_base", "ferris_wheel", "ferris_gondola", "carousel_base", "carousel_spin", "carousel_snail", "carousel_duck", "carousel_bunny", "cups_base", "cups_cup", "bumper_base", "bumper_car", "slide_base", "train_base", "train_tail", "train_piece", "train_piecehi", "stage_base", "puppet_base", "fun_base",
 	"zip_base", "lily_base", "game_ducks", "game_cans", "game_wheel", "game_rings", "game_whack", "game_race", "game_claw", "held_fruit", "toss_fruit", "held_cup", "toss_cup"]
 
 
@@ -945,7 +945,7 @@ static func _slide(o: Dictionary) -> void:
 
 ## Die übrigen Bahnen: Zirkusfarben werden Blatt, Holz, Blüte und Flusstürkis.
 static func _wild(o: Dictionary) -> void:
-	for id: String in ["train_base", "stage_base", "puppet_base", "fun_base", "game_race", "game_claw", "bumper_base", "carousel_base", "carousel_spin", "cups_base", "ferris_base", "ferris_wheel", "ferris_wheel2", "ferris_wheel3", "carousel_spin2", "carousel_spin3"]:
+	for id: String in ["train_base", "train_tail", "train_piece", "train_piecehi", "stage_base", "puppet_base", "fun_base", "game_race", "game_claw", "bumper_base", "carousel_base", "carousel_spin", "cups_base", "ferris_base", "ferris_wheel", "ferris_wheel2", "ferris_wheel3", "carousel_spin2", "carousel_spin3"]:
 		if not o.has(id):
 			continue
 		var k: MeshKit = o[id]

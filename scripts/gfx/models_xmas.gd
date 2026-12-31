@@ -93,7 +93,7 @@ static func bench(k: MeshKit, p: Vector3, w: float, c: Color, bar := true) -> vo
 
 ## Zuckerstangen als Stützen unter der Strecke
 static func props(k: MeshKit, r: RidePath, every: float, skip: Callable) -> void:
-	for j in int(r.length / every):
+	for j in r.marks(every):
 		var p := r.pos(j * every)
 		if p.y < 0.95 or skip.call(p):
 			continue
@@ -438,10 +438,10 @@ static func _toytrain(o: Dictionary) -> void:
 	var k := _new(o, "toytrain_base")
 	D.queue(k, 7, 6, M.CORAL, M.SUN)
 	floor_(k, 7, 6)
-	var r := RidePath.of("toytrain")
-	r.rails(k, 0.30, X.RED, D.WOOD, 0.85)
 	var c := Vector3(-0.3, 0.05, -1.2)
-	props(k, r, 2.3, func(p: Vector3) -> bool: return absf(p.x - c.x) < 3.0 and absf(p.z - c.z) < 1.9 and p.y < 3.2)
+	var back := RidePath.lay(o, "toytrain", k, func(k: MeshKit, r: RidePath) -> void:
+		r.rails(k, 0.30, X.RED, D.WOOD, 0.85), func(k: MeshKit, r: RidePath) -> void:
+		props(k, r, 2.3, func(p: Vector3) -> bool: return not r.open and absf(p.x - c.x) < 3.0 and absf(p.z - c.z) < 1.9 and p.y < 3.2), 5.95)
 	k.push(c)                                               # Tunnel durch ein Riesenpaket, darauf und daneben der Geschenkeberg
 	var lo := Vector3(2.5, 0, 1.65)
 	for g: float in [-1.0, 1.0]:
@@ -512,31 +512,31 @@ static func _cocoaride(o: Dictionary) -> void:
 	var k := _new(o, "cocoaride_base")
 	D.queue(k, 7, 6, M.CORAL, M.SUN)
 	floor_(k, 7, 6)
-	var r := RidePath.of("cocoaride")
-	k.paint(D.WOOD, 0.1)                                      # Rinne aus Lebkuchen, darin warmer Kakao
-	r.ribbon(k, [Vector2(-0.98, -0.42), Vector2(-0.98, 0.20), Vector2(-0.76, 0.20), Vector2(-0.72, -0.16)])
-	r.ribbon(k, [Vector2(0.72, -0.16), Vector2(0.76, 0.20), Vector2(0.98, 0.20), Vector2(0.98, -0.42), Vector2(-0.98, -0.42)])
-	var first := k.v.size()
-	k.paint(X.COCOA, 0.85, 0.10)
-	r.ribbon(k, [Vector2(-0.74, -0.02), Vector2(0.74, -0.02)])
-	for i in range(first, k.v.size()):
-		var p := k.v[i]
-		k.n[i] = Vector3.UP
-		var q := W.ns(p.x * 1.6 + 3.0, p.z * 1.6 + p.y)
-		k.c[i] = Color("a86f48").lerp(Color("e8c4a0"), smoothstep(0.55, 0.85, q)).lerp(Color("8a5636"), smoothstep(0.42, 0.15, q))
-	for j in int(r.length / 0.62):                             # Zuckergussnasen auf dem Rand
-		var t := r.at(j * 0.62)
-		for g: float in [-1.0, 1.0]:
-			var d := Vector3(t.basis.x.x, 0, t.basis.x.z).normalized() * g
-			X.ell(k, t.origin + d * 0.90 + Vector3(0, 0.19 - 0.04 * (j % 2), 0), Vector3(0.20, 0.09 + 0.05 * (j % 2), 0.36), X.ICING, Vector3(0, rad_to_deg(atan2(d.x, d.z)) + 90.0, 0), 7, 0.3)
-	for j in int(r.length / 2.2):
-		var p := r.pos(j * 2.2)
-		if p.y < 1.0:
-			continue
-		var t := r.at(j * 2.2)
-		for g: float in [-1.0, 1.0]:
-			var d := Vector3(t.basis.x.x, 0, t.basis.x.z).normalized() * g
-			D.beam(k, Vector3(p.x, 0.05, p.z) + d * 0.95, p + d * 0.70 - Vector3(0, 0.40, 0), 0.10, [X.RED, X.GREEN][j % 2])
+	var back := RidePath.lay(o, "cocoaride", k, func(k: MeshKit, r: RidePath) -> void:
+		k.paint(D.WOOD, 0.1)                                      # Rinne aus Lebkuchen, darin warmer Kakao
+		r.ribbon(k, [Vector2(-0.98, -0.42), Vector2(-0.98, 0.20), Vector2(-0.76, 0.20), Vector2(-0.72, -0.16)])
+		r.ribbon(k, [Vector2(0.72, -0.16), Vector2(0.76, 0.20), Vector2(0.98, 0.20), Vector2(0.98, -0.42), Vector2(-0.98, -0.42)])
+		var first := k.v.size()
+		k.paint(X.COCOA, 0.85, 0.10)
+		r.ribbon(k, [Vector2(-0.74, -0.02), Vector2(0.74, -0.02)])
+		for i in range(first, k.v.size()):
+			var p := k.v[i]
+			k.n[i] = Vector3.UP
+			var q := W.ns(p.x * 1.6 + 3.0, p.z * 1.6 + p.y)
+			k.c[i] = Color("a86f48").lerp(Color("a86f48").lerp(Color("e8c4a0"), smoothstep(0.55, 0.85, q)).lerp(Color("8a5636"), smoothstep(0.42, 0.15, q)), r.calm(p))
+		for j in r.marks(0.62):                             # Zuckergussnasen auf dem Rand
+			var t := r.at(j * 0.62)
+			for g: float in [-1.0, 1.0]:
+				var d := Vector3(t.basis.x.x, 0, t.basis.x.z).normalized() * g
+				X.ell(k, t.origin + d * 0.90 + Vector3(0, 0.19 - 0.04 * (j % 2), 0), Vector3(0.20, 0.09 + 0.05 * (j % 2), 0.36), X.ICING, Vector3(0, rad_to_deg(atan2(d.x, d.z)) + 90.0, 0), 7, 0.3), func(k: MeshKit, r: RidePath) -> void:
+		for j in r.marks(2.2):
+			var p := r.pos(j * 2.2)
+			if p.y < 1.0:
+				continue
+			var t := r.at(j * 2.2)
+			for g: float in [-1.0, 1.0]:
+				var d := Vector3(t.basis.x.x, 0, t.basis.x.z).normalized() * g
+				D.beam(k, Vector3(p.x, 0.05, p.z) + d * 0.95, p + d * 0.70 - Vector3(0, 0.40, 0), 0.10, [X.RED, X.GREEN][j % 2]), 6.2)
 	k.push(MUG)                                               # Riesenbecher mit Sahnehaube
 	X.mug(k, Vector3.ZERO, 1.65, X.RED, 2.9)
 	X.striped(k, [Vector3(0.5, 2.4, -0.7), Vector3(0.9, 3.8, -1.0), Vector3(1.3, 5.0, -1.3)], 0.13)

@@ -76,6 +76,15 @@ func way_in() -> Vector3:
 	return CoasterTrack.entry(global_transform, float(skin().get("y", CoasterTrack.TRACK_Y)))
 
 
+## Fahrtrichtung an diesen beiden Stellen.
+func dir_out() -> Vector3:
+	return (global_transform.basis * Vector3.RIGHT).normalized()
+
+
+func dir_in() -> Vector3:
+	return dir_out()
+
+
 ## Nach dem Bauen, auch nach dem Abbrechen.
 func settled() -> void:
 	pass

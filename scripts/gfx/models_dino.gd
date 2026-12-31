@@ -73,7 +73,7 @@ static func bench(k: MeshKit, p: Vector3, w: float, c: Color, bar := true) -> vo
 
 ## Pfosten aus Stämmen mit Seil unter der Strecke
 static func props(k: MeshKit, r: RidePath, every: float, skip: Callable) -> void:
-	for j in int(r.length / every):
+	for j in r.marks(every):
 		var p := r.pos(j * every)
 		if p.y < 0.95 or skip.call(p):
 			continue
@@ -111,9 +111,9 @@ static func _trex(o: Dictionary) -> void:
 	var k := MeshKit.new()
 	W.queue(k, 7, 6, M.CORAL, M.SUN)
 	floor_(k, 7, 6)
-	var r := RidePath.of("trex")
-	r.rails(k, 0.30, W.RUST, W.WOOD2, 0.85)
-	props(k, r, 2.4, func(p: Vector3) -> bool: return absf(p.x) < 4.6 and p.z > -2.8 and p.z < 1.0 and p.y < 2.6)
+	var back := RidePath.lay(o, "trex", k, func(k: MeshKit, r: RidePath) -> void:
+		r.rails(k, 0.30, W.RUST, W.WOOD2, 0.85), func(k: MeshKit, r: RidePath) -> void:
+		props(k, r, 2.4, func(p: Vector3) -> bool: return not r.open and absf(p.x) < 4.6 and p.z > -2.8 and p.z < 1.0 and p.y < 2.6), 5.95)
 	var c := K.RUST
 	k.push(Vector3(0, 0, MID))
 	# Rumpf: hohl, der Zug fährt hinten unter dem Schwanz hinein und vorn aus dem Maul heraus
@@ -525,30 +525,31 @@ static func _lavaboat(o: Dictionary) -> void:
 	floor_(k, 7, 6, Color("a8765a"))
 	var r := RidePath.of("lavaboat")
 	# Rinne aus dunklem Stein, innen glüht es
-	k.paint(Color("6d6070"), 0.1)
-	r.ribbon(k, [Vector2(-0.98, -0.42), Vector2(-0.98, 0.20), Vector2(-0.74, 0.20), Vector2(-0.70, -0.16)])
-	r.ribbon(k, [Vector2(0.70, -0.16), Vector2(0.74, 0.20), Vector2(0.98, 0.20), Vector2(0.98, -0.42), Vector2(-0.98, -0.42)])
-	var first := k.v.size()
-	k.paint(W.LAVA, 0.5, 0.75)
-	r.ribbon(k, [Vector2(-0.72, -0.02), Vector2(0.72, -0.02)])
-	for i in range(first, k.v.size()):
-		var p := k.v[i]
-		k.v[i] = p
-		k.n[i] = Vector3.UP
-		var q := L.ns(p.x * 1.6 + 3.0, p.z * 1.6 + p.y)
-		k.c[i] = W.LAVA.lerp(W.GLOW, smoothstep(0.45, 0.8, q)).lerp(Color("c93a1a"), smoothstep(0.42, 0.15, q))
-	for j in int(r.length / 0.62):                     # Findlinge auf dem Rand
-		var t := r.at(j * 0.62)
-		for g: float in [-1.0, 1.0]:
-			if (j + int(g > 0)) % 3 == 0:
-				W.rock(k, t.origin + Vector3(t.basis.x.x, 0, t.basis.x.z).normalized() * g * 0.88 + Vector3(0, 0.18, 0), Vector3(0.24, 0.17, 0.22), j + g, [Color("7d6f78"), Color("95858a"), W.ROCK2][j % 3], false)
-	for j in int(r.length / 2.6):
-		var p := r.pos(j * 2.6)
-		if p.y < 1.2 or Vector2(p.x - CRATER.x, p.z - CRATER.z).length() < 3.2:
-			continue
-		var n := int(p.y / 0.62)
-		for i in n:
-			W.rock(k, Vector3(p.x, 0.26 + i * (p.y - 0.55) / n, p.z), Vector3(0.46, 0.38, 0.44) * (1.12 - 0.22 * i / n), i + j, [Color("7d6f78"), W.ROCK2, Color("95858a")][i % 3], i == 0)
+	var back := RidePath.lay(o, "lavaboat", k, func(k: MeshKit, r: RidePath) -> void:
+		k.paint(Color("6d6070"), 0.1)
+		r.ribbon(k, [Vector2(-0.98, -0.42), Vector2(-0.98, 0.20), Vector2(-0.74, 0.20), Vector2(-0.70, -0.16)])
+		r.ribbon(k, [Vector2(0.70, -0.16), Vector2(0.74, 0.20), Vector2(0.98, 0.20), Vector2(0.98, -0.42), Vector2(-0.98, -0.42)])
+		var first := k.v.size()
+		k.paint(W.LAVA, 0.5, 0.75)
+		r.ribbon(k, [Vector2(-0.72, -0.02), Vector2(0.72, -0.02)])
+		for i in range(first, k.v.size()):
+			var p := k.v[i]
+			k.v[i] = p
+			k.n[i] = Vector3.UP
+			var q := L.ns(p.x * 1.6 + 3.0, p.z * 1.6 + p.y)
+			k.c[i] = W.LAVA.lerp(W.LAVA.lerp(W.GLOW, smoothstep(0.45, 0.8, q)).lerp(Color("c93a1a"), smoothstep(0.42, 0.15, q)), r.calm(p))
+		for j in r.marks(0.62):                     # Findlinge auf dem Rand
+			var t := r.at(j * 0.62)
+			for g: float in [-1.0, 1.0]:
+				if (j + int(g > 0)) % 3 == 0:
+					W.rock(k, t.origin + Vector3(t.basis.x.x, 0, t.basis.x.z).normalized() * g * 0.88 + Vector3(0, 0.18, 0), Vector3(0.24, 0.17, 0.22), j + g, [Color("7d6f78"), Color("95858a"), W.ROCK2][j % 3], false), func(k: MeshKit, r: RidePath) -> void:
+		for j in r.marks(2.6):
+			var p := r.pos(j * 2.6)
+			if p.y < 1.2 or not r.open and Vector2(p.x - CRATER.x, p.z - CRATER.z).length() < 3.2:
+				continue
+			var n := int(p.y / 0.62)
+			for i in n:
+				W.rock(k, Vector3(p.x, 0.26 + i * (p.y - 0.55) / n, p.z), Vector3(0.46, 0.38, 0.44) * (1.12 - 0.22 * i / n), i + j, [Color("7d6f78"), W.ROCK2, Color("95858a")][i % 3], i == 0), 6.2)
 	# Vulkan
 	k.push(CRATER)
 	L.sheet(k, 56, 20, func(u: float, w: float) -> Vector3:
@@ -618,31 +619,36 @@ static func _raptors(o: Dictionary) -> void:
 	W.queue(k, 7, 5, M.SKY, M.CORAL)
 	floor_(k, 7, 5, Color("9db25a"))
 	var r := RidePath.of("raptors")
-	k.paint(Color("e6b782"), 0.05)                     # Sandpiste
-	r.ribbon(k, [Vector2(-0.88, -0.12), Vector2(-0.82, -0.015), Vector2(0.82, -0.015), Vector2(0.88, -0.12)])
-	k.paint(W.ROCK2, 0.05)
-	r.ribbon(k, [Vector2(-1.02, -0.95), Vector2(-0.88, -0.12)])
-	r.ribbon(k, [Vector2(0.88, -0.12), Vector2(1.02, -0.95)])
-	for j in int(r.length / 0.9):                      # Trittspuren und Kiesel
-		var t := r.at(j * 0.9)
-		k.push(t.origin + Vector3(0, 0.0, 0), Vector3(rad_to_deg(asin(clampf(-t.basis.z.y, -1, 1))), rad_to_deg(atan2(t.basis.z.x, t.basis.z.z)), 0))
-		K.track(k, Vector3(0.30 * (1 if j % 2 else -1), 0.0, 0), 0.42, 0.0, Color("b07e54"))
-		k.pop()
-		var side := Vector3(t.basis.x.x, 0, t.basis.x.z).normalized() * (1.0 if j % 2 else -1.0)
-		W.rock(k, t.origin + side * 0.94 + Vector3(0, -0.04, 0), Vector3(0.21, 0.15, 0.19), j, [W.ROCK, W.ROCK3, W.ROCK2][j % 3], j % 3 == 0)
+	var back := RidePath.lay(o, "raptors", k, func(k: MeshKit, r: RidePath) -> void:
+		k.paint(Color("e6b782"), 0.05)                     # Sandpiste
+		r.ribbon(k, [Vector2(-0.88, -0.12), Vector2(-0.82, -0.015), Vector2(0.82, -0.015), Vector2(0.88, -0.12)])
+		k.paint(W.ROCK2, 0.05)
+		r.ribbon(k, [Vector2(-1.02, -0.95), Vector2(-0.88, -0.12)])
+		r.ribbon(k, [Vector2(0.88, -0.12), Vector2(1.02, -0.95)])
+		for j in r.marks(0.9):                      # Trittspuren und Kiesel
+			var t := r.at(j * 0.9)
+			k.push(t.origin + Vector3(0, 0.0, 0), Vector3(rad_to_deg(asin(clampf(-t.basis.z.y, -1, 1))), rad_to_deg(atan2(t.basis.z.x, t.basis.z.z)), 0))
+			K.track(k, Vector3(0.30 * (1 if j % 2 else -1), 0.0, 0), 0.42, 0.0, Color("b07e54"))
+			k.pop()
+			var side := Vector3(t.basis.x.x, 0, t.basis.x.z).normalized() * (1.0 if j % 2 else -1.0)
+			W.rock(k, t.origin + side * 0.94 + Vector3(0, -0.04, 0), Vector3(0.21, 0.15, 0.19), j, [W.ROCK, W.ROCK3, W.ROCK2][j % 3], j % 3 == 0), Callable(), 5.4)
+	var front := k
 	for e: Array in [[4.9, -3.2, 40.0, 3.3], [-4.7, -3.45, -50.0, 3.2]]:      # Rippenbögen über der Strecke
-		var p := r.pos(_closest(r, Vector3(e[0], 0, e[1])))
-		var f := r.at(_closest(r, Vector3(e[0], 0, e[1])))
+		var at := _closest(r, Vector3(e[0], 0, e[1]))
+		k = front if at < RidePath.cut("raptors").x or at > RidePath.cut("raptors").y else back
+		var p := r.pos(at)
+		var f := r.at(at)
 		k.push(Vector3(p.x, p.y - 0.4, p.z), Vector3(0, rad_to_deg(atan2(f.basis.z.x, f.basis.z.z)), 0))
 		for q in 3:
 			rib(k, (q - 1) * 0.76, 1.42, float(e[3]) - 0.1 * q + 0.5, 0.115, K.BONE.darkened(0.04 * q), -0.5)
 			K.ell(k, Vector3(0, float(e[3]) - 0.1 * q, (q - 1) * 0.72), Vector3(0.24, 0.20, 0.27), K.BONE, Vector3.ZERO, 9, 0.2)
 		k.pop()
+	k = front
 	K.nest(k, Vector3(2.4, 0.08, -1.0), 1.15, 32)      # Nest in der Innenkurve mit drei Zuschauern
 	for i in 3:
 		K.hatchling(k, Vector3(1.95 + i * 0.45, 0.20, -0.95 + 0.25 * (i % 2)), 0.62, [K.SKY, K.ROSE, K.LEAF][i], i != 1, [K.RUST, K.TEAL, K.SUN][i])
 	for e: Array in [[-2.8, -0.2, 1.0], [0.4, -3.9, 1.0], [6.2, -4.2, 1.1], [-6.2, 1.9, 0.8], [2.6, -2.6, 0.9]]:
-		W.fern(k, Vector3(e[0], 0.10, e[1]), e[2], W.FERN, 8)
+		W.fern(back if RidePath.lane("raptors", e[0], e[1]) else k, Vector3(e[0], 0.10, e[1]), e[2], W.FERN, 8)
 	k.push(Vector3(-2.3, 0.08, -3.9), Vector3(0, 60, 0), Vector3.ONE * 0.95)
 	K.stego(k, K.LEAF)
 	k.pop()
