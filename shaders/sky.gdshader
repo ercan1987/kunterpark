@@ -49,6 +49,14 @@ void sky() {
 		c = mix(c, mix(horizon, vec3(1.0, 0.80, 0.56), 0.5), (0.25 + 0.55 * hz) * smoothstep(0.65, 0.02, h) * (1.0 - night * 0.75));
 		c += vec3(1.0, 0.34, 0.10) * pow(max(0.0, -EYEDIR.z), 5.0) * smoothstep(0.42, 0.0, h) * mix(0.16, 0.42, night);
 	}
+	if (biome == 7) {   // Halloween: lila Schleierwolken mit orangem Rand, erste Sterne schon am Tag
+		vec2 q = EYEDIR.xz / (h + 0.26);
+		float hz = puff(q * vec2(0.35, 0.8) + 5.0);
+		c = mix(c, mix(vec3(0.72, 0.50, 0.86), vec3(1.0, 0.68, 0.42), smoothstep(0.35, 0.02, h)), 0.60 * smoothstep(0.35, 0.8, hz) * smoothstep(0.02, 0.10, h) * (1.0 - night * 0.6));
+		c = mix(c, horizon, 0.45 * smoothstep(0.30, 0.0, h) * (1.0 - night * 0.7));
+		vec3 sq = EYEDIR * 60.0; float st = hash(floor(sq));
+		c += vec3(1.0, 0.92, 0.70) * step(0.988, st) * smoothstep(0.34, 0.06, length(fract(sq) - 0.5)) * smoothstep(0.18, 0.5, h) * (0.45 + 0.35 * sin(TIME * 2.0 + st * 900.0));
+	}
 	if (biome == 3) {   // feuchter Dunst, der zum Horizont hin golden wird
 		float hz = puff(EYEDIR.xz / (h + 0.30) * 0.6 + 3.0);
 		c = mix(c, mix(horizon, vec3(1.0, 0.98, 0.84), 0.4), (0.30 + 0.5 * hz) * smoothstep(0.75, 0.05, h) * (1.0 - night * 0.75));
