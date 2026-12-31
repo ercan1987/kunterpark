@@ -12,17 +12,24 @@ float n2(vec2 p) {
 	return mix(mix(hash(vec3(i, 1.0)), hash(vec3(i + vec2(1, 0), 1.0)), f.x), mix(hash(vec3(i + vec2(0, 1), 1.0)), hash(vec3(i + vec2(1, 1), 1.0)), f.x), f.y);
 }
 float puff(vec2 p) { return n2(p) * 0.52 + n2(p * 2.1 + 3.0) * 0.28 + n2(p * 4.3 + 7.0) * 0.14 + n2(p * 9.0) * 0.06; }
+// Haufenwolken: runde Ballen durch umgeklapptes Rauschen
+float ball(vec2 p) { float v = abs(n2(p) - 0.5) * 2.0; return 1.0 - v * v; }
+float heap(vec2 p) { return n2(p * 0.8) * 0.50 + ball(p * 2.3 + 3.0) * 0.26 + ball(p * 5.1 + 7.0) * 0.15 + ball(p * 11.0) * 0.09; }
 void sky() {
 	float h = clamp(EYEDIR.y, 0.0, 1.0);
 	vec3 c = mix(horizon, top, pow(h, 0.42));
 	float s = max(dot(EYEDIR, normalize(sun_dir)), 0.0);
 	if (h > 0.005) {   // gemalte Wolken mit warmem Licht oben und kühlem Bauch
-		vec2 q = EYEDIR.xz / (h + 0.16) * 0.85;
-		float a = puff(q);
-		float b = puff(q + vec2(0.10, 0.16));
-		float m = smoothstep(0.52, 0.68, a) * smoothstep(0.03, 0.20, h);
-		vec3 cl = mix(mix(top, vec3(1.0), 0.74), mix(vec3(1.0), sun_col, 0.25) * 1.2, smoothstep(-0.10, 0.12, a - b + 0.03));
-		c = mix(c, cl, m * 0.88 * (1.0 - night * 0.8));
+		vec2 q = EYEDIR.xz / (h + 0.20) * 0.80 + vec2(TIME * 0.0016, 0.0);
+		vec2 to = normalize(sun_dir.xz + 0.001) * 0.10;
+		float a = heap(q);
+		float b = heap(q + to);
+		float m = smoothstep(0.60, 0.68, a) * smoothstep(0.02, 0.14, h);
+		float thick = smoothstep(0.62, 0.86, a);
+		float sunny = smoothstep(-0.07, 0.09, a - b + 0.015);
+		vec3 belly = mix(mix(top, vec3(0.80, 0.84, 1.0), 0.70), horizon, 0.25);
+		vec3 cl = mix(belly, mix(vec3(1.0), sun_col, 0.18) * 1.10, clamp(sunny * 0.8 + 0.35 - thick * 0.25, 0.0, 1.0));
+		c = mix(c, cl, m * 0.94 * (1.0 - night * 0.8));
 	}
 	if (biome == 1) {   // Glutsonne und staubiger Horizont
 		c = mix(c, mix(horizon, vec3(1.0, 0.80, 0.52), 0.55), smoothstep(0.40, 0.0, h) * 0.75 * (1.0 - night * 0.8));
@@ -70,7 +77,8 @@ void sky() {
 		float hz = puff(EYEDIR.xz / (h + 0.30) * 0.6 + 3.0);
 		c = mix(c, mix(horizon, vec3(1.0, 0.98, 0.84), 0.4), (0.30 + 0.5 * hz) * smoothstep(0.75, 0.05, h) * (1.0 - night * 0.75));
 	}
-	c *= mix(biome == 3 ? 0.96 : 0.80, 1.0, smoothstep(0.0, 0.07, h));   // Dunst am Horizont, damit Meer und Himmel weich ineinander laufen
+	if (biome > 0) { c *= mix(biome == 3 ? 0.96 : 0.80, 1.0, smoothstep(0.0, 0.07, h)); }   // Dunst am Horizont, damit Meer und Himmel weich ineinander laufen
+	if (biome == 0) { c = mix(horizon * 1.02, c, smoothstep(-0.01, 0.16, h)); }
 	c += sun_col * (pow(s, 6.0) * 0.16 + smoothstep(0.9975, 0.9985, s) * 1.2);
 	if (night > 0.2 && h > 0.02) {
 		vec3 q = EYEDIR * 90.0; vec3 i = floor(q);

@@ -1,8 +1,10 @@
 shader_type spatial;
-render_mode diffuse_lambert_wrap, specular_disabled;
+render_mode diffuse_lambert, specular_schlick_ggx;
 // Wiese, Strand und Wege. Die Wege kommen aus einer kleinen Karte (1 Pixel = 1 Kachel).
 #include "res://shaders/meadow.gdshaderinc"
 #include "res://shaders/deep.gdshaderinc"
+#include "res://shaders/glanz.gdshaderinc"
+global uniform sampler2D boden : repeat_enable, filter_linear_mipmap;     // r Gras hell, g Gras warm, b Pflasterhöhe, a Zufall je Stein
 global uniform float night;
 global uniform float gtime;
 global uniform float spring;
@@ -411,26 +413,29 @@ void fragment() {
 		fo.r = max(fo.r, clamp(0.5 + (hw - abs(p.y - 68.0)) * 0.25, 0.0, 1.0));
 	}
 	float rough = 0.95;
+	float bump = 0.0;
+	float paved = 0.0;
+	float hh_ = 0.0;
 	if (m > 0.3) {
 		float shade = smoothstep(0.3, 0.49, m);
 		col *= mix(1.0, 0.86, shade);
 		// Pflaster: versetzte runde Steine
-		vec2 q = p * vec2(1.0, 1.0) * 1.0;
-		q.x += mod(floor(q.y), 2.0) * 0.5;
-		vec2 ci = floor(q); vec2 cf = abs(fract(q) - 0.5);
-		float r = length(max(cf - 0.27, 0.0)) - 0.17;
-		float stone = smoothstep(0.045, 0.0, r);
-		float hh = hash(ci + 1.7);
+		vec4 co = texture(boden, p / 4.0);
+		float stone = smoothstep(0.05, 0.55, co.b);
+		float r = 0.02 - co.b * 0.20;
+		float hh = co.a;
+		bump = co.b;
+		hh_ = hh;
 		vec3 s1 = mix(vec3(1.0, 0.90, 0.72), vec3(1.0, 0.80, 0.62), hh);
 		if (hh > 0.86) { s1 = vec3(1.0, 0.72, 0.62); }
 		if (hh < 0.10) { s1 = vec3(0.72, 0.89, 0.92); }
 		vec3 pav = mix(vec3(0.86, 0.72, 0.56), s1, stone);
 		{   // Sandstein: ruhig, warm, leicht abgelaufen
-			s1 = mix(vec3(0.95, 0.85, 0.70), vec3(0.89, 0.77, 0.61), hh);
-			if (hh > 0.88) { s1 = vec3(0.86, 0.68, 0.56); }
-			if (hh < 0.10) { s1 = vec3(0.80, 0.77, 0.70); }
+			s1 = mix(vec3(0.97, 0.89, 0.76), vec3(0.92, 0.80, 0.65), hh);
+			if (hh > 0.88) { s1 = vec3(0.93, 0.76, 0.64); }
+			if (hh < 0.10) { s1 = vec3(0.84, 0.82, 0.78); }
 			s1 *= 0.95 + 0.09 * n2 + (n3 - 0.5) * 0.05;
-			pav = mix(vec3(0.70, 0.60, 0.46), s1, smoothstep(0.075, -0.02, r) * 0.9);
+			pav = mix(vec3(0.78, 0.68, 0.54), s1, stone);
 		}
 		pav += smoothstep(-0.12, 0.02, r) * stone * 0.03;
 		if (zo.r > 0.0) {   // Schiffsplanken
@@ -508,6 +513,7 @@ void fragment() {
 			col = mix(col, pav, smoothstep(0.61 - aa, 0.61 + aa, m + wob * 0.25));
 		}
 		rough = 0.8;
+		paved = smoothstep(0.59, 0.63, m);
 	}
 	if (fo.r > 0.3) {   // Straße mit Bordstein, Mittellinie und Zebrastreifen
 		float aa = fwidth(fo.r) * 0.8 + 0.004;
@@ -552,13 +558,40 @@ void fragment() {
 		float line = smoothstep(0.5 - w, 0.5 - w * 0.4, max(gg.x, gg.y));
 		col = mix(col, vec3(1.0), line * 0.42 * grid);
 	}
-	ALBEDO = pow(col, vec3(2.2));
-	{ ALBEDO *= biome == 5 ? 1.0 : cloud_sun(p, gtime); }
+	float away_ = distance(CAMERA_POSITION_WORLD, wp);
+	float road_ = smoothstep(0.55, 0.60, fo.r);
+	float soil_ = (1.0 - paved) * (1.0 - road_);
+	// Gemalte Halme auf der Wiese, Körnung auf Sand, Erde, Stein und Asphalt
+	vec4 gr = texture(boden, p / 3.4);
+	vec4 gr2 = texture(boden, p.yx / 11.0 + 0.3);
+	vec4 st4 = texture(stoff, p / 2.6);
+	float lawn = biome == 0 ? soil_ * (1.0 - sand) * (1.0 - snow * 0.9) * (1.0 - max(max(zo.r, zo.b), max(zq.r, max(zq.g, zq.b)))) : 0.0;
+	float near_ = smoothstep(70.0, 16.0, away_);
+	col *= mix(1.0, mix(0.78, 1.20, mix(0.5, gr.r, 0.25 + 0.75 * near_)) * mix(0.90, 1.10, gr2.r), lawn);
+	col = mix(col, col * mix(vec3(0.86, 1.0, 0.98), vec3(1.12, 1.03, 0.80), gr2.g), lawn * 0.8);
+	col *= mix(1.0, mix(0.86, 1.10, st4.a), (soil_ - lawn) * 0.8 + paved * 0.55 + road_ * 0.6);
+	if (away_ < 60.0 && muster > 0.5) {
+		float high = (gr.r * lawn * 0.030 + bump * paved * 0.050 + st4.a * (1.0 - lawn) * 0.010) ;
+		NORMAL = normalize(mix(NORMAL, dent(NORMAL, VERTEX, high), smoothstep(60.0, 20.0, away_)));
+	}
+	vec3 a = pow(clamp(col, 0.0, 1.2), vec3(2.2));
 	float net = 0.0;
-	if (biome == 5) { net = caustic(p, gtime * 0.45) * smoothstep(150.0, 40.0, distance(CAMERA_POSITION_WORLD, wp)); ALBEDO *= vec3(0.92, 1.0, 1.04); }
+	if (biome == 5) { net = caustic(p, gtime * 0.45) * smoothstep(150.0, 40.0, away_); a *= vec3(0.92, 1.0, 1.04); }
+	float sunny = biome == 5 ? 1.0 : cloud_sun(p, gtime);
+	ALBEDO = a * sunny;
 	// warmer Lichtschein von Laternen, Buden und Bahnen
-	EMISSION = ALBEDO * vec3(1.0, 0.72, 0.42) * pl.g * night * 1.5 + pow(neon, vec3(2.2)) * (0.35 + night);
-	{ EMISSION += ALBEDO * vec3(0.50, 0.58, 0.70) * (1.0 - night * 0.75); rough = 0.6; ALBEDO *= 1.6; }
+	EMISSION = a * vec3(1.0, 0.72, 0.42) * pl.g * night * 2.4 + pow(neon, vec3(2.2)) * (0.35 + night);
+	vec3 up_ = normalize((INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz);
+	EMISSION += a * around(up_, night) * AMB * mix(1.0, 0.92, night) * mix(1.0, sunny, 0.4);
+	// Steine sind leicht poliert, der Himmel liegt als Schimmer darauf
+	float nv = clamp(dot(NORMAL, VIEW), 0.0, 1.0);
+	float gloss = paved * smoothstep(0.35, 0.9, bump) * (0.5 + 0.5 * hh_) + road_ * 0.15;
+	vec3 rw = (INV_VIEW_MATRIX * vec4(reflect(-VIEW, NORMAL), 0.0)).xyz;
+	if (gloss > 0.01) { EMISSION += mirror(rw, 0.55, night) * (0.02 + 0.30 * pow(1.0 - nv, 5.0)) * gloss; }
 	EMISSION += vec3(0.62, 0.92, 0.90) * net * 0.60 * (1.0 - night * 0.75);
-	ROUGHNESS = rough;
+	ROUGHNESS = mix(0.95, 0.50, gloss);
+	SPECULAR = 0.08 + 0.35 * gloss;
+	BACKLIGHT = vec3(0.0);
 }
+
+#include "res://shaders/licht.gdshaderinc"

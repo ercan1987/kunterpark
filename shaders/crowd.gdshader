@@ -1,5 +1,5 @@
 shader_type spatial;
-render_mode diffuse_lambert_wrap, specular_schlick_ggx;
+render_mode diffuse_lambert, specular_schlick_ggx;
 // Bewegt alle Figuren direkt auf der Grafikkarte.
 // Gesicht (vor dem Komma von CUSTOM.x, Guest.FACE): 0 traurig, 1 zufrieden, 2 fröhlich, 3 begeistert, 4 wütend, 5 müde,
 // 6 übel, 7 ängstlich, 8 muss dringend, 9 hungrig oder durstig, 10 gelangweilt, 11 staunt, 12 weint
@@ -8,13 +8,13 @@ render_mode diffuse_lambert_wrap, specular_schlick_ggx;
 // 26 schleicht auf Zehenspitzen
 // 24 hört zu, 25 erzählt (Geschichte)
 // 10 reicht hin, 11 muss dringend (steht), 12 muss dringend (geht), 13 beugt sich vor, 14 fotografiert, 16/17 trägt und beißt ab
+#include "res://shaders/glanz.gdshaderinc"
 global uniform float gtime;
 global uniform float night;
 global uniform float deep;
 varying float mat;
 varying vec4 cust;
 varying vec3 lp;
-varying vec3 hemi;
 varying flat float mood;
 varying flat float idh;
 varying flat float cut;  // eigene Figur: Muster + 4*kurz + 8*Schuhe + 24*Augen, sonst -1 (Guest.cut_of)
@@ -283,8 +283,6 @@ void vertex() {
 	if (st == 2.0 || st == 3.0 || st == 29.0 || st == 32.0) { hop += 0.34 - hip; }   // Sitze sind für 0.34 hohe Beine gebaut
 	VERTEX = r * (p - piv) + piv + vec3(0.0, hop, 0.0);
 	NORMAL = r * NORMAL;
-	vec3 wn = normalize((MODEL_MATRIX * vec4(NORMAL, 0.0)).xyz);
-	hemi = mix(vec3(0.50, 0.40, 0.29), vec3(0.52, 0.62, 0.76), wn.y * 0.5 + 0.5);
 }
 
 float h1(float x) { return fract(sin(x * 91.7) * 4375.85); }
@@ -360,16 +358,26 @@ void fragment() {
 	}
 	a = pow(a, vec3(2.2));
 	if (m == 0.0) { a *= shirt; }
-	ALBEDO = a;
-	ROUGHNESS = 0.65;
-	SPECULAR = 0.3;
-	float rim = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 3.0);
-	EMISSION = a * (rim * 0.3 + night * 0.16);
-	{
-		ROUGHNESS = 0.8;
-		SPECULAR = (m == 9.0 || m == 3.0) ? 0.6 : 0.15;
-		ALBEDO *= 1.62;
-		EMISSION = a * hemi * (1.0 - night * 0.6) + a * vec3(1.0, 0.86, 0.66) * rim * 0.45 + a * night * 0.16;
-		if (m == 1.0) { EMISSION += a * vec3(0.10, 0.03, 0.01); }   // Haut leuchtet warm
+	// Haut, Stoff, Haare: jedes mit eigenem Licht
+	float skin_ = m == 1.0 || m == 5.0 ? 1.0 : 0.0;
+	float eye_ = m == 9.0 || (m == 3.0 && body_part > 4.5) ? 1.0 : 0.0;
+	float fabric = (m == 0.0 || m == 10.0 || m == 2.0) && body_part < 5.0 && eye_ < 0.5 ? 1.0 : 0.0;
+	float shut = smoothstep(16.0, 6.0, -VERTEX.z);
+	if (fabric > 0.5 && shut * muster > 0.0) {
+		vec4 k = texture(stoff, vec2(lp.x + lp.z * 0.0, lp.y) * 1.5);
+		a *= mix(1.0, mix(0.86, 1.10, k.g), shut);
 	}
+	float nv = clamp(dot(NORMAL, VIEW), 0.0, 1.0);
+	vec3 nw = normalize((INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz);
+	ALBEDO = a;
+	EMISSION = a * around(nw, night) * AMB * mix(1.0, 0.95, night);
+	EMISSION += a * vec3(0.16, 0.045, 0.02) * skin_ * (1.0 - night * 0.6);            // durchscheinende Haut
+	EMISSION += a * sky_low.rgb * pow(1.0 - nv, 3.0) * mix(0.30, 0.16, skin_) * (1.0 - night * 0.7);   // Flaum am Rand
+	vec3 rw = (INV_VIEW_MATRIX * vec4(reflect(-VIEW, NORMAL), 0.0)).xyz;
+	EMISSION += mirror(rw, 0.12, night) * eye_ * (0.05 + 0.6 * pow(1.0 - nv, 5.0));
+	ROUGHNESS = mix(mix(0.85, 0.55, skin_), 0.18, eye_);
+	SPECULAR = mix(mix(0.10, 0.22, skin_), 0.8, eye_);
+	BACKLIGHT = vec3(0.0);
 }
+
+#include "res://shaders/licht.gdshaderinc"

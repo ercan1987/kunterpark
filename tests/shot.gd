@@ -2069,10 +2069,16 @@ func ecke() -> void:
 	if main.meadow: main.meadow.all_now()
 	var tag := OS.get_environment("TAG")
 	if OS.get_environment("GLOW") != "": main.world.env.glow_enabled = OS.get_environment("GLOW") == "1"
-	var cams := {"a": [Vector3(-15.5, 2.2, 21), 0.62, 0.36, 26.0], "b": [Vector3(-14, 1.2, 20.0), 1.30, 0.17, 15.0], "c": [Vector3(-21.5, 1.9, 25.5), 2.35, 0.17, 12.0], "d": [Vector3(-9, 0.6, 20), 0.9, 0.10, 4.0], "e": [Vector3(-15, 0, 20), 3.5, 0.5, 30.0]}
+	var cams := {"a": [Vector3(-15.5, 2.2, 21), 0.62, 0.36, 26.0], "b": [Vector3(-14, 1.2, 20.0), 1.30, 0.17, 15.0], "c": [Vector3(-21.5, 1.9, 25.5), 2.35, 0.17, 12.0], "d": [Vector3(-9, 0.6, 20), 0.9, 0.10, 4.0], "e": [Vector3(-15, 0, 20), 3.5, 0.5, 30.0], "f": [Vector3(-46, 3.0, 4), 1.9, 0.16, 15.0], "g": [Vector3(-4, 0, 78), 0.75, 0.20, 34.0], "h": [Vector3(0, 0, 8), 0.35, 0.62, 58.0]}
 	for c: String in cams:
 		if OS.get_environment("NUR") == "" or c in OS.get_environment("NUR"):
 			main.rig.jump.callv(cams[c]); await shot(tag + "_" + c, 6)
+			if OS.get_environment("TMS") != "":      # mehrere Tonkurven in einem Lauf: "Art,Weiß,Helligkeit,Sättigung;…"
+				var j := 0
+				for t: String in OS.get_environment("TMS").split(";"):
+					var u := t.split_floats(","); var ev: Environment = main.world.env; main.world.tm = t.split(","); main.world._update_day()
+					if u.size() > 4: ev.ssao_enabled = u[4] > 0.0; ev.ssao_radius = u[4]; ev.ssao_intensity = u[5]
+					await shot(tag + "_" + c + str(j), 5); j += 1
 			print("LAST ", c, " Dreiecke ", RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME), " Aufrufe ", RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME))
 
 ## Nahaufnahme von Gästen, von vorn und mit der Sonne.
@@ -5097,3 +5103,14 @@ func waechst() -> void:
 		var w: Wilds = main.world.wilds
 		if w: print("   Felder ", w._fields.size(), " offen ", w._todo.size(), " Pflanzen ", w._fields.values().reduce(func(s, f): return s + f.nodes.values().reduce(func(t, m): return t + m.multimesh.instance_count, 0), 0), " Umgebung ", w._out.size())
 		main.rig.jump(Vector3(0, 0, -Island.GROW[pk.land]), 0.5, 0.6, 70.0 + Island.GROW[pk.land] * 4.0); await shot("wa_%s_%d" % [Game.isle, pk.land], 5)
+
+## Reine Zeichenzeit je Bild (auf dem Prozessor gerechnet, nur zum Vergleichen zweier Fassungen)
+func tempo() -> void:
+	seed(5); sim(24); Game.day = 0.36; main.world._update_day()
+	if main.meadow: main.meadow.all_now()
+	main.rig.jump(Vector3(-14, 1.2, 20.0), 1.30, 0.17, 15.0); Game.speed = 0.0
+	RenderingServer.render_loop_enabled = true
+	for i in 8: await get_tree().process_frame
+	var t := Time.get_ticks_usec()
+	for i in 12: await get_tree().process_frame
+	print("TEMPO Stufe ", Look.level, " ", (Time.get_ticks_usec() - t) / 12000, " ms")

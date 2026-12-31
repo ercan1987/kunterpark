@@ -83,3 +83,23 @@ snow={
 "type": "float",
 "value": 0.0
 }
+sky_top={
+"type": "color",
+"value": Color(0.24, 0.55, 0.9, 1)
+}
+sky_low={
+"type": "color",
+"value": Color(0.82, 0.93, 0.98, 1)
+}
+stoff={
+"type": "sampler2D",
+"value": "res://assets/tex/stoff.webp"
+}
+boden={
+"type": "sampler2D",
+"value": "res://assets/tex/boden.webp"
+}
+muster={
+"type": "float",
+"value": 1.0
+}

@@ -50,7 +50,8 @@ var _ferry_mesh: MeshInstance3D
 
 func _ready() -> void:
 	toy.shader = preload("res://shaders/toy.gdshader")
-	leaf.shader = toy.shader
+	leaf.shader = preload("res://shaders/laub.gdshader")
+	leaf.set_shader_parameter("laub", preload("res://assets/tex/laub.webp"))
 	leaf.set_shader_parameter("leafy", 1.0)
 	pine.shader = toy.shader
 	pine.set_shader_parameter("leafy", 0.7)
@@ -489,7 +490,7 @@ func _update_day() -> void:
 	env.fog_light_color = hor
 	env.ambient_light_color = amb
 	env.ambient_light_energy = lerpf(0.56, 0.72, night) * (1.3 if plain else 1.0)
-	env.glow_intensity = lerpf(0.0, 2.0, night)
+	env.glow_intensity = lerpf(0.45, 2.0, night)
 	sun.light_color = sc
 	sun.light_energy = (2.1 if plain else 1.0) * lerpf(0.74, 0.4, night) * (1.0 - _wet * 0.45) * (1.0 + _hot * 0.12)
 	var az := deg_to_rad(lerpf(-60.0, 62.0, clampf(d / 0.6, 0.0, 1.0)))
@@ -517,11 +518,14 @@ func _update_day() -> void:
 		env.fog_light_color = env.fog_light_color.lerp(m[1], day * 0.9)
 		sun.light_color = sun.light_color.lerp(m[2], 0.5 * day)
 	sky_mat.set_shader_parameter("sun_dir", dir)
+	# Himmel für Spiegelungen und Schattenlicht aller Oberflächen
+	RenderingServer.global_shader_parameter_set("sky_top", sky_mat.get_shader_parameter("top"))
+	RenderingServer.global_shader_parameter_set("sky_low", sky_mat.get_shader_parameter("horizon"))
 	sky_mat.set_shader_parameter("sun_col", sc * lerpf(1.0, 0.35, night))
 
 
 ## Filmlicht: kräftige warme Sonne, das Himmelslicht rechnen die Shader selbst (oben kühl, unten warm).
-var tm := (OS.get_environment("TM") if OS.get_environment("TM") else "2,3,0.85").split(",")
+var tm := (OS.get_environment("TM") if OS.get_environment("TM") else "2,2.6,0.87,1.02").split(",")
 
 func _film_light(night: float, sc: Color) -> void:
 	env.ambient_light_energy *= lerpf(0.16, 0.8, night)
@@ -534,8 +538,9 @@ func _film_light(night: float, sc: Color) -> void:
 	sky_mat.set_shader_parameter("horizon", (sky_mat.get_shader_parameter("horizon") as Color).lerp(Color("e3f2f4"), 0.7 * day))
 	env.fog_light_color = env.fog_light_color.lerp(Color("dcebee"), 0.6 * day)
 	# Ohne diesen Schritt rechnet die einfache Grafik jedes Licht einzeln um und alles wird zu grell
+	env.fog_light_energy = lerpf(1.0, 1.26, 1.0 - night) if Game.isle == "home" else 1.0      # so hell wie der Himmel am Horizont
 	env.adjustment_enabled = true
-	env.adjustment_saturation = 0.90
+	env.adjustment_saturation = float(tm[3])
 	env.tonemap_mode = int(tm[0])
 	env.tonemap_white = float(tm[1])
 	env.tonemap_exposure = float(tm[2])

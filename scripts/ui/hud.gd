@@ -2795,6 +2795,10 @@ func apply_quality() -> void:
 	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS if q > 1 else DirectionalLight3D.SHADOW_ORTHOGONAL
 	sun.directional_shadow_max_distance = [60.0, 70.0, 100.0, 130.0][q]
 	park.world.env.glow_enabled = q > 2
+	park.world.env.ssao_enabled = q > 2           # weiche Schatten, wo sich Dinge berühren
+	RenderingServer.global_shader_parameter_set("muster", 1.0 if q > 1 else 0.0)
+	park.world.env.ssao_radius = 0.7
+	park.world.env.ssao_intensity = 2.4
 	get_viewport().msaa_3d = Viewport.MSAA_2X if q > 1 else Viewport.MSAA_DISABLED
 	get_viewport().scaling_3d_scale = Look.scale(Vector2(get_window().size))
 	get_viewport().mesh_lod_threshold = [14.0, 9.0, 5.0, 2.5][q]
