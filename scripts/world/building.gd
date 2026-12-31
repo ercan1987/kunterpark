@@ -346,10 +346,15 @@ func _deco(m: Mesh, parent: Node3D = null) -> MeshInstance3D:
 	return n
 
 
+## Lücken im Beet hinter der Bahn, siehe PathRide.
+func _gates() -> Array:
+	return []
+
+
 ## Beet und Laternen rundherum. Die Bahn selbst wächst in den Unterklassen (siehe ModelsGrow).
 func _decorate() -> void:
 	var small: bool = def.cat != "ride"
-	_deco(UpgradeKit.garden(def.w, def.d, level, small, def.has("style")))
+	_deco(UpgradeKit.garden(def.w, def.d, level, small, def.has("style"), _gates()))
 	if small:
 		_deco_top = _deco(UpgradeKit.star())
 		_deco_top.position = Vector3(0, float(def.h) * (1.0 + 0.13 * (level - 1)) + 0.35, 0)

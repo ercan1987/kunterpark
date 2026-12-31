@@ -4762,6 +4762,28 @@ func nahtlos() -> void:
 		main.park.remove(b)
 
 
+## Dieselben Bahnen ohne Anbau (gz_<id>_0), auf höchster Stufe (_1) und um 90 Grad gedreht mit Anbau (_2): free ganz <Bahn …> (LAND)
+func ganz() -> void:
+	road(-8, 30, 47, 30)
+	main.hud.root.visible = false; main.hud._enter_walk(); await get_tree().process_frame; main.rig.set_process(false)
+	var cam: Camera3D = main.rig.cam
+	for id: String in OS.get_cmdline_user_args().slice(2):
+		var b := main.park.place(id, Vector2i(16, 30 - int(Catalog.item(id).d)), 0, true) as PathRide
+		var look := func() -> void:
+			cam.fov = 45; cam.global_position = b.global_transform * Vector3(8, 11, -17); cam.look_at(b.global_transform * Vector3(0, 1.5, -2))
+		look.call(); await shot("gz_%s_0" % id, 3)
+		if b.has_method("set_level"): b.set_level(3)
+		look.call(); await shot("gz_%s_1" % id, 3)
+		main.park.remove(b)
+		b = main.park.place(id, Vector2i(16, 30 - int(Catalog.item(id).w)), 1, true) as PathRide
+		var e := b.own_track(); main.tools.edit_track(e); seed(5); e.points = CoasterTrack.magic(e); e.rebuild(); print(id, " gedreht rot ", e.track.bad_count)
+		if e.track.bad_count > 0: print("  ", range(e.track.pos.size()).filter(func(i): return e.track.bad[i] == 1).map(func(i): return [i, e.track.pos.size(), e.track.pos[i], Park.cell_of(e.track.pos[i])]), " aus ", e.way_out(), " ein ", e.way_in(), " Ort ", b.cells()[0], b.cells()[-1], " Lücke ", e.track.drop)
+		main.tools.finish_track(); main.hud.show_building(null)
+		look.call(); await shot("gz_%s_2" % id, 3)
+		b.set_level(3); cam.global_position = b.global_transform * Vector3(-9, 13, -19); cam.look_at(b.global_transform * Vector3(0, 2, -2)); await shot("gz_%s_3" % id, 3)
+		main.park.remove(b)
+
+
 func laenger_save() -> void:
 	road(-8, 30, 47, 30); road(-8, 12, 47, 12)
 	var b := main.park.place("flume", Vector2i(16, 24), 0, true) as PathRide; var c := main.park.place("mouse", Vector2i(30, 24), 0, true) as PathRide

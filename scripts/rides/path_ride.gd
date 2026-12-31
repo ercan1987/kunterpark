@@ -86,6 +86,7 @@ var _goal := 0.0
 var _hit := 0.0
 var hits := 0
 var _roll := 0.0
+var _open := false            # die Rückseite ist für die eigene Strecke aufgetrennt
 var _tail: MeshInstance3D           ## das hintere Gleisstück, macht einer eigenen Strecke Platz
 var extra: TrackExtra               ## eigene Zusatzstrecke, siehe TrackExtra
 var _go := 0.0                     ## 0..1, blendet Flüge und Wellen ein
@@ -287,10 +288,19 @@ func own_track() -> TrackExtra:
 
 ## Hinten auftrennen oder wieder schließen.
 func open_back(on: bool) -> void:
+	if on != _open:
+		_open = on
+		if level > 1:
+			set_level(level)
 	if _tail:
 		_tail.visible = not on
 	if extra:
 		extra.show_rail(on)
+
+
+## Wo die verlängerte Bahn dicht über dem Boden durch das Beet fährt.
+func _gates() -> Array:
+	return RidePath.leads(id).slice(1, 3).map(func(l: Array) -> Vector3: return l[0]).filter(func(p: Vector3) -> bool: return p.y < 1.3).map(func(p: Vector3) -> float: return snappedf(p.x, 0.1)) if _open else []
 
 
 ## Ab jetzt mit oder ohne Umweg über die Zusatzstrecke.

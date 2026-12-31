@@ -20,8 +20,9 @@ static func _shared(key: String, make: Callable) -> Mesh:
 
 ## Blumenbeet rundherum und schlanke Laternen mit Lichterkette. Vorne bleibt der Eingang frei.
 ## open: an den Seiten fährt der Zug hinaus, dort bleibt alles frei.
-static func garden(w: float, d: float, lvl: int, small: bool, open := false) -> Mesh:
-	return _shared("g%d_%d_%d_%s_%s%s" % [w, d, lvl, small, open, Catalog.land], func(k: MeshKit) -> void:
+## gates: x-Stellen hinten, an denen eine verlängerte Bahn flach hindurchfährt
+static func garden(w: float, d: float, lvl: int, small: bool, open := false, gates := []) -> Mesh:
+	return _shared("g%d_%d_%d_%s_%s%s%s" % [w, d, lvl, small, open, Catalog.land, gates], func(k: MeshKit) -> void:
 		var F := ModelsFilm
 		var dry := Catalog.land == "desert"
 		if small:
@@ -43,7 +44,7 @@ static func garden(w: float, d: float, lvl: int, small: bool, open := false) -> 
 			var cnt := int(len_ / 0.42)
 			for i in cnt:
 				var t := -len_ * 0.5 + (i + 0.5) * len_ / cnt
-				if side == 0 and absf(t) < gap:
+				if side == 0 and absf(t) < gap or side == 1 and gates.any(func(x: float) -> bool: return absf(t - x) < 1.25):
 					continue
 				var p: Vector3 = [Vector3(t, 0, hd), Vector3(t, 0, -hd), Vector3(hw, 0, t), Vector3(-hw, 0, t)][side]
 				var r := rng.randf()
