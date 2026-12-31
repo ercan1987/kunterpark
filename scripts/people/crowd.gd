@@ -235,7 +235,7 @@ func pulls() -> Dictionary:
 	o.gate = park.desk.pull()
 	o.fame = park.buzz.fame()
 	o.ads = park.buzz.ad_pull()
-	o.more = (1.08 if park.parade.done_today else 1.0) * (1.1 if park.research.has("post") else 1.0) * (1.1 if park.season.fest else 1.0) * (Tale.PULL if Tale.lit() else 1.0) * park.director.fx("guests")
+	o.more = (1.08 if park.parade.done_today else 1.0) * (1.1 if park.research.has("post") else 1.0) * (1.1 if park.season.fest else 1.0) * (Tale.PULL if Tale.lit() else 1.0) * park.director.fx("guests") * float(Tour.now.get("crowd", 1.0))
 	w *= o.mood * o.gate * o.fame * o.ads * o.more
 	if w > SOFT:
 		w = SOFT + (w - SOFT) * 0.55

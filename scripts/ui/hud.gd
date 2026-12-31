@@ -72,6 +72,8 @@ var build := BuildUi.new(self)
 var find := FindUi.new(self)
 var alarm := AlarmUi.new(self)
 var fun := FunUi.new(self)
+var tour := TourUi.new(self)
+var _rank_bar: ProgressBar
 var friends := FriendsUi.new(self)
 var days := DayUi.new(self)
 var saves := SavesUi.new(self)
@@ -178,6 +180,8 @@ func _fit_day() -> void:
 		return
 	var narrow := root.size.x < 1000.0
 	var dw := 206.0
+	_rank_bar.position = Vector2(24, _left.offset_top + _left.size.y + 1.0)
+	_rank_bar.size = Vector2(_left.size.x - 20.0, 9)
 	_day_btn.offset_top = 82.0 if narrow else 12.0
 	_day_btn.offset_bottom = _day_btn.offset_top + 58.0
 	_day_btn.offset_left = 14.0 if narrow else _left.size.x + 22.0
@@ -212,6 +216,16 @@ func _build_top() -> void:
 	_mood = _figure(r, "smile", 62, "Laune: Was die Besucher sagen", func() -> void: open_park_book("mood"))
 	_mood_icon = _mood.get_meta("icon")
 	_stars = _figure(r, "star", 34, "Sterne: Deine Aufgaben", open_day)
+
+	_rank_bar = UiKit.bar(0, UiKit.YELLOW, 100, 11)
+	_rank_bar.add_theme_stylebox_override("background", UiKit.box(Color("7c1c1e"), 6, 0, false))
+	_rank_bar.mouse_filter = Control.MOUSE_FILTER_STOP
+	_rank_bar.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	_rank_bar.gui_input.connect(func(e: InputEvent) -> void:
+		if e is InputEventMouseButton and e.pressed and not guest_only():
+			Sfx.ui("click")
+			tour.rank())
+	_top.add_child(_rank_bar)
 
 	_day_btn = Button.new()
 	UiKit.style_button(_day_btn, UiKit.PINK, 16, 8)
@@ -596,6 +610,10 @@ func _pick_card(id: String) -> void:
 		toast("%s findest du %s. Schau auf die Weltkarte!" % [d.name, Isles.where(d.isle)], Isles.T[d.isle].icon)
 		Sfx.ui("error")
 		return
+	if not Game.is_unlocked(id) and d.has("tour"):
+		toast("%s ist ein Andenken von Theos Weltreise." % d.name, "ship")
+		Sfx.ui("error")
+		return
 	if not Game.is_unlocked(id) and d.has("tale"):
 		toast("Die Lachlaterne bekommst du am Ende der Geschichte.", "lock")
 		Sfx.ui("error")
@@ -747,7 +765,9 @@ func _build_theo() -> void:
 		if e is InputEventMouseButton and e.pressed:
 			Sfx.ui("swish")
 			UiKit.bounce(face)
-			if Game.mission < Game.missions().size() and not Game.free_mode():
+			if Game.mode == "tour":
+				say(str(Tour.now.say), true)
+			elif Game.mission < Game.missions().size() and not Game.free_mode():
 				say(Game.missions()[Game.mission].tip, true)
 			else:
 				say(["Hihi, das kitzelt!", "Bau doch mal ein Feuerwerk!", "Ich hab heute schon drei Eis gegessen.", "Tippe auf „Besuchen“, dann läufst du selbst durch den Park!"].pick_random(), true))
@@ -888,6 +908,16 @@ func _speak(e: Dictionary) -> void:
 
 func _refresh_mission() -> void:
 	if _say_t > 0.0:
+		return
+	if Game.mode == "tour" and park.tour:
+		var t := park.tour
+		_bubble.visible = t.stars < 3
+		if _bubble_text.text != t.text():
+			_bubble_text.text = t.text()
+			_bubble.reset_size()
+		_mission_row.visible = true
+		_mission_bar.value = t.share()
+		_mission_num.text = "%s/%s" % [UiKit.num(mini(int(t.count()), t.goal())), UiKit.num(t.goal())]
 		return
 	if Game.free_mode() or Game.mission >= Game.missions().size():
 		_bubble.visible = false
@@ -2476,8 +2506,25 @@ func open_book(tab: String) -> void:
 
 # --- Parktag ---------------------------------------------------------------------------
 
+func playing() -> bool:
+	return _menu == null
+
+
+## Der dünne goldene Balken unter dem Schild links oben: so weit ist es bis zum nächsten Geschenk.
+func _refresh_rank() -> void:
+	_rank_bar.visible = park.rank.on()
+	_rank_bar.value = park.rank.points / park.rank.need()
+	_rank_bar.tooltip_text = "Rang %d: %s" % [park.rank.level, park.rank.title()]
+
+
 func _refresh_day() -> void:
 	var d := park.director
+	if Game.mode == "tour" and park.tour:
+		_day_text.text = "%d von 3" % park.tour.stars
+		UiKit.put(_day_icon, "star", UiKit.GOLD)
+		_day_bar.value = park.tour.share()
+		_day_bar.add_theme_stylebox_override("fill", UiKit.box(UiKit.YELLOW, 8, 0, false))
+		return
 	_day_text.text = "Tag %d" % d.day_no
 	UiKit.put(_day_icon, {"sun": "sun", "snow": "winter"}.get(d.weather, d.weather), UiKit.GOLD)
 	_day_bar.value = 1.0 if d.medal >= 3 else clampf(float(d.goal_progress()) / maxf(1.0, float(d.goal_need())), 0.0, 1.0)
@@ -2581,6 +2628,7 @@ func start_game() -> void:
 	_show_game(true)
 	_on_money(0, 0)
 	_on_stats()
+	tour.setup_rank()
 
 
 func open_menu() -> void:

@@ -177,7 +177,7 @@ func read() -> void:
 
 func price(kind: String) -> int:
 	var a: Array = ADS[kind]
-	return maxi(int(a[3]), int(round(park.director.usual_day() * float(a[2]) / 100.0)) * 100)
+	return maxi(int(a[3]), int(round(park.director.usual_day() * float(a[2]) * park.rank.factor("ads") / 100.0)) * 100)
 
 
 func running(kind: String) -> bool:

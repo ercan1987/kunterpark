@@ -111,7 +111,7 @@ func share() -> float:
 func tick(dt: float) -> void:
 	if not busy():
 		return
-	p += dt * speed()
+	p += dt * speed() * park.rank.factor("lab")
 	if p >= work(now):
 		var id := now
 		now = ""

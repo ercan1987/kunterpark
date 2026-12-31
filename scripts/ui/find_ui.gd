@@ -58,6 +58,10 @@ static func score(q: String, id: String) -> int:
 
 
 ## Alles, was kein Bauteil ist: [Name, wo, Zeichen, Suchwörter, was passiert]
+func park_rank() -> bool:
+	return hud.park.rank.on()
+
+
 func _places() -> Array:
 	var h := hud
 	var book := func(t: String) -> Callable: return h.open_park_book.bind(t)
@@ -96,6 +100,10 @@ func _places() -> Array:
 	if Game.mode != "visit":
 		l.push_back(["Freunde treffen", "Erleben", "globe", "freunde online zusammen mitspieler treffen", h.meet.open])
 		l.push_back(["Weltkarte", "Erleben", "map", "welt karte reisen land insel wueste schnee dschungel wolken dino unterwasser", h.map.open])
+	if Game.mode != "visit":
+		l.push_back(["Theos Weltreise", "Erleben", "ship", "weltreise reise reisekarte herausforderung aufgabe sterne andenken park des tages taeglich", h.tour.open])
+	if park_rank():
+		l.push_back(["Park-Rang und Karten", "Erleben", "level", "rang karten geschenk balken level stufe", h.tour.cards])
 	if Tale.active():
 		l.push_back(["Geschichte", "Erleben", "letter", "geschichte kapitel abenteuer aufgabe", h.tale.open_book])
 	return l
@@ -152,7 +160,7 @@ func _find() -> Array:
 			out.push_back([e[0], e[1], e[2], null, _go.bind(e[0], e[4]), s + 4])
 	for id: String in Catalog.ITEMS:
 		var d := Catalog.item(id)
-		if Isles.forbids(id) != "" or d.has("isle") and not Game.is_unlocked(id):
+		if d.has("tour") and not Game.is_unlocked(id) or Isles.forbids(id) != "" or d.has("isle") and not Game.is_unlocked(id):
 			continue
 		var s := score(_q, id)
 		if s > 0:

@@ -312,7 +312,7 @@ func tick(dt: float) -> void:
 ## Zu viel Müll oder zu viele Pannen, und das eine ganze Weile lang: Alarm!
 func _watch(dt: float) -> void:
 	_peace -= dt
-	if _peace > 0.0 or Game.free_mode() or Game.mode == "visit" or park.director.day_no < {"easy": 4, "normal": 3, "hard": 2}[Game.difficulty] or Game.guests < 20:
+	if _peace > 0.0 or Game.free_mode() or Game.mode in ["visit", "tour"] or park.director.day_no < {"easy": 4, "normal": 3, "hard": 2}[Game.difficulty] or Game.guests < 20:
 		return
 	var rides := 0
 	var out := 0

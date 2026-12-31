@@ -305,7 +305,7 @@ func _sections() -> void:
 	ids.sort_custom(func(x: String, y: String) -> bool: return worth.call(x) < worth.call(y))
 	var mine := ids.filter(func(k: String) -> bool: return Game.is_unlocked(k) and _passes(k))
 	var own := mine.filter(func(k: String) -> bool: return Catalog.item(k).get("isle", "") == Game.isle and Game.isle != "home")
-	var shut := ids.filter(func(k: String) -> bool: return not Game.is_unlocked(k)) if filter == "all" else []
+	var shut := ids.filter(func(k: String) -> bool: return not Game.is_unlocked(k) and not Catalog.item(k).has("tour")) if filter == "all" else []
 	if not own.is_empty():
 		_head("Nur hier im Land", "own")
 		var g := _grid()
@@ -514,6 +514,8 @@ func card(id: String) -> Button:
 		r.add_child(UiKit.icon("lock", 19))
 		if d.has("isle"):
 			r.add_child(UiKit.icon(Isles.T[d.isle].icon, 24))
+		elif d.has("tour"):
+			r.add_child(UiKit.label("Weltreise", 14, UiKit.SOFT))
 		elif d.has("tale"):
 			r.add_child(UiKit.label("Geschichte", 14, UiKit.SOFT))
 		else:

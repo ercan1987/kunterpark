@@ -56,6 +56,7 @@ static func all(where := "") -> Dictionary:
 	ModelsPet.add(o)
 	ModelsTown.add(o)
 	ModelsTrack.add(o)
+	ModelsTrip.add(o)
 	MeshKit.recolor = false
 	ModelsFilm.add(o)
 	ModelsGrow.add(o)

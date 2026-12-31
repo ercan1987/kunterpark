@@ -159,6 +159,8 @@ func free_mode() -> bool:
 
 ## Jede Insel hat ihre eigenen Aufgaben.
 func missions() -> Array:
+	if mode == "tour":
+		return []
 	return HOME_MISSIONS if isle == "home" else Isles.MISSIONS[isle]
 
 
@@ -173,6 +175,8 @@ func is_unlocked(id: String) -> bool:
 	var it := Catalog.item(id)
 	if it.has("isle") and not free_mode():
 		return isle_done(it.isle) >= int(it.isle_need)
+	if it.has("tour"):
+		return Tour.got(it.tour) > 0
 	if it.has("tale"):
 		return free_mode() or Tale.seen(it.tale)
 	return free_mode() or Catalog.item(id).get("stars", 0) <= stars or (park != null and park.research != null and (park.research.has(id) or park.research.has("mark_" + str(Catalog.item(id).get("group", "")))))
@@ -346,7 +350,7 @@ func to_dict() -> Dictionary:
 		"v": 7, "name": park_name, "when": int(Time.get_unix_time_from_system()), "mode": mode, "money": money, "stars": stars, "mission": mission, "difficulty": difficulty,
 		"earned": earned, "stats": stats, "stamps": stamps, "pocket": pocket, "look": look, "bag": bag, "home": home,
 		"isle": isle, "away": away, "friends": friends, "friend_day": friend_day, "post": post, "album": album, "pet": pet, "floats": floats, "loan": loan, "tale": tale, "hero": hero, "fair": fair,
-		"director": park.director.to_dict(), "park": park.to_dict(),
+		"director": park.director.to_dict(), "park": park.to_dict(), "rank": park.rank.to_dict(),
 	}
 
 
@@ -371,6 +375,8 @@ func travel(to: String) -> bool:
 func save_game() -> bool:
 	if mode == "visit":
 		return _bring_home()
+	if mode == "tour":
+		return park != null and park.tour != null and park.tour.save()
 	return park != null and Saves.write(to_dict())
 
 

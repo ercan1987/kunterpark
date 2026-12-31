@@ -11,6 +11,7 @@ func _ready() -> void:
 	var trip := Meet.role in ["platz", "gast"]
 	if not stufe2.is_empty(): (load("res://scripts/main.gd") as GDScript).set("next", stufe2); trip = true
 	elif a[0] == "look": (load("res://scripts/main.gd") as GDScript).set("next", {"look": {"isle": a[2], "size": int(a[3]), "seed": 4711}})
+	elif a[0] == "tour": (load("res://scripts/main.gd") as GDScript).set("next", {"tour": a[2], "isle": Tour.stop(a[2]).land})
 	elif not trip: (load("res://scripts/main.gd") as GDScript).set("next", {} if a[0] == "menu" else {"mode": "story" if a[0] == "story" else "free", "demo": a[0] == "demo" or OS.get_environment("VOLL") != "", "isle": OS.get_environment("LAND") if OS.get_environment("LAND") != "" else "home", "diff": OS.get_environment("DIFF") if OS.get_environment("DIFF") != "" else "normal"})
 	Look.mode = "test"; Look.level = int(OS.get_environment("STUFE")) if OS.get_environment("STUFE") != "" else 3
 	add_child(main)
@@ -4630,3 +4631,28 @@ func jubel() -> void:
 		if Sfx.playing_song != was and Sfx.playing_song >= 0: print("%5.0f s Lied %d %s" % [t2, Sfx.playing_song, Sfx.song_name()])
 		was = Sfx.playing_song
 	print("mitfahrend ", Sfx._riding.size())
+
+
+## Ein Reisepark: tour reise <Station>. Wie sieht er am Anfang aus, was passiert ohne Zutun?
+func reise() -> void:
+	H = 0.1
+	var t: Tour = main.park.tour
+	print(Tour.now.id, " ", Tour.now.name, " | ", t.text(), " | Start ", t.count(), " Ziel ", t.goal(), " Leute ", Game.guests, " Geld ", Game.money, " Bauwerke ", main.park.buildings.size())
+	var c := []
+	for i in 6:
+		sim(60.0); t._t = 0.0; t._process(0.6)
+		c.push_back("%d:%d/%d★" % [int(t.count()), Game.guests, t.stars])
+	print("   je Minute ", c, " Laune ", int(Game.happiness), " Geld ", Game.money, " sauber ", int(main.park.cleanness()))
+	Game.save_game(); print("   gespeichert ", not Tour.saved().is_empty())
+	Tour.drop()
+	if DisplayServer.get_name() != "headless":
+		main.rig.jump(Vector3(0, 0, 8), 0.4, 0.7, 55.0); await shot("reise_" + Tour.now.id, 10)
+
+func karten() -> void:
+	main.park.rank.gifts = 2; main.park.rank.level = 3; main.hud.tour.remind()
+	await shot("kt_hud", 10); main.hud.tour.cards(); await shot("kt_wahl", 10)
+	var k: String = main.park.rank.offer[0]; main.park.rank.take(k); main.park.rank.level = 5; main.park.rank.gifts = 1; main.hud.tour.cards(); await shot("kt_gold", 10)
+	main.park.rank.cards = {"honey": 2, "wild": 1, "cook": 3}; main.park.rank.gifts = 0; main.hud.tour.rank(); await shot("kt_rang", 10)
+	main.hud.saves.close(); Tour.book().set_value("sterne", "h1", 3); Tour.book().set_value("sterne", "h2", 1); main.hud.tour.open("home"); await shot("kt_reise", 10)
+	main.hud.tour.show(Tour.STOPS[2]); await shot("kt_station", 10); main.hud.tour.show(Tour.daily()); await shot("kt_tag", 10)
+	main.hud.saves.close(); main.hud.fun.open(); await shot("kt_erleben", 10)

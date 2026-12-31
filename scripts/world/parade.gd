@@ -104,7 +104,7 @@ func at(s: float) -> Transform3D:
 
 ## Mit dem Trommelwirbel aus der Werkstatt kostet sie nur die Hälfte.
 func cost() -> int:
-	return COST / (2 if park.research.has("drum") else 1)
+	return int(COST / (2.0 if park.research.has("drum") else 1.0) * park.rank.factor("parade"))
 
 
 ## Welche Wagen besitzt der Park? Die vier besonderen kommen mit den Themenwelten.

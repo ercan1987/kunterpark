@@ -72,6 +72,8 @@ func _ready() -> void:
 func level() -> float:
 	if Game.free_mode():
 		return 1.0
+	if Game.mode == "tour":
+		return 1.15
 	# steigt am Anfang spürbar und nähert sich dann einer Grenze: Ein Riesenpark braucht viele Tage und muss trotzdem machbar bleiben
 	var most: float = MOST[Game.difficulty]
 	return 1.0 + most * (1.0 - exp(-maxf(0.0, day_no - EASY_DAYS) * float(STEP[Game.difficulty]) / most))
@@ -96,6 +98,14 @@ func _new_day() -> void:
 		b.visits0 = b.visits
 		b.income0 = b.income
 	park.desk.today = {}
+	park.rank.new_day()
+	if Game.mode == "tour":             # auf der Weltreise zählt nur die eine Aufgabe
+		trend = "ice"
+		goal = {}
+		offers = []
+		plan.clear()
+		goal_changed.emit()
+		return
 	var shops := Catalog.ids("shop").filter(func(k: String) -> bool: return Game.is_unlocked(k) and Catalog.item(k).group in ["food", "drink", "fun"])
 	var built := shops.filter(func(k: String) -> bool: return park.count(k) > 0)
 	park.season.new_day()
@@ -271,8 +281,8 @@ func _fx_now(what: String) -> float:
 		if e.fx.has(what):
 			f = f + float(e.fx[what]) if what == "happy" else f * float(e.fx[what])
 	if what == "happy":
-		return f + (1.4 if park.league.used.has("cake") else 0.0)
-	return f * park.league.factor(what) * park.trouble.factor(what)
+		return f + (1.4 if park.league.used.has("cake") else 0.0) + park.rank.factor(what)
+	return f * park.rank.factor(what) * park.league.factor(what) * park.trouble.factor(what)
 
 
 func decide(first: bool) -> void:
@@ -328,6 +338,7 @@ func advance(dt: float) -> void:
 			plan.erase(p)
 			_event(p)
 	park.trouble.tick(dt)
+	park.rank.tick(dt)
 	_cost_t -= dt
 	if _cost_t <= 0.0:
 		_cost_t = 60.0
@@ -420,6 +431,7 @@ func _goal_won() -> void:
 		Game.count_stat("goals")
 	Game.count_stat(["bronze", "silver", "gold"][m])
 	Game.earn(medal_pay(m))
+	park.rank.add(12.0 + 5.0 * m)
 	Game.toast.emit("%s geschafft! +%s Münzen" % [["Bronze", "Silber", "Gold"][m], UiKit.num(medal_pay(m))], ["bronze", "silver", "gold"][m])
 	Sfx.ui("star")
 	goal_changed.emit()

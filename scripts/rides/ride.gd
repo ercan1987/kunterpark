@@ -289,8 +289,9 @@ func _loading() -> void:
 				_first = timer
 			g.board(self, i)
 			if price > 0 and g.ticket != "band":
-				Game.earn(price, "ride")
-				income += price
+				var paid := park.rank.pay(price, "ride")
+				Game.earn(paid, "ride")
+				income += paid
 			visits += 1
 			_cool = 0.16 if park.research.has("board") else 0.28
 			return
@@ -376,7 +377,7 @@ func _ease(ramp := 3.0) -> float:
 
 ## Spaß mit Ausbaustufe, davon hängen Laune und fairer Preis ab.
 func joy() -> float:
-	return fun * _by(1.0, 1.5, 2.2) * (1.0 + Themes.bonus(self)) * (1.25 if Game.isle == "cloud" and def.group == "high" else 1.0) * (park.director.fx("joy") if park and park.director else 1.0)
+	return fun * _by(1.0, 1.5, 2.2) * (1.0 + Themes.bonus(self)) * (1.25 if Game.isle == "cloud" and def.group == "high" else 1.0) * (park.director.fx("joy") * park.rank.joy(self) if park and park.director else 1.0)
 
 
 ## Alle Gäste rauswerfen (Abriss).

@@ -74,6 +74,8 @@ func _ready() -> void:
 # --- Wann kommen sie? ------------------------------------------------------------------------------------
 
 func due() -> bool:
+	if Game.mode == "tour":
+		return Tour.now.has("gang") and park.director.running
 	if Game.mode == "visit" or park.director.hold or not park.director.running:
 		return false
 	var day: int = {"easy": 5, "normal": 3, "hard": 2}[Game.difficulty]
@@ -82,12 +84,16 @@ func due() -> bool:
 
 ## So viele sind höchstens gleichzeitig da. Große, volle Parks locken mehr an.
 func most() -> int:
+	if Game.mode == "tour":
+		return int(Tour.now.get("gang", 0))
 	return clampi(1 + int(Game.guests / (55.0 * park.roomy())) + int((park.director.level() - 1.0) * 0.8), 1, MOST)
 
 
 func gap() -> float:
+	if Game.mode == "tour":
+		return randf_range(8.0, 16.0)
 	var f: float = {"easy": 1.7, "normal": 1.0, "hard": 0.75}[Game.difficulty]
-	return randf_range(26.0, 52.0) * f * (2.2 if Game.free_mode() else 1.0) / minf(2.2, park.director.level())
+	return randf_range(26.0, 52.0) * f * (2.2 if Game.free_mode() else 1.0) / minf(2.2, park.director.level()) / park.rank.factor("gang")
 
 
 func arrive() -> Rascal:

@@ -17,6 +17,9 @@ func _init(h: Hud) -> void:
 
 
 func open(pick := "") -> void:
+	if Game.mode == "tour":
+		hud.tour.open()
+		return
 	_pick = pick if pick != "" else Game.isle
 	var wide := hud.root.size.x > 900.0
 	var v := hud.saves.page("Weltkarte", 940 if wide else 580)

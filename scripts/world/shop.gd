@@ -144,6 +144,7 @@ func served(paid := -1) -> void:
 	_bounce = 1.0
 	_hop = 1.0
 	visits += 1
+	paid = park.rank.pay(paid, "game" if def.cat == "game" else "fun" if def.get("group", "") == "fun" else "food")
 	income += paid
 	Game.earn(paid, "game" if def.cat == "game" else "food")
 	if id == "toilet":

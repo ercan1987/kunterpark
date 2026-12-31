@@ -63,8 +63,9 @@ func clear_out() -> void:
 func check_in(g: Guest) -> void:
 	sleepers.push_back(g)
 	visits += 1
-	income += price
-	Game.earn(price, "hotel")
+	var paid := park.rank.pay(price, "hotel")
+	income += paid
+	Game.earn(paid, "hotel")
 	Sfx.at("coin", global_position, 0.5)
 
 

@@ -114,6 +114,8 @@ static func where(id: String) -> String:
 static var old := false             ## ein geteilter Park von früher wird aufgebaut: seine Bahnen dürfen bleiben
 
 static func forbids(id: String) -> String:
+	if Tour.forbids(id) != "":
+		return Tour.forbids(id)
 	var d := Catalog.item(id)
 	if d.has("isle") and d.isle != Game.isle:
 		return "%s gibt es nur %s!" % [d.name, where(d.isle)]

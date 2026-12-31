@@ -351,6 +351,35 @@ const ITEMS := {
 	"well": {"name": "Zauberbrunnen", "cat": "deco", "group": "fairy", "w": 1, "d": 1, "h": 2.4, "cost": 180, "beauty": 13, "stars": 28},
 	"heart": {"name": "Herzkristall", "cat": "deco", "group": "fairy", "w": 1, "d": 1, "h": 1.7, "cost": 140, "beauty": 11, "stars": 28},
 	"dragon": {"name": "Kleiner Drache", "cat": "deco", "group": "fairy", "w": 1, "d": 1, "h": 1.8, "cost": 190, "beauty": 13, "stars": 28},
+	# Andenken von Theos Weltreise, siehe Tour
+	"trip_broom": {"name": "Goldener Besen", "cat": "deco", "group": "trip", "tour": "h1", "w": 1, "d": 1, "h": 2.4, "cost": 250, "beauty": 18, "stars": 0},
+	"trip_globe": {"name": "Park in der Glaskugel", "cat": "deco", "group": "trip", "tour": "h2", "w": 1, "d": 1, "h": 1.9, "cost": 250, "beauty": 18, "stars": 0},
+	"trip_lolly": {"name": "Riesenlolli", "cat": "deco", "group": "trip", "tour": "h3", "w": 1, "d": 1, "h": 2.4, "cost": 250, "beauty": 18, "stars": 0},
+	"trip_hat": {"name": "Detektivlupe", "cat": "deco", "group": "trip", "tour": "h4", "w": 1, "d": 1, "h": 1.9, "cost": 250, "beauty": 18, "stars": 0},
+	"trip_shade": {"name": "Oasenschirm", "cat": "deco", "group": "trip", "tour": "d1", "w": 1, "d": 1, "h": 2.2, "cost": 250, "beauty": 18, "stars": 0},
+	"trip_camel": {"name": "Kamele im Gänsemarsch", "cat": "deco", "group": "trip", "tour": "d2", "w": 1, "d": 1, "h": 1.6, "cost": 250, "beauty": 18, "stars": 0},
+	"trip_clock": {"name": "Große Sanduhr", "cat": "deco", "group": "trip", "tour": "d3", "w": 1, "d": 1, "h": 1.9, "cost": 250, "beauty": 18, "stars": 0},
+	"trip_cup": {"name": "Achterbahn-Pokal", "cat": "deco", "group": "trip", "tour": "d4", "w": 1, "d": 1, "h": 2.1, "cost": 250, "beauty": 18, "stars": 0},
+	"trip_mug": {"name": "Riesentasse", "cat": "deco", "group": "trip", "tour": "s1", "w": 1, "d": 1, "h": 2.0, "cost": 250, "beauty": 18, "stars": 0},
+	"trip_bear": {"name": "Schlafender Eisbär", "cat": "deco", "group": "trip", "tour": "s2", "w": 1, "d": 1, "h": 1.6, "cost": 250, "beauty": 18, "stars": 0},
+	"trip_shovel": {"name": "Goldene Schaufel", "cat": "deco", "group": "trip", "tour": "s3", "w": 1, "d": 1, "h": 2.0, "cost": 250, "beauty": 18, "stars": 0},
+	"trip_tree": {"name": "Lichterbaum", "cat": "deco", "group": "trip", "tour": "s4", "w": 1, "d": 1, "h": 2.2, "cost": 250, "beauty": 18, "stars": 0},
+	"trip_basket": {"name": "Marktkorb", "cat": "deco", "group": "trip", "tour": "j1", "w": 1, "d": 1, "h": 1.7, "cost": 250, "beauty": 18, "stars": 0},
+	"trip_pig": {"name": "Goldenes Sparschwein", "cat": "deco", "group": "trip", "tour": "j2", "w": 1, "d": 1, "h": 1.7, "cost": 250, "beauty": 18, "stars": 0},
+	"trip_duck": {"name": "Entenkönig", "cat": "deco", "group": "trip", "tour": "j3", "w": 1, "d": 1, "h": 1.8, "cost": 250, "beauty": 18, "stars": 0},
+	"trip_camera": {"name": "Safari-Kamera", "cat": "deco", "group": "trip", "tour": "j4", "w": 1, "d": 1, "h": 1.9, "cost": 250, "beauty": 18, "stars": 0},
+	"trip_kite": {"name": "Wolkendrachen", "cat": "deco", "group": "trip", "tour": "w1", "w": 1, "d": 1, "h": 2.2, "cost": 250, "beauty": 18, "stars": 0},
+	"trip_balloons": {"name": "Ballontraube", "cat": "deco", "group": "trip", "tour": "w2", "w": 1, "d": 1, "h": 2.1, "cost": 250, "beauty": 18, "stars": 0},
+	"trip_rainbow": {"name": "Regenbogen", "cat": "deco", "group": "trip", "tour": "w3", "w": 1, "d": 1, "h": 1.8, "cost": 250, "beauty": 18, "stars": 0},
+	"trip_drum": {"name": "Paradetrommel", "cat": "deco", "group": "trip", "tour": "w4", "w": 1, "d": 1, "h": 1.9, "cost": 250, "beauty": 18, "stars": 0},
+	"trip_shell": {"name": "Perlenthron", "cat": "deco", "group": "trip", "tour": "u1", "w": 1, "d": 1, "h": 1.7, "cost": 250, "beauty": 18, "stars": 0},
+	"trip_whale": {"name": "Spritzwal", "cat": "deco", "group": "trip", "tour": "u2", "w": 1, "d": 1, "h": 1.9, "cost": 250, "beauty": 18, "stars": 0},
+	"trip_bottle": {"name": "Flaschenpost", "cat": "deco", "group": "trip", "tour": "u3", "w": 1, "d": 1, "h": 1.6, "cost": 250, "beauty": 18, "stars": 0},
+	"trip_sub": {"name": "Gelbes U-Boot", "cat": "deco", "group": "trip", "tour": "u4", "w": 1, "d": 1, "h": 1.9, "cost": 250, "beauty": 18, "stars": 0},
+	"trip_volcano": {"name": "Träumender Vulkan", "cat": "deco", "group": "trip", "tour": "r1", "w": 1, "d": 1, "h": 1.9, "cost": 250, "beauty": 18, "stars": 0},
+	"trip_egg": {"name": "Schlüpfendes Dinokind", "cat": "deco", "group": "trip", "tour": "r2", "w": 1, "d": 1, "h": 1.9, "cost": 250, "beauty": 18, "stars": 0},
+	"trip_bones": {"name": "Saurierskelett", "cat": "deco", "group": "trip", "tour": "r3", "w": 1, "d": 1, "h": 1.8, "cost": 250, "beauty": 18, "stars": 0},
+	"trip_theo": {"name": "Goldener Theo", "cat": "deco", "group": "trip", "tour": "r4", "w": 1, "d": 1, "h": 2.0, "cost": 1000, "beauty": 40, "stars": 0},
 	"lab": {"name": "Erfinderwerkstatt", "cat": "lab", "w": 3, "d": 3, "h": 6.2, "cost": 2500, "draw": 3, "stars": 2,
 		"text": "Professor Uhu erfindet Neues. Du suchst aus, was!"},
 	"crew": {"name": "Pausenhaus", "cat": "crew", "w": 3, "d": 3, "h": 4.4, "cost": 1800, "draw": 0, "stars": 0,
@@ -524,7 +553,7 @@ const MENU := {
 
 const PATH_COST := 10
 const RIDE_GROUPS := {"spin": "Rundherum", "high": "Hoch hinaus", "track": "Schienen", "water": "Wasser", "fun": "Quatsch", "show": "Shows"}
-const DECO_GROUPS := {"way": "Am Weg", "play": "Zum Spielen", "park": "Park", "room": "Kinderzimmer", "garden": "Ameisengarten", "sea": "Unterwasser", "pirate": "Piraten", "jungle": "Dschungel", "space": "Weltall", "fairy": "Märchen"}
+const DECO_GROUPS := {"trip": "Reiseandenken", "way": "Am Weg", "play": "Zum Spielen", "park": "Park", "room": "Kinderzimmer", "garden": "Ameisengarten", "sea": "Unterwasser", "pirate": "Piraten", "jungle": "Dschungel", "space": "Weltall", "fairy": "Märchen"}
 const GROUPS := {"food": "Essen", "drink": "Trinken", "fun": "Andenken", "service": "Service"}
 const MAX_LEVEL := 3
 
@@ -673,7 +702,8 @@ static func menu(id: String) -> Array:
 
 ## Diese Dinge dürfen auch direkt auf einem Weg stehen, dann rücken sie an den Rand.
 const STREET := ["bench", "planter", "drinkwell", "signpost", "lounger", "swingseat", "bin", "cam", "lamp", "lantern", "flag", "speaker", "cane", "gnome", "barrels", "chest", "cannon", "parrot", "anchor", "skullflag",
-	"torch", "idol", "rocket", "ufo", "alien", "dish", "crystal", "shroomhouse", "glowflower", "heart", "dragon", "blocks", "spintop", "dicetower", "toybot", "daisy", "berry", "dewleaf", "coral", "pearl", "krakel", "diver"]
+	"torch", "idol", "rocket", "ufo", "alien", "dish", "crystal", "shroomhouse", "glowflower", "heart", "dragon", "blocks", "spintop", "dicetower", "toybot", "daisy", "berry", "dewleaf", "coral", "pearl", "krakel", "diver",
+	"trip_broom", "trip_globe", "trip_lolly", "trip_hat", "trip_shade", "trip_camel", "trip_clock", "trip_cup", "trip_mug", "trip_bear", "trip_shovel", "trip_tree", "trip_basket", "trip_pig", "trip_duck", "trip_camera", "trip_kite", "trip_balloons", "trip_rainbow", "trip_drum", "trip_shell", "trip_whale", "trip_bottle", "trip_sub", "trip_volcano", "trip_egg", "trip_bones", "trip_theo"]
 
 
 static func ids(cat: String) -> Array:

@@ -74,6 +74,9 @@ func open_hire(type: String) -> void:
 				hud.saves.close()
 				broke(cost)
 				return
+			if Isles.forbids(type) != "":
+				hud.toast(Isles.forbids(type), "sad")
+				return
 			var h := park.staff.hire(type, false, a)
 			hud.saves.close()
 			Sfx.ui("star")

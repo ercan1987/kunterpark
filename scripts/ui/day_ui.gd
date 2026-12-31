@@ -113,6 +113,9 @@ func _pay_text() -> String:
 
 
 func open() -> void:
+	if Game.mode == "tour":
+		hud.tour.status()
+		return
 	if hud._day_panel:
 		hud._close_day()
 		return
@@ -143,6 +146,8 @@ func open() -> void:
 
 func report(rep: Dictionary) -> void:
 	hud._refresh_day()
+	if Game.mode == "tour":
+		return
 	if Game.mode == "visit" and hud.rig.mode == CamRig.ORBIT or not hud._top.visible and hud.rig.mode != CamRig.WALK:
 		return
 	if hud.rig.mode == CamRig.WALK:

@@ -38,6 +38,9 @@ func _ready() -> void:
 		elif not s.is_empty():
 			_restart.call_deferred({"visit": s})
 	_first = false
+	Tour.now = Tour.stop(str(job.get("tour", "")))
+	var zo: Array = Tour.now.get("zone", [])
+	Park.zone = Rect2i(zo[0], zo[1], zo[2], zo[3]) if zo.size() == 4 else Rect2i()
 	if job.has("load"):
 		d = Saves.read()
 		Game.apply(d)
@@ -97,6 +100,8 @@ func _ready() -> void:
 		Share.build(park, job.visit)
 		_play()
 		hud.friends.arrive(job.visit)
+	elif job.has("tour"):
+		_travel(job)
 	elif job.has("load"):
 		if d.park.has("fresh"):
 			park.start_layout()
@@ -108,6 +113,7 @@ func _ready() -> void:
 			park.from_dict(d.park)
 		park.director.from_dict(d.get("director", {}))
 		park.season.from_dict(d.park.get("season", {}))
+		park.rank.from_dict(d.get("rank", {}))
 		_play()
 		if d.park.has("fresh"):
 			hud.map.arrive()
@@ -200,6 +206,50 @@ func _restart(job: Dictionary) -> void:
 	get_tree().reload_current_scene()
 
 
+## Eine Station von Theos Weltreise: neu herrichten oder weiterspielen.
+func _travel(job: Dictionary) -> void:
+	var isle := Game.isle
+	var s := Tour.now
+	Game.reset("tour")
+	var again := Tour.saved() if job.has("again") else {}
+	if not again.is_empty():
+		Game.apply(again)
+	else:
+		Game.money = int(s.money)
+		Game.stars = int(s.stars)
+		var mine := Saves.read()
+		Game.wear(mine.get("look"))
+		Game.hero = Hero.clean(mine.get("hero", {}))
+	Game.isle = isle
+	Game.park_name = str(s.name)
+	Game.difficulty = "normal"
+	park.tour = Tour.new(park)
+	add_child(park.tour)
+	if again.is_empty():
+		park.tour.build()
+	else:
+		park.from_dict(again.park)
+		park.director.from_dict(again.get("director", {}))
+		park.tour.restore(again)
+	park.season.shift = 0
+	_play()
+	hud.tour.arrive()
+
+
+## Was auf der Reise verdient wurde, kommt im eigenen Park an.
+func _unpack() -> void:
+	if not park.rank.on():
+		return
+	var p := Tour.collect()
+	if p.coins + p.cards == 0:
+		return
+	Game.earn(p.coins, "post")
+	park.rank.gifts += p.cards
+	park.rank.level += p.cards
+	hud.tour.remind()
+	hud.toast("Von der Reise mitgebracht: %s Münzen%s" % [UiKit.num(p.coins), " und ein Geschenk" if p.cards == 1 else " und %d Geschenke" % p.cards if p.cards > 1 else ""], "ship", 6.0)
+
+
 func _menu() -> void:
 	Game.reset("free")
 	Game.day_auto = true
@@ -222,6 +272,7 @@ func _play() -> void:
 	Sfx.start()
 	park.director.begin()
 	hud.start_game()
+	_unpack()
 
 
 func _welcome(job: Dictionary) -> void:

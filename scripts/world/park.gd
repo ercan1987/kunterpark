@@ -39,6 +39,9 @@ var themes: Themes
 var parade: Parade
 var research: Research
 var league: League
+var rank: Rank
+var tour: Tour                      ## nur in einem Reisepark
+static var zone := Rect2i()        ## nur dieses Stück gehört uns (Reisepark), leer = die ganze Insel
 var pet: Pet
 var play: Play                     ## Abenteuer im Besuchermodus
 var tale: TaleStage                ## Laternenturm und wartende Figuren der Geschichte
@@ -74,6 +77,9 @@ func _ready() -> void:
 	themes = Themes.new(self)
 	research = Research.new(self)
 	league = League.new(self)
+	rank = Rank.new(self)
+	Game.did.connect(rank.did)
+	Game.mission_done.connect(func(_t: String, _r: int) -> void: rank.add(36.0))
 	parade = Parade.new()
 	add_child(parade)
 	parade.setup(self)
@@ -140,6 +146,8 @@ static func set_land(l: int) -> void:
 	land = clampi(l, 0, LANDS)
 	var g := Island.GROW[land]
 	area = Rect2i(-g, -2 * g, 40 + 2 * g, 40 + 2 * g)
+	if zone.has_area():
+		area = area.intersection(zone)
 
 
 ## Nächster Punkt, an dem jemand laufen darf: im Park oder vor dem Tor.
@@ -455,6 +463,7 @@ func place(id: String, o: Vector2i, rot: int, free := false) -> Building:
 	var d := Catalog.item(id)
 	if not free:
 		Game.pay(d.cost)
+		rank.built(id)
 	var b := make(id)
 	b.setup(self, id, o, rot)
 	if id in Catalog.STREET and is_path(o):
