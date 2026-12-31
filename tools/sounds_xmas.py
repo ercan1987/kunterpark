@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Klang des Weihnachtswunderlands: Schlittenglöckchen, große Glocke, Spieluhr, „Ho ho ho“ und eine Winterstimmung mit fernen Glöckchen.
-Glöckchen: gemeinfreie Aufnahmen (CC0) von freesound.org, siehe assets/audio/QUELLEN.md. „Ho ho ho“ spricht Theos Sprachmodell, tiefer gestellt.
+Glöckchen: gemeinfreie Aufnahmen (CC0) von freesound.org, siehe assets/audio/QUELLEN.md. „Ho ho ho“ spricht Theos Sprachmodell, fünf Halbtöne tiefer (librosa pitch_shift) und langsamer.
     python3 tools/sounds_xmas.py <Ordner mit 127551.wav … und hoho_*.wav>"""
 import glob, os, sys
 import numpy as np

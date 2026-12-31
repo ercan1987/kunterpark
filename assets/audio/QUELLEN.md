@@ -466,5 +466,8 @@ Aufnahmen aus dem Datensatz FSD50K (Freesound), alle unter CC0 1.0. Geschnitten,
 | ahaha.wav | yacou | https://freesound.org/s/36938/ |
 | Cash Register Purchase | Zott820 | https://freesound.org/s/209578/ |
 
+## Weihnachtswunderland
+Schlittenglöckchen aus FSD50K (Freesound), alle unter CC0 1.0: https://freesound.org/s/127551/, 127552, 127553, 127554 (romulofs), https://freesound.org/s/235465/ (jcdecha), https://freesound.org/s/261006/ (zott820). Große Glocke und Spieluhr sind berechnet, mit eigenen Melodien. „Ho ho ho“ spricht dasselbe Sprachmodell wie Theo, tiefer gestellt; siehe `tools/sounds_xmas.py`.
+
 ## Musik der Länder (`assets/musik`)
-Siebzig eigene Stücke, zehn je Land. Noten und Titel in `tools/musik/<land>.txt`, gespielt von `tools/musik/band.py` mit Instrumenten aus FluidR3 GM von Frank Wen über midi-js-soundfonts (CC BY 3.0). Keine fremden Melodien.
+Neunzig eigene Stücke, zehn je Land. Noten und Titel in `tools/musik/<land>.txt`, gespielt von `tools/musik/band.py` mit Instrumenten aus FluidR3 GM von Frank Wen über midi-js-soundfonts (CC BY 3.0). Keine fremden Melodien.

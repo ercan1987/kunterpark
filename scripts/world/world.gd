@@ -11,7 +11,7 @@ const MOOD := {
 	"snow": [Color("3f8fe0"), Color("d6ecff"), Color("fff4e4"), 80.0, 430.0, 0.72],
 	"dino": [Color("4fa6b8"), Color("ffd2a0"), Color("ffe2ac"), 62.0, 330.0, 0.76],
 	"spuk": [Color("7257d0"), Color("ffab98"), Color("ffd2a2"), 62.0, 330.0, 0.80],
-	"xmas": [Color("6f9fe0"), Color("ffd3c4"), Color("ffe2b4"), 70.0, 370.0, 0.78],
+	"xmas": [Color("4f9cf0"), Color("ffe4ea"), Color("ffe8c4"), 82.0, 430.0, 0.70],
 	"jungle": [Color("5cb8b4"), Color("dcebb4"), Color("ffeeb0"), 58.0, 290.0, 0.78],
 }
 const DEEP := [Color("7fdcec"), Color("3d9fcd"), Color("16407e"), Color("12305f")]      ## unter Wasser: oben und Ferne, am Tag und in der Nacht

@@ -79,7 +79,7 @@ static func tree(k: MeshKit, p: Vector3, h: float, decor := 1, seed_ := 0.0, c :
 				var a := TAU * i / seg
 				var w := 1.0 + (0.11 if i % 2 == 0 else -0.05) * (1.0 - v) * 1.0
 				var rr: float = r * [1.0, 0.72, 0.36, 0.02][j] * w
-				k.paint(c.darkened(0.10 * (1.0 - v)).lerp(PINE2, 0.35 * v + (0.18 if i % 2 == 0 else 0.0)).lerp(ICING, 0.0 if j != 1 else 0.80 if (i * 7 + q * 3) % 5 < 2 else 0.12), 0.12)
+				k.paint(c.darkened(0.10 * (1.0 - v)).lerp(PINE2, 0.35 * v + (0.18 if i % 2 == 0 else 0.0)).lerp(ICING, 0.0 if j != 1 else 0.34 if (i * 7 + q * 3) % 5 < 2 else 0.06), 0.03)
 				k._vert(Vector3(sin(a) * rr, y0 + hh * [0.0, 0.30, 0.66, 1.0][j] - (0.05 * h if j == 0 and i % 2 == 0 else 0.0), cos(a) * rr), Vector3(sin(a), 0.55, cos(a)).normalized())
 		k._grid(first, seg + 1, 4)
 		k.paint(c.darkened(0.3), 0.05).push(Vector3(0, y0 + 0.02 * h, 0)).cyl(r * 0.80, 0.01, 0.0, seg).pop()

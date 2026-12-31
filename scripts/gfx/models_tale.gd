@@ -380,7 +380,7 @@ static func _letter(k: MeshKit, c: String, h: float) -> void:
 		k.tube([Vector3((float(e[0]) - 0.5) * w, r + float(e[1]) * (h - 2.0 * r), 0), Vector3((float(e[2]) - 0.5) * w, r + float(e[3]) * (h - 2.0 * r), 0)], r, 9)
 	if c in ["O", "P"]:
 		var pts := []
-		for i in 17:
+		for i in 18:
 			var a := TAU * i / 16.0
 			pts.push_back(Vector3(cos(a) * w * 0.52, h * 0.5 + sin(a) * (h * 0.5 - r), 0) if c == "O" else Vector3(clampf(cos(a - PI * 0.5) * w * 0.75, 0.0, 9.0) - w * 0.5 + cos(a - PI * 0.5) * 0.0, h * 0.72 + sin(a - PI * 0.5) * (h * 0.28 - r), 0))
 		k.tube(pts, r, 9, false)

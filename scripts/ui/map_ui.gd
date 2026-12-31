@@ -6,7 +6,7 @@ signal sail
 
 const SPOT := {"home": Vector2(0.08, 0.74), "desert": Vector2(0.185, 0.33), "snow": Vector2(0.29, 0.78), "jungle": Vector2(0.395, 0.32), "cloud": Vector2(0.50, 0.76), "deep": Vector2(0.605, 0.32), "dino": Vector2(0.71, 0.76), "spuk": Vector2(0.815, 0.32), "xmas": Vector2(0.92, 0.74)}
 const TALL := {"home": Vector2(0.24, 0.89), "desert": Vector2(0.7, 0.80), "snow": Vector2(0.28, 0.69), "jungle": Vector2(0.72, 0.58), "cloud": Vector2(0.28, 0.48), "deep": Vector2(0.72, 0.37), "dino": Vector2(0.27, 0.27), "spuk": Vector2(0.72, 0.17), "xmas": Vector2(0.27, 0.08)}
-const INK := {"home": Color("8fdc6a"), "desert": Color("f6cf82"), "snow": Color("e9f5ff"), "jungle": Color("4fb562"), "cloud": Color("f3dcff"), "deep": Color("4f9fd6"), "dino": Color("e08a4a"), "spuk": Color("a884e0"), "xmas": Color("e9f7f0")}
+const INK := {"home": Color("8fdc6a"), "desert": Color("f6cf82"), "snow": Color("e9f5ff"), "jungle": Color("4fb562"), "cloud": Color("f3dcff"), "deep": Color("4f9fd6"), "dino": Color("e08a4a"), "spuk": Color("a884e0"), "xmas": Color("e8706a")}
 
 var hud: Hud
 var _pick := ""
