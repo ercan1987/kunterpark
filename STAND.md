@@ -192,6 +192,12 @@ Strafen fürs Nichtspielen, Glückskisten, Countdowns, tägliche Pflichtbelohnun
    - Buden und Hotels wachsen nur in die Höhe, wenn die Breite nicht reicht (`Building.fit`); zu weit ragende Bahnteile rückt `_tuck` in `tools/bake.gd` herein. Unter Bauten gibt es keine Pfützen (Kanal b der Wegekarte).
    - War kaputt: Auf den Inselstufen 4 und 5 war die Karte der Wildnis zu klein, dort fehlte oder verrutschte der Bewuchs.
    - Prüfen: `free landpruef 0 1 2 3 4 5` (LAND, ohne Bild: schwebt, versunken, ineinander, im Park, im Weg), `free landbild <Größen>`, `free parkbild <Größen>`, `free baupruef` (Bauteile, die über ihre Felder ragen), `free baubild <id:stufe>`, `free waechst`.
+53. **Grafik-Remake, Probe auf der Heimatinsel** (31.12.2026, Zweig `remake`, NICHT online, wartet auf Freigabe). Wunsch: hochwertiger und moderner, aber cartoonhaft und kindgerecht, nicht realistisch.
+   - Texturen: `tools/stoffe.py` malt `assets/tex/stoff.webp` (r Holz, g Gewebe, b Putz, a Stein), `boden.webp` (r Gras hell, g Gras warm, b Pflasterhöhe, a Zufall je Stein), `laub.webp`. Import mit Mipmaps, `detect_3d` aus. Globale Shaderwerte `stoff`, `boden`, `sky_top`, `sky_low`, `muster` (0 auf Grafikstufe 0 und 1 = ohne Muster).
+   - `shaders/glanz.gdshaderinc`: Schattenlicht (`around`, Stärke `AMB`), Spiegelung (`mirror`), Unebenheit (`dent`), Muster (`pelt`), und `matter()` errät aus Farbe und Glanz, ob etwas Holz, Stoff, Metall, Putz oder Stein ist. `shaders/licht.gdshaderinc`: eigenes `light()` für alles.
+   - Bäume: `scripts/gfx/models_laub.gd`, gebacken nur mit `tools/laub.gd` (kommt noch NICHT aus `tools/bake.gd`, dort einbauen), Kronen mit `laub.gdshader`. Kontaktschatten (SSAO) auf Stufe 3 in `Hud.apply_quality`. Tonkurve in `World.tm`.
+   - Prüfen: `demo ecke` (a bis h, `TMS` vergleicht Tonkurven), `demo leute`, `demo abend`, `demo tempo` (Zeichenzeit auf dem Prozessor): Stufe 3 +49 %, Stufe 2 +37 %, Stufe 1 +15 % gegenüber vorher.
+   - Offen nach Freigabe: alle acht Länder abstimmen (Dschungel im Schatten zu dunkel, Wolken und Schnee zu hell), Uferkante, Tempo auf Stufe 2 und 3, kleine Bilder neu, Artefakt liegt bei 254,5 von 256 MiB.
 
 ## Ideen, noch nicht gebaut
 Dem Nutzer am 29.12.2026 genannt: Test auf echten Handys, eigene Stimmen für die übrigen Figuren der Geschichte (Qwen3-TTS), Meisterprüfungen und Pokale je Land, besondere Gästegruppen (Geburtstag, Filmteam), Englisch.
