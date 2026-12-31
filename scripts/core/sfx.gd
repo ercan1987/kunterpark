@@ -23,6 +23,10 @@ const TAKES := {
 	"alarm": 2, "done": 5, "sparkle": 3, "tada": 3, "drumroll": 1, "uh": 2, "disco": 1, "boing": 4, "slideup": 3, "slidedown": 3, "troet": 3,
 	"whalecall": 2, "womp": 1,
 	"roar": 4, "rawr": 5, "stomp": 4, "volcano": 4,        # Dinoland (tools/sounds_dino.py)
+	# dritte Lieferung (tools/sounds3.py)
+	"scream": 9, "woo": 7, "woah": 3, "kidslaugh": 9, "hooray": 5, "fair": 4, "cafe": 3, "lift": 4, "hiss": 4, "latch": 4, "wheels": 4, "popcorn": 3, "fryer": 4,
+	"icecubes": 5, "milk": 3, "balloonpop": 4, "burp": 6, "yawn": 4, "crunch": 7, "squeaktoy": 5, "rocket": 1, "crackle": 4, "windchime": 5, "thunderfar": 4, "macaw": 1, "monkey": 1,
+	"wrench": 5, "wheel": 3, "baby": 5, "gallop": 4, "cancrash": 2, "register": 4, "windup": 4, "dunk": 4, "quack": 4,
 }
 ## So viele Sekunden bleibt ein Ton danach mindestens still.
 const WAIT := {
@@ -32,14 +36,17 @@ const WAIT := {
 	"sneeze": 6.0, "eat": 2.0, "pour": 2.5, "snore": 3.5, "cry": 3.5, "sigh": 5.0, "tap": 3.0, "knock": 4.0, "bark": 2.5, "meow": 2.5, "croak": 5.0, "rooster": 60.0,
 	"wind": 9.0, "jungle": 9.0, "deep": 9.0, "gulls": 14.0, "stream": 5.0, "fire": 5.0, "motor": 3.0, "washer": 3.2, "propeller": 3.0, "steam": 2.6, "disco": 6.0, "evil": 7.0, "laughs": 7.0, "toot": 7.0, "whalecall": 7.0, "roar": 9.0, "rawr": 3.5, "stomp": 0.8, "volcano": 9.0,
 	"cow": 9.0, "sheep": 9.0, "pig": 8.0, "hen": 8.0, "duck": 5.0, "crow": 10.0, "clocktick": 9.0, "churchbell": 60.0, "robo": 8.0, "troet": 4.5, "slideup": 5.0, "slidedown": 4.0, "sizzle": 4.0, "typing": 4.0, "can": 2.0,
+	"scream": 2.6, "woo": 2.4, "woah": 6.0, "kidslaugh": 3.0, "hooray": 7.0, "lift": 1.1, "hiss": 2.0, "latch": 0.5, "wheels": 3.0, "popcorn": 5.0, "fryer": 4.0, "icecubes": 2.0, "milk": 5.0, "burp": 5.0, "yawn": 8.0, "crunch": 1.6, "squeaktoy": 3.0,
+	"rocket": 0.8, "crackle": 1.6, "windchime": 14.0, "thunderfar": 12.0, "macaw": 9.0, "monkey": 14.0, "wrench": 0.6, "wheel": 2.0, "baby": 9.0, "gallop": 1.8, "cancrash": 0.6, "register": 5.0, "windup": 5.0, "dunk": 1.4, "quack": 5.0,
 	"honk": 6.0, "car": 5.0, "plane": 12.0, "saw": 2.2, "drill": 2.4, "chime": 9.0, "zip": 1.0, "whoosh": 1.8, "robot": 3.0, "whistle": 5.0,
 }
 ## Stimmen lassen sich gegenseitig kurz ausreden, sonst redet alles durcheinander.
-const VOICES := ["giggle", "cheer", "whee", "ooh", "clap", "sick", "yay", "cry", "sigh", "sneeze"]
+const VOICES := ["giggle", "cheer", "whee", "ooh", "clap", "sick", "yay", "cry", "sigh", "sneeze", "scream", "woo", "woah", "kidslaugh", "hooray", "burp", "yawn", "baby"]
 ## Wie weit ein Ton im Vergleich zu normalen Tönen trägt.
-const FAR := {"whistle": 1.2, "whee": 1.25, "cheer": 1.2, "horn": 1.8, "boom": 5.0, "break": 1.4, "bell": 1.1, "step": 0.6, "coin": 0.6, "paper": 0.6, "door": 0.7, "pop": 0.6, "eat": 0.55, "sigh": 0.6, "snore": 0.6, "sneeze": 0.7, "pour": 0.65, "tap": 0.6, "zip": 0.5, "knock": 0.8, "flush": 0.75, "plane": 2.6, "car": 1.6, "honk": 1.6, "rooster": 1.6, "applause": 1.2, "toot": 1.4, "whalecall": 1.2, "evil": 1.1, "can": 0.6, "sip": 0.5, "sizzle": 0.6, "clink": 0.7, "typing": 0.6, "propeller": 1.3, "churchbell": 4.0, "roar": 1.4, "stomp": 0.9}
+const FAR := {"whistle": 1.2, "whee": 1.25, "cheer": 1.2, "horn": 1.8, "boom": 5.0, "break": 1.4, "bell": 1.1, "step": 0.6, "coin": 0.6, "paper": 0.6, "door": 0.7, "pop": 0.6, "eat": 0.55, "sigh": 0.6, "snore": 0.6, "sneeze": 0.7, "pour": 0.65, "tap": 0.6, "zip": 0.5, "knock": 0.8, "flush": 0.75, "plane": 2.6, "car": 1.6, "honk": 1.6, "rooster": 1.6, "applause": 1.2, "toot": 1.4, "whalecall": 1.2, "evil": 1.1, "can": 0.6, "sip": 0.5, "sizzle": 0.6, "clink": 0.7, "typing": 0.6, "propeller": 1.3, "churchbell": 4.0, "roar": 1.4, "stomp": 0.9, "scream": 1.7, "woo": 1.4, "hooray": 1.3, "kidslaugh": 1.0, "lift": 0.9, "latch": 0.6, "wheels": 1.2, "popcorn": 0.6, "fryer": 0.6, "icecubes": 0.5, "milk": 0.6, "burp": 0.6, "yawn": 0.55, "crunch": 0.5, "squeaktoy": 0.6, "rocket": 4.0, "crackle": 5.0, "windchime": 0.8, "thunderfar": 9.0, "wrench": 0.7, "wheel": 0.7, "baby": 0.6, "gallop": 1.2, "cancrash": 0.8, "register": 0.6, "windup": 0.6}
 const CFG := "user://ton.cfg"
 const LEVELS := [0.0, 0.35, 0.65, 1.0]
+const SLOT := 300.0                ## alle fünf Minuten das nächste Lied
 
 var music := 2                     ## Lautstärke 0 bis 3
 var sound := 3
@@ -64,8 +71,12 @@ var _roll := AudioStreamPlayer3D.new()
 var _roll_v := 0.0
 var _roll_p := Vector3.ZERO
 var _amb := {}                     ## Name -> {p, t, v}
-var _pause := 6.0
 var _song := 0
+var _slot := SLOT                  ## Sekunden, seit das letzte Lied angefangen hat
+var _songs_left := {}              ## Land -> Lieder, die in dieser Runde noch nicht dran waren
+var playing_song := -1             ## Nummer des Lieds im Land, -1 = Ruhe
+var _asked := {}                   ## Länder, deren Liederpaket schon unterwegs ist
+var _riding: Array = []            ## Töne, die mit etwas mitfahren: [Spieler, Knoten, Lautstärke, Reichweite]
 var _started := false
 var talk := true                    ## Theo spricht
 var _mouth := AudioStreamPlayer.new()
@@ -96,7 +107,7 @@ func _ready() -> void:
 	_space(_roll)
 	add_child(_mouth)
 	_mouth.finished.connect(_next_word)
-	for n: String in ["birds", "sea", "crickets", "crowd", "rain", "wind", "jungle", "cicada", "deep", "volcano"]:
+	for n: String in ["birds", "sea", "crickets", "crowd", "rain", "wind", "jungle", "cicada", "deep", "volcano", "fair"]:
 		var p := AudioStreamPlayer.new()
 		p.volume_db = -60.0
 		add_child(p)
@@ -119,7 +130,7 @@ func start() -> void:
 	_started = true
 	_roll.stream = load("res://assets/audio/roll.ogg")
 	(_roll.stream as AudioStreamOggVorbis).loop = true
-	_pause = 1.5
+	_slot = SLOT - 1.5
 
 
 func remember() -> void:
@@ -150,10 +161,11 @@ func set_music(v: int) -> void:
 	if v == 0:
 		_music.stop()
 		_tune.stop()
-		_pause = 4.0
+		playing_song = -1
 	else:
 		_music.volume_db = _music_db()
-		_pause = minf(_pause, 1.0)
+		if not _music.playing:
+			_slot = SLOT
 
 
 func set_sound(v: int) -> void:
@@ -274,6 +286,29 @@ func tone(i: int, vol := 0.7) -> void:
 	p.play()
 
 
+## Wie at(), aber der Ton fährt mit: Der Jubel saust mit dem Wagen vorbei.
+func on(name: String, node: Node3D, vol := 1.0) -> void:
+	var before := _note_n
+	at(name, node.global_position, vol)
+	if _note_n != before:
+		_riding.push_back([_newest, node, vol, float(FAR.get(name, 1.0)), _newest.stream])
+
+
+func _ride_along() -> void:
+	for i in range(_riding.size() - 1, -1, -1):
+		var r: Array = _riding[i]
+		var p: AudioStreamPlayer3D = r[0]
+		if not p.playing or p.stream != r[4] or not is_instance_valid(r[1]):
+			_riding.remove_at(i)
+			continue
+		var pos: Vector3 = (r[1] as Node3D).global_position
+		p.global_position = _ear(pos)
+		p.volume_db = linear_to_db(maxf(0.001, minf(1.0, float(r[2]) * gain(pos, r[3])) * LEVELS[sound]))
+
+
+var _note_n := 0
+var _newest: AudioStreamPlayer3D
+
 func _place(name: String, pos: Vector3, v: float) -> void:
 	var p := _free()
 	p.stream = _take(name)
@@ -281,6 +316,8 @@ func _place(name: String, pos: Vector3, v: float) -> void:
 	p.pitch_scale = randf_range(0.95, 1.06)
 	p.global_position = _ear(pos)
 	p.play()
+	_newest = p
+	_note_n += 1
 	_note(name, pos, v)
 
 
@@ -367,7 +404,7 @@ func song(name: String) -> void:
 		if _solo:
 			_solo = false
 			_music.stop()
-			_pause = randf_range(60.0, 120.0)
+			_slot = maxf(_slot, SLOT - 60.0)
 		return
 	_solo = true
 	_music.stream = load("res://assets/audio/%s.ogg" % name)
@@ -393,14 +430,17 @@ func _process(dt: float) -> void:
 		_fade(_tune, _tune_v * 0.4 * LEVELS[music] if run else 0.0, dt * 2.0)
 	_tune_v = 0.0
 	_songs(dt)
+	_ride_along()
 	_nature(dt, run)
 	_around(dt, run)
 
 
 ## Was in der Nähe steht, macht ab und zu Geräusche: Brunnen, Mühle, Backofen, Bett.
-const LIVES := {"fountain": ["stream", 0.4], "pond": ["duck", 0.45], "mill": ["creak", 0.4], "windmill": ["creak", 0.4], "pizza": ["fire", 0.3], "pretzel": ["fire", 0.25], "burger": ["sizzle", 0.35], "fries": ["sizzle", 0.35],
-	"popcorn": ["rattle", 0.3], "drink": ["clink", 0.35], "plush": ["boing", 0.25], "hotel_tent": ["fire", 0.4], "hotel_shroom": ["clocktick", 0.3], "hotel_castle": ["churchbell", 0.35], "lab": ["bubble", 0.45], "atm": ["typing", 0.3],
-	"game_ducks": ["duck", 0.4], "game_strong": ["hammer", 0.3], "game_wheel": ["clack", 0.35], "game_claw": ["beeps", 0.3], "dino": ["cow", 0.3], "snowman": ["bikebell", 0.25], "campfire": ["fire", 0.5]}
+const LIVES := {"fountain": ["stream", 0.4], "pond": ["quack", 0.4], "mill": ["creak", 0.4], "windmill": ["creak", 0.4], "pizza": ["fire", 0.3], "pretzel": ["fire", 0.25], "burger": ["fryer", 0.4], "fries": ["fryer", 0.4],
+	"popcorn": ["popcorn", 0.4], "drink": ["icecubes", 0.35], "slush": ["icecubes", 0.35], "cocoa": ["milk", 0.35], "balloon": ["squeaktoy", 0.3], "plush": ["squeaktoy", 0.35], "firstaid": ["yawn", 0.2], "toilet": ["door", 0.3], "hotel_tent": ["fire", 0.4], "hotel_shroom": ["clocktick", 0.3], "hotel_castle": ["churchbell", 0.35], "lab": ["bubble", 0.45], "atm": ["typing", 0.3],
+	"game_ducks": ["quack", 0.4], "game_strong": ["hammer", 0.3], "game_wheel": ["wheel", 0.4], "game_cans": ["cancrash", 0.35], "game_race": ["gallop", 0.35], "game_throw": ["boing", 0.3], "game_claw": ["windup", 0.35], "dino": ["cow", 0.3], "snowman": ["bikebell", 0.25], "campfire": ["fire", 0.5]}
+const ALSO := {"balloon": "balloonpop", "pizza": "cafe", "burger": "cafe", "fries": "cafe", "cocoa": "cafe", "drink": "cafe"}
+const AROUND := {"cloud": [["windchime", 0.4]], "jungle": [["macaw", 0.35], ["monkey", 0.35], ["croak", 0.3]]}
 var _near_t := 2.0
 
 func _around(dt: float, run: bool) -> void:
@@ -411,8 +451,17 @@ func _around(dt: float, run: bool) -> void:
 	for i in 6:
 		var b: Building = Game.park.buildings.pick_random() if not Game.park.buildings.is_empty() else null
 		if b and LIVES.has(b.id) and b.works <= 0.0 and b.position.distance_to(listener) < hear():
-			at(LIVES[b.id][0], b.position, LIVES[b.id][1])
+			at(ALSO[b.id] if ALSO.has(b.id) and randf() < 0.35 else LIVES[b.id][0], b.position, LIVES[b.id][1])
 			return
+	# sonst meldet sich ab und zu das Land selbst, irgendwo in der Nähe
+	if randf() < 0.3:
+		var far: Array = AROUND.get(Game.isle, [])
+		if raining and Game.isle != "snow" and randf() < 0.5:
+			far = [["thunderfar", 0.35]]
+		if not far.is_empty():
+			var c: Array = far.pick_random()
+			var w := randf() * TAU
+			at(c[0], listener + Vector3(cos(w), 0.3, sin(w)) * randf_range(6.0, 16.0), c[1])
 
 
 ## Gleitet auf die Lautstärke. auto: schaltet den Ton ganz ab, wenn er nicht gebraucht wird.
@@ -427,23 +476,58 @@ func _fade(p: Node, v: float, k: float, auto := false) -> void:
 	p.volume_db = linear_to_db(maxf(0.001, now))
 
 
-## Ab und zu ein Lied, dazwischen lange Ruhe: zwei bis vier Minuten.
+## Alle fünf Minuten beginnt das nächste Lied des Landes, zwischendurch hört man den Park. Erst wenn alle zehn dran waren, fängt die Runde neu an.
+## Die Lieder liegen je Land in einem eigenen Paket und kommen im Hintergrund nach (Lands.music). Bis dahin spielt die Drehorgel.
 func _songs(dt: float) -> void:
 	if music == 0 or _solo:
 		return
+	_slot += dt
 	if _music.playing:
 		# am Karussell macht die Parkmusik Platz
 		_music.volume_db = lerpf(_music.volume_db, _music_db() - (9.0 if _mouth.playing else 0.0) - (24.0 if _tune.playing and db_to_linear(_tune.volume_db) > 0.05 else 0.0), minf(1.0, dt * 2.0))
 		return
-	_pause -= dt
-	if _pause > 0.0:
+	playing_song = -1
+	if Game.park and not _asked.has(Game.isle) and _slot > SLOT - 1.0:
+		_asked[Game.isle] = true
+		Lands.music(Game.isle, func(_ok: bool) -> void: _slot = maxf(_slot, SLOT - 2.0))
+		_slot = SLOT - 25.0        # so lange darf das Paket brauchen
+	if _slot >= SLOT:
+		next_song()
+
+
+func next_song() -> void:
+	if music == 0 or _solo or not _started:
 		return
-	_pause = randf_range(120.0, 240.0)
-	var night := Game.day > 0.6 and Game.day < 0.9
-	_song += 1
-	_music.stream = load("res://assets/audio/%s.ogg" % ("music_night" if night else ["music_waltz", "music_stroll"][_song % 2]))
+	_slot = 0.0
+	var isle := Game.isle
+	if not Lands.has_music(isle):
+		_song += 1
+		playing_song = -1
+		_music.stream = load("res://assets/audio/%s.ogg" % ["music_waltz", "music_stroll"][_song % 2])
+	else:
+		var left: Array = _songs_left.get(isle, [])
+		if left.is_empty():
+			left = range(Songs.COUNT)
+			left.shuffle()
+			if left.back() == playing_song:
+				left.push_front(left.pop_back())
+		# abends lieber die ruhigen
+		var n: int = left.back()
+		if Game.day > 0.6 and Game.day < 0.95:
+			for k: int in left:
+				if k in Songs.CALM.get(isle, []):
+					n = k
+		left.erase(n)
+		_songs_left[isle] = left
+		playing_song = n
+		_music.stream = load(Songs.path(isle, n))
 	_music.volume_db = _music_db()
 	_music.play()
+
+
+## Titel des laufenden Lieds oder "".
+func song_name() -> String:
+	return Songs.TITLES[Game.isle][playing_song] if _music.playing and playing_song >= 0 and Songs.TITLES.has(Game.isle) else ""
 
 
 ## Natur und Stimmengewirr kommen in einzelnen, langen Stücken mit Pausen dazwischen.
@@ -469,6 +553,7 @@ func _nature(dt: float, run: bool) -> void:
 		"volcano": 0.42 if Game.isle == "dino" else 0.0,
 		"sea": 0.5 * coast * float(Game.isle != "deep"),
 		"crowd": 0.55 * clampf(people / 28.0, 0.0, 1.0) * lerpf(1.0, 0.45, far),
+		"fair": 0.4 * clampf((people - 12.0) / 30.0, 0.0, 1.0) * lerpf(1.0, 0.6, far) * float(not dark),
 		"rain": 0.42 if raining else 0.0,
 	}
 	for n: String in _amb:
@@ -480,7 +565,7 @@ func _nature(dt: float, run: bool) -> void:
 			continue
 		a.t -= dt * (1.0 if v > 0.02 else 0.0)
 		if a.t <= 0.0:
-			a.t = {"birds": randf_range(7.0, 24.0), "sea": randf_range(2.0, 9.0), "crickets": randf_range(5.0, 14.0), "crowd": randf_range(3.0, 10.0), "rain": 0.05, "wind": randf_range(3.0, 12.0), "jungle": randf_range(2.0, 8.0), "cicada": randf_range(8.0, 22.0), "deep": randf_range(1.0, 5.0), "volcano": randf_range(4.0, 12.0)}[n]
+			a.t = {"birds": randf_range(7.0, 24.0), "sea": randf_range(2.0, 9.0), "crickets": randf_range(5.0, 14.0), "crowd": randf_range(3.0, 10.0), "rain": 0.05, "wind": randf_range(3.0, 12.0), "jungle": randf_range(2.0, 8.0), "cicada": randf_range(8.0, 22.0), "deep": randf_range(1.0, 5.0), "volcano": randf_range(4.0, 12.0), "fair": randf_range(5.0, 16.0)}[n]
 			p.stream = _take(n)
 			p.pitch_scale = randf_range(0.94, 1.06)
 			p.volume_db = linear_to_db(maxf(0.001, v))

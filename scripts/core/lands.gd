@@ -16,3 +16,16 @@ static func fetch(isle: String, done: Callable) -> void:
 		if ok:
 			Catalog.forget()
 		done.call(ok))
+
+
+static func has_music(isle: String) -> bool:
+	return ResourceLoader.exists(Songs.path(isle, 0))
+
+
+## Die Lieder eines Landes im Hintergrund holen. Klappt es nicht, geht das Spiel einfach ohne sie weiter.
+static func music(isle: String, done: Callable) -> void:
+	if has_music(isle) or not Songs.TITLES.has(isle):
+		done.call(true)
+		return
+	Web.land("musik_" + isle, func(answer: String) -> void:
+		done.call(answer == "ok" and ProjectSettings.load_resource_pack("/tmp/land_musik_%s.pck" % isle, false)))

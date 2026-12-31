@@ -1,0 +1,52 @@
+# Unterwasserwelt: Versunkenes, Blubberndes, Seemannsgarn
+= Die versunkene Stadt | 0 | 8 | 60 | versunken
+A: A4 e4 | d4 c2 B2 | c4 A4 | B8 | A4 e4 | g4 f2 e2 | d4 B4 | A8
+a: Am | G | F | E | Am | C F | G | Am
+B: c'6 b2 | a4 e4 | f6 e2 | d8 | e6 d2 | c4 A4 | B4 d4 | e8
+b: F | Am | Dm | G | C | F | G | Am
+= Blasenpolka | 5 | 8 | 120 | blasen
+A: c z e z g e c z | d z f z a f d z | B z d z g f e d | e g c' g e2 z2 | c z e z g e c z | d z f z a f d z | g f e d c B A B | c2 G2 c2 z2
+a: C | Dm | G7 | C | C | Dm | G7 | C
+B: a z a g f z f z | g z g f e z e z | f z f e d z c z | B c d e d2 z2 | a z a g f z f z | g z g f e z c' z | b a g f e d c B | c2 G2 c2 z2
+b: F | C | Dm | G7 | F | C | G7 | C
+= Gesang der Wale | -4 | 8 | 52 | wal
+A: E6 G2 | c6 B2 | A4 E4 | G8 | F6 A2 | d6 c2 | B4 G4 | E8
+a: C | Am | F C | C | F | Dm | G | C
+B: e6 d2 | c4 G4 | f6 e2 | d8 | e4 g4 | a4 f4 | e4 d4 | c8
+b: Am | C | F | G | C | F | C G | C
+= Quallenballett | 2 | 6 | 104 | qualle
+A: e2 g2 b2 | a4 g2 | d2 ^f2 a2 | g6 | c2 e2 g2 | ^f4 e2 | d2 e2 B2 | d6
+a: Cmaj7 | Am | D7 | G | C | D | Em | G
+B: g2 b2 d'2 | c'4 b2 | a2 g2 e2 | ^f6 | e2 g2 c'2 | b4 g2 | a2 ^f2 d2 | g6
+b: G | C | Am7 | D | C | Em | D7 | G
+= Seepferdchenrennen | 5 | 6 | 124 | galopp6
+A: G3 e2 d | c2 e g3 | A3 f2 e | d2 f a3 | G2 c e2 g | c'3 a3 | g2 e f2 d | c3 c3
+a: C | C | Dm | Dm | C | F | C G7 | C
+B: a3 f2 a | g3 e2 c | f3 d2 f | e3 c3 | a2 a b2 c' | b3 g3 | a2 f d2 B | c3 c3
+b: F | C | Dm | Am | F | G | Dm G7 | C
+solo: xylophone*.8+geige trompete+xylophone*.5 geige+floete trompete+geige
+= In der Krakenkneipe | 0 | 6 | 104 | shanty
+A: E2 E A2 B | c2 A E3 | F2 A c2 A | B3 E3 | E2 E A2 B | c2 d e3 | d2 c B2 ^G | A3 A3
+a: Am | Am | F | E | Am | Am | E7 | Am
+B: e2 e c'2 b | a2 g e3 | f2 f a2 f | e3 c3 | d2 d f2 d | c2 e a3 | f2 e d2 B | A3 A3
+b: C | Am | Dm | Am | Dm | Am | E7 | Am
+= Der Perlentaucher | -2 | 8 | 76 | oase
+A: g2 e2 c3 e | g6 a2 | b2 g2 d3 g | a8 | c'2 a2 f3 a | g4 e2 c2 | d2 f2 e2 B2 | c8
+a: C | C | G | F | F | C | Dm G7 | C
+B: e2 c2 A3 c | e6 g2 | f2 d2 B3 d | g8 | a2 f2 c'4 | b2 g2 e4 | f2 a2 g2 d2 | c8
+b: Am | C | G7 | C | F | Em | Dm G7 | C
+= U-Boot Nummer 7 | 0 | 8 | 112 | uboot
+A: A2 z A c A G A | z2 A c d2 c2 | ^d2 z d c A G A | z4 E2 G2 | A2 z A c A G A | z2 A c e2 d2 | c B A G A2 c2 | A2 z6
+a: Am | Am Dm | Am | Am | Am | Am D | Em Am | Am
+B: e2 z e g e d c | d2 c A z4 | f2 z f a f e d | e2 d B z4 | g2 z g a g e d | c2 e2 a4 | g e d c B2 G2 | A2 z6
+b: C | Dm | F | E7 | C | Am | C Em | Am
+= Das Lied der Meerjungfrau | 3 | 6 | 60 | gleiten6
+A: A3 e3 | d2 c B2 c | A3 c3 | E6 | F3 A2 c | e3 d2 c | B2 c d2 B | e6
+a: Am | G | F | Am | Dm | Am | G | C
+B: a3 g2 e | f3 e2 d | c2 d e2 g | a6 | f2 g a2 c' | b3 g3 | e2 d c2 B | A6
+b: Am | Dm | C | F | F | G | C G | Am
+= Mit der großen Strömung | -2 | 8 | 116 | stroemung
+A: c2 G2 e3 d | c2 G2 g4 | f3 e d2 c2 | d6 z2 | c2 G2 e3 d | c2 e2 c'4 | b3 a g2 d2 | e6 z2
+a: C | C | F | G | C | Am | G | C
+B: a3 b c'2 a2 | g4 e4 | f3 g a2 f2 | e4 c4 | d3 e f2 a2 | g2 e2 c'4 | a2 f2 d2 B2 | c6 z2
+b: F | C | Dm | Am | Dm | C | Dm G7 | C

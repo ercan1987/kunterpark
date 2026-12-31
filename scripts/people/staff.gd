@@ -929,7 +929,7 @@ func _mend(h: Helper, dt: float) -> void:
 	h.hits -= dt
 	if h.hits <= 0.0:
 		h.hits = 0.5
-		Sfx.at(["hammer", "saw", "drill"].pick_random() if h.site else "hammer", h.pos, 0.7)
+		Sfx.at(["hammer", "saw", "drill"].pick_random() if h.site else ["hammer", "wrench", "wrench"].pick_random(), h.pos, 0.7)
 		Fx.burst(park, h.pos + Vector3(sin(h.yaw) * 0.6, 0.7, cos(h.yaw) * 0.6), "sparks")
 	if h.site:
 		# jeder Helfer macht den Umbau schneller fertig

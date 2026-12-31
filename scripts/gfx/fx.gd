@@ -360,10 +360,15 @@ static func fireworks(parent: Node3D, count: int, center := Vector3.ZERO) -> voi
 	for i in count:
 		var tw := parent.create_tween()
 		tw.tween_interval(i * 0.42 + randf() * 0.2)
+		if i % 2 == 0:
+			tw.tween_callback(func() -> void: Sfx.at("rocket", center + Vector3(randf_range(-14, 14), 4, randf_range(-14, 8)), 0.7))
+			tw.tween_interval(0.8)
 		tw.tween_callback(func() -> void:
 			var p := center + Vector3(randf_range(-16, 16), randf_range(9, 17), randf_range(-16, 10))
 			burst(parent, p, "firework")
-			Sfx.at("boom", p, 1.0))
+			Sfx.at("boom", p, 1.0)
+			if randf() < 0.4:
+				Sfx.at("crackle", p, 0.8))
 
 
 static var _hints := {}            ## Bild -> letzter Hinweis, damit sich nichts stapelt

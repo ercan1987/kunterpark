@@ -315,13 +315,15 @@ func _run(dt: float) -> void:
 			arms_up = true
 			if not _down[i]:
 				_down[i] = true
-				if id in ["flume", "mouse", "bob", "pyramid", "oasis", "ape", "falls", "storm", "moby", "subs", "trex", "lavaboat"]:
-					Sfx.at("whee", global_position, 0.5)
+				if id in ["flume", "mouse", "bob", "pyramid", "oasis", "ape", "falls", "storm", "moby", "subs", "trex", "lavaboat"] and rider_count() > 0:
+					Sfx.on("scream" if slope < -0.6 else "woo", _cars[i], 0.7)
 		elif _down[i] and slope > -0.12:
 			_down[i] = false
 			if id in ["flume", "raft", "oasis", "falls"]:
 				Fx.burst(park, _cars[i].global_position + Vector3.UP * 0.4, "splash", (1.6 if id in ["flume", "falls"] else 0.8))
-				Sfx.at("splash", _cars[i].global_position, 0.8 if id in ["flume", "falls"] else 0.4)
+				Sfx.at("dunk" if id in ["flume", "falls"] else "splash", _cars[i].global_position, 0.85 if id in ["flume", "falls"] else 0.4)
+				if rider_count() > 2 and randf() < 0.6:
+					Sfx.on("kidslaugh", _cars[i], 0.6)
 	if id == "raft":
 		for i in _spin.size():
 			_spin[i].rotation.y += dt * _v[i] * 0.16 * (1.0 if i % 2 == 0 else -1.0) * float(_s[i] < _goal)

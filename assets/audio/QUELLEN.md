@@ -284,3 +284,187 @@ Die Melodien der Bahnen (`go_*`, `done_*`), die Töne für Überraschungen (`tad
 
 ## Theos Stimme (`assets/voice`)
 Erzeugt von `tools/theo.py` mit **Qwen3-TTS 1.7B** (Alibaba Qwen, Apache 2.0). Die Stimme ist nach einer Beschreibung erfunden und gehört keinem echten Menschen.
+
+## Dritte Lieferung (`tools/sounds3.py`)
+Aufnahmen aus dem Datensatz FSD50K (Freesound), alle unter CC0 1.0. Geschnitten, gefiltert und teils übereinandergelegt.
+
+| Aufnahme | Von | Quelle |
+|---|---|---|
+| Crowd Oooh.wav | Adam_N | https://freesound.org/s/324890/ |
+| Pop Balloon 3.wav | Adam_N | https://freesound.org/s/324529/ |
+| Pop Balloon 2.wav | Adam_N | https://freesound.org/s/324530/ |
+| Pop Balloon 10.wav | Adam_N | https://freesound.org/s/324531/ |
+| Pop Balloon 1.wav | Adam_N | https://freesound.org/s/324532/ |
+| Pop Balloon 7.wav | Adam_N | https://freesound.org/s/324533/ |
+| Pop Balloon 6.wav | Adam_N | https://freesound.org/s/324534/ |
+| Pop Balloon 5.wav | Adam_N | https://freesound.org/s/324535/ |
+| wood stove latch.wav | adeluc4 | https://freesound.org/s/125343/ |
+| Amusement Park "Prater" in Vienna, Austria (1) | Alcappuccino | https://freesound.org/s/320469/ |
+| Male Yawn | aldenroth2 | https://freesound.org/s/272030/ |
+| Cafe_burger_king_161021_0310.wav | AlexanderChe | https://freesound.org/s/363712/ |
+| Yawn.wav | amorralteixe | https://freesound.org/s/238399/ |
+| wrench 01.wav | Anthousai | https://freesound.org/s/399012/ |
+| wrench 02.wav | Anthousai | https://freesound.org/s/399011/ |
+| soda - can - crunch 04.wav | Anthousai | https://freesound.org/s/398981/ |
+| music box - wind up 03.wav | Anthousai | https://freesound.org/s/336606/ |
+| music box - wind up 02.wav | Anthousai | https://freesound.org/s/336607/ |
+| music box - wind up 01.wav | Anthousai | https://freesound.org/s/336608/ |
+| A squeaking goose | antique98 | https://freesound.org/s/160686/ |
+| Duck_Hyde_park | Apheo | https://freesound.org/s/416893/ |
+| BACON FRYING SIZZLE POP.wav | applauseav | https://freesound.org/s/239639/ |
+| Sophie + Jay Flawless - Woo March 23rd 2015 - Next to Transortation & Brunette Punk Girl Perfect (G#).wav | BalancedEnergy10 | https://freesound.org/s/267984/ |
+| Belch.wav | bbrocer | https://freesound.org/s/382645/ |
+| Chomp on Chip.wav | bbrocer | https://freesound.org/s/382660/ |
+| shriek 3 and laugh.aiff | benjaminharveydesign | https://freesound.org/s/315828/ |
+| shriek 8.aiff | benjaminharveydesign | https://freesound.org/s/315833/ |
+| BerlinGameScene.com Crowd Cheer 4 | BerlinGameScene | https://freesound.org/s/267246/ |
+| BerlinGameScene.com Crowd Cheer 2 | BerlinGameScene | https://freesound.org/s/267248/ |
+| BerlinGameScene.com Crowd Cheer 1 | BerlinGameScene | https://freesound.org/s/267249/ |
+| The Making of a Latte .wav | brainwaves8 | https://freesound.org/s/216012/ |
+| Prawn Cracker Crunch.wav | chewiesmissus | https://freesound.org/s/244243/ |
+| Far Thunder From Window | chrisw92 | https://freesound.org/s/159685/ |
+| crunch munch.WAV | daustin13 | https://freesound.org/s/420463/ |
+| kids_WOAH.wav | DesignDean | https://freesound.org/s/397317/ |
+| Train Pass By.wav | DjangoAltona | https://freesound.org/s/103025/ |
+| Distant Thunder isolated.wav | dr19 | https://freesound.org/s/414064/ |
+| Bottle_Rocket_3.wav | Duesenbert | https://freesound.org/s/404434/ |
+| Bottle_Rocket_1.wav | Duesenbert | https://freesound.org/s/404436/ |
+| plastic ratchet sound.wav | elementals | https://freesound.org/s/252015/ |
+| Rollercoaster ratchet.wav | esperar | https://freesound.org/s/171510/ |
+| Toddler hey.WAV | esperar | https://freesound.org/s/170786/ |
+| Windchimes 1.wav | esperri | https://freesound.org/s/118978/ |
+| Windchimes 2.wav | esperri | https://freesound.org/s/118979/ |
+| suburban train 3.wav | Fedor_Ogon | https://freesound.org/s/432372/ |
+| juich 1.wav | fons | https://freesound.org/s/62375/ |
+| juich 2.wav | fons | https://freesound.org/s/62378/ |
+| Yawn (Male) | Fortyseven203 | https://freesound.org/s/240139/ |
+| Ice Cubes Dropped in a Glass.aif | ftpalad | https://freesound.org/s/119917/ |
+| Laugh Group of Children.wav | FunWithSound | https://freesound.org/s/416703/ |
+| Baby Gibberish 1.wav | FunWithSound | https://freesound.org/s/416664/ |
+| Baby Gibberish - Gee-Gee.wav | FunWithSound | https://freesound.org/s/416681/ |
+| Baby Language - Hi.wav | FunWithSound | https://freesound.org/s/416689/ |
+| Baby Language - Two.wav | FunWithSound | https://freesound.org/s/416701/ |
+| Baby Language - Up 1.wav | FunWithSound | https://freesound.org/s/416700/ |
+| Women Applauding Mix.mp3 | genel | https://freesound.org/s/241742/ |
+| Coffee machine steam | gerardcatala | https://freesound.org/s/153290/ |
+| Ice Cubes Drop Glass 04.wav | Glitchedtones | https://freesound.org/s/380273/ |
+| Ice Cubes Glass Shake 01.wav | Glitchedtones | https://freesound.org/s/380285/ |
+| Train Pass By.wav | GreekIrish | https://freesound.org/s/254778/ |
+| Horse Gallop - Loopable.mp3 | HebronTheatre | https://freesound.org/s/197212/ |
+| D2_kidslaughing.mp3 | Iamgiorgio | https://freesound.org/s/371342/ |
+| distant_fireworks_2.wav | ivolipa | https://freesound.org/s/353171/ |
+| whistlingrocket_4.wav | j1987 | https://freesound.org/s/140721/ |
+| whistlingrocket_2.wav | j1987 | https://freesound.org/s/140723/ |
+| whistlingrocket_3.wav | j1987 | https://freesound.org/s/140725/ |
+| Firework Cluster | j1987 | https://freesound.org/s/140717/ |
+| Duck - Chatter 1 - 96kHz.wav | JarredGibb | https://freesound.org/s/233103/ |
+| Duck - Chasing eachother 2 - 96kHz.wav | JarredGibb | https://freesound.org/s/233135/ |
+| Woo 2.wav | jayfrosting | https://freesound.org/s/333421/ |
+| Woo 3.wav | jayfrosting | https://freesound.org/s/333420/ |
+| Cheer 4 yas kween get it girl.wav | jayfrosting | https://freesound.org/s/333410/ |
+| Woo 1 just guys.wav | jayfrosting | https://freesound.org/s/333418/ |
+| Cheer 3 yas kween.wav | jayfrosting | https://freesound.org/s/333411/ |
+| 3 Men Cheering | jbeetle | https://freesound.org/s/274510/ |
+| Crowd.Yay.Applause.25ppl.Medium.wav | jessepash | https://freesound.org/s/139971/ |
+| Crowd.Yay.Applause.25ppl.Short.wav | jessepash | https://freesound.org/s/139972/ |
+| Crowd.Yay.Applause.25ppl.Long.wav | jessepash | https://freesound.org/s/139973/ |
+| Bicycle - rear hub ratchet clicking.wav | jodybruchon | https://freesound.org/s/433861/ |
+| soda can crushing with hands.wav | kb7clx | https://freesound.org/s/275681/ |
+| Young Female Child Laughing | kim.headlee | https://freesound.org/s/184616/ |
+| LKF10.wav | kim.headlee | https://freesound.org/s/184618/ |
+| burp.aiff | kyles | https://freesound.org/s/51803/ |
+| Toddler's Laugh | LanDub | https://freesound.org/s/209210/ |
+| Kids in classroom | laserlife | https://freesound.org/s/361400/ |
+| Bus Pop | lauramellis | https://freesound.org/s/263116/ |
+| Ratchet - Stahlwille - Tighten 1 short | ldezem | https://freesound.org/s/386207/ |
+| Ratchet - Vlc - Tighten 1 short | ldezem | https://freesound.org/s/386204/ |
+| Ratchet - Vlc - Tighten 4 | ldezem | https://freesound.org/s/386202/ |
+| Ratchet - Stahlwille - Tighten 1 | ldezem | https://freesound.org/s/386206/ |
+| Ratchet - Stahlwille - Tighten 4 | ldezem | https://freesound.org/s/386205/ |
+| water splash 2.wav | lwdickens | https://freesound.org/s/269003/ |
+| Female Genuine Laughter | MadamVicious | https://freesound.org/s/238638/ |
+| Screaming_Crowd.wav | magician5 | https://freesound.org/s/124022/ |
+| soda in ice.wav | makemebad | https://freesound.org/s/95741/ |
+| Stir Ice in Glass FF378.aif | martinimeniscus | https://freesound.org/s/199400/ |
+| 2 distant thunder claps.wav | mattoad | https://freesound.org/s/434352/ |
+| Horse Galloping.wav | Max_Headroom | https://freesound.org/s/175356/ |
+| Coffee Maker - Water Pour, Steam Hiss.aif | MegaPenguin13 | https://freesound.org/s/118202/ |
+| conversation.wav | miguel2613 | https://freesound.org/s/324783/ |
+| Wind_Chime_Monte_00.wav | monte32 | https://freesound.org/s/361427/ |
+| Crunchy cookie eating.wav | Morgan169 | https://freesound.org/s/362024/ |
+| Burp 2.wav | morganpurkis | https://freesound.org/s/392227/ |
+| Burp.wav | morganpurkis | https://freesound.org/s/378564/ |
+| Fireworks | MrAuralization | https://freesound.org/s/213235/ |
+| Fireworks | MrAuralization | https://freesound.org/s/213240/ |
+| Fireworks | MrAuralization | https://freesound.org/s/213241/ |
+| MrM_Gas_Steam_Escape.wav | mrmccormack | https://freesound.org/s/182359/ |
+| water splash.wav | music.boy | https://freesound.org/s/189504/ |
+| group talking.wav | myak12 | https://freesound.org/s/411542/ |
+| SHORT-SIZZLE-FRY-PAN.wav | newagesoup | https://freesound.org/s/351406/ |
+| clock / music-box spring mechanism wind-up | OrbitalChiller | https://freesound.org/s/171233/ |
+| Ratchet1.wav | orestes910 | https://freesound.org/s/108849/ |
+| Depressurization of the brakes of a train.mp3 | Oscar de Ávila | https://freesound.org/s/140036/ |
+| french_fries.wav | Ottomaani138 | https://freesound.org/s/232691/ |
+| Rubber duck toy squeaking.wav | panmaterac | https://freesound.org/s/201285/ |
+| Sound inside school.wav | PaSoul | https://freesound.org/s/341509/ |
+| PIPOCA.wav | PauloSilva1 | https://freesound.org/s/428938/ |
+| short cheering burst.aif | payattention | https://freesound.org/s/82800/ |
+| Women and Girls Cheering.flac | qubodup | https://freesound.org/s/184416/ |
+| Short Crowd Cheer.flac | qubodup | https://freesound.org/s/182571/ |
+| Short Crowd Cheer 2.flac | qubodup | https://freesound.org/s/182572/ |
+| Burping | qubodup | https://freesound.org/s/181951/ |
+| Macaco.wav | rafaelpicoli | https://freesound.org/s/392030/ |
+| rocket-whistle2.wav | ReadeOnly | https://freesound.org/s/186931/ |
+| rocket-whistle.wav | ReadeOnly | https://freesound.org/s/186933/ |
+| great giggle laugh!.wav | Reitanna | https://freesound.org/s/323702/ |
+| burp32.wav | Reitanna | https://freesound.org/s/232451/ |
+| long yawn.wav | Reitanna | https://freesound.org/s/252226/ |
+| TRAIN_002.wav | rollingmill | https://freesound.org/s/340463/ |
+| TRAIN_003.wav | rollingmill | https://freesound.org/s/340464/ |
+| squeak duck3.WAV | samplecat | https://freesound.org/s/11567/ |
+| squeak duck4.WAV | samplecat | https://freesound.org/s/11568/ |
+| squeak duck5.WAV | samplecat | https://freesound.org/s/11569/ |
+| squeak duck7.WAV | samplecat | https://freesound.org/s/11571/ |
+| BURP - 1 | SamuelGremaud | https://freesound.org/s/426739/ |
+| Ratchet (ratchet1.wav) | Samulis | https://freesound.org/s/375708/ |
+| Ratchet (ratchet2.wav) | Samulis | https://freesound.org/s/375709/ |
+| 25-Risa niño.wav | Santiaro99 | https://freesound.org/s/428504/ |
+| Howler Monkeys - short clip.wav | sethlind | https://freesound.org/s/332724/ |
+| apple bite | sonicmariobrotha | https://freesound.org/s/333825/ |
+| cash register.mp3 | SoundCollectah | https://freesound.org/s/108278/ |
+| distant thunder1.mp3 | soundman9826 | https://freesound.org/s/193333/ |
+| Children cheering at parade | SoundsAreGr8 | https://freesound.org/s/340962/ |
+| Yawining #2.MP3 | SoundsForHim | https://freesound.org/s/399623/ |
+| Girl, female, laughing, giggling.wav | SpliceSound | https://freesound.org/s/218308/ |
+| Yawn.wav | spookymodem | https://freesound.org/s/202105/ |
+| Kids Long.wav | staikov | https://freesound.org/s/244331/ |
+| Kid Short.wav | staikov | https://freesound.org/s/244332/ |
+| SRS_Foley_Horse_Galloping.wav | StephenSaldanha | https://freesound.org/s/165532/ |
+| 12052014distantthunder2.wav | supercell10 | https://freesound.org/s/237542/ |
+| windchimes2.wav | swordofkings128 | https://freesound.org/s/423491/ |
+| windchimes1.wav | swordofkings128 | https://freesound.org/s/423492/ |
+| windchimes3.wav | swordofkings128 | https://freesound.org/s/423495/ |
+| Horse Galopp Race Pferderennen 01 .mp3 | taddeo67 | https://freesound.org/s/392235/ |
+| Horse Galopp horse-racing Pferderennen 03 .mp3 | taddeo67 | https://freesound.org/s/392236/ |
+| 7 Yr Old Laughing Echo | thenudo | https://freesound.org/s/178419/ |
+| Potato Chip Crunch | TheRichardGamer | https://freesound.org/s/191653/ |
+| Hissing.mp3 | tmontgomeryd | https://freesound.org/s/352449/ |
+| cash register 2.wav | ToddBradley | https://freesound.org/s/32904/ |
+| cash register 1.wav | ToddBradley | https://freesound.org/s/32903/ |
+| frying chips.wav | ToniTobe | https://freesound.org/s/233296/ |
+| cash-register-with-funny-waiter.wav | ToniTobe | https://freesound.org/s/233286/ |
+| splash5.wav | tran5ient | https://freesound.org/s/190081/ |
+| loudsplash.wav | tran5ient | https://freesound.org/s/190092/ |
+| splash8.wav | tran5ient | https://freesound.org/s/190101/ |
+| splash1.wav | tran5ient | https://freesound.org/s/190128/ |
+| hooray.wav | Vesperia94 | https://freesound.org/s/403057/ |
+| peoplez.wav | Vesperia94 | https://freesound.org/s/380803/ |
+| Bite (Apple) | wadaltmon | https://freesound.org/s/275015/ |
+| Steam/hiss | wubitog | https://freesound.org/s/234782/ |
+| Oil sizzle.wav | xenognosis | https://freesound.org/s/137258/ |
+| Socket Wrench | xxqmanxx | https://freesound.org/s/147018/ |
+| ahaha.wav | yacou | https://freesound.org/s/36938/ |
+| Cash Register Purchase | Zott820 | https://freesound.org/s/209578/ |
+
+## Musik der Länder (`assets/musik`)
+Siebzig eigene Stücke, zehn je Land. Noten und Titel in `tools/musik/<land>.txt`, gespielt von `tools/musik/band.py` mit Instrumenten aus FluidR3 GM von Frank Wen über midi-js-soundfonts (CC BY 3.0). Keine fremden Melodien.

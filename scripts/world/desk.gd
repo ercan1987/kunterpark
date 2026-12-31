@@ -282,7 +282,7 @@ func _serve(lane: int, dt: float) -> void:
 		Sfx.at("coin", at, 0.45)
 	if was < 0.75 and _wait[lane] >= 0.75:
 		b.hop = 1.0
-		Sfx.at("cash", at, 0.3)
+		Sfx.at("register", at, 0.4)
 		park.crowd.toss("ticket", at, g.hand_pos(), 0.35, 0.3)
 	if _wait[lane] >= 1.25:
 		var n: int = d.n

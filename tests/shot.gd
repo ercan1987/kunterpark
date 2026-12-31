@@ -1140,10 +1140,10 @@ func hoerprobe() -> void:
 		if b.id == "coaster": co = b
 		if b.id == "carousel": ka = b
 	for v in [[Vector3(0, 0, 8), 60.0], [co.position, 20.0], [Vector3(0, 0, 41), 16.0], [ka.position, 14.0]]:
-		if v[1] == 14.0: Sfx.set_music(2); Sfx._pause = 999.0
+		if v[1] == 14.0: Sfx.set_music(2); Sfx._slot = -999.0
 		main.rig.jump(v[0], 0.3, 0.6, v[1])
 		for i in 800: await get_tree().process_frame
-	Sfx.set_sound(0); Sfx.set_music(2); Sfx._pause = 0.0
+	Sfx.set_sound(0); Sfx.set_music(2); Sfx._slot = 999.0
 	for i in 800: await get_tree().process_frame
 
 func kasse() -> void:
@@ -4605,3 +4605,28 @@ func sicht() -> void:
 	for e in [[Vector3(0, 0, 30), PI], [Vector3(0, 0, 14), 0.0], [Vector3(-10, 0, 20), PI / 2]]:
 		p.pos = e[0]; main.rig.walk_yaw = e[1]; for i in 10: await get_tree().process_frame
 		await mess.call("Besuchen %s" % e[0])
+
+
+## Schreie an der Achterbahn und der Liederwechsel alle fünf Minuten.
+func jubel() -> void:
+	for isle in ["home"]:
+		pass
+	main._playing = true
+	var c := {}
+	Sfx.start(); Sfx.logging = true; Sfx.set_music(2)
+	for b in main.park.buildings:
+		if b is Coaster or b is PathRide:
+			main.rig.jump(b.position, 0.3, 0.7, 16.0); Sfx.log_.clear(); c = {}
+			for i in b.riders.size(): pass
+			var t := 0.0
+			while t < 90.0: sim(0.05); Sfx.listener = b.position; Sfx.reach = 30.0; Sfx._process(0.05); t += 0.05
+			for e in Sfx.log_: c[e[1]] = int(c.get(e[1], 0)) + 1
+			print(b.id, " ", b.rider_count(), " ", c)
+	var was := -2; var t2 := 0.0
+	print("Lieder da: ", Lands.has_music(Game.isle), " ", Songs.path(Game.isle, 0))
+	while t2 < 3300.0:
+		Sfx._process(0.5); t2 += 0.5
+		if fmod(t2, 300.0) == 150.0: Sfx._music.stop()
+		if Sfx.playing_song != was and Sfx.playing_song >= 0: print("%5.0f s Lied %d %s" % [t2, Sfx.playing_song, Sfx.song_name()])
+		was = Sfx.playing_song
+	print("mitfahrend ", Sfx._riding.size())

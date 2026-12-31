@@ -1,0 +1,53 @@
+# Dinoland: groß, warm, stampfend, komisch
+= Das große Erwachen | 0 | 8 | 76 | urgewalt
+A: C4 G4 | c6 d2 | e4 d2 c2 | G8 | A4 e4 | f6 e2 | d4 g4 | c8
+a: C | C | C | G | F | Dm | G | C
+B: e4 c'4 | b6 a2 | g4 e4 | a8 | f4 d'4 | c'6 a2 | g4 b4 | c'8
+b: C | Em | C Am | F | Dm | F | G | C
+= Stampf, stampf, stampf | -5 | 8 | 96 | stampf
+A: C2 C2 E2 C2 | G2 F E C4 | F2 F2 A2 F2 | G F E D C4 | C2 C2 E2 G2 | c2 B A G4 | F2 A2 G2 B,2 | C2 C2 C2 z2
+a: C | C | F | G C | C | F C | F G7 | C
+B: G2 G2 _B2 G2 | A2 G F E4 | F2 F2 A2 c2 | d2 c B G4 | c2 G E c2 G2 | A2 F D A4 | G2 F E D2 B,2 | C2 C2 C2 z2
+b: C7 | F C | F | G | C | Dm | G7 | C
+= Die kleinen Eierdiebe | 3 | 8 | 112 | schleich
+A: E z A z c B A z | B z ^G z E2 z2 | A z c z e d c z | d c B A B2 z2 | E z A z c B A z | f z d z A2 z2 | c B A ^G B2 E2 | A2 z A A2 z2
+a: Am | E | Am | Dm E | Am | Dm | E7 | Am
+B: c z e z a g e z | f e d c d2 z2 | B z d z g f d z | e d c B c2 z2 | A z c z f e c z | d z f z a2 z2 | ^g a b ^g e2 ^G2 | A2 z A A2 z2
+b: Am | Dm | G7 | C | F | Dm | E7 | Am
+= Im Farnwald der Urzeit | -2 | 8 | 74 | tempel
+A: D2 A4 G2 | A6 z2 | c2 B2 A2 G2 | A8 | D2 A4 c2 | d6 c2 | B2 G2 A2 F2 | D8
+a: Dm | Dm | F G | Dm | Dm | G | G F | Dm
+B: d2 f4 e2 | d4 A4 | c2 e4 d2 | c4 G4 | A2 c2 d2 f2 | e4 c4 | d2 c2 A2 G2 | A8
+b: Dm | Dm | C | C | F | C | G C | Dm
+= T-Rex tanzt Tango | 0 | 8 | 116 | tangotanz
+A: e3 ^d e2 c'2 | b2 a2 e4 | f3 e f2 a2 | e6 z2 | d3 ^c d2 f2 | e2 c2 A4 | B3 c d2 ^G2 | A2 E2 A2 z2
+a: Am | Am | Dm | Am | Dm | Am | E7 | Am
+B: c'2 c' b a2 g2 | g2 f e f4 | b2 b a ^g2 b2 | a6 z2 | f2 f e d2 f2 | e2 a2 c'4 | b2 a ^g f2 d2 | c2 B2 A2 z2
+b: Am | F | E7 | Am | Dm | Am | E7 | Am
+= Langhals träumt | -5 | 6 | 58 | wiege6
+A: C3 E2 G | c3 B2 A | G3 E3 | D6 | F3 A2 c | e3 d2 c | B2 A G2 B | c6
+a: C | Am | C | G | F | C | G7 | C
+B: e3 g3 | f2 e d3 | c3 e3 | A6 | d3 f3 | e2 d c3 | B2 c d2 G | c6
+b: C | Dm | Am | F | Dm | Am | G7 | C
+= Raptorenrennen | 2 | 8 | 156 | galopp
+A: E A z A B c z2 | d c B A E4 | G c z c d e z2 | f e d c B4 | E A z A B c z2 | e d c B A2 a2 | g f e d c2 B2 | A2 a2 A2 z2
+a: Am | Am | C | G | Am | Am F | G E7 | Am
+B: a2 e a c'2 b a | g2 d g b2 a g | f2 c f a2 g f | e2 B e ^g4 | a2 e a c'2 b a | g2 e c g4 | f e d c B2 ^G2 | A2 a2 A2 z2
+b: Am | G | F | E | Am | C | Dm E7 | Am
+solo: horn+geige trompete+horn geige+floete blaeser+geige
+= Vulkanglut | -3 | 8 | 84 | stroemung
+A: A4 c2 e2 | d4 A4 | c4 e2 g2 | f6 e2 | d4 f2 a2 | g4 e4 | f2 e2 d2 B2 | e8
+a: Am | Dm | C | F | Dm | C | Dm G | E
+B: a4 e2 a2 | c'4 b2 a2 | g4 d2 g2 | b4 a2 g2 | f4 c2 f2 | a4 g2 f2 | e2 f2 e2 ^G2 | A8
+b: Am | F | G | Em | F | Dm | E7 | Am
+solo: horn geige+horn trompete+horn blaeser+trompete
+= Schlaf, kleiner Dreihorn | 4 | 6 | 76 | spieluhr
+A: g2 e4 | f2 d4 | e2 c2 G2 | d6 | g2 e4 | a2 f4 | g2 f2 d2 | c6
+a: C | G7 | C | G | C | F | G7 | C
+B: a4 c'2 | g4 e2 | f4 a2 | e6 | d4 f2 | c4 e2 | d2 e2 B2 | c6
+b: F | C | Dm | Am | Dm | Am | G7 | C
+= Freunde seit der Urzeit | -2 | 8 | 88 | hymne
+A: G2 c3 d e2 | f2 e d c4 | A2 d3 e f2 | g2 f e d4 | G2 c3 d e2 | a4 g2 e2 | f2 d2 e2 B2 | c6 z2
+a: C | F C | Dm | C G | C | F C | Dm G7 | C
+B: e2 a3 b c'2 | b2 g2 e4 | f2 g3 a f2 | e2 d2 c4 | d2 f3 g a2 | g2 c'2 e4 | f2 a2 g2 B2 | c6 z2
+b: Am | Em | Dm F | C | Dm | C | Dm G7 | C

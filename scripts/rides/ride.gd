@@ -169,9 +169,9 @@ func _voices(dt: float) -> void:
 	elif def.get("group", "") == "high" and randf() < dt * 0.3:
 		Sfx.at("whoosh", p, 0.4)
 	if arms_up and thrill > 0.25 and randf() < dt * 0.7:
-		Sfx.at("whee", p, 0.35 + thrill * 0.35)
+		Sfx.at(("scream" if thrill > 0.6 and rider_count() > 4 and randf() < 0.45 else ["woo", "whee"].pick_random()) as String, p, 0.35 + thrill * 0.35)
 	elif randf() < dt * 0.22:
-		Sfx.at("giggle", p, 0.55)
+		Sfx.at(["giggle", "kidslaugh", "woah"].pick_random() if thrill > 0.3 else ["giggle", "giggle", "kidslaugh"].pick_random(), p, 0.55)
 
 
 # --- Umbauten ---------------------------------------------------------------------------
@@ -328,7 +328,7 @@ func _unloading() -> void:
 				g.unboard(self)
 				_cool = 0.1
 				if randf() < 0.3:
-					Sfx.at(["giggle", "yay"].pick_random() if thrill < 0.6 else ["giggle", "cheer", "yay"].pick_random(), g.pos, 0.6)
+					Sfx.at(["giggle", "yay"].pick_random() if thrill < 0.6 else ["giggle", "kidslaugh", "hooray", "yay"].pick_random(), g.pos, 0.6)
 			return
 	# leer: neue Runde oder Panne
 	timer = 0.0

@@ -622,7 +622,9 @@ func _taste() -> void:
 	ate += float(meal.get("full", 0.0)) * part
 	feel(float(meal.get("fun", 0.0)) * part, "heart" if is_player or randf() < 0.2 else "")
 	if pos.distance_squared_to(Sfx.listener) < 200.0:
-		Sfx.at("pour" if held == "cup" else "eat", pos, 0.55)
+		Sfx.at("pour" if held == "cup" else ["eat", "crunch"].pick_random(), pos, 0.55)
+		if held == "cup" and bites >= size - 1 and randf() < 0.16:
+			Sfx.at("burp", pos, 0.5)
 		if held != "cup":
 			Fx.crumbs(park, pos + Vector3(sin(yaw) * 0.24, 0.74 * scale + pos.y * 0.0, cos(yaw) * 0.24), Color(ModelsFood.CUT[held][3]))
 	# viel zu viel auf einmal
@@ -641,9 +643,11 @@ func _noises(dt: float) -> void:
 	if r < 0.0025 * (3.0 if park.director.weather in ["rain", "snow"] else 1.0):
 		Sfx.at("sneeze", pos, 0.6)
 	elif tired > 75.0 and r < 0.05:
-		Sfx.at("sigh", pos, 0.5)
+		Sfx.at(["sigh", "yawn"].pick_random(), pos, 0.5)
+	elif fam and r < 0.004:
+		Sfx.at("baby", pos, 0.4)
 	elif happy > 70.0 and state == WALK and r < 0.012:
-		Sfx.at("giggle", pos, 0.45)
+		Sfx.at(["giggle", "giggle", "kidslaugh"].pick_random(), pos, 0.45)
 
 
 func _go(p: Vector3, dt: float, f := 1.0) -> bool:
@@ -1489,7 +1493,7 @@ func _playing(dt: float) -> void:
 			"game_cans": crowd.toss("ball", hand_pos(), goalp, 0.4, 0.35)
 			"game_ducks": crowd.toss("ball", hand_pos(), goalp + Vector3.DOWN * 0.4, 0.5, 0.5)
 			"game_race", "game_rings": crowd.toss("ball", hand_pos(), goalp, 0.4, 0.2)
-		Sfx.at({"game_cans": "bin", "game_ducks": "splash", "game_race": "pop", "game_rings": "clank", "game_claw": "key"}.get(s.id, "hammer"), pos, 0.35)
+		Sfx.at({"game_cans": "cancrash", "game_ducks": "splash", "game_race": "gallop", "game_rings": "clank", "game_claw": "key"}.get(s.id, "hammer"), pos, 0.35)
 		s._bounce = 0.5
 	if t > long:
 		var stood := s.global_transform * Vector3(0, 1.3, 0.2)

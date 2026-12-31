@@ -1,0 +1,53 @@
+# Wüste: Karawanen, Basar, Sternenhimmel (Moll mit dem großen Schritt F–Gis)
+= Die lange Karawane | 0 | 8 | 80 | karawane
+A: A3 B c2 B A | ^G2 A2 E4 | A3 B c2 d c | B6 z2 | e3 d c2 B A | f2 e d e4 | d c B A ^G2 B2 | A6 z2
+a: Am | E Am | Am | E | Am | Dm Am | E | Am
+B: a3 ^g a2 e2 | f2 e d e4 | d3 c d2 A2 | B2 c B A4 | a3 ^g a2 b2 | c'2 b a ^g4 | f e d c B2 ^G2 | A6 z2
+b: Am | Dm Am | Dm | E Am | Am | Am E | Dm E | Am
+= Basar der tausend Dinge | 2 | 8 | 126 | basar
+A: E ^G A B c B A ^G | A2 A2 E4 | E ^G A B c d c B | c2 c2 A4 | e d c B d c B A | c B A ^G B A ^G F | E F ^G A B c B ^G | A2 A2 A4
+a: E Am | Am | E Am | Am | Dm Am | Am E | E7 | Am
+B: e2 f e d2 e2 | c2 d c B2 A2 | d2 e d c2 d2 | B2 c B ^G2 E2 | e2 f e a2 e2 | f e d c d2 A2 | B c d B ^G A B ^G | A2 A2 A4
+b: Am | Am | Dm | E | Am | Dm | E7 | Am
+= Die kühle Oase | -2 | 8 | 66 | oase
+A: e4 d2 e2 | g3 e d4 | c4 A2 c2 | d8 | e4 g2 a2 | g3 e c4 | A2 c2 d3 e | c8
+a: C | Em G | Am | G | C | C Am | F G | C
+B: a4 g2 e2 | a3 b c'4 | b4 g2 d2 | e8 | f4 e2 d2 | c3 d e2 A2 | d2 f2 e2 B2 | c8
+b: Am | F | G | Em | Dm | Am | Dm G7 | C
+= Der fliegende Teppich | 2 | 6 | 76 | segeln
+A: A3 e2 d | e3 a3 | g2 f e2 d | e6 | A3 e2 d | e3 c'3 | b2 a ^g2 b | a6
+a: Am | Am | Dm | Am | Am | C F | E | Am
+B: c'3 b2 a | g3 e3 | f2 g a2 f | e6 | d3 e2 f | e3 c2 A | B2 c d2 ^G | A6
+b: F | C | Dm | Am | Dm | Am | E7 | Am
+= Schlangenbeschwörer | 0 | 8 | 92 | schleich
+A: E2 F ^G A2 ^G F | E4 z4 | E2 F ^G A B c B | A2 ^G2 z4 | c2 B A B2 A ^G | A2 ^G F E4 | F ^G A F ^G F E D | E4 z4
+a: E | E | E Am | E | Am E | Dm E | Dm E | E
+B: e2 f e d c B2 | c2 d c B A ^G2 | A2 B c d2 c B | c B A ^G A4 | e2 f e d c B2 | c2 d c B A ^G2 | F ^G A B ^G F E D | E4 z4
+b: Am E | Am E | Dm | E Am | Am E | Am E | Dm E | E
+solo: oboe klarinette+oboe*.5 shanai*.7 oboe+shanai*.5
+= Frau Fennek tanzt | 3 | 8 | 116 | scherzo
+A: A c e c d2 B2 | c e a e ^f2 d2 | e g b g a e c e | d B G B A2 z2 | A c e c d2 B2 | c e a e ^f2 d2 | e a c' a b g e g | a2 e2 a2 z2
+a: Am G | Am D | Em Am | G Am | Am G | Am D | Am Em | Am
+B: g2 e g c'2 b a | g e d e c2 z2 | f2 d f b2 a g | f d c d B2 z2 | e2 c e a2 g f | e c B c A2 z2 | d f e d B ^G E ^G | A2 e2 A2 z2
+b: C | C | G7 | G7 | Am F | Am | Dm E7 | Am
+= Sternennacht über den Dünen | -3 | 8 | 70 | abend
+A: e4 A2 B2 | c4 B2 A2 | G4 c2 e2 | d8 | f4 e2 d2 | e4 c2 A2 | B4 d2 ^G2 | A8
+a: Am | F | C | G | Dm | Am | E7 | Am
+B: c'4 b2 a2 | g4 e2 c2 | f4 g2 a2 | e8 | d4 e2 f2 | e4 a2 c'2 | b3 a ^g2 b2 | a8
+b: F | C | Dm | Am | Dm | Am | E7 | A
+= Das große Kamelrennen | 5 | 8 | 152 | galopp
+A: A2 A B c2 A2 | e2 e d c4 | d2 d e f2 d2 | e2 e d B4 | A2 A B c2 A2 | e2 a ^g a4 | f e d c B2 ^G2 | A2 A2 A4
+a: Am | Am | Dm | E | Am | Am | Dm E | Am
+B: c'2 c' b a2 e2 | g2 g f e2 c2 | f2 f e d2 A2 | B2 c d e4 | c'2 c' b a2 e2 | f2 g a b2 g2 | a e c' b ^g b e ^g | a2 a2 a4
+b: Am | C | Dm | E | Am | F G | Am E7 | Am
+solo: geige oboe+geige trompete+floete geige+trompete
+= Im Palast des Sultans | -2 | 8 | 96 | palast
+A: A4 e3 d | c2 B2 A4 | d4 a3 g | f2 e2 d4 | c4 g3 f | e2 d2 c4 | B2 c2 d2 ^G2 | A8
+a: Am | Am | Dm | Dm | C | C | E7 | Am
+B: e4 c'3 b | a2 g2 e4 | f4 a3 g | e2 d2 c4 | d4 f3 e | c2 B2 A4 | F2 A2 ^G2 B2 | A8
+b: C | Am | F | C | Dm | Am | Dm E7 | A
+= Fata Morgana | 4 | 8 | 76 | zauber
+A: G2 B2 d2 ^f2 | e6 d2 | G2 A2 c2 e2 | d8 | G2 B2 d2 g2 | ^f4 d4 | e2 c2 A2 ^F2 | G8
+a: Gmaj7 | Cmaj7 | Am7 | G | Gmaj7 | Bm | Am7 D7 | G
+B: b4 a2 ^f2 | g6 e2 | a4 g2 e2 | ^f8 | g4 d2 B2 | c4 e2 g2 | ^f2 e2 d2 A2 | G8
+b: Bm | Cmaj7 | Am7 | D | G | C | D7 | G

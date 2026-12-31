@@ -53,7 +53,7 @@ func _run(_dt: float) -> void:
 	if not _boomed:
 		_boomed = true
 		Sfx.at("boom", global_position, 0.3, 1.2)
-		Sfx.at("whee", global_position, 0.6)
+		Sfx.at("scream" if rider_count() > 3 else "woo", global_position, 0.6)
 		Fx.burst(park, global_transform * Vector3(0, 2.3, -1.4), "lava", 1.0)
 	var t := run_t - 2.0
 	var home := smoothstep(duration - 4.0, duration - 0.3, run_t)

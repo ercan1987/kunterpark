@@ -58,7 +58,7 @@ func _run(_dt: float) -> void:
 	var n := int((run_t - CLIMB) / GAP)
 	if n != _yelled and n >= 0 and n < 8 and riders[n] != null:
 		_yelled = n
-		Sfx.at("whee", global_position, 0.4)
+		Sfx.at(["whee", "woo"].pick_random(), global_position, 0.45)
 
 
 func _idle(_dt: float) -> void:

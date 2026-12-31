@@ -1,0 +1,53 @@
+# Eisland: Schneeflocken, Schlitten, Polarlicht, Kakao
+= Die erste Schneeflocke | 0 | 6 | 92 | schnee
+A: g4 e2 | c'4 g2 | a2 g2 e2 | d6 | f4 d2 | b4 f2 | g2 f2 d2 | e6
+a: C | C | Am | G | Dm | G7 | G7 | C
+B: a4 e2 | c'4 a2 | g4 d2 | b4 g2 | f4 a2 | e4 g2 | d2 f2 B2 | c6
+b: Am | Am | G | G | F | C | G7 | C
+= Schlittenfahrt durchs Dorf | 5 | 8 | 128 | schlitten
+A: G2 c d e2 c2 | d2 e f g4 | a2 g f e2 c2 | d2 d2 d4 | G2 c d e2 c2 | f2 g a b2 g2 | c'2 g e d2 B2 | c2 c2 c4
+a: C | G | F C | G | C | F G | C G7 | C
+B: e2 e e a2 g2 | f2 f f b2 a2 | g2 f e d2 c2 | B2 c d G4 | e2 e e a2 g2 | f2 g a c'2 b2 | a2 f d g2 B2 | c2 c2 c4
+b: Am | Dm G | C | G7 | Am | F | Dm G7 | C
+= Polarlicht | 2 | 8 | 60 | polar
+A: e6 g2 | b6 a2 | g4 e4 | ^f8 | e6 g2 | c'6 b2 | a4 ^f4 | g8
+a: Em | G | C | D | Em | Am | D | G
+B: d'6 b2 | g4 a2 b2 | c'6 a2 | e8 | c'4 b2 a2 | b4 g4 | a3 g ^f4 | e8
+b: G | Em | Am | Am | F | Em | D | Em
+= Pinguinparade | -2 | 8 | 108 | dickmarsch
+A: C2 E2 G2 E2 | F2 E D C4 | D2 F2 A2 F2 | G2 F E D4 | E2 G2 c2 G2 | A2 G F E4 | D E F D G2 B,2 | C2 C2 C2 z2
+a: C | F C | Dm | G | C | F C | G7 | C
+B: G2 G E c2 G2 | A2 A F c4 | B2 B G d2 B2 | c2 B A G4 | A2 A F d2 c2 | B2 c d G4 | F E D C B,2 D2 | C2 C2 C2 z2
+b: C | F | G | C | Dm | G | G7 | C
+= Walzer auf dem Spiegelsee | -5 | 6 | 126 | traum
+A: E2 A2 c2 | e4 d2 | c4 B2 | A4 E2 | F2 A2 d2 | f4 e2 | d4 c2 | B6
+a: Am | Am | F | Am | Dm | Dm | D7 | E7
+B: e2 a2 c'2 | b4 a2 | g4 f2 | e6 | f2 a2 f2 | e2 c2 A2 | B2 d2 ^G2 | A6
+b: Am | Em | C | Am | Dm | Am | E7 | Am
+C: a4 e2 | c'4 a2 | b2 a2 g2 | e6 | d2 f2 a2 | g2 e2 c2 | d2 c2 B2 | c6
+c: F | F | G | C | Dm | C | G7 | C
+= Hüttenzauber | 7 | 6 | 144 | huette
+A: G2 G2 c2 | e4 c2 | d2 d2 B2 | G6 | A2 A2 d2 | f4 d2 | e2 d2 B2 | c6
+a: C | C | G7 | G7 | Dm | Dm | G7 | C
+B: g2 g2 e2 | c'4 g2 | a2 g2 f2 | e6 | f2 f2 d2 | b4 f2 | g2 f2 d2 | c6
+b: C | C | F | C | G7 | G7 | G7 | C
+= Husky-Express | 0 | 6 | 116 | galopp6
+A: A2 A c2 c | e3 d2 c | B2 B d2 d | g3 f2 e | A2 A c2 c | e3 a3 | g2 e d2 B | A6
+a: Am | Am | G | G | Am | Am F | G | Am
+B: c'3 b2 a | g3 e3 | a3 g2 f | e3 c3 | d2 d f2 f | a3 g2 f | e2 c B2 ^G | A6
+b: F | C | Dm | Am | Dm | Dm | Am E7 | Am
+= Stille Gletscher | -3 | 8 | 58 | ballade
+A: c'4 g4 | e6 f2 | g4 c4 | d8 | c'4 a4 | f6 g2 | e4 d4 | c8
+a: C | C | C Am | G | F | Dm | C G | C
+B: e4 a4 | g6 e2 | f4 b4 | a6 f2 | e4 g4 | c'4 b2 a2 | g4 d4 | c8
+b: Am | C | Dm G | Dm | C | F | G7 | C
+= Schneeballschlacht! | 2 | 8 | 138 | scherzo
+A: c e g e c'2 g2 | f a f d B2 G2 | c e g e c'2 g2 | a g ^f a g4 | c e g e c'2 g2 | f a c' a f2 d2 | g f e d c2 B2 | c2 g2 c2 z2
+a: C | G7 | C | D7 G | C | F | G7 | C
+B: e g b g e2 B2 | c e a e c2 A2 | d ^f a f d2 A2 | B d g d B4 | e g b g e2 B2 | c e a c' b2 a2 | g f e d G2 B2 | c2 g2 c2 z2
+b: Em | Am | D7 | G | Em | Am | G7 | C
+= Heißer Kakao am Ofen | -5 | 8 | 88 | kakao
+A: E G c2 B A G2 | A c f2 e4 | d2 e d c2 A2 | G8 | E G c2 B A G2 | A c f2 a3 g | e2 c2 d2 B2 | c8
+a: C | F C | Dm | G | C | F | C G7 | C
+B: a2 g f e2 c2 | f2 e d c2 A2 | B2 d2 g2 f2 | e6 z2 | a2 g f e2 c2 | f2 e d a4 | g2 e c d2 B2 | c8
+b: F C | Dm Am | G7 | C | F C | Dm F | C G7 | C

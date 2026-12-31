@@ -2640,6 +2640,22 @@ func open_menu() -> void:
 	_menu.add_child(fb)
 
 
+## Was gerade spielt, mit Knopf fürs nächste Lied.
+func _song_row(v: Control) -> void:
+	var r := UiKit.row(10)
+	v.add_child(r)
+	var t := UiKit.label("", 19, UiKit.INK)
+	t.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	t.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	t.custom_minimum_size.x = 250
+	var say := func() -> void: t.text = "♪ " + Sfx.song_name() if Sfx.song_name() != "" else "Gleich kommt das nächste Lied." if Sfx.music > 0 else "Die Musik ist aus."
+	r.add_child(t)
+	r.add_child(UiKit.button("Nächstes Lied", "", UiKit.PAPER, func() -> void:
+		Sfx.next_song()
+		say.call(), Vector2(170, 50), 18))
+	say.call()
+
+
 func open_settings() -> void:
 	if _settings:
 		return
@@ -2654,6 +2670,7 @@ func open_settings() -> void:
 	var v := UiKit.col(12)
 	p.add_child(v)
 	_loud(v, "Musik", "music", func() -> int: return Sfx.music, Sfx.set_music)
+	_song_row(v)
 	_loud(v, "Geräusche", "sound", func() -> int: return Sfx.sound, Sfx.set_sound)
 	_toggle(v, "Theo spricht", "talk", func() -> bool: return Sfx.talk, func(on: bool) -> void:
 		Sfx.talk = on

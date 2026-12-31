@@ -13,6 +13,8 @@ func _initialize() -> void:
 	var all := {}
 	for land: String in OWN:
 		all[land] = _files(land)
+	for d in DirAccess.get_directories_at("res://assets/musik"):        # die Lieder je Land kommen im Hintergrund nach
+		all["musik_" + d] = Array(DirAccess.get_files_at("res://assets/musik/" + d)).filter(func(f: String) -> bool: return f.ends_with(".ogg")).map(func(f: String) -> String: return "assets/musik/%s/%s" % [d, f])
 	if a[0] == "filter":
 		var out := PackedStringArray(["tests/*", "tools/*", "web/*", "docs/*", "build/*", "scripts/gfx/models.gd.uid"])
 		for land: String in all:
@@ -28,9 +30,9 @@ func _initialize() -> void:
 			var p := PCKPacker.new()
 			p.pck_start("%s/land_%s.pck" % [a[1], land])
 			for f: String in all[land]:
-				if not f.ends_with(".png"):
+				if not f.ends_with(".png") and not f.ends_with(".ogg"):
 					p.add_file("res://" + f, "res://" + f)
-				else:                      # Bilder: Beschreibung und die umgewandelte Fassung
+				else:                      # Bilder und Lieder: Beschreibung und die umgewandelte Fassung
 					p.add_file("res://" + f + ".import", "res://" + f + ".import")
 					var c := ConfigFile.new()
 					c.load("res://" + f + ".import")

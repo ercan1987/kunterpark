@@ -24,6 +24,9 @@ var shut := true                 ## im Baukasten: die Runde ist zu
 var editing := false              ## im Baukasten: der Zug fährt zur Probe
 var gap := 1.6
 var _splash := 0.0
+var _falling := false              ## gerade geht es bergab
+var _drop := 0.0                   ## so tief ging es schon hinunter
+var _yelled := false               ## für diese Abfahrt wurde schon gejubelt
 var _old := false                  ## Spielstand von vor der strengeren Bewertung
 
 
@@ -127,7 +130,9 @@ func _place_train() -> void:
 
 func _start() -> void:
 	s = PARK_S
-	pass
+	_falling = false
+	Sfx.at("latch", global_position, 0.6)
+	Sfx.at("hiss", _train[0].global_position, 0.45)
 
 
 func _run(dt: float) -> void:
@@ -139,8 +144,7 @@ func _run(dt: float) -> void:
 	s += v * dt
 	var i := int(fposmod(s, track.length) / track.length * track.pos.size()) % track.pos.size()
 	arms_up = style() != "mono" and (track.tan_[i].y < -0.25 or track.in_loop[i] == 1)
-	if arms_up and randf() < dt * 0.8:
-		Sfx.at("whee", _train[0].global_position, 0.9)
+	_cheers(i, v * dt)
 	if track.tan_[i].y < -0.35 and randf() < dt * 1.4:
 		Sfx.at("whoosh", _train[0].global_position, 0.6)
 	if track.lift[i] == 1:
@@ -148,11 +152,49 @@ func _run(dt: float) -> void:
 		if _clack <= 0.0:
 			_clack = 0.16
 			Sfx.at("clack", _train[0].global_position, 0.25)
+			if randf() < 0.14:
+				Sfx.on("lift", _train[0], 0.5)
 	elif style() == "coaster":
 		Sfx.rumble(_train[0].global_position, v)
+		if v > 6.5 and randf() < dt * 0.6:
+			Sfx.on("wheels", _train[0], 0.45)
 	_place_train()
 	if style() == "river":
 		_wet(dt)
+
+
+## Wer mitfährt, jubelt: Bei großen Abfahrten und im Looping kreischt der ganze Zug und saust damit vorbei,
+## bei kleinen Hügeln gibt es ein Juhu, und unten wird gelacht. Je mehr mitfahren, desto lauter.
+func _cheers(i: int, way: float) -> void:
+	var down: float = track.tan_[i].y
+	var n := rider_count() + (1 if player_seat >= 0 else 0)
+	if n == 0 or style() == "mono":
+		return
+	var loud := 0.45 + 0.55 * minf(1.0, n / 8.0)
+	if down < -0.18 or track.in_loop[i] == 1:
+		if not _falling:
+			_falling = true
+			_yelled = false
+			_drop = 0.0
+		_drop -= down * way
+		if not _yelled and (track.in_loop[i] == 1 or _drop > 0.8):
+			_yelled = true
+			# wie tief geht es noch?
+			var deep := _drop
+			var j := i
+			for k in track.pos.size():
+				j = (j + 1) % track.pos.size()
+				if track.tan_[j].y > -0.05:
+					break
+				deep += maxf(0.0, track.pos[(j - 1 + track.pos.size()) % track.pos.size()].y - track.pos[j].y)
+			if deep > 3.2 or track.in_loop[i] == 1:
+				Sfx.on("scream", _train[mini(1, _train.size() - 1)], loud)
+			elif deep > 1.3:
+				Sfx.on("woo", _train[0], loud * 0.8)
+	elif _falling and down > -0.05:
+		_falling = false
+		if _drop > 2.0 and randf() < 0.55:
+			Sfx.on("kidslaugh", _train[0], loud * 0.7)
 
 
 ## Unten am Wasserfall spritzt es.
@@ -184,6 +226,9 @@ func _finished() -> bool:
 	if s >= track.length + PARK_S:
 		s = PARK_S
 		_place_train()
+		Sfx.at("hiss", _train[0].global_position, 0.5)
+		if rider_count() > 2 and track.length > 60.0:
+			Sfx.at(["hooray", "kidslaugh", "clap"].pick_random(), _train[0].global_position, 0.6)
 		return true
 	return false
 

@@ -56,6 +56,7 @@ Zum Weiterarbeiten zuerst hier lesen, dann `README.md` (Aufbau, Dateien). Zuletz
    - Messlauf: `free wachstum <größe 0-5> <ausbau 1-3> <anreise 0-3> [tage]` (Umgebungswerte `TAG`, `KASSE`, `LEER=1`; Tage 0 zeigt nur die Anziehung). Ergebnis: Riesenpark, alles Mega, gute Laune: 1989 Gäste nach anderthalb Tagen ab leerem Park. Mittelgut geführt: rund 600 bis 900.
    - Weitere Prüfungen: `demo menge 2000`, `demo ruckeln 280` (springt jemand?), `free gross 5 2000`, `free riesig`. Im Browser: `#messen` an die Adresse hängen, dann stehen Rechenzeit und Bilder je Sekunde in der Konsole.
    - Meilensteine bei 250, 500, 1000, 1500 und 2000 Besuchern mit Bonus (`Crowd._milestone`).
+46. **Ton-Paket** (31.12.2026). **Geräusche:** dritte Lieferung `tools/sounds3.py` (FSD50K, nur CC0; Aufnahmen über den Hugging-Face-Spiegel `Fhrozen/FSD50k`). `Sfx.on(name, knoten)` = Ton fährt mit (Schrei saust vorbei). `Coaster._cheers()` misst die Abfahrt: tief oder Looping = `scream`, kleiner Hügel = `woo`, unten `kidslaugh`; Lautstärke nach Mitfahrern. `Sfx.AROUND` = Stimmen des Landes. **Musik:** `tools/musik/<land>.txt` (Noten, je zehn Stücke), `python3 tools/musik/band.py <Instrumente> assets/musik/<land> <land> [nr] [--pruefen]`, danach `scripts/core/songs.gd` (Titel, ruhige Stücke). `Sfx._songs()` beginnt alle `SLOT` = 300 s das nächste, keine Wiederholung, bis alle zehn dran waren, abends die ruhigen. Pakete `land_musik_<land>.pck` lädt `Lands.music()` nach dem Start im Hintergrund; bis dahin spielt die alte Drehorgel. Knopf „Nächstes Lied“ mit Titel in den Einstellungen. Neues Land: Notendatei schreiben, Titel in `songs.gd`, Rest geht von selbst. Tests: `demo klang`, `demo jubel`.
 
 ## Vorgaben des Auftraggebers
 - Für Kinder: bunt, einfach, wenig Text. Vorlage ist Theme Park World.
@@ -171,7 +172,8 @@ Strafen fürs Nichtspielen, Glückskisten, Countdowns, tägliche Pflichtbelohnun
 ## Vom Nutzer gewünscht, in dieser Reihenfolge offen (Stand 29.12.2026)
 1. (fertig, Punkt 44: Theo)
 2. (fertig, Punkt 45: 2000 Besucher, fünf Vergrößerungen, Balance)
-3. Schreie bei Achterbahnen und mehr eigene Geräusche; je Level zehn einprägsame Musikstücke, Wechsel alle 5 Minuten.
+3. (fertig, Punkt 46: Ton-Paket)
+   Danach mit hoher Priorität: Langzeitmotivation („besseres Spielerlebnis als die Platzhirsche“, einfach halten): Theos Weltreise, Park-Rang mit Geschenkkarten, Park des Tages.
 4. Alle Schienen- und Wasserbahnen selbst erweiterbar.
 5. Je Level drei völlig verschiedene Achterbahn-Modelle nach Recherche echter Bahnen.
 6. Halloweenland, danach Weihnachtswunderland.
