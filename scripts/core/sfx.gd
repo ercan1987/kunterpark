@@ -268,6 +268,11 @@ func at(name: String, pos: Vector3, vol := 1.0, far := 0.0) -> void:
 	_place(name, pos, v)
 
 
+## Erkennungsmelodie einer Bahn. Bahnen ohne eigene nehmen die der Achterbahn.
+func jingle(id: String) -> String:
+	return "go_" + (id if TAKES.has("go_" + id) else "coaster")
+
+
 ## Was die eigene Figur tut, hört man immer.
 func own(name: String, pos: Vector3, vol := 1.0) -> void:
 	if sound > 0:

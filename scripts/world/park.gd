@@ -402,6 +402,9 @@ static func make(id: String) -> Building:
 		"whale": return WhaleSwing.new()
 		"frog": return FrogTower.new()
 		"coaster", "mono", "river": return Coaster.new()
+	if CoasterTypes.has(id):
+		return Coaster.new()
+	match id:
 		"jelly": return JellySwing.new()
 		"cups": return TeaCups.new()
 		"bumper": return BumperCrabs.new()

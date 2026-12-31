@@ -33,6 +33,11 @@ var _low := {}                 ## Feld -> tiefste Stelle, siehe lowest()
 var duration := 20.0
 var style := "coaster"         ## Schlüssel in Coaster.SKIN
 var kind := "coaster"          ## wie sie sich fährt: coaster, mono oder river
+var high := TRACK_Y            ## Schienenhöhe im Bahnhof
+var drop := 0.0                ## so weit hängen die Wagen unter der Schiene
+var low_y := 0.6
+var launch := false            ## Katapultstart
+var easy := false              ## gemütlich: fährt nie richtig schnell
 var extra := false             ## Zusatzstrecke an einer festen Bahn
 var own_top := 5.6             ## so hoch muss die Strecke über das eigene Gebäude hinweg
 var spots_for_posts: Array = [] ## [Ort, Richtung] der Stützen, wenn TrackLook sie zeichnet
@@ -43,6 +48,13 @@ var seg := PackedInt32Array()  ## zu welchem Abschnitt gehört die Stelle (0 = B
 func _init(s := "coaster") -> void:
 	style = s
 	kind = Coaster.skin_for(s).get("kind", s)
+	if CoasterTypes.has(s):
+		var t: Dictionary = CoasterTypes.T[s]
+		high = float(t.get("y", TRACK_Y))
+		drop = float(t.get("drop", 0.0))
+		low_y = float(t.get("floor", 1.4)) - 0.8
+		launch = t.get("launch", false)
+		easy = t.get("easy", false)
 	if s.begins_with("ext_"):
 		extra = true
 		own_top = float(Catalog.item(s.substr(4)).h) + 0.6
@@ -52,19 +64,19 @@ func station() -> int:
 	return int(_st / DS)
 
 
-static func entry(xf: Transform3D) -> Vector3:
-	return xf * Vector3(-5.0, TRACK_Y, -1.6)
+static func entry(xf: Transform3D, y := TRACK_Y) -> Vector3:
+	return xf * Vector3(-5.0, y, -1.6)
 
 
-static func exit(xf: Transform3D) -> Vector3:
-	return xf * Vector3(5.0, TRACK_Y, -1.6)
+static func exit(xf: Transform3D, y := TRACK_Y) -> Vector3:
+	return xf * Vector3(5.0, y, -1.6)
 
 
 func build(xf: Transform3D, pts: Array) -> CoasterTrack:
 	var fwd := (xf.basis * Vector3.RIGHT).normalized()
 	_st = entry(xf).distance_to(exit(xf))
-	var ground := minf(0.6, minf(entry(xf).y, exit(xf).y))
-	var k: Array[Vector3] = [entry(xf), exit(xf)]
+	var ground := minf(low_y, minf(entry(xf, high).y, exit(xf, high).y))
+	var k: Array[Vector3] = [entry(xf, high), exit(xf, high)]
 	var d: Array[Vector3] = [fwd, fwd]
 	var is_loop: Array[bool] = [false, false]
 	for q: Dictionary in pts:
@@ -158,7 +170,7 @@ func _speeds(cnt: int) -> void:
 	max_v = 0.0
 	max_h = 0.0
 	drops = 0
-	var top := TRACK_Y
+	var top := high
 	var time := 0.0
 	var station := int(_st / ds)
 	for i in cnt:
@@ -180,7 +192,10 @@ func _speeds(cnt: int) -> void:
 					v = slow
 					if dy > (0.04 if river else 0.01):
 						lift[i] = 1
-				v = minf(v, 9.5 if river else 23.0)
+				if launch and i < station + int(14.0 / ds):
+					v = maxf(v, lerpf(4.0, 14.0, (i - station) * ds / 14.0))
+					lift[i] = 2
+				v = minf(v, 9.5 if river or easy else 23.0)
 			var left := (cnt - i) * ds
 			v = minf(v, 3.0 + left * 0.55)
 		vel[i] = v
@@ -243,17 +258,17 @@ func check(park: Park, own: Building) -> int:
 		elif not own_cells.has(c):
 			var o := park.building_at(c)
 			if o != null and Park.gives_way(o):
-				if p.y < float(o.def.h) + 0.7:
+				if p.y - drop < float(o.def.h) + 0.7:
 					soft[o] = true
 			elif o != null:
-				b = p.y < float(o.def.h) + 0.7
-			elif p.y < CLEAR and park.is_path(c):
+				b = p.y - drop < float(o.def.h) + 0.7
+			elif p.y - drop < CLEAR and park.is_path(c):
 				b = true
-			elif park.low.has(c) and park.low[c] != own and p.y < CLEAR:
+			elif park.low.has(c) and park.low[c] != own and p.y - drop < CLEAR:
 				b = true
 		elif extra:                            # Zusatzstrecke: über die eigene Bahn hinweg, nur am Anschluss nicht
-			b = p.y < own_top and (i - station) * DS > 7.0 and (cnt - i) * DS > 7.0
-		elif p.y < 5.6 and i < cnt - 3:
+			b = p.y - drop < own_top and (i - station) * DS > 7.0 and (cnt - i) * DS > 7.0
+		elif p.y - drop < 5.6 and i < cnt - 3:
 			b = c != Park.cell_of(pos[0]) and c != Park.cell_of(pos[station])
 		if not b and i % 2 == 0:                       # auch neben dem Wagen darf kein Ast hängen
 			var side := Vector3(tan_[i].z, 0, -tan_[i].x).normalized() * 0.85
@@ -261,7 +276,7 @@ func check(park: Park, own: Building) -> int:
 				var n := Park.cell_of(p + side * g)
 				if n != c and Park.inside(n) and not own_cells.has(n):
 					var o := park.building_at(n)
-					if o != null and Park.gives_way(o) and p.y < float(o.def.h) + 0.4:
+					if o != null and Park.gives_way(o) and p.y - drop < float(o.def.h) + 0.4:
 						soft[o] = true
 		if b:
 			bad[i] = 1
@@ -272,7 +287,7 @@ func check(park: Park, own: Building) -> int:
 func low_cells() -> Dictionary:
 	var o := {}
 	for p in pos:
-		if p.y < CLEAR:
+		if p.y - drop < CLEAR:
 			o[Park.cell_of(p)] = true
 	return o
 
@@ -303,7 +318,7 @@ func lowest(c: Vector2i) -> float:
 	if _low.is_empty():
 		for p in pos:
 			var k := Park.cell_of(p)
-			_low[k] = minf(p.y, _low.get(k, INF))
+			_low[k] = minf(p.y - drop, _low.get(k, INF))
 	return _low.get(c, INF)
 
 
@@ -471,7 +486,9 @@ func pillars(park: Park, own: Building) -> Array:
 	var feet := []
 	var cnt := pos.size()
 	var station := int(_st / DS) + 2
-	var step := 9
+	var skin: Dictionary = Coaster.skin_for(style)
+	var step: int = 4 if skin.get("look", {}).has("timber") else 9
+	var arm: bool = skin.get("look", {}).has("arm")
 	var i := station + 4
 	while i < cnt - 3:
 		var p := pos[i]
@@ -491,7 +508,17 @@ func pillars(park: Park, own: Building) -> Array:
 			continue
 		var h := p.y - (0.34 if kind == "river" else 0.48 if kind == "mono" else 0.4)
 		var turn := Basis(Vector3.UP, atan2(tan_[i].x, tan_[i].z))
-		spots_for_posts.push_back([Vector3(p.x, h, p.z), atan2(tan_[i].x, tan_[i].z)])
+		var g := 0.0
+		if arm:                                # Galgen: Der Mast steht neben der Strecke, dort muss auch Platz sein
+			var side := Vector3(tan_[i].z, 0, -tan_[i].x).normalized() * 1.7
+			for f: float in [1.0, -1.0]:
+				var c2 := Park.cell_of(p + side * f)
+				if g == 0.0 and Park.inside(c2) and not park.is_path(c2) and (park.building_at(c2) == null or Park.gives_way(park.building_at(c2))):
+					g = f
+			if g == 0.0:
+				i += 1
+				continue
+		spots_for_posts.push_back([Vector3(p.x, h, p.z), atan2(tan_[i].x, tan_[i].z), g])
 		var y := h
 		while y > 0.0:
 			var l := minf(1.0, y)
@@ -525,8 +552,8 @@ static func magic(coaster: Coaster) -> Array:
 		var pts := []
 		for i in ps.size():
 			var p: Vector3 = xf * ps[i]
-			p.y = hs[i]
-			pts.push_back({"p": _clamp(p), "loop": hs[i] < 2.0 and coaster.can_loop()})
+			p.y = maxf(hs[i], coaster.floor_y())
+			pts.push_back({"p": _clamp(p), "loop": hs[i] < 2.0 and coaster.can_loop() and coaster.floor_y() < 9.0})
 		var score := _score(coaster, xf, pts)
 		if score > best_score:
 			best_score = score
@@ -547,7 +574,7 @@ static func magic(coaster: Coaster) -> Array:
 				var pts := []
 				for e: Array in [[8.5, -1.0], [9.0, -8.0], [0.0, -10.5], [-9.0, -8.0], [-8.5, -1.0]]:
 					var p: Vector3 = xf * (Vector3(e[0] * side, 0, e[1]) * Vector3(w, 0, randf_range(0.7, 1.5)))
-					p.y = randf_range(4.5, 9.0)
+					p.y = maxf(coaster.floor_y(), randf_range(4.5, 9.0))
 					pts.push_back({"p": _clamp(p), "loop": false})
 				if side < 0.0:
 					pts.reverse()
@@ -562,6 +589,8 @@ static func magic(coaster: Coaster) -> Array:
 			for k in randi_range(1, 2):
 				var q: Dictionary = pts.pick_random()
 				q.p = _clamp(q.p + Vector3(randf_range(-4, 4), randf_range(-1.5, 3.5), randf_range(-4, 4)))
+			for q2: Dictionary in pts:
+				q2.p.y = maxf(q2.p.y, coaster.floor_y())
 			var score := _score(coaster, xf, pts)
 			if score >= best_score:
 				best_score = score
@@ -582,6 +611,8 @@ static func magic(coaster: Coaster) -> Array:
 			q.p = _clamp(q.p + Vector3(randf_range(-4, 4), 0.0 if q.loop else randf_range(-2.5, 3.0), randf_range(-4, 4)))
 			if not coaster.can_loop():
 				q.p.y = minf(q.p.y, 8.5)
+		for q2: Dictionary in pts:
+			q2.p.y = maxf(q2.p.y, coaster.floor_y())
 		var score := _score(coaster, xf, pts)
 		if score > best_score:
 			best_score = score

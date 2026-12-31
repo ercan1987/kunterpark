@@ -73,7 +73,7 @@ func rebuild() -> void:
 	fun = track.fun
 
 
-func _place_train() -> void:
+func _place_train(_dt := 0.0, _v := 0.0) -> void:
 	pass
 
 

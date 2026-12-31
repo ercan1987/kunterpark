@@ -1075,7 +1075,7 @@ func show_building(b: Building) -> void:
 		return
 	close_tray()
 	if b is Ride and _hello != b:
-		Sfx.ui("go_" + b.id, 0.55)
+		Sfx.ui(Sfx.jingle(b.id), 0.55)
 	_hello = b
 	b.mat.set_shader_parameter("flash", 0.35)
 	var tw := b.create_tween()

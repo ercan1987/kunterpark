@@ -388,7 +388,7 @@ func confirm() -> void:
 	co().built()
 	Sfx.ui("place")
 	if b is Ride:
-		Sfx.ui("go_" + b.id, 0.6)
+		Sfx.ui(Sfx.jingle(b.id), 0.6)
 	Fx.burst(park, b.position, "dust", maxf(b.size.x, b.size.y) * 0.9)
 	var tw := b.create_tween()
 	b.scale = Vector3(0.7, 0.2, 0.7)
@@ -588,14 +588,14 @@ func _heading() -> Vector3:
 		return out
 	if pts[-1].has("d"):
 		return pts[-1].d
-	var q: Vector3 = pts[-2].p if pts.size() > 1 else CoasterTrack.exit(coaster.global_transform)
+	var q: Vector3 = pts[-2].p if pts.size() > 1 else coaster.way_out()
 	var d: Vector3 = pts[-1].p - q
 	d.y = 0.0
 	return d.normalized() if d.length() > 0.5 else out
 
 
 func _last() -> Vector3:
-	return coaster.points[-1].p if not coaster.points.is_empty() else CoasterTrack.exit(coaster.global_transform)
+	return coaster.points[-1].p if not coaster.points.is_empty() else coaster.way_out()
 
 
 ## Ein Teil ansetzen: gerade, left, right, up, down, hump, loop oder home.
@@ -619,12 +619,12 @@ func track_piece(kind: String) -> void:
 		"up":
 			_push(Vector3(p.x, minf(top, p.y + 3.0), p.z) + d * 6.0, d)
 		"down":
-			_push(Vector3(p.x, maxf(1.4, p.y - 3.0), p.z) + d * 6.0, d)
+			_push(Vector3(p.x, maxf(coaster.floor_y(), p.y - 3.0), p.z) + d * 6.0, d)
 		"hump":
 			_push(Vector3(p.x, minf(top, p.y + 2.4), p.z) + d * 5.0, d)
 			_push(p + d * 10.0, d)
 		"loop":
-			_push(Vector3(p.x, clampf(p.y, 1.4, 9.0), p.z) + d * 7.0, d, true)
+			_push(Vector3(p.x, clampf(p.y, coaster.floor_y(), 9.0), p.z) + d * 7.0, d, true)
 		"home":
 			_home()
 			homed = true
@@ -673,8 +673,8 @@ func _lift_free() -> bool:
 func _home() -> void:
 	var xf := coaster.global_transform
 	var f := (xf.basis * Vector3.RIGHT).normalized()
-	var goal := CoasterTrack.entry(xf) - f * 7.0
-	goal.y = maxf(1.6, CoasterTrack.entry(xf).y + 0.4)
+	var goal := coaster.way_in() - f * 7.0
+	goal.y = maxf(maxf(1.6, coaster.floor_y()), coaster.way_in().y + 0.4)
 	var p := _last()
 	var way := goal - p
 	way.y = 0.0
@@ -716,7 +716,7 @@ func track_height(d: float) -> void:
 
 func _set_height(i: int, y: float) -> void:
 	var p: Vector3 = coaster.points[i].p
-	p.y = clampf(y, 1.0, float(coaster.skin().top))
+	p.y = clampf(y, minf(1.0, coaster.floor_y() - 0.4) if coaster.floor_y() < 2.0 else coaster.floor_y(), float(coaster.skin().top))
 	coaster.points[i].p = p
 	cur_h = p.y
 	_track_dirty()
@@ -776,7 +776,7 @@ func select_point(i: int) -> void:
 ## Auf die Wiese getippt: Dort geht die Strecke weiter.
 func _add_point(g: Vector3) -> void:
 	var last := _last()
-	var p := Park.clamp_pos(Vector3(roundf(g.x), clampf(move_toward(last.y, pen.height(), 5.0), 1.4, float(coaster.skin().top)), roundf(g.z)))
+	var p := Park.clamp_pos(Vector3(roundf(g.x), clampf(move_toward(last.y, pen.height(), 5.0), coaster.floor_y(), float(coaster.skin().top)), roundf(g.z)))
 	if Vector2(p.x - last.x, p.z - last.z).length() < 3.0:
 		Game.toast.emit("Etwas weiter weg vom letzten Ball!", "ruler")
 		return

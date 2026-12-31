@@ -4742,3 +4742,51 @@ func laenger_save() -> void:
 	print("nachher ", main.park.tracks().map(func(t): return [int(t.meters()), t.finished_track, t.paid]), " Spaß ", int(b2.fun), " Länge ", int(b2._path.length), " niedrig ", main.park.low.size())
 	var e2 := b2.extra; main.tools.edit_track(e2); e2.points = []; e2.rebuild(); var m := Game.money; main.tools.finish_track()
 	print("abgebaut: ", b2.extra.finished_track, " Länge ", int(b2._path.length), " zurück ", Game.money - m)
+
+
+## Die Achterbahnen je Land: free raupen <id …> (LAND). Prüft Zauberstrecken, mit Bild auch Bahnhof, Zug, Fahrt und Mitfahrt.
+func raupen() -> void:
+	H = 1.0 / 30.0
+	var see := DisplayServer.get_name() != "headless"
+	road(-8, 30, 47, 30)
+	if see: main.hud.root.visible = false; main.hud._enter_walk(); await get_tree().process_frame; main.rig.set_process(false)
+	var ids := OS.get_cmdline_user_args().slice(2)
+	if ids.is_empty(): ids = PackedStringArray(CoasterTypes.T.keys())
+	for id: String in ids:
+		var d := Catalog.item(id); var e := main.park.place(id, Vector2i(16, 30 - d.d), 0, true) as Coaster
+		var ok := 0; var N := 1 if see else 6; var len := 0; var fun := 0; var low := 99.0; var hi := 0.0
+		for k in N:
+			main.tools.edit_track(e); seed(k * 7 + 3); e.points = CoasterTrack.magic(e); e.rebuild()
+			if e.valid(): ok += 1
+			len += int(e.track.length); fun += int(e.track.fun)
+			for i in e.track.pos.size(): low = minf(low, e.track.pos[i].y); hi = maxf(hi, e.track.pos[i].y)
+			if k == N - 1: main.tools.finish_track()
+		main.hud.show_building(null)
+		for i in e.riders.size():
+			var g: Guest = main.park.crowd.spawn(); e.riders[i] = g; g.board(e, i)
+		var jump := 0.0; var last := []; var t := 0.0; var pics := 0; var top_v := 0.0
+		e._start(); e.state = Ride.RUN
+		while t < 240.0 and not e._finished():
+			var v0 := e.s
+			e.run_t = t; e._run(H); t += H; Game.gtime += H; top_v = maxf(top_v, (e.s - v0) / H)
+			for i in e._train.size():
+				if last.size() > i: jump = maxf(jump, e._train[i].global_position.distance_to(last[i]))
+			last = e._train.map(func(c): return c.global_position)
+			if see:
+				var u := e.s / e.track.length
+				if pics < 4 and u > [0.0, 0.3, 0.52, 0.72][pics]:
+					for q in 8: main.park.crowd.tick(0.05)
+					var c: Vector3; var off: Vector3; main.rig.cam.fov = 40
+					match pics:
+						0: c = e.position + Vector3(0, 2.6, 0); off = Vector3(6, 5, 15)
+						_:
+							c = e._train[2].global_position; var fw: Vector3 = e._train[2].global_basis.z; off = fw.cross(Vector3.UP).normalized() * (6.5 if pics != 2 else -6.5) + fw * 5.0 + Vector3(0, 2.0, 0)
+					main.rig.cam.global_position = c + off; main.rig.cam.look_at(c); main.park.crowd.draw(); await shot("bk_%s_%d" % [id, pics], 3)
+					if pics == 3:
+						var st: Transform3D = e.seat_transform(mini(2, e.seats.size() - 1)); main.rig.cam.fov = 70
+						main.rig.cam.global_transform = Transform3D(st.basis, st * e.cam_off).looking_at(st * e.cam_off + st.basis.z * 5.0); await shot("bk_%s_i" % id, 2)
+					pics += 1
+		if see:
+			main.rig.cam.fov = 42; var c2 := e.position + Vector3(0, 4, -9); main.rig.cam.global_position = c2 + Vector3(16, 17, 34); main.rig.cam.look_at(c2); await shot("bk_%s_w" % id, 3)
+		print("%-12s gültig %d/%d  %3d m  Spaß %d  Höhe %.1f–%.1f  Fahrt %d s  höchstens %.1f m/s  Schritt %.1f" % [id, ok, N, len / N, fun / N, low, hi, int(t), top_v, jump / H])
+		main.park.remove(e)

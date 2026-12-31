@@ -57,7 +57,7 @@ static func mesh(t: CoasterTrack, look: Dictionary, from: int) -> ArrayMesh:
 	if look.has("rail"):
 		var l: Array = look.rail
 		for s: float in [-1.0, 1.0]:
-			_pipe(a, t, from, Vector2(s * float(l[0]), 0.0), 0.06, l[1], tint)
+			_pipe(a, t, from, Vector2(s * float(l[0]), 0.0), float(look.get("fat", 0.06)), l[1], tint)
 		var next := 0.0
 		var ds := t.length / cnt
 		for i in range(from, cnt):
@@ -74,7 +74,24 @@ static func mesh(t: CoasterTrack, look: Dictionary, from: int) -> ArrayMesh:
 			_ball(a, t.pos[i] + Vector3(sin(i * 1.7) * 0.25, -0.34 + sin(i * 2.3) * 0.06, cos(i * 1.3) * 0.25), 0.36 + 0.1 * sin(i * 3.1), tint.call(i, look.puff))
 	if look.has("post"):
 		for p: Array in t.spots_for_posts:
-			_post(a, p[0], p[1], look.post)
+			if look.has("arm"):
+				_gallows(a, p[0], p[1], p[2], look.post)
+			elif look.has("timber"):
+				_trestle(a, p[0], p[1], look.timber)
+			else:
+				_post(a, p[0], p[1], look.post)
+	if look.has("vine"):                                 # Lianen hängen von der Schiene
+		for i in range(from, cnt, 5):
+			var l := 0.35 + 0.3 * absf(sin(i * 2.7))
+			for g: float in [-1.0, 1.0]:
+				_drum(a, t.pos[i] + t.tan_[i].cross(t.up[i]) * g * 0.16 - Vector3.UP * l, 0.012, 0.035, l, tint.call(i, look.vine), 0.0)
+	if look.has("stars"):
+		for i in range(from, cnt, 6):
+			_ball(a, t.pos[i] - t.up[i] * 0.34 + t.tan_[i].cross(t.up[i]) * (0.42 if i % 12 == 0 else -0.42), 0.09, tint.call(i, look.stars), 0.9)
+	if look.has("puff2"):
+		for i in range(from, cnt, 7):
+			for g: float in [-0.35, 0.1, 0.4]:
+				_ball(a, t.pos[i] + t.tan_[i] * g + Vector3.UP * (0.24 + 0.05 * sin(i + g * 9.0)), 0.24 + 0.05 * sin(i * 1.7 + g * 5.0), tint.call(i, look.puff2))
 	var arr := []
 	arr.resize(Mesh.ARRAY_MAX)
 	arr[Mesh.ARRAY_VERTEX] = a[0]
@@ -152,6 +169,52 @@ static func _post(a: Array, p: Vector3, yaw: float, look: Array) -> void:
 		k += 1
 
 
+## Mast neben der Strecke mit einem Arm darüber, darunter hängen die Wagen frei.
+static func _gallows(a: Array, p: Vector3, yaw: float, g: float, look: Array) -> void:
+	var side := Vector3(cos(yaw), 0, -sin(yaw)) * g
+	var foot := p + side * 1.7
+	var top := p.y + 0.75
+	_post(a, Vector3(foot.x, top, foot.z), yaw, look)
+	_beam(a, Vector3(foot.x, top - 0.12, foot.z), Vector3(p.x, p.y + 0.52, p.z), float(look[2]) * 0.8, look[1])
+	_beam(a, Vector3(p.x, p.y + 0.56, p.z), Vector3(p.x, p.y + 0.36, p.z), float(look[2]) * 0.6, look[1])
+	_beam(a, Vector3(foot.x, top - 1.0, foot.z), Vector3(foot.x, top - 0.1, foot.z) - side * 0.95, float(look[2]) * 0.5, look[0])
+
+
+## Holzgerüst: zwei schräge Beine, Querhölzer und Kreuze.
+static func _trestle(a: Array, p: Vector3, yaw: float, c: Color) -> void:
+	var side := Vector3(cos(yaw), 0, -sin(yaw))
+	var h := p.y
+	var at := func(g: float, y: float) -> Vector3: return Vector3(p.x, y, p.z) + side * g * lerpf(0.5 + h * 0.06, 0.5, y / maxf(h, 0.1))
+	for g: float in [-1.0, 1.0]:
+		_beam(a, at.call(g, 0.0), at.call(g, h), 0.075, c)
+	var y := 0.0
+	var k := 0
+	while y < h - 0.5:
+		var y2 := minf(h, y + 1.5)
+		_beam(a, at.call(-1.0, y2), at.call(1.0, y2), 0.055, c.lightened(0.08))
+		_beam(a, at.call(-1.0 if k % 2 == 0 else 1.0, y), at.call(1.0 if k % 2 == 0 else -1.0, y2), 0.045, c.darkened(0.1))
+		y += 1.5
+		k += 1
+
+
+static func _beam(a: Array, p: Vector3, q: Vector3, r: float, c: Color) -> void:
+	var f := (q - p).normalized()
+	var s := f.cross(Vector3.UP if absf(f.y) < 0.9 else Vector3.RIGHT).normalized()
+	var u := s.cross(f)
+	var first: int = a[0].size()
+	for i in 5:
+		var w := TAU * i / 4.0 + PI * 0.25
+		var n := s * cos(w) + u * sin(w)
+		for e: Vector3 in [p, q]:
+			a[0].push_back(e + n * r * 1.3)
+			a[1].push_back(n)
+			a[2].push_back(c)
+			a[3].push_back(Vector2(0.2, 0.0))
+	for i in 4:
+		var k := first + i * 2
+		a[4].append_array([k, k + 1, k + 2, k + 1, k + 3, k + 2])
+
+
 static func _drum(a: Array, p: Vector3, r0: float, r1: float, h: float, c: Color, yaw: float) -> void:
 	var first: int = a[0].size()
 	for i in 9:
@@ -167,7 +230,7 @@ static func _drum(a: Array, p: Vector3, r0: float, r1: float, h: float, c: Color
 		a[4].append_array([q, q + 2, q + 1, q + 1, q + 2, q + 3])
 
 
-static func _ball(a: Array, p: Vector3, r: float, c: Color) -> void:
+static func _ball(a: Array, p: Vector3, r: float, c: Color, glow := 0.0) -> void:
 	var first: int = a[0].size()
 	for y in 5:
 		var v := PI * y / 4.0
@@ -177,7 +240,7 @@ static func _ball(a: Array, p: Vector3, r: float, c: Color) -> void:
 			a[0].push_back(p + n * r * Vector3(1.0, 0.75, 1.0))
 			a[1].push_back(n)
 			a[2].push_back(c)
-			a[3].push_back(Vector2(0.1, 0.0))
+			a[3].push_back(Vector2(0.1, glow))
 	for y in 4:
 		for x in 7:
 			var q := first + y * 8 + x

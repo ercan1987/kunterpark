@@ -29,13 +29,13 @@ func _init(tools: BuildTools) -> void:
 
 
 func height() -> float:
-	return minf(LEVELS[level], float(t.coaster.skin().top))
+	return clampf(LEVELS[level], t.coaster.floor_y() if t.coaster.floor_y() > 2.0 else 0.0, float(t.coaster.skin().top))
 
 
 ## Hier fährt die Bahn wieder in den Bahnhof.
 func goal() -> Vector3:
 	var xf := t.coaster.global_transform
-	var g := CoasterTrack.entry(xf) - (xf.basis * Vector3.RIGHT).normalized() * 6.0
+	var g := t.coaster.way_in() - (xf.basis * Vector3.RIGHT).normalized() * 6.0
 	return Vector3(g.x, 0, g.z)
 
 
@@ -115,7 +115,7 @@ func _lift() -> void:
 		if t.coaster.points[k].loop and k != _k:
 			continue
 		var y: float = float(_base[k]) + up * (1.0 if k == _k else 0.4)
-		t.coaster.points[k].p.y = clampf(y, 1.2, float(t.coaster.skin().top))
+		t.coaster.points[k].p.y = clampf(y, maxf(1.2, t.coaster.floor_y() if t.coaster.floor_y() > 2.0 else 1.2), float(t.coaster.skin().top))
 	t._track_dirty()
 
 
@@ -131,7 +131,7 @@ func _draw() -> void:
 		var pts := t.coaster.points
 		var last := t._last()
 		if pts.size() > _from:            # zurückziehen nimmt Schienen wieder weg
-			var before: Vector3 = pts[-2].p if pts.size() > 1 else CoasterTrack.exit(t.coaster.global_transform)
+			var before: Vector3 = pts[-2].p if pts.size() > 1 else t.coaster.way_out()
 			if Vector2(g.x - before.x, g.z - before.z).length() < 3.0:
 				pts.pop_back()
 				t._track_dirty()
@@ -221,7 +221,7 @@ func tap(p: Vector2) -> bool:
 	match extra:
 		"loop":
 			q.loop = not q.loop
-			q.p.y = clampf(float(q.p.y), 1.4, 9.0) if q.loop else float(q.p.y)
+			q.p.y = clampf(float(q.p.y), t.coaster.floor_y(), 9.0) if q.loop else float(q.p.y)
 		"hill":
 			q.p.y = minf(float(c.skin().top), float(q.p.y) + 3.0)
 		"dip":

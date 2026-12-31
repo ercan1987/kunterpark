@@ -20,6 +20,11 @@ var _rail: MeshInstance3D
 var _pillar: MultiMeshInstance3D
 var _foot: MultiMeshInstance3D
 var _clack := 0.0
+var _bodies: Array[Node3D] = []    ## bei den Bahnen aus CoasterTypes: pendelt und dreht sich im Wagen
+var _wings: Array[Node3D] = []
+var _sway := PackedFloat32Array()
+var _turn := PackedFloat32Array()
+var _beat := 0.0
 var shut := true                 ## im Baukasten: die Runde ist zu
 var editing := false              ## im Baukasten: der Zug fährt zur Probe
 var gap := 1.6
@@ -39,7 +44,7 @@ func skin() -> Dictionary:
 
 
 static func skin_for(st: String) -> Dictionary:
-	return SKIN[st] if SKIN.has(st) else TrackExtra.skin_of(st)
+	return SKIN[st] if SKIN.has(st) else CoasterTypes.T[st] if CoasterTypes.has(st) else TrackExtra.skin_of(st)
 
 
 func kind() -> String:
@@ -50,6 +55,20 @@ func can_loop() -> bool:
 	return skin().get("loops", kind() == "coaster")
 
 
+## So tief darf die Strecke höchstens gehen (hängende Wagen brauchen Platz nach unten).
+func floor_y() -> float:
+	return float(skin().get("floor", 1.4))
+
+
+## Hier verlässt die Schiene den Bahnhof, und hier kommt sie wieder an.
+func way_out() -> Vector3:
+	return CoasterTrack.exit(global_transform, float(skin().get("y", CoasterTrack.TRACK_Y)))
+
+
+func way_in() -> Vector3:
+	return CoasterTrack.entry(global_transform, float(skin().get("y", CoasterTrack.TRACK_Y)))
+
+
 ## Nach dem Bauen, auch nach dem Abbrechen.
 func settled() -> void:
 	pass
@@ -58,6 +77,9 @@ func settled() -> void:
 func _build() -> void:
 	var st := style()
 	gap = skin().gap
+	if CoasterTypes.has(st):
+		_build_type(st)
+		return
 	cam_off = {"coaster": Vector3(0, 1.92, -0.9), "mono": Vector3(0, 1.2, -0.42), "river": Vector3(0, 1.42, -0.62)}[st]
 	snap = Vector3(2.3, 1.75, 2.7)
 	part(st + "_station")
@@ -89,6 +111,84 @@ func _build() -> void:
 					seat(c, Vector3(0.25, 0.42, 0.0))
 
 
+## Bahnen aus CoasterTypes: Bahnhof, Kopfwagen, Wagen, bewegliche Teile.
+func _build_type(st: String) -> void:
+	var k := skin()
+	cam_off = k.cam
+	snap = Vector3(2.3, 1.75, 2.7) if not k.has("drop") else Vector3(2.6, -0.4, 2.9)
+	part(st + "_station")
+	_rail = MeshInstance3D.new()
+	_rail.top_level = true
+	_rail.material_override = mat
+	add_child(_rail)
+	for i in int(k.cars):
+		var c := Node3D.new()
+		c.top_level = true
+		add_child(c)
+		_train.push_back(c)
+		var b := Node3D.new()
+		c.add_child(b)
+		_bodies.push_back(b)
+		var head: bool = i == 0 and ResourceLoader.exists("res://assets/meshes/%s_head.res" % st)
+		part(st + "_head" if head else "%s_car%d" % [st, i % 2], b)
+		if ResourceLoader.exists("res://assets/meshes/%s_top.res" % st):       # bleibt an der Schiene, während der Wagen pendelt
+			part(st + "_top", c)
+		if k.has("flap"):
+			for g: float in [1.0, -1.0]:
+				var w := Node3D.new()
+				w.position = k.flap[0] * Vector3(g, 1, 1)
+				w.scale.x = g
+				b.add_child(w)
+				part(st + "_wing", w)
+				_wings.push_back(w)
+		if head and not k.get("head_seats", false):
+			continue
+		for p: Array in k.seats:
+			seat(b, Vector3(p[0], p[1], p[2]), float(p[3]) if p.size() > 3 else 0.0)
+	_sway.resize(_bodies.size())
+	_turn.resize(_bodies.size())
+
+
+## 0 steht: auf Skiern und Surfbrettern fährt niemand im Sitzen.
+func pose_of(i: int) -> int:
+	return (3 if arms_up else 0) if skin().get("stand", false) else super(i)
+
+
+## Pendeln, Drehen, Galoppieren, Flügelschlag.
+func _move_bodies(dt: float, v: float) -> void:
+	var k := skin()
+	for i in _bodies.size():
+		var b := _bodies[i]
+		var q := s - i * gap
+		var a := track.at(q - 0.8).basis.z
+		var c := track.at(q + 0.8).basis.z
+		var yaw := Vector2(a.x, a.z).angle_to(Vector2(c.x, c.z)) / 1.6 if absf(a.y) < 0.9 and absf(c.y) < 0.9 else 0.0       # Bogen je Meter, rechts positiv
+		var t := Basis.IDENTITY
+		if k.has("swing"):
+			var want := clampf(yaw * v * v * 0.05 * float(k.swing), -0.7, 0.7)
+			_sway[i] = lerpf(_sway[i], want + sin(Game.gtime * 1.9 + i * 0.7) * 0.05 * float(k.swing), minf(1.0, dt * 2.6))
+			t = Basis(Vector3.BACK, _sway[i])
+		if k.has("spin"):
+			_turn[i] = fposmod(_turn[i] + dt * float(k.spin) * (0.35 + yaw * v * 1.3) if v > 0.2 else _turn[i], TAU)
+			if s < PARK_S + 1.0 or s > track.length + PARK_S - 7.0:      # zum Aussteigen wieder nach vorn
+				_turn[i] = lerp_angle(_turn[i], 0.0, minf(1.0, dt * 2.0))
+			t = t * Basis(Vector3.UP, _turn[i])
+		b.position = Vector3.ZERO
+		if k.has("hop"):
+			var u := q * 1.9
+			b.position.y = absf(sin(u)) * float(k.hop) * clampf(v / 4.0, 0.0, 1.0)
+			t = t * Basis(Vector3.RIGHT, cos(u) * 0.09 * clampf(v / 4.0, 0.0, 1.0))
+		if k.has("bob"):
+			b.position.y = sin(Game.gtime * 2.3 + i) * float(k.bob) * 0.5 + float(k.bob) * 0.5
+			t = t * Basis(Vector3.BACK, sin(Game.gtime * 1.7 + i * 1.3) * float(k.bob) * 0.8 - clampf(yaw * v * v * 0.02, -0.3, 0.3))
+		b.basis = t
+	for i in _wings.size():
+		var g := 1.0 if i % 2 == 0 else -1.0
+		var w := (34.0 if k.get("fast", false) else 7.0) * (0.35 + 0.65 * clampf(v / 6.0, 0.0, 1.0))
+		_beat = fposmod(_beat + dt * w / _wings.size(), TAU * 50.0)
+		_wings[i].rotation.z = g * sin(_beat + (i / 2) * 0.9) * float(k.flap[1])
+
+
 func _ready() -> void:
 	rebuild()
 
@@ -114,7 +214,22 @@ func rebuild() -> void:
 			park.world.wilds.follow()
 	track.loose = editing and not shut
 	_rail.global_transform = Transform3D.IDENTITY
+	if _pillar == null:                    # Stützen zeichnet TrackLook gleich mit
+		track.pillars(park, self)
 	_rail.mesh = track.mesh()
+	if _pillar:
+		_stand()
+	fun = track.fun
+	if _old and finished_track and track.bad_count == 0:
+		_old = false
+		price = mini(price, roundi(Guest.fair_price(self)))      # sonst wäre die Bahn plötzlich allen zu teuer
+	thrill = clampf(0.35 + track.max_h * 0.03 + track.loops * 0.15 + track.max_v * 0.012, 0.3, 1.0) if kind() == "coaster" else clampf(0.2 + track.drops * 0.08 + track.max_h * 0.02, 0.2, 0.6) if style() == "river" else 0.15
+	s = fposmod(s, maxf(track.length, 1.0)) if editing and points.size() > 1 else PARK_S
+	_place_train()
+
+
+## Stützen der drei alten Bahnen.
+func _stand() -> void:
 	_pillar.global_transform = Transform3D.IDENTITY
 	_foot.global_transform = Transform3D.IDENTITY
 	var pl := track.pillars(park, self)
@@ -123,13 +238,6 @@ func rebuild() -> void:
 		mm.instance_count = pl[k].size()
 		for i in pl[k].size():
 			mm.set_instance_transform(i, pl[k][i])
-	fun = track.fun
-	if _old and finished_track and track.bad_count == 0:
-		_old = false
-		price = mini(price, roundi(Guest.fair_price(self)))      # sonst wäre die Bahn plötzlich allen zu teuer
-	thrill = clampf(0.35 + track.max_h * 0.03 + track.loops * 0.15 + track.max_v * 0.012, 0.3, 1.0) if style() == "coaster" else clampf(0.2 + track.drops * 0.08 + track.max_h * 0.02, 0.2, 0.6) if style() == "river" else 0.15
-	s = fposmod(s, maxf(track.length, 1.0)) if editing and points.size() > 1 else PARK_S
-	_place_train()
 
 
 func valid() -> bool:
@@ -140,9 +248,11 @@ func is_open() -> bool:
 	return finished_track and super()
 
 
-func _place_train() -> void:
+func _place_train(dt := 0.0, v := 0.0) -> void:
 	for i in _train.size():
 		_train[i].global_transform = track.at(s - i * gap)
+	if not _bodies.is_empty():
+		_move_bodies(dt, v)
 
 
 func _start() -> void:
@@ -160,7 +270,7 @@ func _run(dt: float) -> void:
 	v = minf(v, 5.0 + (v - 5.0) * 0.55) if v > 5.0 else v
 	s += v * dt
 	var i := int(fposmod(s, track.length) / track.length * track.pos.size()) % track.pos.size()
-	arms_up = style() != "mono" and (track.tan_[i].y < -0.25 or track.in_loop[i] == 1)
+	arms_up = kind() != "mono" and (track.tan_[i].y < -0.25 or track.in_loop[i] == 1)
 	_cheers(i, v * dt)
 	if track.tan_[i].y < -0.35 and randf() < dt * 1.4:
 		Sfx.at("whoosh", _train[0].global_position, 0.6)
@@ -171,11 +281,11 @@ func _run(dt: float) -> void:
 			Sfx.at("clack", _train[0].global_position, 0.25)
 			if randf() < 0.14:
 				Sfx.on("lift", _train[0], 0.5)
-	elif style() == "coaster":
+	elif kind() == "coaster":
 		Sfx.rumble(_train[0].global_position, v)
 		if v > 6.5 and randf() < dt * 0.6:
 			Sfx.on("wheels", _train[0], 0.45)
-	_place_train()
+	_place_train(dt, v)
 	if style() == "river":
 		_wet(dt)
 
@@ -185,7 +295,7 @@ func _run(dt: float) -> void:
 func _cheers(i: int, way: float) -> void:
 	var down: float = track.tan_[i].y
 	var n := rider_count() + (1 if player_seat >= 0 else 0)
-	if n == 0 or style() == "mono":
+	if n == 0 or kind() == "mono":
 		return
 	var loud := 0.45 + 0.55 * minf(1.0, n / 8.0)
 	if down < -0.18 or track.in_loop[i] == 1:
