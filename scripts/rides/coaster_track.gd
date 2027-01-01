@@ -721,6 +721,7 @@ func check(park: Park, own: Building) -> int:
 	var far := int(6.5 / DS)                               # näher beieinander ist es dieselbe Kurve
 	var cut := Clearance.shape(style, 1.0 if draft else Clearance.V)
 	var step := 2 if draft else 1
+	var roof := pos[0].y + cut[cut.size() - 1].y + 0.35
 	for i in cnt:
 		bad[i] = 0
 	for i in range(0, cnt, step):
@@ -740,6 +741,8 @@ func check(park: Park, own: Building) -> int:
 					bad_count += 1
 			else:
 				vox[k] = i
+			if not mine and not extra and not b and i > station and w.y > roof and w.y < float(map.own.get(Clearance.field(w.x, w.z), 0.0)):
+				b = true                           # gleich nach dem Bahnhof so steil hinauf, dass der Zug ans Dach stößt
 			if i <= station or b or not mine and absf(q.x) > 0.5:      # dicht am Bahnhof liegt die Spur fest
 				continue
 			if map.rails.has(k):
@@ -815,6 +818,15 @@ func _free_post(x: float, z: float, y: float, i: int) -> bool:
 		if j >= 0 and absi(i - j) > 3:
 			return false
 		h += Clearance.V * 0.9
+	return true
+
+
+## In Kurven schwenkt die Strecke auf den Mast zu: Auch kurz davor und danach müssen die hängenden Wagen vorbeipassen.
+func _clear_mast(foot: Vector3, i: int, reach: float) -> bool:
+	for k in range(-9, 10):
+		var q := pos[(i + k + pos.size()) % pos.size()]
+		if Vector2(q.x - foot.x, q.z - foot.z).length() < reach - 0.12:
+			return false
 	return true
 
 
@@ -1052,7 +1064,9 @@ func pillars(park: Park, own: Building) -> Array:
 			var side := Vector3(tan_[i].z, 0, -tan_[i].x).normalized() * reach
 			for f: float in [1.0, -1.0]:
 				var c2 := Park.cell_of(p + side * f)
-				if g == 0.0 and Park.inside(c2) and not park.is_path(c2) and (park.building_at(c2) == null or Park.gives_way(park.building_at(c2))) and _free_post((p + side * f).x, (p + side * f).z, p.y + 0.6, i):
+				if (side * f).dot(up[i]) < -0.2 * reach:      # dorthin schwingen die Wagen aus
+					continue
+				if g == 0.0 and Park.inside(c2) and not park.is_path(c2) and (park.building_at(c2) == null or Park.gives_way(park.building_at(c2))) and _free_post((p + side * f).x, (p + side * f).z, p.y + 0.6, i) and _clear_mast(p + side * f, i, reach):
 					g = f * reach / 1.7
 			if g == 0.0:
 				i += 1

@@ -182,7 +182,7 @@ static func _gallows(a: Array, p: Vector3, yaw: float, g: float, look: Array) ->
 	_post(a, Vector3(foot.x, top, foot.z), yaw, look)
 	_beam(a, Vector3(foot.x, top - 0.12, foot.z), Vector3(p.x, p.y + 0.52, p.z), float(look[2]) * 0.8, look[1])
 	_beam(a, Vector3(p.x, p.y + 0.56, p.z), Vector3(p.x, p.y + 0.36, p.z), float(look[2]) * 0.6, look[1])
-	_beam(a, Vector3(foot.x, top - 1.0, foot.z), Vector3(foot.x, top - 0.1, foot.z) - side * 0.95, float(look[2]) * 0.5, look[0])
+	_beam(a, Vector3(foot.x, top - 1.0, foot.z), Vector3(foot.x, top - 0.1, foot.z) - side * 0.6, float(look[2]) * 0.5, look[0])
 
 
 ## Holzgerüst: zwei schräge Beine, Querhölzer und Kreuze.

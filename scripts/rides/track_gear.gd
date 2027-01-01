@@ -224,7 +224,7 @@ func _hill(a: Array, t: CoasterTrack, i: int, j: int, y: float, wide: float, han
 	# Laufsteg mit Geländer
 	if not hang and not river:
 		z = s0
-		var x := side * (wide + 0.24)
+		var x := side * (wide + 0.34)
 		var was := Vector3.INF
 		while z < s1:
 			var q := t.at(z)

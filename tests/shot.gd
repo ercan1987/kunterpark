@@ -5557,7 +5557,7 @@ func durchfahrt() -> void:
 					for sg in segs:
 						if not (tri[e[2]] as TriangleMesh).intersect_segment(inv * (sg[0] as Vector3), inv * (sg[1] as Vector3)).is_empty():
 							var who: Node = e[3]; while who and not who is Building and who.get_parent() != pk: who = who.get_parent()
-							var nm := str((who as Building).id) + ("*" if who == c else "") + " " + str(e[3].name) if who is Building else str(who.name if who else "?") + ":" + (e[2] as Mesh).resource_path.get_file()
+							var nm := str((who as Building).id) + ("*" if who == c else "") + " " + ((e[2] as Mesh).resource_path.get_file() if (e[2] as Mesh).resource_path != "" else "Gleis" if c._rail == e[3] else "Technik" if e[3].get_parent() is TrackGear else str(e[3].name)) + str(c.to_local(inv.affine_inverse() * ((tri[e[2]] as TriangleMesh).intersect_segment(inv * (sg[0] as Vector3), inv * (sg[1] as Vector3)).position as Vector3)).snappedf(0.1)) if who is Building else str(who.name if who else "?") + ":" + (e[2] as Mesh).resource_path.get_file()
 							if not hits.has(nm): hits[nm] = []
 							hits[nm].push_back(i); break
 			all += 1; if not hits.is_empty(): bad += 1
