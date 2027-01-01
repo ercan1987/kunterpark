@@ -1,6 +1,6 @@
 class_name FastUi
 extends RefCounted
-## Schnelle Bahnen freischalten: erst eine knifflige Rechenaufgabe, die Antwort tippt man ein.
+## Schnelle Bahnen freischalten: erst eine Rechenaufgabe, die Antwort tippt man ein.
 
 const PAUSE := 45.0                     ## so lange Pause nach drei falschen Antworten, in Sekunden
 
@@ -52,7 +52,7 @@ func ask() -> void:
 	var e := Brain.ask()
 	_want = e[1]
 	_text = ""
-	var q := UiKit.label(e[0], 26, UiKit.INK, UiKit.bold)
+	var q := UiKit.label("%s = ?" % e[0], 36, UiKit.INK, UiKit.bold)
 	q.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	q.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	q.custom_minimum_size.x = 560

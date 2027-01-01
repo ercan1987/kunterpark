@@ -5278,9 +5278,11 @@ func hoch() -> void:
 ## free schnell: Rechenaufgaben, Schalter samt falscher und richtiger Antwort, und dieselben Bahnen ruhig und schnell. sn_*
 func schnell() -> void:
 	var h: Hud = main.hud; var pk: Park = main.park; Game.money = 90000000
-	for k in 8:
-		for i in 400: var e := Brain.ask(k); if int(e[1]) <= 0: print("SCHLECHT ", e)
-		print("Aufgabe ", k, " ", Brain.ask(k))
+	for k in 3:
+		for i in 2000:
+			var e := Brain.ask(k); var q: PackedStringArray = String(e[0]).split(" "); var x := int(q[0]); var y := int(q[2])
+			if int(e[1]) != [x + y, x - y, x * y][k] or x < 10 or x > 99 or y > 99 or (k < 2 and y < 10) or int(e[1]) <= 0: print("SCHLECHT ", e)
+		print("Aufgaben ", range(6).map(func(_i): return Brain.ask(k)))
 	h.open_settings(); await shot("sn_einst", 5); h.close_settings(); await get_tree().process_frame; h.fast.ask(); await shot("sn_frage", 5)
 	h.fast._text = "1"; h.fast._want = 99; h.fast._check(); print("nach falsch: ", Ride.wild); h.fast._text = str(h.fast._want); h.fast._check(); print("nach richtig: ", Ride.wild); h.fast.set_wild(false)
 	ParkMaker.clear(pk); pk.set_land(3); main.rig.set_process(false); main.set_process(false)
