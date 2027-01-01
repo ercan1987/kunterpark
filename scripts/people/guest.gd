@@ -406,8 +406,11 @@ func tick(dt: float) -> void:
 			elif astray and state == ARRIVE and icon == "question" and icon_t > 1.4:
 				pose = 0                # stehen bleiben und ratlos schauen
 				yaw += sin(icon_t * 4.0) * dt * 1.6
-			elif _go(way[0], dt, 0.7 if astray else 1.0):
-				way.pop_front()
+			elif _go(way[0], dt, 0.7 if astray else 1.0) or state == ARRIVE and ticket == "" and not astray and cell in Park.GATE_CELLS and Desk.square(pos):
+				if state == ARRIVE and ticket == "" and not astray and cell in Park.GATE_CELLS and Desk.square(pos):
+					way.clear()                # gleich hinten anstellen
+				else:
+					way.pop_front()
 				if astray and state == ARRIVE:
 					_search_way()
 				elif way.is_empty():
