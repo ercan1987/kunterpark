@@ -5237,7 +5237,10 @@ func zaubertempo() -> void:
 		var b: Coaster = pk.place(id, Vector2i(18, 20), 0, true); var t := Time.get_ticks_msec(); var l := []
 		for i in 8: var t0 := Time.get_ticks_msec(); b.points = CoasterTrack.magic(b); l.push_back(Time.get_ticks_msec() - t0)
 		t = Time.get_ticks_usec(); for i in 20: CoasterTrack.new(id).build(b.global_transform, b.points)
-		print(id, " Zauber ms ", l, "  eine Strecke ", (Time.get_ticks_usec() - t) / 20000.0, " ms"); b.rebuild(); pk.remove(b, false)
+		print(id, " Zauber ms ", l, "  eine Strecke ", (Time.get_ticks_usec() - t) / 20000.0, " ms"); t = Time.get_ticks_usec(); for i in 10: b.rebuild()
+		print("   Umbau ", (Time.get_ticks_usec() - t) / 10000.0, " ms"); t = Time.get_ticks_usec(); for i in 10: b._gear_up()
+		print("   davon Technik ", (Time.get_ticks_usec() - t) / 10000.0, " ms, Prüfung: "); t = Time.get_ticks_usec(); for i in 10: b.track.check(pk, b)
+		print("   ", (Time.get_ticks_usec() - t) / 10000.0, " ms"); pk.remove(b, false)
 
 
 ## free riesenbahn [id …]: LAND. Strecke bis 42 m, hoch gemessen und von drei Seiten fotografiert -> rb_<id>_0..2
@@ -5621,3 +5624,18 @@ func physik() -> void:
 			for i in range(0, t.pos.size(), maxi(1, t.pos.size() / 30)): o += "%d:%d%s " % [int(t.pos[i].y), int(t.vel[i] * 3.6), ["", "K", "B", "r", "x"][t.lift[i]]]
 			print(id, " ", "schnell" if w else "ruhig", " Spaß ", int(t.fun), " Dauer ", int(t.duration), " s, bis ", int(t.top_v * 3.6), " km/h, stärkste Beschleunigung ", snappedf(jump, 0.1), " m/s²\n   Höhe:km/h ", o)
 		Ride.wild = false; pk.remove(b, false)
+
+
+## free technik <id…>: Lifthügel, Motorhaus, Antriebsräder und Bremsen aus der Nähe und beim Mitfahren. te_*
+func technik() -> void:
+	var pk: Park = main.park; Game.money = 90000000; ParkMaker.clear(pk); pk.set_land(3); main.hud.root.visible = false; main.rig.set_process(false); main.set_process(false); var cam: Camera3D = main.rig.cam; cam.fov = 50.0
+	for id: String in OS.get_cmdline_user_args().slice(2):
+		var b: Coaster = pk.place(id, Vector2i(18, 28), 0, true)
+		b.points = [[12, 12, -5, 0], [18, 18, -16, 0], [6, 9, -26, 0], [-4, 3, -24, 0], [-12, 4, -20, 1 if b.can_loop() else 0], [-22, 12, -14, 0], [-16, 4, -6, 0]].map(func(q): return {"p": Park.clamp_pos(b.position + Vector3(q[0], maxf(q[1], b.floor_y()), q[2])), "loop": q[3] == 1}); b.rebuild(); b.finished_track = true
+		var t := b.track; var at := {}; for i in t.pos.size(): if t.lift[i] > 0 and not at.has(t.lift[i]): at[t.lift[i]] = i
+		var last := 0; for i in t.pos.size(): if t.lift[i] == 1 and i < (at.get(1, 0) as int) + 80: last = i
+		print(id, " rot ", t.bad_count, " Stellen ", at, " Kette bis ", last, " Dreiecke ", b._gear._fix.mesh.get_faces().size() / 3, " Glieder ", b._gear._chain.multimesh.instance_count if b._gear._chain.multimesh else 0); b._gear.turn(0.03, 3.0)
+		for e in [["fuss", at.get(1, 30), 6.0], ["haus", last, 5.0], ["rad", at.get(2, at.get(3, 40)), 5.0], ["bremse", at.get(4, t.pos.size() - 12), 5.0]]:
+			var i: int = e[1]; var s := t.tan_[i].cross(Vector3.UP).normalized(); cam.global_position = t.pos[i] + s * e[2] * 0.8 - t.tan_[i] * e[2] * 0.6 + Vector3.UP * 1.6; cam.look_at(t.pos[i]); b.s = 400.0; await shot("te_%s_%s" % [id, e[0]], 3)
+		b.s = (last - 14) * t.length / t.pos.size(); b._place_train(); var e0 := b.eye_seat(4); cam.global_position = e0 * b.cam_off; cam.look_at(cam.global_position + e0.basis.z * 5.0, e0.basis.y); await shot("te_%s_fahrt" % id, 3)
+		pk.remove(b, false)

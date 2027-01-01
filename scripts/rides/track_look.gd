@@ -147,7 +147,7 @@ static func _pipe(a: Array, t: CoasterTrack, from: int, at: Vector2, r: float, c
 		var u := t.up[k]
 		var s := t.tan_[k].cross(u)
 		var o := t.pos[k] + s * at.x + u * at.y
-		var c: Color = tint.call(k, col.lerp(Color("ff9fd0"), 0.45) if t.lift[k] == 1 else col)
+		var c: Color = tint.call(k, col)
 		for y in sides + 1:
 			var nn := s * cos(TAU * y / sides) + u * sin(TAU * y / sides)
 			a[0].push_back(o + nn * r)

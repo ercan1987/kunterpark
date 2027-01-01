@@ -557,6 +557,7 @@ const BRAKE := 4                ## Bremsen vor dem Bahnhof
 ## Ruhig heißt: dieselbe Physik mit schwächerer Schwerkraft, alles bleibt im richtigen Verhältnis, nur gemächlicher.
 func _drive(cnt: int, wild: bool) -> void:
 	if kind == "mono":
+		top_v = max_v
 		return                             # die Schwebebahn hat überall Motoren
 	lift.fill(0)
 	var ds := length / cnt
@@ -773,6 +774,10 @@ func fill(o: Dictionary) -> void:
 		var side := tan_[i].cross(up[i])
 		for q in cut:
 			o[Clearance.cube(pos[i] + side * q.x + up[i] * q.y)] = true
+		if lift[i] == CHAIN and drop == 0.0 and kind != "river":      # Laufsteg neben der Kette
+			for y: float in [-0.3, 0.3]:
+				o[Clearance.cube(pos[i] - side * (absf(cut[0].x) + 0.4) + Vector3.UP * y)] = true
+				o[Clearance.cube(pos[i] + side * (absf(cut[0].x) + 0.4) + Vector3.UP * y)] = true
 
 
 func box() -> AABB:
@@ -884,7 +889,7 @@ func mesh() -> ArrayMesh:
 			var u := up[a]
 			var s := tan_[a].cross(u)
 			var o := pos[a] + s * ox + u * oy
-			var col := red if bad[a] else pale if seg[a] == end else (Color("ff9fd0") if lift[a] == 1 and r < 2 else base)
+			var col := red if bad[a] else pale if seg[a] == end else base
 			for q in cs:
 				var nn := s * q.x + u * q.y
 				v.push_back(o + nn * rad)
@@ -971,8 +976,6 @@ func _channel() -> ArrayMesh:
 				var foam := clampf(-tan_[i].y * 2.6, 0.0, 0.9)
 				col = col.lerp(Color.WHITE, foam if i % 2 == 0 else foam * 0.6)
 				glow = 0.12
-			elif lift[i] == 1 and not bad[i] and not water:
-				col = col.lerp(Color("ff9fd0"), 0.5)
 			for q in 4:
 				c.push_back(col)
 				uv.push_back(Vector2(e[4], glow))

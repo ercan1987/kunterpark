@@ -85,7 +85,14 @@ func rebuild() -> void:
 		_rail.mesh = track.mesh()              # beim Bauen einfach und mit roten Stellen
 	else:
 		_rail.mesh = bent()
+	_gear_up()
 	ride.open_back(points.size() > 0)
+
+
+func _gear_up() -> void:
+	super()
+	if _gear:
+		_gear.visible = _gear.visible and not points.is_empty()
 
 
 func _stand_posts() -> void:
@@ -95,6 +102,8 @@ func _stand_posts() -> void:
 
 func show_rail(on: bool) -> void:
 	_rail.visible = on
+	if _gear:
+		_gear.visible = on and not points.is_empty()
 
 
 # --- Aussehen: das Gleis der Bahn, gebogen ------------------------------------------------------

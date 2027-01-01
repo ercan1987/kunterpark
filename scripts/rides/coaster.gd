@@ -35,6 +35,7 @@ var _falling := false              ## gerade geht es bergab
 var _drop := 0.0                   ## so tief ging es schon hinunter
 var _yelled := false               ## für diese Abfahrt wurde schon gejubelt
 var old_line := false             ## fährt noch die Linie von vor 2027, weil die neue nicht passt
+var _gear: TrackGear
 var _old := false                  ## Spielstand von vor der strengeren Bewertung
 
 
@@ -264,6 +265,22 @@ func tidy() -> void:
 	park.update_low(self)
 
 
+## Kette, Motoren, Antriebsräder und Bremsen.
+func _gear_up() -> void:
+	if _gear == null:
+		_gear = TrackGear.new(mat)
+		add_child(_gear)
+	_gear.visible = points.size() > 1 and kind() != "mono"
+	if _gear.visible:
+		_gear.build(track, style())
+
+
+func _process(dt: float) -> void:
+	# Kette und Räder laufen im Betrieb immer, zu sehen ist es nur in der Nähe
+	if _gear and _gear.visible and state in [RUN, LOAD] and (finished_track or editing) and works <= 0.0 and global_position.distance_to(Sfx.listener) < 70.0:
+		_gear.turn(dt * Game.speed, 3.0 if not wild else 5.5)
+
+
 ## Nur die Stützen neu stellen. Sagt, ob etwas zu tun war.
 func stand_again() -> bool:
 	if track == null or editing or not finished_track or points.is_empty():
@@ -297,6 +314,7 @@ func rebuild() -> void:
 	if finished_track and not editing:
 		track.bad.fill(0)                  # fertige Bahnen zeigen keine roten Stellen
 	_rail.mesh = track.mesh()
+	_gear_up()
 	if _pillar:
 		_stand()
 	fun = track.fun
