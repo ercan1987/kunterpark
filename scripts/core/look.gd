@@ -54,6 +54,7 @@ static func dress() -> bool:
 	if want == _old:
 		return false
 	_old = want
+	Catalog.classic = want
 	for n: String in SHADERS:
 		var s: Shader = load("res://shaders/%s.gdshader" % n)
 		if not _new.has(n):
