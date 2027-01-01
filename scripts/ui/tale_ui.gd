@@ -462,6 +462,30 @@ func _drop_prop() -> void:
 	_card = null
 
 
+## Ein goldener Buchstabe aus der Schrift des Spiels
+func _gold(c: String, at: Vector3) -> MeshInstance3D:
+	var t := TextMesh.new()
+	t.text = c
+	t.font = UiKit.bold
+	t.font_size = 64
+	t.pixel_size = 0.0066
+	t.depth = 0.13
+	t.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
+	var m := StandardMaterial3D.new()
+	m.albedo_color = Color("ffc93c")
+	m.metallic = 0.25
+	m.roughness = 0.35
+	m.emission_enabled = true
+	m.emission = Color("c98a12")
+	m.emission_energy_multiplier = 0.35
+	t.material = m
+	var n := MeshInstance3D.new()
+	n.mesh = t
+	stage.add_child(n)
+	n.position = at
+	return n
+
+
 func _mesh(name: String, p: Vector3, s: float) -> MeshInstance3D:
 	var m := MeshInstance3D.new()
 	m.mesh = Catalog.mesh("tale_" + name)
@@ -585,9 +609,11 @@ func _act(what: String, again: bool) -> void:
 			stage.get_tree().create_timer(0.8).timeout.connect(func() -> void: Sfx.ui("fanfare", 0.7))
 		"letters":                         # die goldenen Buchstaben schweben nebeneinander: KNOPF
 			_drop_prop()
-			for i in 5:
-				var at := TaleStage.PLACE + Vector3(-0.95 + i * 0.42, 1.20 + 0.07 * (2 - absi(i - 2)), 0.1)      # im Bogen über den Köpfen
-				_extra.push_back(_mesh("letter%d" % i, at, 0.74))
+			var name_ := Loc.t("KNOPF")     # in anderen Sprachen heißt der Wichtel anders, dann entstehen die Buchstaben hier
+			var mid := (name_.length() - 1) * 0.5
+			for i in name_.length():
+				var at := TaleStage.PLACE + Vector3(-0.11 + (i - mid) * 0.42, 1.34 - 0.07 * absf(i - mid), 0.1)      # im Bogen über den Köpfen
+				_extra.push_back(_mesh("letter%d" % i, at, 0.74) if Loc.lang == "de" else _gold(name_[i], at))
 				Fx.burst(stage, at + Vector3(0, 0.3, 0), "stars", 0.6)
 			Sfx.ui("jingles", 0.8)
 		"unwrap":                          # das Paket geht auf, darin leuchtet der Stern

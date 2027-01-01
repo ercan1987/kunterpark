@@ -132,7 +132,7 @@ func open() -> void:
 	elif Isles.now().season != "" or se.fix != "" or se.days_to_fest() == 1:
 		sl = Loc.f("%s. %s ist %s.", [se.title(), Season.T[se.now][2], "morgen" if se.days_to_fest() == 1 else "in 2 Tagen"])
 	hud._line(v, se.icon(), sl)
-	hud._line(v, "medal", Loc.t("Such dir ein Ziel aus!" if d.medal == 0 and d.t < Director.DAY * 0.3 else "Dein Ziel heute") + " " + _pay_text())
+	hud._line(v, "medal", Loc.t("Such dir ein Ziel aus!" if d.medal == 0 and d.t < Director.DAY * 0.3 else "Dein Ziel heute:") + " " + _pay_text())
 	_goals(v)
 	hud._line(v, "chart", "Alle drei Medaillen geschafft!" if d.medal >= 3 else Loc.f("Bis jetzt: %s von %s", [UiKit.num(d.goal_progress()), UiKit.num(d.goal_need())]))
 	for b: Dictionary in d.buffs:

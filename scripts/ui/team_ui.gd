@@ -211,7 +211,10 @@ func _shelf(v: VBoxContainer, ids: Array, text: String) -> void:
 		c.alignment = BoxContainer.ALIGNMENT_CENTER
 		c.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		r.add_child(c)
-		c.add_child(UiKit.label(d.name, 21 if str(d.name).length() < 12 else 17, UiKit.INK, UiKit.bold))
+		var nm := UiKit.label(d.name, 21 if str(d.name).length() < 12 else 17, UiKit.INK, UiKit.bold)
+		nm.clip_text = true
+		UiKit.fit(nm)
+		c.add_child(nm)
 		var l := UiKit.label(str(DOES.get(id, d.get("text", ""))), 14, UiKit.SOFT)
 		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		l.max_lines_visible = 3

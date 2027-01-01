@@ -13732,8 +13732,8 @@ msgid "Such dir ein Ziel aus!"
 msgstr "Choose a goal!"
 
 #: scripts/ui/day_ui.gd:135
-msgid "Dein Ziel heute"
-msgstr "Your goal today"
+msgid "Dein Ziel heute:"
+msgstr "Your goal today:"
 
 #: scripts/ui/day_ui.gd:137
 msgid "Alle drei Medaillen geschafft!"
@@ -17741,71 +17741,75 @@ msgstr "That was the last one. Off home to Home Island!"
 msgid "Jetzt sind es %d von 4."
 msgstr "Now it's %d of 4."
 
-#: scripts/ui/tale_ui.gd:515
+#: scripts/ui/tale_ui.gd:539
 msgid "Liebe Gerti!"
 msgstr "Dear Gertie!"
 
-#: scripts/ui/tale_ui.gd:519
+#: scripts/ui/tale_ui.gd:543
 msgid "Deine Trudel"
 msgstr "Your Trudy"
 
-#: scripts/ui/tale_ui.gd:665
+#: scripts/ui/tale_ui.gd:612
+msgid "KNOPF"
+msgstr "BUTTON"
+
+#: scripts/ui/tale_ui.gd:691
 msgid "Zumachen"
 msgstr "Close"
 
-#: scripts/ui/tale_ui.gd:665
+#: scripts/ui/tale_ui.gd:691
 msgid "Überspringen"
 msgstr "Skip"
 
-#: scripts/ui/tale_ui.gd:699
+#: scripts/ui/tale_ui.gd:725
 msgid "Kapitel %d"
 msgstr "Chapter %d"
 
-#: scripts/ui/tale_ui.gd:706
+#: scripts/ui/tale_ui.gd:732
 msgid "Kapitel %d. %s"
 msgstr "Chapter %d. %s"
 
-#: scripts/ui/tale_ui.gd:727
+#: scripts/ui/tale_ui.gd:753
 msgid "Die Laterne lacht wieder!"
 msgstr "The lantern is laughing again!"
 
-#: scripts/ui/tale_ui.gd:727
+#: scripts/ui/tale_ui.gd:753
 msgid "Hier ist alles erzählt."
 msgstr "The whole story has been told."
 
-#: scripts/ui/tale_ui.gd:729
+#: scripts/ui/tale_ui.gd:755
 msgid "%s wartet am Tor!"
 msgstr "%s is waiting at the gate!"
 
-#: scripts/ui/tale_ui.gd:731
+#: scripts/ui/tale_ui.gd:757
 msgid "Lichtsplitter: %d von 4. Fahr zu den anderen Inseln!"
 msgstr "Shards of light: %d of 4. Travel to the other islands!"
 
-#: scripts/ui/tale_ui.gd:733
+#: scripts/ui/tale_ui.gd:759
 msgid "Noch %s, dann geht es weiter."
 msgstr "%s left, then the story goes on."
 
-#: scripts/ui/tale_ui.gd:733
+#: scripts/ui/tale_ui.gd:759
 msgid "eine Aufgabe"
 msgstr "one task"
 
-#: scripts/ui/tale_ui.gd:733
+#: scripts/ui/tale_ui.gd:759
 msgid "%d Aufgaben"
 msgstr "%d tasks"
 
-#: scripts/ui/tale_ui.gd:738
+#: scripts/ui/tale_ui.gd:764
 msgid "Geschichtenbuch"
 msgstr "Storybook"
 
-#: scripts/ui/tale_ui.gd:757
+#: scripts/ui/tale_ui.gd:783
 msgid "Weiter erzählen"
 msgstr "Carry on with the story"
 
-#: scripts/ui/tale_ui.gd:785
+#: scripts/ui/tale_ui.gd:811
 msgid "Noch ein Geheimnis"
 msgstr "Another secret"
 
-#: scripts/ui/tale_ui.gd:806
+#: scripts/ui/tale_ui.gd:832
 msgid "Teil %d ansehen"
 msgstr "See part %d"
 
@@ -17913,159 +17917,159 @@ msgstr "View cameras  (%d)"
 msgid "Hier ruht sich dein Team aus, geht zur Schule und erfindet Neues."
 msgstr "This is where your team rests, goes to school and invents new things."
 
-#: scripts/ui/team_ui.gd:224
+#: scripts/ui/team_ui.gd:227
 msgid "ab %d Sternen"
 msgstr "from %d stars"
 
-#: scripts/ui/team_ui.gd:226
+#: scripts/ui/team_ui.gd:229
 msgid "%d im Team"
 msgstr "%d on the team"
 
-#: scripts/ui/team_ui.gd:226
+#: scripts/ui/team_ui.gd:229
 msgid "noch niemand"
 msgstr "nobody yet"
 
-#: scripts/ui/team_ui.gd:228
+#: scripts/ui/team_ui.gd:231
 msgid "%s Münzen%s"
 msgstr "%s coins%s"
 
-#: scripts/ui/team_ui.gd:228
+#: scripts/ui/team_ui.gd:231
 msgid ", %d gebaut"
 msgstr ", %d built"
 
-#: scripts/ui/team_ui.gd:247
+#: scripts/ui/team_ui.gd:250
 msgid "Noch hilft dir niemand. Such dir jemanden aus!"
 msgstr "Nobody is helping you yet. Choose someone!"
 
-#: scripts/ui/team_ui.gd:249
+#: scripts/ui/team_ui.gd:252
 msgid "Löhne: %s Münzen am Tag. Tippe jemanden an, dann kann er etwas lernen."
 msgstr "Wages: %s coins a day. Tap someone and they can learn something."
 
-#: scripts/ui/team_ui.gd:293
+#: scripts/ui/team_ui.gd:296
 msgid "%d von 15"
 msgstr "%d of 15"
 
-#: scripts/ui/team_ui.gd:306
+#: scripts/ui/team_ui.gd:309
 msgid "Park aufteilen"
 msgstr "Divide up the park"
 
-#: scripts/ui/team_ui.gd:310
+#: scripts/ui/team_ui.gd:313
 msgid "Jeder hat jetzt seinen eigenen Teil vom Park."
 msgstr "Everyone now has their own part of the park."
 
-#: scripts/ui/team_ui.gd:310
+#: scripts/ui/team_ui.gd:313
 msgid "Dafür brauchst du mindestens zwei Helfer mit demselben Beruf."
 msgstr "You need at least two helpers with the same job for that."
 
-#: scripts/ui/team_ui.gd:310
+#: scripts/ui/team_ui.gd:313
 msgid "Jeder Helfer bekommt einen eigenen Bereich"
 msgstr "Each helper gets an area of their own"
 
-#: scripts/ui/team_ui.gd:315
+#: scripts/ui/team_ui.gd:318
 msgid "lernt: %s"
 msgstr "is learning: %s"
 
-#: scripts/ui/team_ui.gd:315
+#: scripts/ui/team_ui.gd:318
 msgid "geht zum Kurs"
 msgstr "is going to class"
 
-#: scripts/ui/team_ui.gd:317
+#: scripts/ui/team_ui.gd:320
 msgid "macht Pause"
 msgstr "is having a break"
 
-#: scripts/ui/team_ui.gd:318
+#: scripts/ui/team_ui.gd:321
 msgid "schläft im Park ein!"
 msgstr "is falling asleep in the park!"
 
-#: scripts/ui/team_ui.gd:320
+#: scripts/ui/team_ui.gd:323
 msgid "ist müde"
 msgstr "is tired"
 
-#: scripts/ui/team_ui.gd:322
+#: scripts/ui/team_ui.gd:325
 msgid "winkt vor dem Tor"
 msgstr "is waving outside the gate"
 
-#: scripts/ui/team_ui.gd:324
+#: scripts/ui/team_ui.gd:327
 msgid "jagt einen Frechdachs!"
 msgstr "is chasing a rascal!"
 
-#: scripts/ui/team_ui.gd:326
+#: scripts/ui/team_ui.gd:329
 msgid "hilft beim Umbau"
 msgstr "is helping with an upgrade"
 
-#: scripts/ui/team_ui.gd:328
+#: scripts/ui/team_ui.gd:331
 msgid "putzt gerade"
 msgstr "is cleaning"
 
-#: scripts/ui/team_ui.gd:328
+#: scripts/ui/team_ui.gd:331
 msgid "repariert gerade"
 msgstr "is repairing"
 
-#: scripts/ui/team_ui.gd:328
+#: scripts/ui/team_ui.gd:331
 msgid "tanzt gerade"
 msgstr "is dancing"
 
-#: scripts/ui/team_ui.gd:328
+#: scripts/ui/team_ui.gd:331
 msgid "schimpft mit einem Frechdachs"
 msgstr "is telling off a rascal"
 
-#: scripts/ui/team_ui.gd:329
+#: scripts/ui/team_ui.gd:332
 msgid "läuft Streife"
 msgstr "is on patrol"
 
-#: scripts/ui/team_ui.gd:329
+#: scripts/ui/team_ui.gd:332
 msgid "ist unterwegs"
 msgstr "is out and about"
 
-#: scripts/ui/team_ui.gd:357
+#: scripts/ui/team_ui.gd:360
 msgid "Energie"
 msgstr "Energy"
 
-#: scripts/ui/team_ui.gd:370
+#: scripts/ui/team_ui.gd:373
 msgid "Lernen für %s Münzen"
 msgstr "Learn for %s coins"
 
-#: scripts/ui/team_ui.gd:376
+#: scripts/ui/team_ui.gd:379
 msgid "Bereich: überall"
 msgstr "Area: everywhere"
 
-#: scripts/ui/team_ui.gd:376
+#: scripts/ui/team_ui.gd:379
 msgid "Wo soll %s arbeiten?"
 msgstr "Where should %s work?"
 
-#: scripts/ui/team_ui.gd:379
+#: scripts/ui/team_ui.gd:382
 msgid "Bereich: %s"
 msgstr "Area: %s"
 
-#: scripts/ui/team_ui.gd:379
+#: scripts/ui/team_ui.gd:382
 msgid "überall"
 msgstr "everywhere"
 
-#: scripts/ui/team_ui.gd:379
+#: scripts/ui/team_ui.gd:382
 msgid "eigenes Feld"
 msgstr "own box"
 
-#: scripts/ui/team_ui.gd:382
+#: scripts/ui/team_ui.gd:385
 msgid "Verabschieden"
 msgstr "Say goodbye"
 
-#: scripts/ui/team_ui.gd:383
+#: scripts/ui/team_ui.gd:386
 msgid "%s wirklich verabschieden?"
 msgstr "Really say goodbye to %s?"
 
-#: scripts/ui/team_ui.gd:383
+#: scripts/ui/team_ui.gd:386
 msgid "Ja, tschüss"
 msgstr "Yes, bye-bye"
 
-#: scripts/ui/team_ui.gd:394
+#: scripts/ui/team_ui.gd:397
 msgid "%d-mal geholfen, Lohn %d am Tag"
 msgstr "Helped %d times, wage %d a day"
 
-#: scripts/ui/team_ui.gd:394
+#: scripts/ui/team_ui.gd:397
 msgid "Lohn %d am Tag"
 msgstr "Wage %d a day"
 
-#: scripts/ui/team_ui.gd:400
+#: scripts/ui/team_ui.gd:403
 msgid ""
 "Zum Lernen braucht %s ein Pausenhaus.\n"
 "Dort gibt es auch Kakao und eine Hängematte."
@@ -18073,11 +18077,11 @@ msgstr ""
 "%s needs a break house to learn.\n"
 "There's cocoa and a hammock there, too."
 
-#: scripts/ui/team_ui.gd:400
+#: scripts/ui/team_ui.gd:403
 msgid "Bauen!"
 msgstr "Build!"
 
-#: scripts/ui/team_ui.gd:405
+#: scripts/ui/team_ui.gd:408
 msgid ""
 "%s lernt: %s\n"
 "%s\n"
@@ -18089,31 +18093,31 @@ msgstr ""
 "\n"
 "Costs %s coins"
 
-#: scripts/ui/team_ui.gd:405
+#: scripts/ui/team_ui.gd:408
 msgid "Danach läuft er schneller."
 msgstr "Walks faster after that."
 
-#: scripts/ui/team_ui.gd:405
+#: scripts/ui/team_ui.gd:408
 msgid "Danach ist er mit der Arbeit schneller fertig."
 msgstr "Gets the work done faster after that."
 
-#: scripts/ui/team_ui.gd:405
+#: scripts/ui/team_ui.gd:408
 msgid "Danach wird er nicht so schnell müde."
 msgstr "Doesn't get tired so quickly after that."
 
-#: scripts/ui/team_ui.gd:412
+#: scripts/ui/team_ui.gd:415
 msgid "%s geht gleich zum Kurs."
 msgstr "%s is about to go to class."
 
-#: scripts/ui/team_ui.gd:426
+#: scripts/ui/team_ui.gd:429
 msgid "Dafür brauchst du %s Münzen. Fleißig sparen!"
 msgstr "You need %s coins for that. Keep saving!"
 
-#: scripts/ui/team_ui.gd:428
+#: scripts/ui/team_ui.gd:431
 msgid "Dir fehlen %s Münzen."
 msgstr "You need %s more coins."
 
-#: scripts/ui/team_ui.gd:433
+#: scripts/ui/team_ui.gd:436
 msgid ""
 "%s Die Sparschwein-Bank leiht dir %s Münzen.\n"
 "Du zahlst %d Tage lang jeden Abend %s zurück, zusammen %s."
@@ -18121,39 +18125,39 @@ msgstr ""
 "%s The Piggy Bank will lend you %s coins.\n"
 "For %d days you pay back %s every evening, %s in total."
 
-#: scripts/ui/team_ui.gd:433
+#: scripts/ui/team_ui.gd:436
 msgid "Leihen!"
 msgstr "Borrow!"
 
-#: scripts/ui/team_ui.gd:436
+#: scripts/ui/team_ui.gd:439
 msgid "%s Münzen geliehen!"
 msgstr "Borrowed %s coins!"
 
-#: scripts/ui/team_ui.gd:452
+#: scripts/ui/team_ui.gd:455
 msgid "Sparschwein-Bank"
 msgstr "Piggy Bank"
 
-#: scripts/ui/team_ui.gd:455
+#: scripts/ui/team_ui.gd:458
 msgid "Noch %s Münzen zurückzahlen"
 msgstr "%s coins still to pay back"
 
-#: scripts/ui/team_ui.gd:456
+#: scripts/ui/team_ui.gd:459
 msgid "Jeden Abend gehen %s Münzen an die Bank."
 msgstr "%s coins go to the bank every evening."
 
-#: scripts/ui/team_ui.gd:457
+#: scripts/ui/team_ui.gd:460
 msgid "Alles auf einmal zurückzahlen"
 msgstr "Pay it all back at once"
 
-#: scripts/ui/team_ui.gd:466
+#: scripts/ui/team_ui.gd:469
 msgid "Zu wenig Geld? Leih dir etwas und zahle es in %d Tagen mit Zinsen zurück."
 msgstr "Not enough money? Borrow some and pay it back with interest within %d days."
 
-#: scripts/ui/team_ui.gd:466
+#: scripts/ui/team_ui.gd:469
 msgid "Leihen und in %d Tagen mit Zinsen zurückzahlen."
 msgstr "Borrow and pay back with interest within %d days."
 
-#: scripts/ui/team_ui.gd:475
+#: scripts/ui/team_ui.gd:478
 msgid ""
 "%s\n"
 "zurück %s"
