@@ -2795,6 +2795,10 @@ func apply_quality() -> void:
 	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS if q > 1 else DirectionalLight3D.SHADOW_ORTHOGONAL
 	sun.directional_shadow_max_distance = [60.0, 70.0, 100.0, 130.0][q]
 	park.world.env.glow_enabled = q > 2
+	park.world.env.ssao_enabled = q > 2 and Look.cartoon()           # weiche Schatten, wo sich Dinge berühren
+	RenderingServer.global_shader_parameter_set("muster", [0.0, 0.6, 1.0, 1.0][q])
+	park.world.env.ssao_radius = 0.7
+	park.world.env.ssao_intensity = 2.4
 	get_viewport().msaa_3d = Viewport.MSAA_2X if q > 1 else Viewport.MSAA_DISABLED
 	get_viewport().scaling_3d_scale = Look.scale(Vector2(get_window().size))
 	get_viewport().mesh_lod_threshold = [14.0, 9.0, 5.0, 2.5][q]
@@ -2808,18 +2812,27 @@ func apply_quality() -> void:
 	RenderingServer.directional_shadow_atlas_set_size(4096 if q > 2 else 2048, true)
 
 
-## Grafik: automatisch, schön oder schnell.
+## Grafik: Der gemalte Cartoon-Look ist Standard, der klassische bleibt wählbar.
+const LOOKS := {"auto": ["Automatisch", "Cartoon-Look, passt sich an dein Gerät an"], "cartoon": ["Cartoon", "Cartoon-Look in voller Pracht, für schnelle Geräte"],
+	"klassisch": ["Klassisch", "Der schlichtere Look von früher"], "schnell": ["Schnell", "Cartoon-Look, einfacher gezeichnet"]}
+
 func _look_row(v: VBoxContainer) -> void:
 	var r := UiKit.row(12)
 	r.add_child(UiKit.icon("rainbow", 40))
 	var l := UiKit.label("Grafik", 23)
 	l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	r.add_child(l)
-	var names := {"auto": "Automatisch", "schoen": "Schön", "schnell": "Schnell"}
-	r.add_child(UiKit.switch(func() -> Array: return [names.get(Look.mode, "Automatisch"), UiKit.GREEN], func() -> void:
-		Look.choose({"auto": "schoen", "schoen": "schnell"}.get(Look.mode, "auto"))
-		apply_quality(), Vector2(170, 52), 21, "Automatisch passt sich an dein Gerät an"))
+	var what := UiKit.label(LOOKS[Look.mode if LOOKS.has(Look.mode) else "auto"][1], 17)
+	r.add_child(UiKit.switch(func() -> Array: return [LOOKS[Look.mode if LOOKS.has(Look.mode) else "auto"][0], UiKit.GREEN], func() -> void:
+		var all := LOOKS.keys()
+		Look.choose(all[(all.find(Look.mode) + 1) % all.size()])
+		what.text = LOOKS[Look.mode][1]
+		if Look.dress():
+			park.restyle()
+		apply_quality(), Vector2(170, 52), 21, "Tippe, um den Look zu wechseln"))
 	v.add_child(r)
+	what.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	v.add_child(what)
 
 
 ## Lautstärke in vier Stufen: aus, leise, mittel, laut.

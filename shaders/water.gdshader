@@ -1,13 +1,12 @@
 shader_type spatial;
-render_mode specular_schlick_ggx, diffuse_lambert_wrap;
+render_mode specular_schlick_ggx, diffuse_lambert;
 global uniform float gtime;
+#include "res://shaders/glanz.gdshaderinc"
+#include "res://shaders/meadow.gdshaderinc"
 global uniform float night;
 varying vec3 wp;
 float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
-float noise(vec2 p) {
-	vec2 i = floor(p); vec2 f = fract(p); f = f * f * (3.0 - 2.0 * f);
-	return mix(mix(hash(i), hash(i + vec2(1, 0)), f.x), mix(hash(i + vec2(0, 1)), hash(i + vec2(1, 1)), f.x), f.y);
-}
+float noise(vec2 p) { return mnoise(p + 37.0); }
 uniform vec3 isle = vec3(21.0, 17.0, -6.0);
 uniform int biome = 0;
 #include "res://shaders/deep.gdshaderinc"
@@ -23,16 +22,22 @@ void fragment() {
 	vec2 p = wp.xz;
 	float t = gtime * 0.5;
 	float e = -edge(p) + (noise(p * 0.3 + t * 0.3) - 0.5) * 2.0;
-	vec3 shallow = vec3(0.42, 0.90, 0.90);
-	vec3 deepc = vec3(0.16, 0.62, 0.90);
-	vec3 col = mix(shallow, deepc, smoothstep(-2.0, 24.0, e));
-	col = mix(col, vec3(0.12, 0.50, 0.84), smoothstep(40.0, 160.0, e));
+	float eye_ = distance(CAMERA_POSITION_WORLD, wp);
+	// drei Tiefen mit weichen Übergängen: helles Türkis am Strand, dann Lagune, dann offenes Meer
+	vec3 col = mix(vec3(0.62, 0.95, 0.88), vec3(0.22, 0.82, 0.86), smoothstep(-3.0, 9.0, e));
+	col = mix(col, vec3(0.09, 0.60, 0.84), smoothstep(8.0, 34.0, e));
+	col = mix(col, vec3(0.07, 0.43, 0.76), smoothstep(36.0, 150.0, e));
 	float w = noise(p * 0.35 + vec2(t, t * 0.6)) + noise(p * 0.8 - vec2(t * 0.8, t * 0.3)) * 0.5;
-	col += smoothstep(0.98, 1.12, w) * 0.14 * smoothstep(260.0, 60.0, length(p));
-	// Schaumlinien, die an den Strand rollen
-	float band = fract(e * 0.16 + t * 0.35);
-	float foam = smoothstep(0.82, 0.95, band) * smoothstep(9.0, 0.0, e) * step(-8.0, e) * smoothstep(0.35, 0.6, noise(p * 0.7));
-	col = mix(col, vec3(1.0), foam * 0.75);
+	// Lichtnetz im flachen Wasser, weiter draußen lange Dünung
+	float net = caustic(p * 0.8 + w * 0.8, gtime * 0.30);
+	col += vec3(0.30, 0.34, 0.28) * net * smoothstep(26.0, 2.0, e) * smoothstep(170.0, 40.0, eye_);
+	col *= 0.95 + 0.10 * smoothstep(0.5, 1.1, w);
+	// Schaum: Wellen rollen auf den Strand zu und reißen auf
+	float torn = noise(p * 1.3 + t * 0.2) * 0.6 + noise(p * 3.1 - t * 0.3) * 0.4;
+	float band = fract(e * 0.13 + t * 0.30);
+	float foam = smoothstep(0.70, 0.96, band) * smoothstep(12.0, 1.0, e) * step(-8.0, e) * smoothstep(0.38, 0.62, torn);
+	foam = max(foam, smoothstep(0.6, -1.6, e + torn * 2.2 - 1.0 + 0.7 * sin(t * 1.4 + p.x * 0.05)) * 0.9);
+	col = mix(col, vec3(1.0), foam * 0.9);
 	float dry = 0.0;
 	if (biome == 1) {   // Sandmeer bis zum Horizont, im Süden fließt ein breiter Strom
 		col = mix(col, vec3(0.22, 0.78, 0.74), 0.45);
@@ -95,9 +100,21 @@ void fragment() {
 		col = mix(col, vec3(0.13, 0.38, 0.62), smoothstep(30.0, 120.0, e));
 		col += (noise(p * 0.2) - 0.5) * 0.06 + vec3(0.10, 0.16, 0.15) * caustic(p, gtime * 0.45) * smoothstep(110.0, 30.0, e);
 	}
-	ALBEDO = pow(col, vec3(2.2));
-	EMISSION = pow(col, vec3(2.2)) * 0.12 * (1.0 - night);
-	ROUGHNESS = biome == 4 || biome == 5 ? 1.0 : mix(0.25, 1.0, dry);
-	SPECULAR = biome == 4 || biome == 5 ? 0.0 : 0.5 * (1.0 - dry);
-	NORMAL = normalize((VIEW_MATRIX * vec4(normalize(vec3((noise(p * 1.1 + t) - 0.5) * 0.16, 1.0, (noise(p * 1.1 - t + 5.0) - 0.5) * 0.16)), 0.0)).xyz);
+	vec3 a_ = pow(max(col, 0.0), vec3(2.2));
+	float still = biome == 4 || biome == 5 ? 1.0 : dry;
+	float calm = smoothstep(20.0, 260.0, eye_);
+	vec3 nw = normalize(vec3((noise(p * 1.1 + t) - 0.5) * 0.30 + (noise(p * 2.9 - t * 1.6) - 0.5) * 0.16, mix(1.0, 3.0, calm), (noise(p * 1.1 - t + 5.0) - 0.5) * 0.30 + (noise(p * 2.9 + t * 1.3 + 9.0) - 0.5) * 0.16));
+	NORMAL = normalize((VIEW_MATRIX * vec4(nw, 0.0)).xyz);
+	vec3 view_ = normalize(wp - CAMERA_POSITION_WORLD);
+	float fres = 0.03 + 0.62 * pow(1.0 - clamp(dot(-view_, nw), 0.0, 1.0), 4.0);
+	vec3 r_ = reflect(view_, nw);
+	r_.y = abs(r_.y);
+	ALBEDO = a_ * 0.72;
+	EMISSION = a_ * around(vec3(0.0, 1.0, 0.0), night) * 0.62 * mix(1.0, 0.92, night);
+	EMISSION += mirror(r_, 0.25, night) * fres * (1.0 - still) * 0.85;
+	ROUGHNESS = mix(0.16, 1.0, still);
+	SPECULAR = 0.75 * (1.0 - still);
+	BACKLIGHT = vec3(0.0);
 }
+
+#include "res://shaders/licht.gdshaderinc"

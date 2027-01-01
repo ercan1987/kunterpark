@@ -15,10 +15,10 @@ dest_files=["res://.godot/imported/room_u_shark.png-3b3d6b1bc6a7c0e77b01413e9d58
 
 [params]
 
-compress/mode=0
+compress/mode=1
 compress/high_quality=false
 compress/high_quality_mode=0
-compress/lossy_quality=0.7
+compress/lossy_quality=0.86
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0
 compress/hdr_compression=1

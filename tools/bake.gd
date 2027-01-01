@@ -1,5 +1,6 @@
 extends SceneTree
 ## Backt alle Modelle nach res://assets/meshes. Unkomprimiert, denn klein macht sie erst tools/pack.py. Aufruf: godot --headless -s tools/bake.gd
+## Danach tools/laub.gd (Bäume), tools/muster.gd (Landschaft) und tools/tiere.gd (Fell und Schuppen).
 
 var TRACKS: Array = RidePath.DEEP.keys()
 
@@ -87,6 +88,8 @@ func _init() -> void:
 			continue
 		if not only.is_empty() and not only.any(func(p: String) -> bool: return name.begins_with(p)):
 			continue
+		if name in ["deco_tree", "world_tree", "deco_pine", "world_pine"]:      # die backt tools/laub.gd
+			continue
 		var k: MeshKit = all[name]
 		if not (name in ["deco_tree", "world_tree", "deco_pine", "world_pine", "isle_jtree"] or name.begins_with("world_cloud") or name.begins_with("wild_") or name.begins_with("pal_") or name.begins_with("cap_") or name.begins_with("held_") or name.begins_with("toss_") or name.begins_with("litter_") or name.begins_with("hat")):
 			if name.contains("_piece") and TRACKS.has(name.get_slice("_", 0)):
@@ -94,6 +97,12 @@ func _init() -> void:
 			else:
 				k.bake_ao(1.2 if k.v.size() > 1500 or name.ends_with("_tail") else 0.7, not name.begins_with("carousel_s") or name == "carousel_base")
 		total += k.idx.size() / 3
+		if name.begins_with("seller_"):        # Hemd und Mütze gestrickt, Schürze gemalt; Gesichter und Haare legt ModelsFolk.bust fest
+			var skins := {}
+			for i in k.uv.size():
+				if k.uv[i].y == -1.0: skins[k.c[i].to_html(false)] = true
+			for i in k.uv.size():                # 64 dazu: feiner gestrickt
+				if k.uv[i].y == 0.0: k.uv[i].y = -1.0 if skins.has(k.c[i].to_html(false)) else -78.0 if k.c[i].s < 0.12 else -82.0
 		if name == "guest_tiny":           # Farbe und Deckung tragen dort je Gast etwas anderes, die Schattierung zieht nach UV um
 			for i in k.v.size():
 				k.uv[i] = Vector2(k.c[i].a, 0.0)

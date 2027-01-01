@@ -1,7 +1,8 @@
 shader_type spatial;
-render_mode diffuse_lambert_wrap, specular_disabled, cull_disabled;
+render_mode diffuse_lambert, specular_schlick_ggx, cull_disabled;
 // Grashalme und Wiesenblumen: gleiche Farbe wie der Boden, oben heller, im Wind.
 #include "res://shaders/meadow.gdshaderinc"
+#include "res://shaders/glanz.gdshaderinc"
 global uniform float night;
 global uniform float gtime;
 global uniform float spring;
@@ -10,6 +11,7 @@ global uniform float snow;
 global uniform float deep;
 varying vec3 tint;
 varying vec2 root;
+varying float tip;
 void vertex() {
 	root = MODEL_MATRIX[3].xz;
 	vec2 at = root + VERTEX.xz * 0.6;
@@ -19,6 +21,7 @@ void vertex() {
 	g = mix(g, mix(g, vec3(0.72, 0.80, 0.50), 0.45), spring);
 	g = mix(g, vec3(0.70, 0.74, 0.70), snow * 0.7);
 	if (deep > 0.5) { g = mix(vec3(0.30, 0.62, 0.50), vec3(0.48, 0.78, 0.60), n); }
+	tip = UV.y;
 	float h = UV.y;                       // 0 unten, 1 oben
 	float gust = sin(gtime * 1.3 + root.x * 0.25 + root.y * 0.18) * 0.6 + sin(gtime * 2.7 + root.x * 0.9) * 0.25;
 	vec3 w = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
@@ -35,8 +38,13 @@ void vertex() {
 }
 void fragment() {
 	NORMAL = normalize((VIEW_MATRIX * vec4(0.0, 1.0, 0.0, 0.0)).xyz);
-	vec3 a = pow(tint, vec3(2.2)) * cloud_sun(root, gtime);
-	ALBEDO = a * 1.6;
-	ROUGHNESS = 0.6;
-	EMISSION = a * vec3(0.50, 0.58, 0.70) * 1.6 * (1.0 - night * 0.75);
+	vec3 a = pow(tint, vec3(2.2)) * mix(0.72, 1.18, tip);
+	float sunny = cloud_sun(root, gtime);
+	ALBEDO = a * sunny;
+	ROUGHNESS = 0.7;
+	SPECULAR = 0.05;
+	EMISSION = a * around(vec3(0.0, 1.0, 0.0), night) * AMB * mix(1.0, 0.92, night) * mix(1.0, sunny, 0.4);
+	BACKLIGHT = a * tip * 0.6;
 }
+
+#include "res://shaders/licht.gdshaderinc"

@@ -83,3 +83,35 @@ snow={
 "type": "float",
 "value": 0.0
 }
+sky_top={
+"type": "color",
+"value": Color(0.24, 0.55, 0.9, 1)
+}
+sky_low={
+"type": "color",
+"value": Color(0.82, 0.93, 0.98, 1)
+}
+bunt={
+"type": "sampler2DArray",
+"value": "res://assets/tex/bunt.webp"
+}
+boden={
+"type": "sampler2D",
+"value": "res://assets/tex/boden.webp"
+}
+muster={
+"type": "float",
+"value": 1.0
+}
+land={
+"type": "sampler2DArray",
+"value": "res://assets/tex/land.webp"
+}
+wolken={
+"type": "sampler2D",
+"value": "res://assets/tex/wolken.webp"
+}
+rausch={
+"type": "sampler2D",
+"value": "res://assets/tex/rausch.png"
+}

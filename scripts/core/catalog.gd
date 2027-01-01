@@ -903,6 +903,8 @@ static func ids(cat: String) -> Array:
 static var land := ""              ## Land, dessen Kleid die Modelle tragen, siehe dress_desert.gd
 static var _worn := {}
 
+const TREES := ["world_tree", "world_pine", "deco_tree", "deco_pine"]     ## die gibt es für den klassischen Look noch einmal
+
 static func mesh(name: String) -> Mesh:
 	if land != "":
 		var n := name + "__" + land
@@ -910,6 +912,8 @@ static func mesh(name: String) -> Mesh:
 			_worn[n] = ResourceLoader.exists("res://assets/meshes/%s.res" % n)
 		if _worn[n]:
 			return load("res://assets/meshes/%s.res" % n)
+	if name in TREES and not Look.cartoon():
+		name += "__alt"
 	return load("res://assets/meshes/%s.res" % name)
 
 

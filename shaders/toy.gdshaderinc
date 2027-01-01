@@ -6,6 +6,7 @@ global uniform float spring;
 global uniform float autumn;
 global uniform float snow;
 #include "res://shaders/deep.gdshaderinc"
+#include "res://shaders/glanz.gdshaderinc"
 uniform float swept = 0.0;   // Straßen und Parkplätze sind geräumt
 uniform float leafy = 0.0;      // Bäume: Laub färbt sich mit der Jahreszeit
 uniform float hue : hint_range(-1.0, 1.0) = 0.0;
@@ -23,20 +24,27 @@ vec3 rot_hue(vec3 col, float h) {
 	return col * ca + cross(k, col) * sin(h * 6.28318) + k * dot(k, col) * (1.0 - ca);
 }
 
-// Filmfarben: Grelles wird ruhiger, Grün wärmer, Weiß cremig. So passen alle Modelle zusammen.
+// Gemeinsamer Ton: Grün ein wenig frischer, ganz Grelles ruhiger, sonst bleiben die Farben klar.
 vec3 grade(vec3 c) {
 	float hi = max(c.r, max(c.g, c.b));
 	float lo = min(c.r, min(c.g, c.b));
 	float s = (hi - lo) / max(hi, 0.001);
 	float g = clamp((c.g - max(c.r, c.b)) * 3.0, 0.0, 1.0);
-	c = mix(c, vec3(c.g * 0.80 + 0.03, c.g * 0.94, c.b * 0.80), g * 0.75);
+	c = mix(c, vec3(c.g * 0.60 + c.r * 0.30, c.g * 0.99, c.b * 0.92 + 0.02), g * 0.7);
 	vec3 grey = vec3(dot(c, vec3(0.30, 0.55, 0.15)));
-	c = mix(grey, c, 1.0 - 0.44 * smoothstep(0.22, 0.95, s));
-	c = mix(c, vec3(0.96, 0.92, 0.85) * dot(c, vec3(0.34)), 0.10 * s);   // alle Farben ein wenig zusammenrücken
-	return c * vec3(0.965, 0.945, 0.915);
+	c = mix(grey, c, 1.06 - 0.16 * smoothstep(0.55, 1.0, s));
+	return clamp(c, 0.0, 1.0);
 }
 
-varying vec3 hemi;
+varying vec3 op;              // Ort und Richtung im Modell, darauf liegen die Muster
+varying vec3 on;
+varying flat float layer;   // Muster
+varying flat vec3 duo;      // Farbe der Motive
+varying float metal;
+varying flat float big;     // Felswände und Berge tragen dasselbe Muster fünfmal so groß, Gestricktes an kleinen Figuren feiner
+#ifdef LAUB
+uniform sampler2D laub : repeat_disable, filter_linear_mipmap;
+#endif
 #ifdef WILD
 // Landschaft (Wilds): Pflanzen und Verwehungen ducken sich beim Bauen und vor der eigenen Figur; was der Kamera im Weg steht, löst sich auf
 global uniform float crouch;
@@ -50,6 +58,8 @@ varying float shade_h;
 #endif
 
 void vertex() {
+	op = VERTEX;
+	on = NORMAL;
 #ifdef WILD
 	{
 		vec3 r = MODEL_MATRIX[3].xyz;
@@ -71,11 +81,37 @@ void vertex() {
 	}
 	wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	wn = normalize((MODEL_MATRIX * vec4(NORMAL, 0.0)).xyz);
-	hemi = mix(vec3(0.50, 0.40, 0.29), vec3(0.52, 0.62, 0.76), wn.y * 0.5 + 0.5);
+	layer = -1.0;
+	big = 1.0;
+	duo = vec3(0.0);
+	metal = 0.0;
+	if (!IN_SHADOW_PASS) {        // für Schatten zählt nur die Form
+		float me_;
+		vec3 du_;
+		layer = motif(COLOR.rgb, UV.x, du_, me_);
+		duo = du_;
+		metal = me_;
+		if (UV.y > 1.9 || UV.y < -0.5 || UV.y > 0.75 && UV.x > 0.55) { layer = -1.0; metal = 0.0; }      // Lauflichter und Gesichter
+		if (leafy > 0.5 && layer != 0.0) { layer = -1.0; }                 // Laubkarten sind schon gemalt
+		big = 1.0;
+		if (UV.y < -1.5) { layer = floor(-UV.y - 1.5); if (layer > 63.5) { layer -= 64.0; big = 2.6; } else if (layer > 31.5) { layer -= 32.0; big = 0.2; } }                   // im Modell festgelegt (MeshKit.motif)
+#ifdef WILD
+		if (UV.y > -1.5) { layer = -1.0; }                                 // tools/muster.gd trägt ein, was wohin gehört
+#endif
+	}
 }
 
 void fragment() {
 	vec3 a = COLOR.rgb;
+#ifdef LAUB
+	NORMAL = normalize((VIEW_MATRIX * vec4(wn, 0.0)).xyz);      // die Karten leuchten wie eine Kugel, nicht wie Bretter
+	float card = step(0.001, UV2.x);
+	if (card > 0.5) {
+		vec2 lf = texture(laub, UV2).rg;
+		if (lf.r < 0.42) { discard; }
+		a *= mix(0.62, 1.32, lf.g);
+	}
+#endif
 #ifdef WILD
 	if (!IN_SHADOW_PASS) {
 		vec3 eye = CAMERA_POSITION_WORLD;
@@ -95,6 +131,17 @@ void fragment() {
 		vec3 au = who < 0.35 ? vec3(0.98, 0.66, 0.30) : who < 0.7 ? vec3(0.90, 0.46, 0.28) : vec3(0.98, 0.80, 0.40);
 		a = mix(a, au * (0.36 + a.g * 0.82), leaf * autumn * 0.92);
 		a = mix(a, mix(vec3(1.0, 0.72, 0.82), vec3(1.0, 0.86, 0.91), step(0.7, who)) * (0.55 + a.g * 0.58), leaf * spring * step(0.42, who) * 0.85);
+	}
+	// Cartoon-Muster: erst die Zweitfarbe der Motive, dann jedes Brett und jeder Stein ein wenig anders, dann gemalte Schatten und Lichter
+	float lay_ = muster < 0.5 ? -1.0 : layer;
+	vec3 k = pelt(op * big, normalize(on), lay_);
+	if (lay_ > -0.5) {
+		a = mix(a, duo * (0.55 + 0.45 * max(a.r, max(a.g, a.b))), k.g * (lay_ == 3.0 ? 0.0 : 0.88));
+		float who_ = k.b - 0.5;
+		bool solid = lay_ < 3.5 || lay_ > 6.5 && lay_ < 11.5 || lay_ == 13.0 || lay_ > 19.5;
+		a = turn(a, who_ * (solid ? 0.10 : 0.0)) * (1.0 + who_ * (solid ? 0.26 : 0.0));
+		if (lay_ == 3.0) { a = mix(a, a * (0.72 + 0.5 * turn(vec3(0.95, 0.62, 0.50), who_ * 0.5)), k.g); }
+		a = tint_by(clamp(a, 0.0, 1.0), k.r, lay_ == 3.0 || lay_ == 12.0 ? 0.70 : 1.0);
 	}
 	float hi = max(a.r, max(a.g, a.b));
 	float sat = hi - min(a.r, min(a.g, a.b));
@@ -129,14 +176,34 @@ void fragment() {
 		extra = a * (0.55 + 0.75 * pow(0.5 + 0.5 * sin(UV.y * 25.13 - TIME * 7.0), 3.0) + night * 0.6);
 		ao = 1.0;
 	}
-	float rim = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 3.0);
-	// weiches Himmelslicht von oben, warmes Licht vom Boden, dazu ein sonniger Rand
-	float sh = mix(0.45, 1.0, ao);
-	ALBEDO = a * mix(vec3(0.62, 0.50, 0.60), vec3(1.0), ao) * mix(0.82, 1.0, ao);
-	EMISSION = a * hemi * sh * (1.0 - night * 0.75) + a * vec3(1.0, 0.86, 0.62) * rim * 0.34 * sh * (1.0 - night * 0.6) + a * lamp * mix(day_lamp, 1.25, night) + extra;
-	ROUGHNESS = mix(0.95, 0.32, gloss);
-	SPECULAR = mix(0.15, 0.5, gloss);
-	ALBEDO *= 1.0 + ROUGHNESS;   // weiches Licht macht sonst dunkler
+	vec3 nw = normalize(wn);
+	float away = distance(CAMERA_POSITION_WORLD, wp);
+	float leaf_ = step(0.5, leafy);
+	if (lay_ > -0.5 && away < 24.0 && muster > 0.7) { NORMAL = normalize(mix(NORMAL, dent(NORMAL, VERTEX, k.r * 0.010), smoothstep(24.0, 8.0, away))); }
+	float nv = clamp(dot(NORMAL, VIEW), 0.0, 1.0);
+	#ifdef LAUB
+	gloss *= 0.25 * card;
+	ao = mix(ao, 1.0, 0.45);
+	a *= 1.12;
+#endif
+	float shine = gloss * (layer > -0.5 ? 0.55 + 0.5 * k.r : 1.0);
+	float rough = mix(0.92, 0.16, clamp(shine, 0.0, 1.0));
+	// Schatten in den Ecken nie grau, sondern in der Farbe der Fläche
+	vec3 occ = pow(vec3(ao), mix(vec3(1.0), vec3(0.55), a)) * 0.88 + 0.12;
+	vec3 env_ = around(nw, night) * mix(1.0, 0.92, night);
+	vec3 glint = vec3(0.0);
+	if (gloss > 0.34 || metal > 0.0) {
+		vec3 rw = (INV_VIEW_MATRIX * vec4(reflect(-VIEW, NORMAL), 0.0)).xyz;
+		float fres = pow(1.0 - nv, 5.0);
+		vec3 f = mix(vec3(0.045 + 0.95 * fres * (1.0 - rough)), a * 1.15 + fres * 0.5, metal);
+		glint = mirror(rw, rough, night) * f * mix(smoothstep(0.30, 0.95, gloss) * 0.45, 1.0, metal) * mix(0.35, 1.0, ao);
+	}
+	ALBEDO = a * (1.0 - metal * 0.55) * mix(vec3(1.0), occ, 0.55);
+	EMISSION = a * env_ * occ * AMB * (1.0 - metal * 0.55) + glint + a * lamp * mix(day_lamp, 1.25, night) + extra;
+	EMISSION += a * sky_low.rgb * pow(1.0 - nv, 4.0) * 0.10 * ao * (1.0 - night * 0.7) * (0.4 + 0.6 * clamp(nw.y + 0.4, 0.0, 1.0));      // zarter Rand vor dem Himmel
+	ROUGHNESS = rough;
+	SPECULAR = mix(0.06, 0.34, gloss) + metal * 0.7;
+	BACKLIGHT = vec3(0.55, 0.62, 0.10) * leaf_ * a.g * 1.6;
 #ifdef WILD
 	EMISSION += a * soft * mix(vec3(0.62, 0.62, 0.86), vec3(0.34), clamp(wn.y, 0.0, 1.0)) * (1.0 - night * 0.8);
 	ALBEDO *= 1.0 - soft * 0.45;
@@ -151,3 +218,5 @@ void fragment() {
 	}
 	EMISSION += vec3(1.0, 0.95, 0.7) * flash * 0.5;
 }
+
+#include "res://shaders/licht.gdshaderinc"

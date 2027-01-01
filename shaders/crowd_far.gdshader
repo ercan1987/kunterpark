@@ -1,8 +1,9 @@
 shader_type spatial;
-render_mode diffuse_lambert_wrap, specular_disabled;
+render_mode diffuse_lambert, specular_disabled;
 // Gäste von weitem (guest_tiny). Sie werden nur ein paarmal je Sekunde neu eingetragen und laufen dazwischen hier von selbst weiter:
 // Die Hochachse der Matrix trägt in x und z das Tempo (mal 0.05), der Ort ist auf den Zeitpunkt „since“ zurückgerechnet. Siehe Crowd._slot().
 // COLOR: Hemd, in a die Haarfarbe (4+4+3 Bit, plus 1), mit Minus davor lange Haare. CUSTOM wie in crowd.gdshader.
+#include "res://shaders/glanz.gdshaderinc"
 global uniform float gtime;
 global uniform float night;
 uniform float since = 0.0;
@@ -72,11 +73,15 @@ void vertex() {
 	}
 	tint = pow(a, vec3(2.2));
 	vec3 wn = normalize(c0 * NORMAL.x + vec3(0.0, sqrt(s2), 0.0) * NORMAL.y + c2 * NORMAL.z);
-	hemi = mix(vec3(0.50, 0.40, 0.29), vec3(0.52, 0.62, 0.76), wn.y * 0.5 + 0.5);
+	hemi = around(wn, night);
 }
 
 void fragment() {
-	ALBEDO = tint * 1.62 * mix(0.55, 1.0, ao);
+	ALBEDO = tint * mix(0.75, 1.0, ao);
 	ROUGHNESS = 0.9;
-	EMISSION = tint * hemi * ao * (1.0 - night * 0.6) + tint * night * 0.16;
+	SPECULAR = 0.08;
+	EMISSION = tint * hemi * ao * AMB * mix(1.0, 0.95, night);
+	BACKLIGHT = vec3(0.0);
 }
+
+#include "res://shaders/licht.gdshaderinc"

@@ -15,10 +15,10 @@ dest_files=["res://.godot/imported/room_h_brooms.png-0c5db9a2a8f1a32e6606d316165
 
 [params]
 
-compress/mode=0
+compress/mode=1
 compress/high_quality=false
 compress/high_quality_mode=0
-compress/lossy_quality=0.7
+compress/lossy_quality=0.86
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0
 compress/hdr_compression=1

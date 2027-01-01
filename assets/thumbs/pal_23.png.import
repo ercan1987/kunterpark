@@ -15,10 +15,10 @@ dest_files=["res://.godot/imported/pal_23.png-4f45c2947c3f5cd230747351658253ed.c
 
 [params]
 
-compress/mode=0
+compress/mode=1
 compress/high_quality=false
 compress/high_quality_mode=0
-compress/lossy_quality=0.7
+compress/lossy_quality=0.86
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0
 compress/hdr_compression=1
