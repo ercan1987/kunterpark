@@ -5142,3 +5142,16 @@ func kassenschlange() -> void:
 	Game.day = 0.3; main.world._update_day(); pk.crowd.draw()
 	main.rig.jump(Vector3(0, 0, 49), 0.25, 0.75, 21.0); await shot("an_%s_1" % Game.isle, 6)
 	main.rig.jump(Vector3(0, 0, 62), 0.1, 0.6, 44.0); await shot("an_%s_2" % Game.isle, 6)
+
+
+## demo regal name,name,…: Modelle nebeneinander im Spiellicht, alle gleich groß gezeigt -> regal.png
+func regal() -> void:
+	for c in main.hud.get_children(): if c is CanvasItem: c.visible = false
+	main.rig.set_process(false); main.set_process(false); Game.day = 0.3; main.world._update_day()
+	var l: PackedStringArray = OS.get_cmdline_user_args()[2].split(","); var n := int(OS.get_environment("SPALTEN")) if OS.get_environment("SPALTEN") != "" else 6
+	for i in l.size():
+		var q := Catalog.mesh(l[i])
+		if not q: print("fehlt ", l[i]); continue
+		var b := q.get_aabb(); var s := 1.7 / maxf(b.size.y, maxf(b.size.x, b.size.z) * 0.9); var m := MeshInstance3D.new(); m.mesh = q; m.material_override = main.world.toy; add_child(m)
+		m.scale = Vector3.ONE * s; m.rotation.y = 0.45; m.position = Vector3((i % n - (n - 1) * 0.5) * 2.0, 300.0 - (i / n) * 2.0, 0) - m.basis * (b.position + b.size * 0.5)
+	var rows := ceili(l.size() / float(n)); var cam: Camera3D = main.rig.cam; cam.fov = 20.0; cam.global_position = Vector3(0, 300.0 - (rows - 1) + 1.2, maxf(rows * 2.1, n * 2.1 * 9.0 / 16.0) / (2.0 * tan(deg_to_rad(10.0)))); cam.look_at(Vector3(0, 300.0 - (rows - 1), 0)); await shot("regal", 5)

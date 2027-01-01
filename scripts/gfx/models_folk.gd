@@ -72,7 +72,7 @@ static func bust(k: MeshKit, skin: Color, hair_c: Color, style: int, detail := 0
 			9: col = Color("241a24")
 		if i < ends and int(t.uv2[i].x) != 5:
 			col = Color.BLACK
-		k.paint(col, 0.7 if m == 9 else 0.2, -0.01 if m in [4, 9] else 0.0).lit(0.85)
+		k.paint(col, 0.7 if m == 9 else 0.2, -0.01 if m in [4, 9] else -20.0 if m == 0 else -1.0).lit(0.85)
 		k._vert(t.v[i] + off, t.n[i])
 	for i in range(0, t.idx.size(), 3):
 		if int(t.uv2[t.idx[i]].x) == 5:

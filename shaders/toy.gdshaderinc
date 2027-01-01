@@ -41,7 +41,7 @@ varying vec3 on;
 varying flat float layer;   // Muster
 varying flat vec3 duo;      // Farbe der Motive
 varying float metal;
-varying flat float big;     // Felswände und Berge tragen dasselbe Muster fünfmal so groß
+varying flat float big;     // Felswände und Berge tragen dasselbe Muster fünfmal so groß, Gestricktes an kleinen Figuren feiner
 #ifdef LAUB
 uniform sampler2D laub : repeat_disable, filter_linear_mipmap;
 #endif
@@ -89,7 +89,7 @@ void vertex() {
 	if (UV.y > 1.9 || UV.y < -0.5 || UV.y > 0.75 && UV.x > 0.55) { layer = -1.0; metal = 0.0; }      // Lauflichter und Gesichter
 	if (leafy > 0.5 && layer != 0.0) { layer = -1.0; }                 // Laubkarten sind schon gemalt
 	big = 1.0;
-	if (UV.y < -1.5) { layer = floor(-UV.y - 1.5); if (layer > 31.5) { layer -= 32.0; big = 0.2; } }                   // im Modell festgelegt (MeshKit.motif)
+	if (UV.y < -1.5) { layer = floor(-UV.y - 1.5); if (layer > 63.5) { layer -= 64.0; big = 2.6; } else if (layer > 31.5) { layer -= 32.0; big = 0.2; } }                   // im Modell festgelegt (MeshKit.motif)
 #ifdef WILD
 	if (UV.y > -1.5) { layer = -1.0; }                                 // tools/muster.gd trägt ein, was wohin gehört
 #endif
