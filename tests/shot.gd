@@ -5238,3 +5238,130 @@ func zaubertempo() -> void:
 		for i in 8: var t0 := Time.get_ticks_msec(); b.points = CoasterTrack.magic(b); l.push_back(Time.get_ticks_msec() - t0)
 		t = Time.get_ticks_usec(); for i in 20: CoasterTrack.new(id).build(b.global_transform, b.points)
 		print(id, " Zauber ms ", l, "  eine Strecke ", (Time.get_ticks_usec() - t) / 20000.0, " ms"); b.rebuild(); pk.remove(b, false)
+
+
+## free riesenbahn [id …]: LAND. Strecke bis 42 m, hoch gemessen und von drei Seiten fotografiert -> rb_<id>_0..2
+func riesenbahn() -> void:
+	var pk: Park = main.park; Game.money = 90000000; ParkMaker.clear(pk); pk.set_land(3); for c in main.hud.get_children(): if c is CanvasItem: c.visible = false
+	main.rig.set_process(false); main.set_process(false); var cam: Camera3D = main.rig.cam; cam.fov = 50.0
+	for id: String in OS.get_cmdline_user_args().slice(2):
+		var b: Coaster = pk.place(id, Vector2i(18, 28), 0, true)
+		b.points = [[12, 14, -5, 0], [20, 32, -16, 0], [18, 42, -30, 0], [6, 22, -44, 0], [-4, 3, -40, 0], [-12, 2, -28, 1 if b.can_loop() else 0], [-22, 25, -14, 0], [-30, 12, -26, 0], [-24, 4, -38, 0], [-12, 16, -48, 0], [4, 5, -30, 0], [-4, 10, -18, 0], [-16, 3, -8, 0]].map(func(q): return {"p": Park.clamp_pos(b.position + Vector3(q[0], maxf(q[1], b.floor_y()), q[2])), "loop": q[3] == 1})
+		var t0 := Time.get_ticks_usec(); b.rebuild(); var t := b.track
+		print("RIESE ", id, " ms ", (Time.get_ticks_usec() - t0) / 1000, " Höhe ", snappedf(t.max_h, 0.1), " Länge ", int(t.length), " Tempo ", snappedf(t.max_v * 3.6, 1), " km/h rot ", t.bad_count, " Spaß ", int(t.fun), " Knick ", snappedf(t.kink, 0.1), " Preis ", t.cost(), " Dauer ", int(t.duration), " ", t.parts.map(func(p): return "%s %d/%d" % [p[0], p[1], p[2]]), " ", t.faults.map(func(p): return [p[0], int(p[1])]), " Stützen ", t.spots_for_posts.size())
+		b.s = 70.0; b._place_train()
+		if DisplayServer.get_name() == "headless": pk.remove(b, false); continue
+		for v in [[Vector3(34, 26, 30), Vector3(-2, 15, -22)], [Vector3(-44, 12, 8), Vector3(-6, 14, -28)], [Vector3(8, 2.5, 6), Vector3(8, 16, -30)]]:
+			cam.global_position = b.position + v[0]; cam.look_at(b.position + v[1]); await shot("rb_%s_%d" % [id, [Vector3(34, 26, 30), Vector3(-44, 12, 8), Vector3(8, 2.5, 6)].find(v[0])], 4)
+		pk.remove(b, false)
+
+
+## free hoch <Bahn …>: Türme und Riesenrad normal, doppelt und dreifach nebeneinander, in der Fahrt -> ho_<id>; dazu Speichern und Laden
+func hoch() -> void:
+	var pk: Park = main.park; Game.money = 90000000; ParkMaker.clear(pk); pk.set_land(3); for c in main.hud.get_children(): if c is CanvasItem: c.visible = false
+	main.rig.set_process(false); main.set_process(false); Game.set_process(false); var cam: Camera3D = main.rig.cam; cam.fov = 42.0
+	for id: String in OS.get_cmdline_user_args().slice(2):
+		var l: Array = []; var t0 := Time.get_ticks_msec()
+		for n in 3:
+			var r := pk.place(id, Vector2i([8, 20, 33][n], 22), 0, true) as Ride; var no := Tall.blocked(r, n + 1); r.set_tall(n + 1); if n == 2 and OS.get_environment("MEGA") != "": r.set_level(3)
+			l.push_back(r); print(id, " ", n + 1, " hoch ", r.def.h, " Spaß ", snappedf(r.joy(), 1), " Dauer ", r.duration, " Plätze ", r.seats.size(), " Preis nächste ", Tall.cost(r), " blockiert: ", no, " faire ", snappedf(Guest.fair_price(r), 1)); var top := 0.0
+			r._start(); r.state = Ride.RUN; r.run_t = 0.0; var step := 0.0; var last := r.seat_transform(0).origin
+			while r.run_t < r.duration: r.run_t += 0.05; r._run(0.05); var p := r.seat_transform(0).origin; step = maxf(step, p.distance_to(last) / 0.05); last = p; top = maxf(top, p.y)
+			print("    Sitz bis ", snappedf(top, 0.1), " m, schnellste Bewegung ", snappedf(step, 0.1), " m/s"); r.run_t = 0.0; while r.run_t < r.duration * (0.48 if id != "ferris" else 0.3): r.run_t += 0.05; r._run(0.05)
+			r.set_process(false)
+		print("   ms ", Time.get_ticks_msec() - t0); var d: Dictionary = JSON.parse_string(JSON.stringify((l[2] as Ride).to_dict())); print("   gespeichert tall ", d.get("tall"), " Code ", Share.one((l[2] as Ride).to_dict(), 0))
+		if DisplayServer.get_name() != "headless":
+			cam.global_position = Vector3(2, 17, 78); cam.look_at(Vector3(2, 14, 6)); await shot("ho_" + id, 4)
+		for r in l: pk.remove(r, false)
+
+
+## free schnell: Rechenaufgaben, Schalter samt falscher und richtiger Antwort, und dieselben Bahnen ruhig und schnell. sn_*
+func schnell() -> void:
+	var h: Hud = main.hud; var pk: Park = main.park; Game.money = 90000000
+	for k in 8:
+		for i in 400: var e := Brain.ask(k); if int(e[1]) <= 0: print("SCHLECHT ", e)
+		print("Aufgabe ", k, " ", Brain.ask(k))
+	h.open_settings(); await shot("sn_einst", 5); h.close_settings(); await get_tree().process_frame; h.fast.ask(); await shot("sn_frage", 5)
+	h.fast._text = "1"; h.fast._want = 99; h.fast._check(); print("nach falsch: ", Ride.wild); h.fast._text = str(h.fast._want); h.fast._check(); print("nach richtig: ", Ride.wild); h.fast.set_wild(false)
+	ParkMaker.clear(pk); pk.set_land(3); main.rig.set_process(false); main.set_process(false)
+	for w in [false, true]:
+		Ride.wild = w; seed(2); print("== ", "schnell" if w else "ruhig")
+		for id in ["frog", "hattower", "snowtower", "whale", "carousel", "cups", "train"]:
+			var r := pk.place(id, Vector2i(20, 20), 0, true) as Ride; if Tall.fits(id): r.set_tall(3)
+			r._start(); r.state = Ride.RUN; r.run_t = 0.0; var top := 0.0; var fall := 0.0; var last := r.seat_transform(0).origin; var real := 0.0
+			while not r._finished() and real < 200.0: var d := 0.02 * r.pace(); r.run_t += d; r._run(d); real += 0.02; var p := r.seat_transform(0).origin; top = maxf(top, p.distance_to(last) / 0.02); fall = maxf(fall, (last.y - p.y) / 0.02); last = p
+			print("   ", id, " ", snappedf(real, 1), " s, höchstens ", snappedf(top, 0.1), " m/s, hinunter ", snappedf(fall, 0.1), " m/s"); pk.remove(r, false)
+		var b: Coaster = pk.place("eisdrache" if Game.isle == "snow" else "coaster", Vector2i(18, 28), 0, true)
+		b.points = [[12, 14, -5, 0], [20, 32, -16, 0], [18, 42, -30, 0], [6, 22, -44, 0], [-4, 3, -40, 0], [-12, 2, -28, 1], [-22, 25, -14, 0], [-30, 12, -26, 0], [-24, 4, -38, 0], [-12, 16, -48, 0], [4, 5, -30, 0], [-4, 10, -18, 0], [-16, 3, -8, 0]].map(func(q): return {"p": Park.clamp_pos(b.position + Vector3(q[0], q[1], q[2])), "loop": q[3] == 1})
+		b.rebuild(); b._start(); b.state = Ride.RUN; b.run_t = 0.0; var t := 0.0; var fast := 0.0; var s0 := b.s
+		while not b._finished() and t < 200.0: var d := 0.02 * b.pace(); b.run_t += d; b._run(d); t += 0.02; fast = maxf(fast, (b.s - s0) / 0.02) if b.s > s0 else fast; s0 = b.s
+		print("   Riesenachterbahn ", snappedf(t, 1), " s, höchstens ", snappedf(fast * 3.6, 1), " km/h, Spaß ", int(b.fun)); pk.remove(b, false)
+	Ride.wild = false
+
+
+## free hochpark: Türme und Riesenrad im Betrieb, Tempo mitten in der Fahrt umschalten, speichern und laden, Dialog, sechs Höhenstufen. hp_*
+func hochpark() -> void:
+	var h: Hud = main.hud; var pk: Park = main.park; Game.money = 90000000; Game.mode = "free"
+	ParkMaker.clear(pk); ParkMaker.new(pk).make({"isle": Game.isle, "size": 3, "seed": 1003})
+	var ids: Array = []
+	for id in ["ferris", "frog", "giraffe"]:
+		for b in pk.buildings: if b.id == id and b is Ride and Tall.blocked(b as Ride, 2) == "": (b as Ride).set_tall(2); ids.push_back(id); if Tall.blocked(b as Ride, 3) == "": (b as Ride).set_tall(3)
+		if not id in ids: print(id, " gebaut ", spot(id))
+		for b in pk.buildings: if b.id == id and (b as Ride).tall == 1: (b as Ride).set_tall(3)
+	var show := func() -> Array: return pk.buildings.filter(func(b): return b is Ride and (b as Ride).tall > 1).map(func(r): return [r.id, r.tall, snappedf(r.def.h, 0.1), r.seats.size(), r.state, r.riders.size()])
+	print("hoch: ", show.call()); sim(60); print("nach 60 s ", show.call())
+	h.fast.set_wild(true); sim(90); print("schnell ", show.call(), " Gäste ", pk.crowd.list.size(), " zufrieden ", int(Game.happiness)); h.fast.set_wild(false); sim(20); h.fast.set_wild(true); sim(30)
+	var bad := 0
+	for g: Guest in pk.crowd.list: if not g.pos.is_finite() or g.pos.y > 60.0 or g.pos.y < -8.0: bad += 1
+	print("Gäste an unmöglicher Stelle: ", bad)
+	var c: Coaster = null
+	for b in pk.buildings: if b is Coaster: c = b
+	if c: print("Bahn ", c.id, " ", int(c.track.max_v * 3.6), " km/h")
+	var a: Dictionary = JSON.parse_string(JSON.stringify(pk.to_dict())); var was: Array = show.call()
+	ParkMaker.clear(pk); pk.from_dict(a); print("geladen gleich: ", was.map(func(x): return x.slice(0, 4)) == show.call().map(func(x): return x.slice(0, 4)), " ", show.call()); sim(20)
+	Ride.wild = false
+	for b in pk.buildings: if b.id == "frog": (b as Ride).set_tall(1); main.rig.jump(b.position, 0.4, 0.4, 24.0); h.show_building(b); await shot("hp_karte", 6); h._ask_taller(b as Ride); await shot("hp_frage", 6); break
+	ParkMaker.clear(pk); var t: BuildTools = main.tools; h._close_day(); for q in h.get_children(): pass
+	var n := pk.place("coaster", Vector2i(18, 28), 0, true) as Coaster; t.edit_track(n); t.pen.level = 5; t.track_magic(); t.pen.mode = "draw"; h.track.refresh(); await get_tree().create_timer(0.6).timeout; await shot("hp_bau", 6)
+
+
+## free hochbau: nur das Baufenster mit den sechs Höhenstufen. hb_*
+func hochbau() -> void:
+	var h: Hud = main.hud; var pk: Park = main.park; Game.money = 90000000; Game.mode = "free"; var t: BuildTools = main.tools; h._close_day()
+	var n := pk.place("coaster", Vector2i(18, 28), 0, true) as Coaster; t.edit_track(n); t.pen.level = 5; h.track.refresh(); await get_tree().create_timer(0.8).timeout; await shot("hb_1", 6)
+	t.track_magic(); t.pen.mode = "draw"; h.track.refresh(); await get_tree().create_timer(0.8).timeout; await shot("hb_2", 6)
+
+
+## free tempourteil: Zauberstrecken in beiden Tempos. Das Urteil muss gleich bleiben, und nichts darf haken.
+func tempourteil() -> void:
+	var pk: Park = main.park; ParkMaker.clear(pk); pk.set_land(3); Game.money = 90000000
+	for id in ["coaster", "coaster", "river", "mono"]:
+		var c := pk.place(id, Vector2i(18, 28), 0, true) as Coaster; c.points = CoasterTrack.magic(c); var l: Array = []
+		for w in [false, true]:
+			Ride.wild = w; c.rebuild(); c._start(); c.state = Ride.RUN; c.run_t = 0.0; var t := 0.0
+			while not c._finished() and t < 300.0: var d := 0.02 * c.pace(); c.run_t += d; c._run(d); t += 0.02
+			var g := 0.0; for i in range(1, c.track.up.size() - 1): g = maxf(g, rad_to_deg(c.track.up[i].angle_to(c.track.up[i - 1])))
+			l.push_back([int(c.track.fun), c.track.bad_count, int(c.track.max_v * 3.6), int(c.duration), snappedf(t, 1), snappedf(g, 1), c.track.drops])
+		print(id, " [Spaß, rot, km/h, Dauer, gefahren, Grad je Schritt, Abfahrten] ", l); pk.remove(c, false)
+	Ride.wild = false
+
+
+## free mitrasen: Mitfahrt auf der Riesenachterbahn im schnellen Modus: Bildwinkel, Ruckeln, Bild oben, im Fall und im Looping. mr_*
+func mitrasen() -> void:
+	var pk: Park = main.park; Game.money = 90000000; ParkMaker.clear(pk); pk.set_land(3); Ride.wild = true; main.hud.root.visible = false
+	var b: Coaster = pk.place("coaster", Vector2i(18, 28), 0, true)
+	b.points = [[12, 14, -5, 0], [20, 32, -16, 0], [18, 42, -30, 0], [6, 22, -44, 0], [-4, 3, -40, 0], [-12, 2, -28, 1], [-22, 25, -14, 0], [-30, 12, -26, 0], [-24, 4, -38, 0], [-12, 16, -48, 0], [4, 5, -30, 0], [-4, 10, -18, 0], [-16, 3, -8, 0]].map(func(q): return {"p": Park.clamp_pos(b.position + Vector3(q[0], q[1], q[2])), "loop": q[3] == 1})
+	b.rebuild(); main.set_process(false); Game.set_process(false); var rig: CamRig = main.rig; rig.start_ride(b); rig.set_process(false); b._start(); b.state = Ride.RUN; b.run_t = 0.0
+	var t := 0.0; var wide := 0.0; var turn := 0.0; var far := 0.0; var old := Basis.IDENTITY; var made := {}
+	while not b._finished() and t < 120.0:
+		var d := 1.0 / 60.0; b.run_t += d * b.pace(); b._run(d * b.pace()); Game.gtime += d; rig._process(d); t += d
+		var q: Basis = rig.cam.global_basis.orthonormalized(); var now_t := rad_to_deg(old.get_rotation_quaternion().angle_to(q.get_rotation_quaternion())); old = q
+		if t > 2.0: turn = maxf(turn, now_t)
+		if t > 2.0 and now_t > 6.0: print("   dreht ", snappedf(now_t, 1), " bei ", snappedf(t, 0.1), " s, Looping ", b.track.in_loop[int(b.s / b.track.length * b.track.pos.size()) % b.track.pos.size()])
+		var gone := rig.cam.global_position.distance_to(b.eye_seat(rig.seat).origin); if t > 2.0: far = maxf(far, gone)
+		wide = maxf(wide, rig.cam.fov); var i := int(b.s / b.track.length * b.track.pos.size()) % b.track.pos.size()
+		if DisplayServer.get_name() == "headless": continue
+		if not made.has("oben") and b.track.pos[i].y > 40.5: made.oben = 1; await shot("mr_oben", 2)
+		if made.has("oben") and not made.has("fall") and b.track.pos[i].y < 22.0: made.fall = 1; await shot("mr_fall", 2)
+		if not made.has("loop") and b.track.in_loop[i] == 1 and b.track.up[i].y < -0.3: made.loop = 1; await shot("mr_loop", 2)
+	print("Fahrt ", snappedf(t, 1), " s, Bildwinkel bis ", snappedf(wide, 0.1), ", stärkste Drehung je Bild ", snappedf(turn, 0.1), " Grad, Kamera vom Sitz weg bis ", snappedf(far, 0.1), " m")

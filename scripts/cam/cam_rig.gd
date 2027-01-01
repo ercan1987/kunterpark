@@ -26,6 +26,9 @@ var first_person := false
 var scene_eye := Vector3.ZERO      ## Kamera in Szenen der Geschichte: steht ruhig und gleitet nur sanft
 var scene_at := Vector3.ZERO
 var scene_fov := 34.0
+var _rush := 0.0
+var _rate := Vector3.ZERO
+var _was_at := Vector3.ZERO
 var _s_eye := Vector3.ZERO
 var _s_at := Vector3.ZERO
 
@@ -245,6 +248,17 @@ func _process(dt: float) -> void:
 			fov = scene_fov
 			Sfx.listener = _s_at
 			Sfx.reach = 14.0
+	# Schnelle Bahnen: Bei hohem Tempo weitet sich das Bild, und der Wagen zittert ein wenig
+	if Ride.wild and fov == 72.0 and dt > 0.0:
+		var go := t.origin.distance_to(_was_at) / dt
+		_rush = lerpf(_rush, clampf((go - 7.0) * 1.15, 0.0, 24.0) if go < 60.0 else _rush, minf(1.0, dt * 3.0))
+		fov += _rush
+		if not Look.calm:
+			var z := Game.gtime * 31.0
+			t.origin += t.basis * Vector3(sin(z * 1.3), sin(z * 1.9 + 1.0), 0) * _rush * 0.0007
+	else:
+		_rush = 0.0
+	_was_at = t.origin
 	if _blend < 1.0:
 		_blend = minf(1.0, _blend + dt * 1.6)
 		var e := smoothstep(0.0, 1.0, _blend)
@@ -293,6 +307,7 @@ func _seat_view(r: Ride, i: int) -> Transform3D:
 		_seen = r
 		_was = s.origin
 		_vel = Vector3.ZERO
+		_rate = Vector3.ZERO
 		_slip = Vector3.ZERO
 		_nod = 0.0
 		_head = atan2(s.basis.z.x, s.basis.z.z)
@@ -300,7 +315,10 @@ func _seat_view(r: Ride, i: int) -> Transform3D:
 	if live:
 		var v := (s.origin - _was) / (dt * Game.speed)
 		_was = s.origin
-		if v.length() < 14.0:
+		# Ein Sprung ist, was plötzlich kommt. Gleichmäßig schnell ist nur schnell, da darf die Kamera nicht hinterherhängen
+		var steady := v.distance_to(_rate) < 10.0
+		_rate = v
+		if v.length() < 14.0 or steady:
 			_vel = _vel.lerp(v, 1.0 - exp(-dt * 9.0))
 		elif v.length() * dt * Game.speed < 3.0:
 			_slip -= v * dt * Game.speed
@@ -364,6 +382,8 @@ func _calm_view(r: Ride, i: int) -> Transform3D:
 	_eye.y = lerpf(_eye.y, eye.y, 1.0 - exp(-dt * 7.0))
 	_eye.x = lerpf(_eye.x, eye.x, 1.0 - exp(-dt * 16.0))
 	_eye.z = lerpf(_eye.z, eye.z, 1.0 - exp(-dt * 16.0))
+	if Ride.wild:                        # bei hohem Tempo nicht hinterherhängen
+		_eye = eye + (_eye - eye).limit_length(0.7)
 	return Transform3D(b, _eye)
 
 

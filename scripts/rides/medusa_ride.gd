@@ -47,7 +47,7 @@ func _rise(i: int) -> float:
 func _place() -> void:
 	for i in CNT:
 		var a := _a + TAU * i / CNT
-		var h := _rise(i) * _by(3.7, 4.1, 4.5) * pw
+		var h := _rise(i) * (_by(3.7, 4.1, 4.5) + high) * pw
 		var n := _pods[i]
 		n.position = Vector3(sin(a) * R, 0.72 + h + sin(_t * 1.2 + i) * 0.05, -1.0 + cos(a) * R)
 		n.rotation = Vector3(0, a, sin(_t * 0.9 + i * 1.7) * 0.035 * pw)

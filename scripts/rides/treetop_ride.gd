@@ -44,7 +44,7 @@ func _run(dt: float) -> void:
 	_t += dt
 	arms_up = false
 	for i in 4:
-		var y := lerpf(LOW, TOP, _height(i, clampf(run_t / duration, 0.0, 1.0)))
+		var y := lerpf(LOW, TOP + high, _height(i, clampf(run_t / duration, 0.0, 1.0)))
 		arms_up = arms_up or y < _nests[i].position.y - 0.012
 		_nests[i].position.y = lerpf(_nests[i].position.y, y, minf(1.0, dt * 8.0))
 		_nests[i].rotation.z = sin(_t * 1.1 + i * 1.5) * _by(0.03, 0.04, 0.05) * pw
@@ -54,7 +54,7 @@ func _run(dt: float) -> void:
 func _bird() -> void:
 	_mama.rotation.y = sin(_t * 0.5) * 0.9
 	_mama.rotation.z = sin(_t * 1.6) * 0.05
-	_mama.position.y = 9.05 + absf(sin(_t * 1.6)) * 0.06
+	_mama.position.y = 9.05 + high + absf(sin(_t * 1.6)) * 0.06
 
 
 func _idle(dt: float) -> void:

@@ -14,12 +14,14 @@ var pos := PackedVector3Array()
 var up := PackedVector3Array()
 var tan_ := PackedVector3Array()
 var vel := PackedFloat32Array()
+var draft := false                ## nur zum Vergleichen gezeichnet, etwa vom Zauberstab: ohne das schnelle Tempo
 var in_loop := PackedByteArray()
 var lift := PackedByteArray()
 var bad := PackedByteArray()
 var length := 0.0
 var bad_count := 0
 var soft := {}                 ## Bäume und andere kleine Deko, die dieser Strecke Platz machen
+var loop_r := PackedFloat32Array()    ## Halbmesser der Loopings, in der Reihenfolge der Strecke
 var kink := 0.0                ## schärfster Knick in Grad je halbem Meter
 var loose := false             ## im Baukasten: der Rückweg ist noch nicht gelegt und bleibt grau
 var max_h := 0.0
@@ -120,6 +122,7 @@ func build(xf: Transform3D, pts: Array) -> CoasterTrack:
 	var rup := PackedVector3Array()
 	var rseg := PackedInt32Array()
 	loops = is_loop.count(true)
+	loop_r.clear()
 	if old_line:
 		_draw_old(k, d, is_loop, ground, raw, rup, rseg)
 	else:
@@ -170,9 +173,15 @@ func build(xf: Transform3D, pts: Array) -> CoasterTrack:
 	kink = 0.0
 	for i in cnt:
 		kink = maxf(kink, rad_to_deg(tan_[i].angle_to(tan_[(i + 1) % cnt])))
-	_speeds(cnt)
-	_bank(cnt)
+	var flat := up.duplicate()
+	_speeds(cnt, false)
+	_bank(cnt, false)
 	TrackJudge.rate(self)
+	if Ride.wild and not draft:              # bewertet wird immer bei ruhiger Fahrt, damit das Urteil in beiden Einstellungen gleich bleibt
+		up = flat
+		lift.fill(0)
+		_speeds(cnt, true)
+		_bank(cnt, true)
 	return self
 
 ## Die Linie von früher: eine Kurve im Raum von Punkt zu Punkt. Sie konnte an engen Stellen Kringel schlagen.
@@ -287,10 +296,17 @@ func _draw(k: Array[Vector3], d: Array[Vector3], is_loop: Array[bool], own: int,
 		if is_loop[i]:
 			var f0 := Vector3(d[i].x, 0, d[i].z).normalized()
 			var side := from[i] - d[i] * LEAD - p0
-			for j in 40:
-				var t := j / 40.0
+			# nach einem hohen Berg ist der Zug schneller, dann wird auch der Looping größer
+			var peak := 0.0
+			for q in raw:
+				peak = maxf(peak, q.y)
+			var big := clampf(LOOP_R + (peak - p0.y - 14.0) * 0.15, LOOP_R, 7.0)
+			loop_r.push_back(big)
+			var cuts := roundi(40.0 * big / LOOP_R)
+			for j in cuts:
+				var t := float(j) / cuts
 				var a := TAU * t
-				raw.push_back(p0 + f0 * sin(a) * LOOP_R + Vector3.UP * (1.0 - cos(a)) * LOOP_R + side * (t - sin(a) / TAU))
+				raw.push_back(p0 + f0 * sin(a) * big + Vector3.UP * (1.0 - cos(a)) * big + side * (t - sin(a) / TAU))
 				rup.push_back((-f0 * sin(a) + Vector3.UP * cos(a)).normalized())
 				rseg.push_back(i)
 		if _firm(i, own, n, is_loop) and (i > own - 2 or not extra):
@@ -367,6 +383,12 @@ func _iron(raw: PackedVector3Array, rup: PackedVector3Array, rseg: PackedInt32Ar
 	var hill := true
 	var fa := PackedVector2Array()
 	var fh := PackedVector2Array()
+	# Je tiefer es von oben herunterkommt, desto schneller ist der Zug und desto weiter müssen Tal und Kurve sein
+	var fall := PackedFloat32Array()
+	var peak := 0.0
+	for p in raw:
+		peak = maxf(peak, p.y)
+		fall.push_back(peak - p.y)
 	for pass_ in 9:
 		if side:
 			fa = _bend(plan, hold, 1.0)
@@ -385,17 +407,17 @@ func _iron(raw: PackedVector3Array, rup: PackedVector3Array, rseg: PackedInt32Ar
 			var lb := b.length()
 			if hold[i] < FIRM or hold[i - 1] < FIRM or hold[i + 1] < FIRM:
 				var w := (la + lb) * 0.5
-				if w > 0.04 and absf(a.angle_to(b)) > maxf(w / WIDE, 0.06):
+				if w > 0.04 and absf(a.angle_to(b)) > maxf(w / clampf(fall[i] * 0.24, WIDE, 8.0), 0.03 if fall[i] > 14.0 else 0.06):
 					for e in range(maxi(s0 + 1, i - 5), mini(n, i + 6)):
 						if hold[e] < FIRM:
 							hold[e] = maxf(hold[e] * 0.3, 0.0006)
 					s0 = i + 5
 					side = true
 				var s1 := atan2(by, lb) - atan2(ay, la)
-				if absf(s1) > (sqrt(la * la + ay * ay) + sqrt(lb * lb + by * by)) * 0.5 / TIGHT:
+				if absf(s1) > (sqrt(la * la + ay * ay) + sqrt(lb * lb + by * by)) * 0.5 / clampf(fall[i] * 0.30, TIGHT, 11.0):
 					for e in range(maxi(h0 + 1, i - 3), mini(n, i + 4)):
 						if level[e] < FIRM:
-							level[e] = maxf(level[e] * 0.5, 0.004)
+							level[e] = maxf(level[e] * 0.5, 0.004 if fall[i] < 16.0 else 0.0006)
 					h0 = i + 3
 					hill = true
 			a = b
@@ -472,7 +494,7 @@ static func _flat(v: Vector3) -> Vector2:
 	return Vector2(v.x, v.z)
 
 
-func _speeds(cnt: int) -> void:
+func _speeds(cnt: int, wild: bool) -> void:
 	var ds := length / cnt
 	var v := 3.0
 	max_v = 0.0
@@ -480,32 +502,36 @@ func _speeds(cnt: int) -> void:
 	drops = 0
 	var top := high
 	var time := 0.0
+	var ring := 0
 	var station := int(_st / ds)
 	for i in cnt:
 		var dy := pos[(i + 1) % cnt].y - pos[i].y
 		if i <= station:
 			v = 3.0
 		else:
-			if in_loop[i] and not in_loop[i - 1] and v < 11.6:
-				v = 11.6
-				lift[i] = 2
+			if in_loop[i] and not in_loop[i - 1]:
+				var need := 11.6 * sqrt((loop_r[ring] if ring < loop_r.size() else LOOP_R) / LOOP_R)
+				ring += 1
+				if v < need:
+					v = need
+					lift[i] = 2
 			if kind == "mono":
 				v = lerpf(v, 5.6, 0.04)
 			else:
 				var river := kind == "river"
 				var v2 := v * v - (9.0 if river else 18.0) * dy - (0.05 if river else 0.011) * v * v * ds
 				v = sqrt(maxf(v2, 0.0))
-				var slow := 3.0 if river else 3.4
+				var slow := 3.0 if river else (3.4 if not wild else 5.5) + maxf(0.0, pos[i].y - 12.0) * (0.06 if not wild else 0.12)
 				if v < slow:
 					v = slow
 					if dy > (0.04 if river else 0.01):
 						lift[i] = 1
 				if launch and i < station + int(14.0 / ds):
-					v = maxf(v, lerpf(4.0, 14.0, (i - station) * ds / 14.0))
+					v = maxf(v, lerpf(4.0, 22.0 if wild else 14.0, (i - station) * ds / 14.0))
 					lift[i] = 2
-				v = minf(v, 9.5 if river or easy else 23.0)
-			var left := (cnt - i) * ds
-			v = minf(v, 3.0 + left * 0.55)
+				v = minf(v, (14.0 if wild else 9.5) if river or easy else 38.0 if wild else 32.0)
+			var left := maxf(0.0, (cnt - i) * ds - (6.0 if wild else 0.0))
+			v = minf(v, sqrt(9.0 + 22.0 * left) if wild else 3.0 + left * 0.55)
 		vel[i] = v
 		time += ds / v
 		max_v = maxf(max_v, v)
@@ -522,7 +548,7 @@ func _speeds(cnt: int) -> void:
 
 ## Schräglage: so weit, wie Tempo und Kurve es brauchen, aber immer weich hinein und wieder heraus.
 ## Gerechnet wird mit dem Winkel, nicht mit dem Pfeil nach oben, dadurch kann nichts umschlagen.
-func _bank(cnt: int) -> void:
+func _bank(cnt: int, wild: bool) -> void:
 	var stop := int(_st / DS)
 	var roll := PackedFloat32Array()
 	roll.resize(cnt)
@@ -538,7 +564,8 @@ func _bank(cnt: int) -> void:
 		var b := Vector2(tan_[(i + 3) % cnt].x, tan_[(i + 3) % cnt].z)
 		var turn := a.angle_to(b) if a.length() > 0.02 and b.length() > 0.02 else 0.0
 		var flat := Vector2(tan_[i].x, tan_[i].z).length()
-		roll[i] = clampf(atan(turn / (6.0 * DS) * flat * vel[i] * vel[i] / 9.8 * much), -0.95, 0.95)
+		var v := vel[i] if wild else minf(vel[i], CALM)
+		roll[i] = clampf(atan(turn / (6.0 * DS) * flat * v * v / 9.8 * much), -1.25 if wild else -0.95, 1.25 if wild else 0.95)
 	for pass_ in 16:                                # etwa drei Meter weich gezogen
 		var o := roll.duplicate()
 		for i in range(1, cnt - 1):
@@ -589,6 +616,7 @@ func _bank(cnt: int) -> void:
 			up[i] = base[i].rotated(tan_[i], ang[i])
 
 
+const CALM := 16.5            ## so schnell wird höchstens gerechnet, wo es um Bequemlichkeit geht: Gefahren wird im ruhigen Modus nie schneller
 const TWIST := 0.24           ## so weit darf sich das Gleis je Meter um sich selbst drehen (gut 13 Grad)
 
 ## Prüft, ob etwas im Weg steht. Liefert die Zahl der Problemstellen.
@@ -656,6 +684,14 @@ func at(s: float) -> Transform3D:
 	var u := up[i].lerp(up[j], f)
 	u = (u - t * u.dot(t)).normalized()
 	return Transform3D(Basis(u.cross(t), u, t), pos[i].lerp(pos[j], f))
+
+
+## Preis der Schienen: je Meter, dazu hohe Stützen für alles über 14 Meter.
+func cost() -> int:
+	var extra_ := 0.0
+	for p in pos:
+		extra_ += maxf(0.0, p.y - 14.0)
+	return int((length + extra_ * length / maxf(1.0, pos.size()) * 0.22) * float(Coaster.skin_for(style).meter))
 
 
 func speed_at(s: float) -> float:
@@ -846,7 +882,7 @@ func pillars(park: Park, own: Building) -> Array:
 	var i := station + 4
 	while i < cnt - 3:
 		var p := pos[i]
-		var ok := in_loop[i] == 0 and up[i].y > 0.45 and p.y > 0.9
+		var ok := in_loop[i] == 0 and up[i].y > 0.24 and p.y > 0.9
 		if ok:
 			var c := Park.cell_of(p)
 			if not Park.inside(c) or park.is_path(c) or park.building_at(c) != null and not Park.gives_way(park.building_at(c)):
@@ -874,11 +910,12 @@ func pillars(park: Park, own: Building) -> Array:
 				continue
 		spots_for_posts.push_back([Vector3(p.x, h, p.z), atan2(tan_[i].x, tan_[i].z), g, p.y])
 		var y := h
+		var fat := 1.0 + maxf(0.0, h - 10.0) * 0.035          # hohe Masten sind dicker
 		while y > 0.0:
-			var l := minf(1.0, y)
-			segs.push_back(Transform3D(turn * Basis.from_scale(Vector3(1, l, 1)), Vector3(p.x, y - l, p.z)))
-			y -= 1.0
-		feet.push_back(Transform3D(turn, Vector3(p.x, 0, p.z)))
+			var l := minf(fat, y)
+			segs.push_back(Transform3D(turn * Basis.from_scale(Vector3(fat, l, fat)), Vector3(p.x, y - l, p.z)))
+			y -= fat
+		feet.push_back(Transform3D(turn.scaled(Vector3(fat, 1.0, fat)), Vector3(p.x, 0, p.z)))
 		i += step
 	return [segs, feet]
 
@@ -994,7 +1031,9 @@ static func heal(coaster: Coaster) -> bool:
 	var best := pts
 	var best_n := 99999
 	for tries in 60:
-		var t := CoasterTrack.new(coaster.style()).build(xf, pts)
+		var t := CoasterTrack.new(coaster.style())
+		t.draft = true
+		t.build(xf, pts)
 		var n := t.check(coaster.park, coaster)
 		if n < best_n:
 			best_n = n
@@ -1021,7 +1060,7 @@ static func heal(coaster: Coaster) -> bool:
 
 
 static func _clamp(p: Vector3) -> Vector3:
-	return Park.clamp_pos(Vector3(p.x, clampf(p.y, 1.4, 14.0), p.z))
+	return Park.clamp_pos(Vector3(p.x, clampf(p.y, 1.4, 42.0), p.z))
 
 
 ## Über 0 heißt: nichts im Weg. Zu enge Knicke zählen als schlecht.
@@ -1029,6 +1068,8 @@ static func _score(coaster: Coaster, xf: Transform3D, pts: Array) -> float:
 	for i in range(1, pts.size()):
 		if (pts[i].p as Vector3).distance_to(pts[i - 1].p) < 4.0:
 			return -900.0
-	var t := CoasterTrack.new(coaster.style()).build(xf, pts)
+	var t := CoasterTrack.new(coaster.style())
+	t.draft = true
+	t.build(xf, pts)
 	var nbad := t.check(coaster.park, coaster)
 	return t.fun - maxf(0.0, t.kink - 13.0) * 0.8 if nbad == 0 else -float(nbad)

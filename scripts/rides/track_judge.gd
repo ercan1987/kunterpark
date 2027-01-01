@@ -4,7 +4,7 @@ extends RefCounted
 ## verschiedene Hügel, Kurven in beide Richtungen, Schwung bis zum Schluss und keine langweiligen oder ruppigen Stellen.
 ## 100 Punkte gibt es nur, wenn alles stimmt. Der Zauberstab baut brauchbare, aber keine tollen Bahnen.
 
-const GRADES := [[85.0, "Weltklasse!"], [70.0, "Super Bahn!"], [52.0, "Macht Spaß"], [34.0, "Geht so"], [0.0, "Langweilig"]]
+const GRADES := [[101.0, "Legendär!"], [85.0, "Weltklasse!"], [70.0, "Super Bahn!"], [52.0, "Macht Spaß"], [34.0, "Geht so"], [0.0, "Langweilig"]]
 
 
 static func grade(fun: float) -> String:
@@ -35,6 +35,9 @@ static func rate(t: CoasterTrack) -> void:
 	# sehr kurze Bahnen sind vorbei, bevor es lustig wird
 	var least: float = {"mono": 80.0, "river": 80.0}.get(t.kind, 100.0)
 	t.fun = clampf(sum * clampf(t.length / least, 0.35, 1.0), 6.0, 100.0)
+	# Himmelhoch zieht Besucher an: bis zu 20 Punkte über 100 hinaus, aber nur, wenn die Bahn auch sonst gut ist
+	if t.max_h > 15.0 and t.kind != "mono":
+		t.fun += minf(20.0, (t.max_h - 15.0) * 0.75) * _part(t.fun, 40.0, 85.0)
 
 
 ## Anteil zwischen a (nichts) und b (alles).
@@ -80,7 +83,7 @@ static func _measure(t: CoasterTrack, from: int, to: int, ds: float) -> Dictiona
 	for i in range(from, to):
 		var a := t.tan_[(i - 2 + cnt) % cnt]
 		var b := t.tan_[(i + 2) % cnt]
-		var v := t.vel[i]
+		var v := minf(t.vel[i], CoasterTrack.CALM)
 		steep = maxf(steep, -asin(clampf(t.tan_[i].y, -1.0, 1.0))) if not t.in_loop[i] else steep
 		if t.in_loop[i]:
 			continue

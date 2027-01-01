@@ -48,6 +48,8 @@ static func one(e: Dictionary, kind: Variant) -> Array:
 	var pts: Array = (e.get("pts", []) as Array).map(func(q: Array) -> Array: return [snappedf(q[0], 0.1), snappedf(q[1], 0.1), snappedf(q[2], 0.1), int(q[3])])
 	if e.has("rooms"):                 # Zimmer von Spukvilla und Lachhaus stehen am Platz der Strecke
 		pts = e.rooms
+	if int(e.get("tall", 1)) > 1:      # höher gebaut: steht ebenfalls dort
+		pts = [int(e.tall)]
 	var more := [int(e.get("l", 1)), int(round(float(e.get("h", 0.0)) * 100.0)), str(e.get("n", "")), pts]
 	var plain := [1, 0, "", []]
 	while not more.is_empty() and more.back() == plain[more.size() - 1]:
@@ -150,6 +152,12 @@ static func build(park: Park, d: Dictionary) -> void:
 	park.crowd.prefill(_n(d.get("g"), 20, 160))
 
 
+static func grow(r: Ride, e: Array) -> void:
+	var n := _n(e[0], 1, 3) if not e.is_empty() else 1
+	if Tall.blocked(r, n) == "":
+		r.set_tall(n)
+
+
 ## Ein einzelnes Gebäude aus fremder Hand hinstellen, wenn es dort wirklich passt.
 static func put(park: Park, id: String, e: Array) -> Building:
 	if e.size() < 4 or not Catalog.ITEMS.has(id) or Catalog.item(id).has("fixed") or not Catalog.item(id).cat in ["ride", "shop", "game", "deco", "hotel", "lab", "crew"]:
@@ -169,6 +177,8 @@ static func put(park: Park, id: String, e: Array) -> Building:
 	if e.size() > 7 and e[7] is Array and not (e[7] as Array).is_empty() and b is PathRide and TrackExtra.fits(id):
 		_track((b as PathRide).own_track(), e[7])
 		(b as PathRide).extra.revive()
+	if e.size() > 7 and b is Ride and Tall.fits(id) and e[7] is Array and (e[7] as Array).size() == 1:
+		grow(b as Ride, e[7])
 	if e.size() > 7 and b is HouseRide:
 		(b as HouseRide).set_rooms(HouseRooms.clean((b as HouseRide).kind(), e[7]))
 	var l := _n(e[4], 1, Catalog.MAX_LEVEL) if e.size() > 4 else 1

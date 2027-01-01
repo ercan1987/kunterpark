@@ -30,6 +30,7 @@ static func start() -> void:
 		mode = OS.get_environment("LOOK")
 	Game.voice = bool(c.get_value("bild", "voice", Game.voice))
 	calm = bool(c.get_value("bild", "ruhig", false))
+	Ride.wild = bool(c.get_value("bild", "schnell", false))
 	learned = c.get_value("bild", "learned", [])
 	var phone := DisplayServer.is_touchscreen_available()
 	_cap = 2 if phone else 3
@@ -69,6 +70,7 @@ static func save() -> void:
 	c.set_value("bild", "stufe", _keep if _keep >= 0 else level)   # hieß früher „level“ und war oft im Hintergrund falsch gemessen
 	c.set_value("bild", "voice", Game.voice)
 	c.set_value("bild", "ruhig", calm)
+	c.set_value("bild", "schnell", Ride.wild)
 	c.set_value("bild", "learned", learned)
 	c.save(CFG)
 

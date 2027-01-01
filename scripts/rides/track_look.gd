@@ -163,13 +163,14 @@ static func _pipe(a: Array, t: CoasterTrack, from: int, at: Vector2, r: float, c
 
 ## Stütze vom Boden bis unter die Strecke, abwechselnd in zwei Farben.
 static func _post(a: Array, p: Vector3, yaw: float, look: Array) -> void:
-	var r: float = look[2]
+	var r: float = float(look[2]) * (1.0 + maxf(0.0, p.y - 10.0) * 0.03)
 	var y := 0.0
 	var k := 0
+	var piece := 0.9 if p.y < 16.0 else 1.5
 	while y < p.y:
-		var h := minf(0.9, p.y - y)
+		var h := minf(piece, p.y - y)
 		_drum(a, Vector3(p.x, y, p.z), r * (1.5 if k == 0 else 1.0), r, h, look[k % 2], yaw)
-		y += 0.9
+		y += piece
 		k += 1
 
 
@@ -190,14 +191,15 @@ static func _trestle(a: Array, p: Vector3, yaw: float, c: Color) -> void:
 	var h := p.y
 	var at := func(g: float, y: float) -> Vector3: return Vector3(p.x, y, p.z) + side * g * lerpf(0.5 + h * 0.06, 0.5, y / maxf(h, 0.1))
 	for g: float in [-1.0, 1.0]:
-		_beam(a, at.call(g, 0.0), at.call(g, h), 0.075, c)
+		_beam(a, at.call(g, 0.0), at.call(g, h), 0.075 + maxf(0.0, h - 10.0) * 0.002, c)
 	var y := 0.0
 	var k := 0
+	var bay := 1.5 if h < 15.0 else 2.6
 	while y < h - 0.5:
-		var y2 := minf(h, y + 1.5)
+		var y2 := minf(h, y + bay)
 		_beam(a, at.call(-1.0, y2), at.call(1.0, y2), 0.055, c.lightened(0.08))
 		_beam(a, at.call(-1.0 if k % 2 == 0 else 1.0, y), at.call(1.0 if k % 2 == 0 else -1.0, y2), 0.045, c.darkened(0.1))
-		y += 1.5
+		y += bay
 		k += 1
 
 

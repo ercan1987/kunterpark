@@ -483,6 +483,8 @@ func _alter(b: Building, e: Array) -> void:
 	var n := Saves.clean(e[6]) if e.size() > 6 and e[6] is String else ""
 	if n != b.nick:
 		b.set_nick(n)
+	if b is Ride and Tall.fits(b.id):
+		Share.grow(b as Ride, e[7] if e.size() > 7 and e[7] is Array else [])
 	if b is Coaster and e.size() > 7 and e[7] is Array:
 		var c := b as Coaster
 		if c.editing or co.is_new(c) or JSON.stringify(JSON.parse_string(JSON.stringify(Share.one(c.to_dict(), "").slice(7, 8)))) == JSON.stringify([e[7]]):

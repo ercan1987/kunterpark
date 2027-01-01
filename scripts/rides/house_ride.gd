@@ -11,6 +11,10 @@ var tour: HouseTour
 var _planned := 0.0                ## Länge der Runde durch die Zimmer, 0: keiner schaut zu
 
 
+func pace() -> float:
+	return CALM[level - 1]
+
+
 func kind() -> String:
 	return "ghost"
 
