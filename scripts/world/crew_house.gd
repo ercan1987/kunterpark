@@ -64,6 +64,6 @@ func clear_out() -> void:
 func tick(dt: float) -> void:
 	if level > 1 and _deco_top:
 		_deco_top.rotation.y += dt * 2.2
-	var t := "KURS %d %%" % int((1.0 - lesson) * 100.0) if lesson > 0.0 else "TEAM"
+	var t := Loc.f("KURS %d %%", int((1.0 - lesson) * 100.0)) if lesson > 0.0 else "TEAM"
 	if t != _text.text:
 		_text.text = t

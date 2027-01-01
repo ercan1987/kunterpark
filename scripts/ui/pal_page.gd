@@ -48,8 +48,8 @@ func album(v: VBoxContainer) -> void:
 		c.add_child(hr)
 		if s < 8:
 			hr.add_child(UiKit.pic(load("res://assets/thumbs/%s.png" % Pals.SETS[s][0]), 40))
-		hr.add_child(UiKit.label("%s" % Pals.SETS[s][1] if s < 8 else "Geheimfiguren", 20, UiKit.INK, UiKit.bold))
-		hr.add_child(UiKit.label("aus: %s" % Catalog.item(Pals.SETS[s][0]).name if s < 8 else "ganz selten in jeder Kapsel", 15, UiKit.SOFT))
+		hr.add_child(UiKit.label(Loc.f("%s", Pals.SETS[s][1]) if s < 8 else "Geheimfiguren", 20, UiKit.INK, UiKit.bold))
+		hr.add_child(UiKit.label(Loc.f("aus: %s", Catalog.item(Pals.SETS[s][0]).name) if s < 8 else "ganz selten in jeder Kapsel", 15, UiKit.SOFT))
 		var n := 0
 		for i: int in ids:
 			n += 1 if Pals.have(i) > 0 else 0
@@ -107,7 +107,7 @@ func _show(i: int) -> void:
 		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		l.custom_minimum_size.x = 260
 		_side.add_child(l)
-	c.call("%d von %d Figuren" % [Pals.found(), Pals.count()], 22, UiKit.PINK)
+	c.call(Loc.f("%d von %d Figuren", [Pals.found(), Pals.count()]), 22, UiKit.PINK)
 	if i < 0:
 		c.call("Spiel an den Spielbuden! Für gute Runden gibt es Kapseln mit Sammelfiguren.", 19, UiKit.SOFT)
 		return
@@ -131,7 +131,7 @@ func _show(i: int) -> void:
 		_side.add_child(p)
 		c.call("???", 28)
 		c.call(Pals.RARE[r][0], 19, Color(Pals.RARE[r][1]).darkened(0.12))
-		c.call("Steckt in Kapseln von: %s" % Catalog.item(Pals.SETS[i / 6][0]).name if i < 48 else "Ganz selten in blauen und goldenen Kapseln.", 17, UiKit.SOFT)
+		c.call(Loc.f("Steckt in Kapseln von: %s", Catalog.item(Pals.SETS[i / 6][0]).name) if i < 48 else "Ganz selten in blauen und goldenen Kapseln.", 17, UiKit.SOFT)
 
 
 # --- Preiswand ---------------------------------------------------------------------------------
@@ -141,7 +141,7 @@ func wall(v: VBoxContainer) -> void:
 	top.alignment = BoxContainer.ALIGNMENT_CENTER
 	v.add_child(top)
 	top.add_child(UiKit.icon("ticket", 44))
-	top.add_child(UiKit.label("%s Lose" % UiKit.num(int(Pals.data().t)), 30, UiKit.PINK, UiKit.bold))
+	top.add_child(UiKit.label(Loc.f("%s Lose", UiKit.num(int(Pals.data().t))), 30, UiKit.PINK, UiKit.bold))
 	top.add_child(UiKit.label("Lose gewinnst du an den Spielbuden.", 18, UiKit.SOFT))
 	var sc := ScrollContainer.new()
 	sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
@@ -187,21 +187,21 @@ func wall(v: VBoxContainer) -> void:
 		b.pressed.connect(_buy.bind(id))
 		g.add_child(b)
 	sc.custom_minimum_size = Vector2(0, minf(g.get_combined_minimum_size().y, hud.root.size.y - 330.0))
-	var o := UiKit.label("Chancen in der grauen, blauen und goldenen Kapsel:  selten %d, %d, %d %%   super selten %s, %s, %s %%   ultra selten %s, %s, %s %%" % [Pals.ODDS[0][1], Pals.ODDS[1][1], Pals.ODDS[2][1], _pc(0, 2), _pc(1, 2), _pc(2, 2), _pc(0, 3), _pc(1, 3), _pc(2, 3)], 15, UiKit.SOFT)
+	var o := UiKit.label(Loc.f("Chancen in der grauen, blauen und goldenen Kapsel:  selten %d, %d, %d %%   super selten %s, %s, %s %%   ultra selten %s, %s, %s %%", [Pals.ODDS[0][1], Pals.ODDS[1][1], Pals.ODDS[2][1], _pc(0, 2), _pc(1, 2), _pc(2, 2), _pc(0, 3), _pc(1, 3), _pc(2, 3)]), 15, UiKit.SOFT)
 	o.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	o.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	v.add_child(o)
 
 
 func _pc(t: int, r: int) -> String:
-	return ("%.1f" % Pals.ODDS[t][r]).replace(".0", "").replace(".", ",")
+	return ("%.1f" % Pals.ODDS[t][r]).replace(".0", "").replace(".", Loc.point())
 
 
 func _buy(id: String) -> void:
 	if not Pals.buy(id):
 		Sfx.ui("error")
 		if int(Pals.data().t) < int(Pals.WALL[id][1]):
-			hud.toast("Dafür fehlen dir noch %d Lose." % (int(Pals.WALL[id][1]) - int(Pals.data().t)), "ticket")
+			hud.toast(Loc.f("Dafür fehlen dir noch %d Lose.", (int(Pals.WALL[id][1]) - int(Pals.data().t))), "ticket")
 		return
 	Sfx.ui("star")
 	var me: PlayerGuest = hud.park.crowd.player
@@ -220,7 +220,7 @@ func _buy(id: String) -> void:
 		Fx.fireworks(hud.park, 14, p + Vector3(0, 0, -6))
 		hud.toast("Schau in den Himmel!", "party")
 	else:
-		hud.toast("%s ist im Rucksack." % Catalog.THINGS[id].name, "backpack")
+		hud.toast(Loc.f("%s ist im Rucksack.", Catalog.THINGS[id].name), "backpack")
 	hud.open_book("wall")
 
 

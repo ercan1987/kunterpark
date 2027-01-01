@@ -95,12 +95,12 @@ static func goodbye(f: Family) -> void:
 	var pic := old if gone else str(e.fav)
 	if pic == "":
 		pic = "carousel"
-	text = text.replace("{fav}", "„%s“" % name_of(f.park, pic)).replace("{kid}", kid)
+	text = text.replace("{fav}", Loc.f("„%s“", name_of(f.park, pic))).replace("{kid}", kid)
 	var card := {"from": e.name, "id": e.id, "day": day, "pic": pic, "text": text, "new": true, "coins": 0, "mood": int(mood)}
 	# Wunsch erfüllt?
 	if str(e.wish) != "" and f.park.count(e.wish) > 0:
 		card.coins = 1500
-		card.text = "Ihr habt wirklich „%s“ gebaut! Danke, danke, danke! Wir haben für euch gesammelt." % Catalog.item(e.wish).name
+		card.text = Loc.f("Ihr habt wirklich „%s“ gebaut! Danke, danke, danke! Wir haben für euch gesammelt.", Catalog.item(e.wish).name)
 		card.pic = e.wish
 		e.hearts = mini(5, int(e.hearts) + 1)
 		e.wish = ""
@@ -108,7 +108,7 @@ static func goodbye(f: Family) -> void:
 		var w := Catalog.ITEMS.keys().filter(func(k: String) -> bool: return Catalog.ITEMS[k].cat in ["ride", "shop"] and Game.is_unlocked(k) and f.park.count(k) == 0 and Isles.forbids(k) == "")
 		if not w.is_empty():
 			e.wish = w.pick_random()
-			card.text += " PS: Baut ihr mal „%s“? Das wäre toll!" % Catalog.item(e.wish).name
+			card.text += Loc.f(" PS: Baut ihr mal „%s“? Das wäre toll!", Catalog.item(e.wish).name)
 	if int(e.hearts) == 5 and h < 5 and not e.get("best", false):
 		e.best = true
 		card.coins = int(card.coins) + 4000

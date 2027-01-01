@@ -129,12 +129,18 @@ func _ready() -> void:
 	tools.coaster_changed.connect(track.refresh)
 	tools.selected.connect(show_building)
 	tools.guest_selected.connect(show_guest)
-	tools.staff_selected.connect(func(h: Staff.Helper) -> void: if not guest_only(): team.show_helper(h))
+	tools.staff_selected.connect(func(h: Staff.Helper) -> void:
+		if not guest_only():
+			team.show_helper(h))
 	tools.cam_selected.connect(func(i: int) -> void: watch.open(i))
 	tools.area_changed.connect(_on_tool)
-	tools.site_selected.connect(func(plot: String) -> void: if not guest_only(): town.show_site(plot))
+	tools.site_selected.connect(func(plot: String) -> void:
+		if not guest_only():
+			town.show_site(plot))
 	tools.broke.connect(team.broke)
-	tools.desk_selected.connect(func() -> void: if not guest_only(): open_park_book("desk"))
+	tools.desk_selected.connect(func() -> void:
+		if not guest_only():
+			open_park_book("desk"))
 	park.director.day_over.connect(days.report)
 	days.setup()
 	trouble.setup()
@@ -387,7 +393,7 @@ func open_party() -> void:
 	v.add_child(UiKit.button("Feuerwerk   200", "firework", Color("3f4a86"), func() -> void:
 		_firework()
 		saves.close(), Vector2(400, 64), 22))
-	v.add_child(UiKit.button("Parade   %s" % UiKit.num(park.parade.cost()), "parade", UiKit.PINK, _start_parade, Vector2(400, 64), 22))
+	v.add_child(UiKit.button(Loc.f("Parade   %s", UiKit.num(park.parade.cost())), "parade", UiKit.PINK, _start_parade, Vector2(400, 64), 22))
 	v.add_child(UiKit.switch(func() -> Array: return ["Jeden Abend: Ja", UiKit.GREEN] if park.parade.daily else ["Jeden Abend: Nein", UiKit.PAPER],
 		func() -> void: park.parade.daily = not park.parade.daily, Vector2(400, 56), 20))
 	v.add_child(UiKit.button("Wagen aussuchen", "brush", UiKit.PAPER, func() -> void:
@@ -399,7 +405,7 @@ func open_party() -> void:
 
 func _start_parade() -> void:
 	if not Game.can_pay(park.parade.cost()):
-		toast("Eine Parade kostet %s Münzen." % UiKit.num(park.parade.cost()), "money")
+		toast(Loc.f("Eine Parade kostet %s Münzen.", UiKit.num(park.parade.cost())), "money")
 		Sfx.ui("error")
 		return
 	var err := park.parade.start()
@@ -614,11 +620,11 @@ func _pick_card(id: String) -> void:
 		Sfx.ui("error")
 		return
 	if not Game.is_unlocked(id) and d.has("isle"):
-		toast("%s findest du %s. Schau auf die Weltkarte!" % [d.name, Isles.where(d.isle)], Isles.T[d.isle].icon)
+		toast(Loc.f("%s findest du %s. Schau auf die Weltkarte!", [d.name, Isles.where(d.isle)]), Isles.T[d.isle].icon)
 		Sfx.ui("error")
 		return
 	if not Game.is_unlocked(id) and d.has("tour"):
-		toast("%s ist ein Andenken von Theos Weltreise." % d.name, "ship")
+		toast(Loc.f("%s ist ein Andenken von Theos Weltreise.", d.name), "ship")
 		Sfx.ui("error")
 		return
 	if not Game.is_unlocked(id) and d.has("tale"):
@@ -626,7 +632,7 @@ func _pick_card(id: String) -> void:
 		Sfx.ui("error")
 		return
 	if not Game.is_unlocked(id):
-		toast("%s gibt es ab %d Sternen. Löse Theos Aufgaben!" % [d.name, d.stars], "lock")
+		toast(Loc.f("%s gibt es ab %d Sternen. Löse Theos Aufgaben!", [d.name, d.stars]), "lock")
 		Sfx.ui("error")
 		return
 	if d.cat == "staff":
@@ -649,7 +655,7 @@ func _pick_card(id: String) -> void:
 ## Neues Land: erst fragen, dann zuschauen, wie es entsteht.
 func _ask_fixed(id: String) -> void:
 	var g: int = 40 + 2 * Island.GROW[Park.land + 1]
-	_dialog("Insel vergrößern (%d von %d)\nDie Insel wächst auf %d mal %d Felder.\nDann passen bis zu %s Besucher hinein.\n\nKostet %s Münzen" % [Park.land + 1, Park.LANDS, g, g, UiKit.num(Crowd.ROOM[Park.land + 1]), UiKit.num(_cost(id))], "island", "Kaufen!", func() -> void:
+	_dialog(Loc.f("Insel vergrößern (%d von %d)\nDie Insel wächst auf %d mal %d Felder.\nDann passen bis zu %s Besucher hinein.\n\nKostet %s Münzen", [Park.land + 1, Park.LANDS, g, g, UiKit.num(Crowd.ROOM[Park.land + 1]), UiKit.num(_cost(id))]), "island", "Kaufen!", func() -> void:
 		close_tray()
 		_grow_island(), true)
 
@@ -702,7 +708,7 @@ func _on_tool() -> void:
 	match tools.tool:
 		BuildTools.PLACE:
 			var d := Catalog.item(tools.item)
-			bar.add_child(_hint(d.name if park.lifted == null else "%s versetzen" % d.name, ("Tippe auf die Wiese, dann auf Hierhin!" if Game.touch else "Klick auf den neuen Platz, rechte Maustaste dreht.") if park.lifted else "Tippe auf die Wiese, dann auf Bauen!" if Game.touch else "Klick zum Bauen, rechte Maustaste dreht.", Catalog.pic(tools.item)))
+			bar.add_child(_hint(d.name if park.lifted == null else Loc.f("%s versetzen", d.name), ("Tippe auf die Wiese, dann auf Hierhin!" if Game.touch else "Klick auf den neuen Platz, rechte Maustaste dreht.") if park.lifted else "Tippe auf die Wiese, dann auf Bauen!" if Game.touch else "Klick zum Bauen, rechte Maustaste dreht.", Catalog.pic(tools.item)))
 			bar.add_child(UiKit.button("Drehen", "rotate", UiKit.BLUE, tools.rotate_item, Vector2(150, 76)))
 			if Game.touch:
 				_bar_ok = UiKit.button("Bauen" if park.lifted == null else "Hierhin", "ok", UiKit.GREEN, tools.confirm, Vector2(150, 76))
@@ -982,19 +988,20 @@ func _on_unlocked(ids: Array) -> void:
 	var names := []
 	for id: String in ids:
 		names.push_back(Catalog.item(id).name)
-	toast("Neu freigeschaltet: " + ", ".join(names), "gift", 6.0)
+	toast(Loc.f("Neu freigeschaltet: %s", Loc.list(names)), "gift", 6.0)
 	Sfx.ui("page")
 
 
 func toast(text: String, icon: String, secs := 3.0, at: Variant = Game.toast_at) -> void:
 	for k in _toasts.get_children():       # dieselbe Meldung steht nie doppelt da
-		if k.get_meta("text", "") == text and not k.is_queued_for_deletion() and k.modulate.a > 0.9:
+		if k.get_meta("text", "") == Loc.t(text) and not k.is_queued_for_deletion() and k.modulate.a > 0.9:
 			UiKit.bounce(k)
 			return
 	while _toasts.get_child_count() > 2:
 		var o := _toasts.get_child(0)
 		_toasts.remove_child(o)
 		o.queue_free()
+	text = Loc.t(text)
 	var p := UiKit.panel(UiKit.PAPER, 24, 10)
 	p.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -1147,29 +1154,29 @@ func show_building(b: Building) -> void:
 		_info_live.push_back(func() -> void:
 			go.visible = r.state != Ride.BROKEN and r.works <= 0.0 and (not r is Coaster or (r as Coaster).finished_track)
 			if r.shut_reason() in ["works", "closed"]:
-				stl.text = "Noch %d Sekunden Umbau" % ceili(r.works) if r.works > 0.0 else "Geschlossen"
+				stl.text = Loc.f("Noch %d Sekunden Umbau", ceili(r.works)) if r.works > 0.0 else "Geschlossen"
 			elif not park.connected(r):
 				stl.text = "Kein Weg zum Eingang!"
 			elif r is Coaster and not (r as Coaster).finished_track:
 				stl.text = "Strecke fehlt noch"
 			else:
-				stl.text = ["%d warten, steigt ein" % r.queue.size(), "Fährt! %d warten" % r.queue.size(), "Alle steigen aus", "Kaputt!"][r.state])
+				stl.text = [Loc.f("%d warten, steigt ein", r.queue.size()), Loc.f("Fährt! %d warten", r.queue.size()), "Alle steigen aus", "Kaputt!"][r.state])
 	elif b is Shop:
 		var s := b as Shop
 		_info_live.push_back(func() -> void:
 			var why := s.shut_reason()
 			fix.text = "Selbst putzen!" if why == "dirty" else "Selbst reparieren!"
-			stl.text = {"works": "Noch %d Sekunden Umbau" % ceili(s.works), "broken": "Kaputt! Schraubi kommt", "dirty": "Zu schmutzig! Putzi kommt", "closed": "Geschlossen", "": "Offen, %d warten" % s.line.size() if park.connected(b) else "Kein Weg zum Eingang!"}[why])
+			stl.text = {"works": Loc.f("Noch %d Sekunden Umbau", ceili(s.works)), "broken": "Kaputt! Schraubi kommt", "dirty": "Zu schmutzig! Putzi kommt", "closed": "Geschlossen", "": Loc.f("Offen, %d warten", s.line.size()) if park.connected(b) else "Kein Weg zum Eingang!"}[why])
 	elif b is Hotel:
-		_info_live.push_back(func() -> void: stl.text = "Kein Weg zum Eingang!" if not park.connected(b) else "%d von %d Betten belegt" % [(b as Hotel).sleepers.size(), (b as Hotel).beds()])
+		_info_live.push_back(func() -> void: stl.text = "Kein Weg zum Eingang!" if not park.connected(b) else Loc.f("%d von %d Betten belegt", [(b as Hotel).sleepers.size(), (b as Hotel).beds()]))
 	elif b is Lab:
 		main.add_child(UiKit.button("Was erfinden wir?", "idea", UiKit.PINK, open_park_book.bind("lab"), Vector2(0, 64), 22))
-		_info_live.push_back(func() -> void: stl.text = "Kein Weg zum Eingang!" if not park.connected(b) else "Tüftelt an: %s" % Research.title(park.research.now) if park.research.busy() else "Wartet auf eine Idee")
+		_info_live.push_back(func() -> void: stl.text = "Kein Weg zum Eingang!" if not park.connected(b) else Loc.f("Tüftelt an: %s", Research.title(park.research.now)) if park.research.busy() else "Wartet auf eine Idee")
 	elif b is AirPad:
 		_info_live.push_back(func() -> void: stl.text = "Bringt Besucher aus der Luft" if park.connected(b) else "Kein Weg zum Eingang!")
 	elif b is CrewHouse:
 		main.add_child(UiKit.button("Mein Team", "staff", UiKit.BLUE, team.open_list, Vector2(0, 64), 22))
-		_info_live.push_back(func() -> void: stl.text = "Kein Weg zum Eingang!" if not park.connected(b) else "%d von %d Plätzen belegt" % [(b as CrewHouse).used.size(), (b as CrewHouse).places()])
+		_info_live.push_back(func() -> void: stl.text = "Kein Weg zum Eingang!" if not park.connected(b) else Loc.f("%d von %d Plätzen belegt", [(b as CrewHouse).used.size(), (b as CrewHouse).places()]))
 	var fine := UiKit.label("Alles läuft!", 20, UiKit.SOFT)
 	fine.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	fine.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
@@ -1187,7 +1194,7 @@ func show_building(b: Building) -> void:
 				return
 			bar.value = 1.0 - b.works / maxf(1.0, b.works_all))
 	elif b.level < Catalog.MAX_LEVEL:
-		up.add_child(UiKit.button("%s-Umbau  %s" % [["Super", "Mega"][b.level - 1], UiKit.num(b.upgrade_cost())], "level", UiKit.YELLOW if b.level == 1 else UiKit.PINK, func() -> void: _ask_upgrade(b), Vector2(0, 54), 20))
+		up.add_child(UiKit.button(Loc.f("%s-Umbau  %s", [["Super", "Mega"][b.level - 1], UiKit.num(b.upgrade_cost())]), "level", UiKit.YELLOW if b.level == 1 else UiKit.PINK, func() -> void: _ask_upgrade(b), Vector2(0, 54), 20))
 	else:
 		var top := UiKit.button("Höchste Stufe", "level", Color("f1e4c8"), func() -> void: pass, Vector2(0, 54), 20)
 		top.disabled = true
@@ -1258,7 +1265,7 @@ func show_building(b: Building) -> void:
 		b.cordon(b.shut_reason())
 		Sfx.ui("place")
 		show_building(b))
-	tile.call("trash", "Abreißen, du bekommst %s zurück" % UiKit.num(int(b.def.cost) / 2), UiKit.PAPER, func() -> void: _ask_remove(b))
+	tile.call("trash", Loc.f("Abreißen, du bekommst %s zurück", UiKit.num(int(b.def.cost) / 2)), UiKit.PAPER, func() -> void: _ask_remove(b))
 	v.add_child(_colors(b))            # 7. Farben, liegen immer bereit
 	_update_info()
 
@@ -1280,10 +1287,10 @@ func _deco_info(v: VBoxContainer, b: Building, sub: Label) -> void:
 	turn.modulate.a = 0.35 if b.on_way else 1.0
 	r.add_child(turn)
 	var q := _slot(v, 54)
-	q.add_child(UiKit.button("Noch eins  %s" % UiKit.num(int(b.def.cost)), "plus", UiKit.GREEN, func() -> void:
+	q.add_child(UiKit.button(Loc.f("Noch eins  %s", UiKit.num(int(b.def.cost))), "plus", UiKit.GREEN, func() -> void:
 		show_building(null)
 		_pick_card(b.id), Vector2(0, 54), 19))
-	q.add_child(UiKit.button("Weg damit", "trash", UiKit.PAPER, func() -> void: _ask_remove(b), Vector2(0, 54), 19, "Du bekommst %s zurück" % UiKit.num(int(b.def.cost) / 2)))
+	q.add_child(UiKit.button("Weg damit", "trash", UiKit.PAPER, func() -> void: _ask_remove(b), Vector2(0, 54), 19, Loc.f("Du bekommst %s zurück", UiKit.num(int(b.def.cost) / 2))))
 	v.add_child(_colors(b))
 	_update_info()
 
@@ -1345,7 +1352,7 @@ func _ask_upgrade(b: Building) -> void:
 	var what := "Größer, schöner und beliebter. Alle zahlen gern mehr."
 	if b is Ride:
 		what = Catalog.UPGRADES[b.id][b.level - 1]
-	_dialog("%s-%s\n%s\n\nKostet %s Münzen" % [["Super", "Mega"][b.level - 1], b.def.name, what, UiKit.num(c)], "level", "Umbauen!", func() -> void:
+	_dialog(Loc.f("%s-%s\n%s\n\nKostet %s Münzen", [["Super", "Mega"][b.level - 1], b.def.name, what, UiKit.num(c)]), "level", "Umbauen!", func() -> void:
 		if is_instance_valid(b):
 			_upgrade(b), true)
 
@@ -1361,7 +1368,7 @@ func _ask_taller(r: Ride) -> void:
 		toast(no, "info")
 		Sfx.ui("error")
 		return
-	_dialog("%s!\n%s wächst von %d auf %d Meter. Die Fahrt dauert länger und macht mehr Spaß.\n\nKostet %s Münzen" % [Tall.NAMES[r.tall - 1], r.title(), int(r.def.h), int(float(Catalog.item(r.id).h) + float(Tall.T[r.id].step) * r.tall * (1.0 if r.id != "ferris" else 2.1)), UiKit.num(c)], "height", "Höher bauen!", func() -> void:
+	_dialog(Loc.f("%s!\n%s wächst von %d auf %d Meter. Die Fahrt dauert länger und macht mehr Spaß.\n\nKostet %s Münzen", [Tall.NAMES[r.tall - 1], r.title(), int(r.def.h), int(float(Catalog.item(r.id).h) + float(Tall.T[r.id].step) * r.tall * (1.0 if r.id != "ferris" else 2.1)), UiKit.num(c)]), "height", "Höher bauen!", func() -> void:
 		if is_instance_valid(r) and Game.can_pay(c):
 			Game.pay(c)
 			r.set_tall(r.tall + 1)
@@ -1491,7 +1498,7 @@ func _tap_repair(r: Building) -> void:
 		r.cordon("")
 		toast("Repariert! Du bist ein super Mechaniker!", "trophy")
 	else:
-		toast("Noch %d-mal hämmern!" % (5 - _taps), "repair", 1.0)
+		toast(Loc.f("Noch %d-mal hämmern!", (5 - _taps)), "repair", 1.0)
 	_update_info()
 
 
@@ -1515,7 +1522,7 @@ func show_guest(g: Guest) -> void:
 	if g.fam:
 		var fl := UiKit.row(6)
 		fl.add_child(UiKit.icon("people", 26))
-		fl.add_child(UiKit.label("Familie %s, %s" % [g.fam.name, ["", "allein", "zu zweit", "zu dritt", "zu viert", "zu fünft"][mini(g.fam.list.size(), 5)]], 18, UiKit.SOFT))
+		fl.add_child(UiKit.label(Loc.f("Familie %s, %s", [g.fam.name, ["", "allein", "zu zweit", "zu dritt", "zu viert", "zu fünft"][mini(g.fam.list.size(), 5)]]), 18, UiKit.SOFT))
 		v.add_child(fl)
 		if g.fam.lost == g and g.fam.stage == "cry":
 			v.add_child(UiKit.button("Zu den Eltern bringen", "heart", UiKit.GREEN, func() -> void:
@@ -1546,19 +1553,19 @@ func show_guest(g: Guest) -> void:
 			show_building(null)
 			return
 		UiKit.put(ic, "smile" if g.happy > 62 else "meh" if g.happy > 38 else "sad")
-		th.text = "„%s“" % g.thought()
-		fc.text = "Gefühl: %s" % Guest.FACE_NAME[g.face]
+		th.text = Loc.f("„%s“", g.thought())
+		fc.text = Loc.f("Gefühl: %s", Guest.FACE_NAME[g.face])
 		a.value = g.happy / 100.0
 		b.value = 1.0 - g.hunger / 100.0
 		c.value = 1.0 - g.thirst / 100.0
 		d.value = 1.0 - g.toilet / 100.0
 		e.value = 1.0 - g.tired / 100.0
-		ml.text = "%d Münzen Taschengeld" % maxi(0, g.money))
+		ml.text = Loc.f("%d Münzen Taschengeld", maxi(0, g.money)))
 	_update_info()
 
 
 func _ask_remove(b: Building) -> void:
-	_dialog("%s abreißen?" % b.def.name, "trash", "Ja, weg damit", func() -> void:
+	_dialog(Loc.f("%s abreißen?", b.def.name), "trash", "Ja, weg damit", func() -> void:
 		if is_instance_valid(b):
 			show_building(null)
 			Fx.burst(park, b.position, "dust", maxf(b.size.x, b.size.y))
@@ -1764,7 +1771,7 @@ func _refresh_guest() -> void:
 			_guest_ui.trash.texture = Catalog.thing_pic(Catalog.thing_id(p.held, p.size) if p.held in Crowd.FOOD else p.held)
 			_guest_ui.trash.self_modulate = Color.WHITE
 	if root.size.x >= 900.0:
-		_guest_ui.bag.text = "Rucksack %d" % Game.bag_count()
+		_guest_ui.bag.text = Loc.f("Rucksack %d", Game.bag_count())
 	if _stall and (not is_instance_valid(_stall_shop) or not _stall_shop.is_open() or Vector2(p.pos.x - _stall_shop.position.x, p.pos.z - _stall_shop.position.z).length() > 5.0):
 		close_stall()
 	_place_acts(p.actions())
@@ -1791,7 +1798,7 @@ func _place_acts(all: Array) -> void:
 			late.push_back(a)
 	for a: Dictionary in late:
 		var w: int = ACT_SLOT.get(a.icon, 0)
-		if a.icon == "drink" and a.text.begins_with("Trinken"):
+		if a.icon == "drink" and a.text.begins_with(Loc.t("Trinken (noch %d)").left(5)):
 			w = 2
 		for i: int in [w, 0, 3, 2, 1]:
 			if next[i].is_empty():
@@ -1814,7 +1821,7 @@ func _place_acts(all: Array) -> void:
 		if a.is_empty():
 			continue
 		UiKit.put_icon(b, a.icon)
-		b.text = a.text if Game.touch else "%s   [%s]" % [a.text, KEYS[i]]
+		b.text = a.text if Game.touch else Loc.f("%s   [%s]", [a.text, KEYS[i]])
 		b.add_theme_font_size_override("font_size", (20 if i == 0 else 18) if b.text.length() < 26 else 16 if b.text.length() < 34 else 14)
 
 
@@ -1850,7 +1857,7 @@ func _guest_said(who: String, text: String) -> void:
 	p.add_child(v)
 	if who != "":
 		v.add_child(UiKit.label(who, 18, UiKit.PINK, UiKit.bold))
-	v.add_child(UiKit.label("„%s“" % text, 23))
+	v.add_child(UiKit.label(Loc.f("„%s“", text), 23))
 	_special.add_child(p)
 	_guest_ui["talk"] = p
 	UiKit.bounce.call_deferred(p)
@@ -1937,7 +1944,7 @@ func _race_invite(id: String, who: String) -> void:
 	var r := UiKit.row(12)
 	p.add_child(r)
 	r.add_child(UiKit.pic(load("res://assets/thumbs/%s.png" % ModelsFair.RACERS.get(Game.isle, "race_horse")), 72))
-	r.add_child(UiKit.label("%s startet ein Tierrennen!" % who, 24, UiKit.INK, UiKit.bold))
+	r.add_child(UiKit.label(Loc.f("%s startet ein Tierrennen!", who), 24, UiKit.INK, UiKit.bold))
 	r.add_child(UiKit.button("Mitrennen!", "ok", UiKit.GREEN, func() -> void:
 		p.queue_free()
 		if _mini and is_instance_valid(_mini):
@@ -1998,15 +2005,15 @@ func _season_news() -> void:
 		return
 	_season_key = key
 	if se.fest:
-		toast("%s! Am Abend gibt es ein Feuerwerk geschenkt." % se.title(), se.icon(), 6.0)
+		toast(Loc.f("%s! Am Abend gibt es ein Feuerwerk geschenkt.", se.title()), se.icon(), 6.0)
 	else:
-		toast("Es ist %s!" % se.title(), se.icon(), 4.5)
+		toast(Loc.f("Es ist %s!", se.title()), se.icon(), 4.5)
 
 
 func _hunt_news(n: int, all: int) -> void:
 	var se := park.season
 	if n < all:
-		toast("%d von %d gefunden!" % [n, all], Season.T[se.now][3])
+		toast(Loc.f("%d von %d gefunden!", [n, all]), Season.T[se.now][3])
 		return
 	var id := "hat%d" % se.hat()
 	if park.crowd.player:
@@ -2016,7 +2023,7 @@ func _hunt_news(n: int, all: int) -> void:
 	Game.earn(600, "prize")
 	Sfx.ui("fanfare")
 	Fx.burst(park, rig.player.pos + Vector3.UP * 1.5, "confetti", 1.2)
-	_guest_said("Theo", "Du hast alle %s gefunden! Dafür gibt es: %s und 600 Münzen für den Park." % [Season.T[se.now][4], Catalog.THINGS[id].name])
+	_guest_said("Theo", Loc.f("Du hast alle %s gefunden! Dafür gibt es: %s und 600 Münzen für den Park.", [Season.T[se.now][4], Catalog.THINGS[id].name]))
 
 
 # --- Verlorenes Kind ------------------------------------------------------------------------------
@@ -2025,8 +2032,8 @@ func _child_lost(f: Family) -> void:
 	_drop_lost()
 	Sfx.ui("hello")
 	var n := f.lost.name
-	Game.theo("Oh nein! %s hat sich verlaufen. Hilfst du suchen?" % n)
-	_lost_card = UiKit.button("%s hat sich verlaufen!" % n, "cry", UiKit.YELLOW, _show_lost, Vector2(330, 62), 20)
+	Game.theo(Loc.f("Oh nein! %s hat sich verlaufen. Hilfst du suchen?", n))
+	_lost_card = UiKit.button(Loc.f("%s hat sich verlaufen!", n), "cry", UiKit.YELLOW, _show_lost, Vector2(330, 62), 20)
 	_lost_card.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
 	_lost_card.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	_lost_card.grow_vertical = Control.GROW_DIRECTION_BEGIN
@@ -2057,19 +2064,19 @@ func _show_lost() -> void:
 func _lost_helped(f: Family) -> void:
 	var n := f.lost.name
 	if f.helper == "player":
-		toast("%s geht mit dir. Der Pfeil zeigt zu den Eltern!" % n, "hand", 5.0)
+		toast(Loc.f("%s geht mit dir. Der Pfeil zeigt zu den Eltern!", n), "hand", 5.0)
 	elif f.helper == "theo":
-		toast("Theo hat %s gefunden und hilft beim Suchen!" % n, "heart", 4.0)
+		toast(Loc.f("Theo hat %s gefunden und hilft beim Suchen!", n), "heart", 4.0)
 	if f.helper != "player":
 		_drop_lost()
 	elif _lost_card:
-		_lost_card.text = "Bring %s zu den Eltern!" % n
+		_lost_card.text = Loc.f("Bring %s zu den Eltern!", n)
 
 
 func _lost_found(f: Family, g: Guest, who: String) -> void:
 	_drop_lost()
 	if who == "":
-		toast("Familie %s hat %s wiedergefunden." % [f.name, g.name], "heart")
+		toast(Loc.f("Familie %s hat %s wiedergefunden.", [f.name, g.name]), "heart")
 		return
 	Sfx.ui("star")
 	if who in ["player", "boss"]:
@@ -2082,11 +2089,11 @@ func _lost_found(f: Family, g: Guest, who: String) -> void:
 			p.feel(25.0, "heart")
 			p.do_emote(4, 2.0)
 			p.receive("lolly")
-		_guest_said("Familie %s" % f.name, "Danke, danke, danke! Hier sind 25 Münzen und ein Lolli für dich!")
+		_guest_said(Loc.f("Familie %s", f.name), "Danke, danke, danke! Hier sind 25 Münzen und ein Lolli für dich!")
 	else:
 		var r := 150 + int(50 * park.director.level())
 		Game.earn(r, "prize")
-		toast("Familie %s ist überglücklich! +%d Münzen" % [f.name, r], "heart", 4.5)
+		toast(Loc.f("Familie %s ist überglücklich! +%d Münzen", [f.name, r]), "heart", 4.5)
 
 
 func _invented(id: String) -> void:
@@ -2105,7 +2112,7 @@ func _invented(id: String) -> void:
 		v.add_child(l)
 	root.add_child(p)
 	UiKit.bounce.call_deferred(p)
-	Game.theo("Erfunden! " + Research.title(id))
+	Game.theo(Loc.t("Erfunden!") + " " + Loc.t(Research.title(id)))
 	var tw := p.create_tween()
 	tw.tween_interval(3.4)
 	tw.tween_property(p, "modulate:a", 0.0, 0.5)
@@ -2193,10 +2200,10 @@ func _solo_game(g: MiniGame, kind: String, what: String, redo: Callable) -> void
 			Game.count_stat("starred")
 		if rig.player:
 			rig.player.money += maxi(1, n / 8)
-			toast("Du bekommst %d Taschengeld!" % maxi(1, n / 8), "coin")
+			toast(Loc.f("Du bekommst %d Taschengeld!", maxi(1, n / 8)), "coin")
 		else:
 			Game.earn(n, "prize")
-			toast("%d Münzen %s für die Parkkasse!" % [n, what], "coin"))
+			toast(Loc.f("%d Münzen %s für die Parkkasse!", [n, what]), "coin"))
 	_mini.again.connect(func() -> void:
 		var old := _mini
 		old.queue_free()
@@ -2299,7 +2306,7 @@ func _go_home() -> void:
 			keep += int(Game.bag[k])
 	if rig.player:
 		keep += int(rig.player.hat >= 0) + int(Catalog.THINGS.get(rig.player.held, {}).get("kind", "") == "toy")
-	_dialog("Nach Hause gehen?\n%s" % ("Du nimmst %d Andenken mit in dein Zimmer." % keep if keep > 0 else "Dein Rucksack ist noch leer. Gewinne oder kaufe etwas!"), "home", "Ab nach Hause", func() -> void:
+	_dialog(Loc.f("Nach Hause gehen?\n%s", (Loc.f("Du nimmst %d Andenken mit in dein Zimmer.", keep) if keep > 0 else "Dein Rucksack ist noch leer. Gewinne oder kaufe etwas!")), "home", "Ab nach Hause", func() -> void:
 		if rig.player:
 			rig.player.stow()
 			rig.player.take_off_hat()
@@ -2307,7 +2314,7 @@ func _go_home() -> void:
 		Sfx.ui("fanfare" if n > 0 else "pop")
 		open_book("room")
 		if n > 0:
-			toast("%d Andenken stehen jetzt in deinem Zimmer!" % n, "home", 5.0)
+			toast(Loc.f("%d Andenken stehen jetzt in deinem Zimmer!", n), "home", 5.0)
 		Game.save_game(), true)
 
 
@@ -2319,7 +2326,7 @@ func _thing_card(id: String, n: int, big: int, dim := false) -> PanelContainer:
 	pic.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	pic.modulate = Color(0.3, 0.25, 0.45, 0.22) if dim else Color.WHITE
 	cv.add_child(pic)
-	var l := UiKit.label(("%s  x%d" % [Catalog.THINGS[id].name, n]) if n > 1 else str(Catalog.THINGS[id].name), 15, UiKit.SOFT if dim else UiKit.INK, UiKit.bold)
+	var l := UiKit.label((Loc.f("%s  x%d", [Catalog.THINGS[id].name, n])) if n > 1 else str(Catalog.THINGS[id].name), 15, UiKit.SOFT if dim else UiKit.INK, UiKit.bold)
 	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	cv.add_child(l)
 	return c
@@ -2373,7 +2380,7 @@ func _bag_page(v: VBoxContainer) -> void:
 	var foot := UiKit.row(12)
 	foot.alignment = BoxContainer.ALIGNMENT_CENTER
 	v.add_child(foot)
-	foot.add_child(UiKit.label("%d von %d Plätzen" % [Game.bag_count(), Game.BAG_MAX], 19, UiKit.SOFT))
+	foot.add_child(UiKit.label(Loc.f("%d von %d Plätzen", [Game.bag_count(), Game.BAG_MAX]), 19, UiKit.SOFT))
 	foot.add_child(UiKit.button("Alles nach Hause bringen", "home", UiKit.YELLOW, _go_home, Vector2(290, 56), 19))
 
 
@@ -2397,7 +2404,7 @@ func _room_page(v: VBoxContainer) -> void:
 		c.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		g.add_child(c)
 	v.add_child(UiKit.scroll(shelf, _book_room()))
-	var l := UiKit.label("Mein Zimmer: %d von %d verschiedenen Andenken" % [got, all], 21)
+	var l := UiKit.label(Loc.f("Mein Zimmer: %d von %d verschiedenen Andenken", [got, all]), 21)
 	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	v.add_child(l)
 
@@ -2431,7 +2438,7 @@ func _photo() -> void:
 	var f := flash.create_tween()
 	f.tween_property(flash, "color:a", 0.0, 0.5)
 	f.tween_callback(flash.queue_free)
-	var p := _polaroid(ImageTexture.create_from_image(img), 300, "Mein Foto Nr. %d" % int(Game.stats.photos))
+	var p := _polaroid(ImageTexture.create_from_image(img), 300, Loc.f("Mein Foto Nr. %d", int(Game.stats.photos)))
 	p.set_anchors_preset(Control.PRESET_CENTER)
 	p.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	p.grow_vertical = Control.GROW_DIRECTION_BOTH
@@ -2523,7 +2530,7 @@ func open_book(tab: String) -> void:
 			sc.add_child(g)
 			v.add_child(sc)
 			sc.custom_minimum_size = Vector2(0, minf(g.get_combined_minimum_size().y, root.size.y - (252.0 if root.size.x > 900.0 else 380.0)))
-			var l := UiKit.label("%d von %d Stempeln. Besuche Bahnen und Buden selbst!" % [Game.stamps.size(), n], 20)
+			var l := UiKit.label(Loc.f("%d von %d Stempeln. Besuche Bahnen und Buden selbst!", [Game.stamps.size(), n]), 20)
 			l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 			v.add_child(l)
 		"photos":
@@ -2560,18 +2567,18 @@ func playing() -> bool:
 func _refresh_rank() -> void:
 	_rank_bar.visible = park.rank.on()
 	_rank_bar.value = park.rank.points / park.rank.need()
-	_rank_bar.tooltip_text = "Rang %d: %s" % [park.rank.level, park.rank.title()]
+	_rank_bar.tooltip_text = Loc.f("Rang %d: %s", [park.rank.level, park.rank.title()])
 
 
 func _refresh_day() -> void:
 	var d := park.director
 	if Game.mode == "tour" and park.tour:
-		_day_text.text = "%d von 3" % park.tour.stars
+		_day_text.text = Loc.f("%d von 3", park.tour.stars)
 		UiKit.put(_day_icon, "star", UiKit.GOLD)
 		_day_bar.value = park.tour.share()
 		_day_bar.add_theme_stylebox_override("fill", UiKit.box(UiKit.YELLOW, 8, 0, false))
 		return
-	_day_text.text = "Tag %d" % d.day_no
+	_day_text.text = Loc.f("Tag %d", d.day_no)
 	UiKit.put(_day_icon, {"sun": "sun", "snow": "winter"}.get(d.weather, d.weather), UiKit.GOLD)
 	_day_bar.value = 1.0 if d.medal >= 3 else clampf(float(d.goal_progress()) / maxf(1.0, float(d.goal_need())), 0.0, 1.0)
 	_day_bar.add_theme_stylebox_override("fill", UiKit.box([Color("fff3d6"), Color("d98a4a"), Color("d5dbe6"), UiKit.YELLOW][d.medal], 8, 0, false))
@@ -2732,6 +2739,11 @@ func open_menu() -> void:
 	fb.offset_top = 12
 	fb.offset_bottom = 70
 	_menu.add_child(fb)
+	if Loc.have().size() > 1:
+		var lb := lang_button(Vector2(150, 50), 20)
+		lb.set_anchors_preset(Control.PRESET_TOP_LEFT)
+		lb.position = Vector2(14, 14)
+		_menu.add_child(lb)
 
 
 ## Was gerade spielt, mit Knopf fürs nächste Lied.
@@ -2769,6 +2781,7 @@ func open_settings() -> void:
 	_settings.add_child(p)
 	var v := UiKit.col(12)
 	p.add_child(v)
+	_lang_row(v)
 	_loud(v, "Musik", "music", func() -> int: return Sfx.music, Sfx.set_music)
 	_song_row(v)
 	_loud(v, "Geräusche", "sound", func() -> int: return Sfx.sound, Sfx.set_sound)
@@ -2826,7 +2839,7 @@ func open_settings() -> void:
 			park.season.choose(s)
 			_settings.queue_free()
 			_settings = null
-			open_settings(), Vector2(76, 60), 20, "Jahreszeiten wechseln von selbst" if s == "" else "Immer " + Season.T[s][0])
+			open_settings(), Vector2(76, 60), 20, "Jahreszeiten wechseln von selbst" if s == "" else Loc.f("Immer %s", Season.T[s][0]))
 		rs.add_child(sb)
 	var r2 := UiKit.row(10)
 	r2.alignment = BoxContainer.ALIGNMENT_CENTER
@@ -2892,6 +2905,44 @@ func _look_row(v: VBoxContainer) -> void:
 	v.add_child(r)
 	what.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	v.add_child(what)
+
+
+## Sprache: Jede steht in ihrer eigenen Schrift da. Nach dem Wechsel baut sich alles neu auf, der Park läuft dort weiter, wo er war.
+func _lang_row(v: VBoxContainer) -> void:
+	var r := UiKit.row(12)
+	r.add_child(UiKit.icon("globe", 40))
+	var l := UiKit.label("Sprache", 23)
+	l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	r.add_child(l)
+	r.add_child(lang_button(Vector2(170, 52), 21))
+	v.add_child(r)
+
+
+func lang_button(size: Vector2, font: int) -> Button:
+	var b := UiKit.button(Loc.ALL[Loc.lang], "", UiKit.PAPER, func() -> void:
+		close_settings()
+		var v := saves.page("Sprache", 420)
+		for k: String in Loc.have():
+			var o := UiKit.button(Loc.ALL[k], "check" if k == Loc.lang else "", UiKit.GREEN if k == Loc.lang else UiKit.PAPER, set_lang.bind(k), Vector2(420, 60), 23)
+			o.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+			v.add_child(o), size, font, "Sprache wechseln")
+	b.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+	return b
+
+
+func set_lang(k: String) -> void:
+	saves.close()
+	if k == Loc.lang:
+		return
+	Sfx.hush()
+	var on := _menu == null and Game.mode != "visit"
+	if on:
+		Game.save_game()
+	Loc.use(k)
+	if on and Game.mode != "tour":
+		wants_load.emit()
+	else:
+		wants_menu.emit()
 
 
 ## Lautstärke in vier Stufen: aus, leise, mittel, laut.

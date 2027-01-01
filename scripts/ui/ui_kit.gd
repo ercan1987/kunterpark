@@ -290,7 +290,7 @@ static func num(n: int) -> String:
 	var s := str(absi(n))
 	var o := ""
 	while s.length() > 3:
-		o = "." + s.right(3) + o
+		o = Loc.sep() + s.right(3) + o
 		s = s.left(-3)
 	return ("-" if n < 0 else "") + s + o
 

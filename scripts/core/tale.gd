@@ -187,8 +187,8 @@ static func task_text() -> String:
 	if t.is_empty():
 		return ""
 	if t.k == "crowd":
-		return "Wette: %d Gäste und %d %% Laune" % [t.n, t.mood]
-	return "%s: %d von %d" % [t.name, got(), t.n]
+		return Loc.f("Wette: %d Gäste und %d %% Laune", [t.n, t.mood])
+	return Loc.f("%s: %d von %d", [t.name, got(), t.n])
 
 
 ## Kapitel: 0 noch zu, 1 läuft, 2 geschafft

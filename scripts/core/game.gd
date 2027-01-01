@@ -299,7 +299,7 @@ func stamp(id: String) -> void:
 		return
 	stamps[id] = true
 	did.emit("stamp", 1)
-	toast.emit("Neuer Stempel: %s" % Catalog.item(id).name, "stamp")
+	toast.emit(Loc.f("Neuer Stempel: %s", Catalog.item(id).name), "stamp")
 	Sfx.ui("star")
 
 
@@ -336,11 +336,11 @@ func speak(text: String, pitch := 1.15) -> void:
 	if not voice:
 		return
 	if _voice_id == "":
-		var v := DisplayServer.tts_get_voices_for_language("de")
+		var v := DisplayServer.tts_get_voices_for_language(Loc.lang)
 		if v.is_empty():
 			return
 		_voice_id = v[0]
-	DisplayServer.tts_speak(text, _voice_id, 80, clampf(pitch, 0.5, 2.0), 1.0)
+	DisplayServer.tts_speak(Loc.t(text), _voice_id, 80, clampf(pitch, 0.5, 2.0), 1.0)
 
 
 # --- Speichern ---------------------------------------------------------------

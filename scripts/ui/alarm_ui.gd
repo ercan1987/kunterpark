@@ -49,7 +49,7 @@ func issues() -> Array:
 		out.push_back([n, c, text, at, key, words])
 	var f := p.crowd.lost
 	if f and f.lost:
-		add.call(1, UiKit.PINK, "%s hat sich verlaufen" % f.lost.name, f.lost, "lost", "verlaufen kind verloren suchen")
+		add.call(1, UiKit.PINK, Loc.f("%s hat sich verlaufen", f.lost.name), f.lost, "lost", "verlaufen kind verloren suchen")
 	var broken := []
 	var alone := []
 	var dirty := []
@@ -63,14 +63,14 @@ func issues() -> Array:
 		elif b is Shop and (b as Shop).shut_reason() == "dirty":
 			dirty.push_back(b)
 	if not broken.is_empty():
-		add.call(broken.size(), UiKit.PINK, "%s ist kaputt" % broken[0].title() if broken.size() == 1 else "Kaputte Bahnen und Buden", broken[0], "broken", "kaputt defekt reparieren")
+		add.call(broken.size(), UiKit.PINK, Loc.f("%s ist kaputt", broken[0].title()) if broken.size() == 1 else "Kaputte Bahnen und Buden", broken[0], "broken", "kaputt defekt reparieren")
 	if not alone.is_empty():
-		add.call(alone.size(), UiKit.ORANGE, "%s hat keinen Weg" % alone[0].title() if alone.size() == 1 else "Bauten ohne Weg", alone[0], "alone", "weg fehlt eingang")
+		add.call(alone.size(), UiKit.ORANGE, Loc.f("%s hat keinen Weg", alone[0].title()) if alone.size() == 1 else "Bauten ohne Weg", alone[0], "alone", "weg fehlt eingang")
 	var bad := p.rascals.list
 	if not bad.is_empty():
 		add.call(bad.size(), UiKit.PLUM, "Ein Frechdachs treibt Unfug" if bad.size() == 1 else "Frechdachse treiben Unfug", bad[0], "rascal", "frechdachs dieb ruepel klauen")
 	if not dirty.is_empty():
-		add.call(dirty.size(), Color("7a4a2b"), "%s ist zu schmutzig" % dirty[0].title() if dirty.size() == 1 else "Buden sind zu schmutzig", dirty[0], "dirty", "schmutzig putzen")
+		add.call(dirty.size(), Color("7a4a2b"), Loc.f("%s ist zu schmutzig", dirty[0].title()) if dirty.size() == 1 else "Buden sind zu schmutzig", dirty[0], "dirty", "schmutzig putzen")
 	var heaps := p.litter.size()
 	if heaps >= 8:
 		add.call(heaps, Color("7a4a2b"), "Müllhaufen auf den Wegen", p.crowd._dirtiest(), "trash", "muell abfall schmutz dreck")
@@ -111,7 +111,7 @@ func _draw() -> void:
 	var l := issues()
 	var seen := {}
 	var room := 5 - mini(3, top.get_child_count())
-	_head.text = "Was ist los?" if not _shut else "Was ist los?   %d" % (l.size() + top.get_child_count())
+	_head.text = "Was ist los?" if not _shut else Loc.f("Was ist los?   %d", (l.size() + top.get_child_count()))
 	top.visible = not _shut
 	box.visible = not _shut
 	for e: Array in l.slice(0, room):

@@ -75,7 +75,7 @@ func open() -> void:
 	l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	r.add_child(l)
-	Game.speak("%s %s" % [i.title, tr.text()])
+	Game.speak(Loc.f("%s %s", [i.title, tr.text()]))
 	var box: BoxContainer = UiKit.row(12) if wide else UiKit.col(8)
 	box.alignment = BoxContainer.ALIGNMENT_CENTER
 	v.add_child(box)

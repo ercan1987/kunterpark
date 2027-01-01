@@ -113,10 +113,10 @@ func _detail(v: VBoxContainer) -> void:
 			r.add_child(p)
 	if done >= 0 and not Game.free_mode():
 		r.add_child(UiKit.icon("star", 30))
-		r.add_child(UiKit.label("%d von %d Aufgaben" % [mini(done, all), all], 19, UiKit.SOFT))
+		r.add_child(UiKit.label(Loc.f("%d von %d Aufgaben", [mini(done, all), all]), 19, UiKit.SOFT))
 		if _pick != Game.isle:
 			r.add_child(UiKit.icon("mail", 30))
-			r.add_child(UiKit.label("+%s am Tag" % UiKit.num(int(Game.away[_pick].get("income", 0))), 19, UiKit.SOFT))
+			r.add_child(UiKit.label(Loc.f("+%s am Tag", UiKit.num(int(Game.away[_pick].get("income", 0)))), 19, UiKit.SOFT))
 	var b := UiKit.row(12)
 	b.alignment = BoxContainer.ALIGNMENT_CENTER
 	v.add_child(b)
@@ -126,14 +126,14 @@ func _detail(v: VBoxContainer) -> void:
 		b.add_child(UiKit.button("Abtauchen" if _pick == "deep" else "Ab in die Urzeit" if _pick == "dino" else "Süßes oder Saures!" if _pick == "spuk" else "Ab zum Weihnachtsmann" if _pick == "xmas" else "Hinfahren", "boat", UiKit.GREEN, _go, Vector2(260, 64), 24))
 	elif Game.stars < int(t.stars) and not Game.free_mode():
 		b.add_child(UiKit.icon("lock", 34))
-		b.add_child(UiKit.label("Ab %d Sternen (du hast %d)" % [t.stars, Game.stars], 21, UiKit.SOFT))
+		b.add_child(UiKit.label(Loc.f("Ab %d Sternen (du hast %d)", [t.stars, Game.stars]), 21, UiKit.SOFT))
 	else:
-		b.add_child(UiKit.button("Entdecken" + ("" if Game.free_mode() else "   %s" % UiKit.num(t.cost)), "boat", UiKit.YELLOW if Game.can_pay(t.cost) else UiKit.GREY, func() -> void:
+		b.add_child(UiKit.button(Loc.t("Entdecken") + ("" if Game.free_mode() else Loc.f("   %s", UiKit.num(t.cost))), "boat", UiKit.YELLOW if Game.can_pay(t.cost) else UiKit.GREY, func() -> void:
 			if Game.can_pay(t.cost):
 				_go()
 			else:
 				Sfx.ui("error")
-				hud.toast("Die Überfahrt kostet %s Münzen. Fleißig sparen!" % UiKit.num(t.cost), "money"), Vector2(330, 64), 24))
+				hud.toast(Loc.f("Die Überfahrt kostet %s Münzen. Fleißig sparen!", UiKit.num(t.cost)), "money"), Vector2(330, 64), 24))
 	b.add_child(UiKit.button("Schließen", "", UiKit.PAPER, hud.saves.close, Vector2(170, 64), 20))
 
 
@@ -155,7 +155,7 @@ func _go() -> void:
 func arrive() -> void:
 	Game.away.erase("")
 	var t: Dictionary = Isles.T[Game.isle]
-	var v := hud.saves.page("Willkommen auf der %s!" % t.name, 600)
+	var v := hud.saves.page(Loc.f("Willkommen auf der %s!", t.name), 600)
 	var i := UiKit.pic(Catalog.icon(t.icon), 120)
 	i.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	v.add_child(i)

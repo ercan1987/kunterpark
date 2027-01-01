@@ -83,7 +83,7 @@ func tick(dt: float) -> void:
 			stage.call_in(w)
 			if hud.rig.mode == CamRig.ORBIT:
 				Sfx.ui("bell", 0.7)
-		_say("%s möchte mit dir reden" % Tale.WHO[w][0], "talk", start)
+		_say(Loc.f("%s möchte mit dir reden", Tale.WHO[w][0]), "talk", start)
 
 
 func _say(text: String, icon := "", cb := Callable()) -> void:
@@ -139,7 +139,7 @@ func _solved(text: String) -> void:
 	stage.clear()
 	_wait = 2.0
 	Sfx.ui("fanfare")
-	hud.toast(text + " Schau mal ans Tor.", "star", 4.0)
+	hud.toast(Loc.f("%s Schau mal ans Tor.", text), "star", 4.0)
 	Game.save_game()
 
 
@@ -149,7 +149,7 @@ func _help() -> void:
 	if t.is_empty():
 		return
 	if t.k == "crowd":
-		hud.toast("Gerade: %d Gäste und %d %% Laune. Neue Bahnen locken Gäste, Sauberkeit macht froh." % [Game.guests, int(Game.happiness)], "smile", 5.0)
+		hud.toast(Loc.f("Gerade: %d Gäste und %d %% Laune. Neue Bahnen locken Gäste, Sauberkeit macht froh.", [Game.guests, int(Game.happiness)]), "smile", 5.0)
 	elif not stage.things.is_empty():
 		var m: MeshInstance3D = stage.things.pick_random()
 		hud.rig.follow = null
@@ -252,14 +252,14 @@ func play(b: Dictionary, again := false, after := Callable()) -> void:
 func _chapter_done(ch: int) -> void:
 	var pay := END_COINS if ch == Tale.FINALE else Tale.REWARD * (ch + 1)
 	Game.earn(pay)
-	hud._on_mission_done("Kapitel %d: %s" % [ch + 1, Tale.CHAPTERS[ch][0]], pay)
+	hud._on_mission_done(Loc.f("Kapitel %d: %s", [ch + 1, Tale.CHAPTERS[ch][0]]), pay)
 	if ch == Tale.FINALE:
 		Game.unlocked.emit(["lantern"])
 		hud.say("Die Lachlaterne brennt! Jetzt kommen noch mehr Gäste. Und du kannst kleine Laternen in deinem Park aufstellen.")
 	elif ch > Tale.FINALE:
 		hud.say(["Olli ist jetzt dein Freund. Hör mal, die Singmuschel singt wieder!", "Rumpel ist jetzt dein Freund. Wenn der Vulkan Miep macht, meint er euch zwei!", "Hui ist jetzt deine Freundin. Und durchsichtig wird sie nur noch beim Verstecken!", "Knopf ist jetzt dein Freund. Und sein Stern leuchtet ganz oben auf dem Baum!"][ch - Tale.FINALE - 1])
 	elif ch >= 6:
-		hud.say("Du hast einen Lichtsplitter! %s" % ("Das war der letzte. Ab nach Hause, zur Heimatinsel!" if Tale.shards() == 4 else "Jetzt sind es %d von 4." % Tale.shards()))
+		hud.say(Loc.f("Du hast einen Lichtsplitter! %s", ("Das war der letzte. Ab nach Hause, zur Heimatinsel!" if Tale.shards() == 4 else Loc.f("Jetzt sind es %d von 4.", Tale.shards()))))
 
 
 func _set_cast(id: String) -> void:
@@ -696,14 +696,14 @@ func _title(ch: int) -> void:
 	v.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	v.grow_vertical = Control.GROW_DIRECTION_BOTH
 	v.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	for e: Array in [["Kapitel %d" % (ch + 1), 28, Color("ffd97a")], [Tale.CHAPTERS[ch][0], 52 if hud.root.size.x > 900.0 else 40, Color.WHITE]]:
+	for e: Array in [[Loc.f("Kapitel %d", (ch + 1)), 28, Color("ffd97a")], [Tale.CHAPTERS[ch][0], 52 if hud.root.size.x > 900.0 else 40, Color.WHITE]]:
 		var l := UiKit.label(e[0], e[1], e[2], UiKit.bold)
 		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		v.add_child(l)
 	_ui.add_child(v)
 	v.modulate.a = 0.0
 	Sfx.ui("page")
-	Game.speak("Kapitel %d. %s" % [ch + 1, Tale.CHAPTERS[ch][0]])
+	Game.speak(Loc.f("Kapitel %d. %s", [ch + 1, Tale.CHAPTERS[ch][0]]))
 	var t := v.create_tween()
 	t.tween_property(v, "modulate:a", 1.0, 0.3)
 	t.tween_interval(1.5)
@@ -726,11 +726,11 @@ func line_now() -> String:
 	if b.is_empty():
 		return "Die Laterne lacht wieder!" if Tale.lit() and Game.isle == "home" else "Hier ist alles erzählt."
 	if Tale.due():
-		return "%s wartet am Tor!" % Tale.WHO[b.who][0]
+		return Loc.f("%s wartet am Tor!", Tale.WHO[b.who][0])
 	if Game.mission >= int(b.at):
-		return "Lichtsplitter: %d von 4. Fahr zu den anderen Inseln!" % Tale.shards()
+		return Loc.f("Lichtsplitter: %d von 4. Fahr zu den anderen Inseln!", Tale.shards())
 	var n := int(b.at) - Game.mission
-	return "Noch %s, dann geht es weiter." % ("eine Aufgabe" if n == 1 else "%d Aufgaben" % n)
+	return Loc.f("Noch %s, dann geht es weiter.", ("eine Aufgabe" if n == 1 else Loc.f("%d Aufgaben", n)))
 
 
 func open_book() -> void:
@@ -782,7 +782,7 @@ func _chapter(ch: int, w: float) -> Control:
 	p.custom_minimum_size = Vector2(w - 16.0, (w - 16.0) * 0.56)
 	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	c.add_child(p)
-	var l := UiKit.label("%d. %s" % [ch + 1, Tale.CHAPTERS[ch][0] if st > 0 else "Noch ein Geheimnis"], 17, UiKit.INK if st > 0 else UiKit.SOFT, UiKit.bold)
+	var l := UiKit.label(Loc.f("%d. %s", [ch + 1, Tale.CHAPTERS[ch][0] if st > 0 else "Noch ein Geheimnis"]), 17, UiKit.INK if st > 0 else UiKit.SOFT, UiKit.bold)
 	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	c.add_child(l)
@@ -803,7 +803,7 @@ func _open_chapter(ch: int) -> void:
 			if b.ch != ch or Tale.at(isle) <= i:
 				continue
 			n += 1
-			var k := UiKit.button("Teil %d ansehen" % n, "play", UiKit.YELLOW, func() -> void: play(b, true), Vector2(340, 58), 21)
+			var k := UiKit.button(Loc.f("Teil %d ansehen", n), "play", UiKit.YELLOW, func() -> void: play(b, true), Vector2(340, 58), 21)
 			k.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 			v.add_child(k)
 	var back := UiKit.button("Zurück", "", UiKit.PAPER, open_book, Vector2(180, 54), 19)

@@ -19,6 +19,7 @@ func _ready() -> void:
 	var job := next
 	next = {}
 	if _first:
+		Loc.start()
 		Look.start()
 		Pc.start()
 	Look.settle()
@@ -178,7 +179,7 @@ func _fetch(isle: String, job: Dictionary) -> void:
 	var i := UiKit.icon(Isles.T[isle].icon, 92)
 	i.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	v.add_child(i)
-	var t := UiKit.label("Koffer packen für die %s …" % Isles.T[isle].name, 25, UiKit.INK, UiKit.bold)
+	var t := UiKit.label(Loc.f("Koffer packen für die %s …", Isles.T[isle].name), 25, UiKit.INK, UiKit.bold)
 	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	v.add_child(t)
 	Lands.fetch(isle, func(ok: bool) -> void:
@@ -248,7 +249,7 @@ func _unpack() -> void:
 	park.rank.gifts += p.cards
 	park.rank.level += p.cards
 	hud.tour.remind()
-	hud.toast("Von der Reise mitgebracht: %s Münzen%s" % [UiKit.num(p.coins), " und ein Geschenk" if p.cards == 1 else " und %d Geschenke" % p.cards if p.cards > 1 else ""], "ship", 6.0)
+	hud.toast(Loc.f("Von der Reise mitgebracht: %s Münzen%s", [UiKit.num(p.coins), " und ein Geschenk" if p.cards == 1 else Loc.f(" und %d Geschenke", p.cards) if p.cards > 1 else ""]), "ship", 6.0)
 
 
 func _menu() -> void:

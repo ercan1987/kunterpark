@@ -402,7 +402,7 @@ func _step_ducks(dt: float) -> void:
 			_streak = 0 if bad else _streak + 1
 			var n: int = _catch.pts if bad else int(_catch.pts) + mini(2, _streak / 3)
 			_score = maxi(0, _score + n)
-			_pop(_hook + Vector2(0, -10), "Autsch! -4" if bad else "+%d%s" % [n, "  Serie!" if _streak >= 3 else ""], Color("e2455a") if bad else Color("e8890c") if _catch.gold else UiKit.PINK)
+			_pop(_hook + Vector2(0, -10), "Autsch! -4" if bad else Loc.f("+%d%s", [n, "  Serie!" if _streak >= 3 else ""]), Color("e2455a") if bad else Color("e8890c") if _catch.gold else UiKit.PINK)
 			if _catch.gold:
 				_party(_hook, 18)
 			_caught.push_back({"t": 0.0, "from": _hook, "gold": _catch.gold})
@@ -412,7 +412,7 @@ func _step_ducks(dt: float) -> void:
 		c.t = minf(1.0, c.t + dt * 1.8)
 	if _left <= 0.0 and _catch.is_empty():
 		var need := [22, 40, 60].map(func(n: int) -> int: return int(n * (1.0 + (lv - 1) * 0.05)))
-		_finish(int(_score >= need[0]) + int(_score >= need[1]) + int(_score >= need[2]), "%d Punkte geangelt!" % _score)
+		_finish(int(_score >= need[0]) + int(_score >= need[1]) + int(_score >= need[2]), Loc.f("%d Punkte geangelt!", _score))
 
 
 func _draw_ducks() -> void:
@@ -544,7 +544,7 @@ func _step_cans(dt: float) -> void:
 			else:
 				_finish(3, "Alle Dosen abgeräumt!")
 		elif _balls <= 0 and _next_t > 1.0:
-			_finish(int(_score >= 7) + int(_score >= 11), "%d Dosen umgeworfen!" % _score)
+			_finish(int(_score >= 7) + int(_score >= 11), Loc.f("%d Dosen umgeworfen!", _score))
 
 
 func _topple(c: Dictionary, v: Vector2) -> void:
@@ -618,7 +618,7 @@ func _draw_cans() -> void:
 		_pic("ball", home.lerp(_ball.to, f) - Vector2(0, sin(f * PI) * 70.0), lerpf(66, 36, f))
 	for i in _balls:
 		_pic("ball", Vector2(74 + i * 40, 552), 34)
-	_text(Vector2(790, 552), "%d Dosen" % _score, 30)
+	_text(Vector2(790, 552), Loc.f("%d Dosen", _score), 30)
 
 
 # --- 3. Glücksrad ---------------------------------------------------------------------------
@@ -737,7 +737,7 @@ func _step_strong(dt: float) -> void:
 			_pop(Vector2(300, 440), STRENGTH[mini(5, int(_last * 5.0))] + "!", UiKit.PINK)
 			if _tries <= 0:
 				_score = int(_total * 100.0)
-				_finish(int(_total >= 2.1) + int(_total >= 2.6) + int(_total >= 2.94), "Zusammen %d von 300 Punkten!" % _score)
+				_finish(int(_total >= 2.1) + int(_total >= 2.6) + int(_total >= 2.94), Loc.f("Zusammen %d von 300 Punkten!", _score))
 
 
 func _draw_strong() -> void:
@@ -808,6 +808,7 @@ func _oval(p: Vector2, r: Vector2, c: Color) -> void:
 
 
 func _text(p: Vector2, s: String, fs: int, c := UiKit.INK) -> void:
+	s = Loc.t(s)
 	var w := UiKit.bold.get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
 	draw_string(UiKit.bold, p - Vector2(w * 0.5, -fs * 0.35), s, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, c)
 
@@ -865,7 +866,7 @@ func _draw() -> void:
 			var s := 230.0 + sin(_t * 3.0) * 8.0
 			_oval(Vector2(450, 270), Vector2(150, 122), Color("ffe9a8"))
 			draw_texture_rect(Catalog.thing_pic(_choice[0]), Rect2(Vector2(450, 268) - Vector2(s, s) * 0.5, Vector2(s, s)), false)
-			_text(Vector2(450, 420), "%s kommt in deinen Rucksack" % Catalog.THINGS[_choice[0]].name, 28)
+			_text(Vector2(450, 420), Loc.f("%s kommt in deinen Rucksack", Catalog.THINGS[_choice[0]].name), 28)
 		else:
 			_pic("coin", Vector2(450, 270), 190)
 	for p: Dictionary in _pops:

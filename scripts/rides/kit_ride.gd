@@ -75,7 +75,7 @@ func _build() -> void:
 				_seats(c)
 		"cups":
 			whirls = true
-			steer = "Links oder rechts drücken: %s drehen" % ("die Dose" if id == "cookietin" else "den Kessel")
+			steer = Loc.f("Links oder rechts drücken: %s drehen", ("die Dose" if id == "cookietin" else "den Kessel"))
 			_hub = _node(Vector3(0, 0.08, -1.0))
 			part(id + "_disc", _hub)
 			_mid = _node(Vector3(0, 0.22, 0), _hub)

@@ -669,7 +669,7 @@ func update_low(co: Coaster, pay := false) -> void:
 		if n > 0:
 			Game.earn(back)
 			Game.earned -= back
-			Game.toast.emit("%s Platz gemacht. Du bekommst %d Münzen zurück." % ["Eine Deko hat" if n == 1 else "%d Dekos haben" % n, back], "forest")
+			Game.toast.emit(Loc.f("%s Platz gemacht. Du bekommst %d Münzen zurück.", ["Eine Deko hat" if n == 1 else Loc.f("%d Dekos haben", n), back]), "forest")
 		var own := co.cells()
 		for c: Vector2i in co.track.low_cells():
 			if not own.has(c):
@@ -914,7 +914,7 @@ func _process(dt: float) -> void:
 		meter[2] += 1
 		var ms: int = Time.get_ticks_msec() - meter[3]
 		if ms > 4000:
-			print("MESSEN Gäste %d: Leute %.1f ms, Zeichnen %.1f ms, %.1f Bilder je Sekunde, Grafikstufe %d" % [crowd.list.size(), meter[0] / 1000.0 / meter[2], meter[1] / 1000.0 / meter[2], meter[2] * 1000.0 / ms, Look.level])
+			print(Loc.f("MESSEN Gäste %d: Leute %.1f ms, Zeichnen %.1f ms, %.1f Bilder je Sekunde, Grafikstufe %d", [crowd.list.size(), meter[0] / 1000.0 / meter[2], meter[1] / 1000.0 / meter[2], meter[2] * 1000.0 / ms, Look.level]))
 			meter = [0, 0, 0, Time.get_ticks_msec()]
 	staff.draw()
 	rascals.draw()

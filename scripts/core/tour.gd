@@ -260,7 +260,7 @@ static func forbids(id: String) -> String:
 		for k: String in now.only[cat]:
 			ok = ok or k == id or k.begins_with("group:") and str(d.get("group", "")) == k.substr(6)
 		if not ok:
-			return "In diesem Park gibt es keine Helfer. Pack selbst an!" if cat == "staff" else "%s passt nicht zur Aufgabe in diesem Park." % d.name
+			return "In diesem Park gibt es keine Helfer. Pack selbst an!" if cat == "staff" else Loc.f("%s passt nicht zur Aufgabe in diesem Park.", d.name)
 	return ""
 
 

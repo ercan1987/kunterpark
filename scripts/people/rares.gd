@@ -99,4 +99,4 @@ static func spot(g: Guest) -> String:
 	if g.rare == "schlapp" and g.park.league.on:
 		g.park.league.spy = 0.08
 		return "Spion erwischt! Der Gegner verliert 8 % seiner Punkte."
-	return "%s ist jetzt in deinem Album! +500 Münzen" % g.name if first else "%s freut sich, dich wiederzusehen! +150 Münzen" % g.name
+	return Loc.f("%s ist jetzt in deinem Album! +500 Münzen", g.name) if first else Loc.f("%s freut sich, dich wiederzusehen! +150 Münzen", g.name)

@@ -130,6 +130,7 @@ func _booth(ci: RID, r: Rect2) -> void:
 	if title == "":
 		return
 	var fnt: Font = UiKit.bold
+	var title := Loc.t(self.title)
 	var fs := 27
 	var room := r.size.x - 150.0
 	while fs > 15 and fnt.get_string_size(title, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x > room:

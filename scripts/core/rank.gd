@@ -133,11 +133,11 @@ func coins() -> int:
 
 func text(k: String, n: int) -> String:
 	if k == "rain":
-		return CARDS.rain[2] % UiKit.num(coins())
+		return Loc.f(CARDS.rain[2], UiKit.num(coins()))
 	var fx: Dictionary = CARDS[k][3]
 	var v: float = fx.values()[0]
 	var t: String = CARDS[k][2]
-	return t % int(round(absf(_f(v, n) - 1.0) * 100.0)) if "%d" in t else t
+	return Loc.f(t, int(round(absf(_f(v, n) - 1.0) * 100.0))) if "%d" in t else t
 
 
 func take(k: String) -> void:

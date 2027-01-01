@@ -109,7 +109,7 @@ var _redraw := func() -> void: pass
 
 func _pay_text() -> String:
 	var d := park.director
-	return "Bronze bringt %s, Silber %s und Gold %s Münzen." % [UiKit.num(d.medal_pay(0)), UiKit.num(d.medal_pay(1)), UiKit.num(d.medal_pay(2))]
+	return Loc.f("Bronze bringt %s, Silber %s und Gold %s Münzen.", [UiKit.num(d.medal_pay(0)), UiKit.num(d.medal_pay(1)), UiKit.num(d.medal_pay(2))])
 
 
 func open() -> void:
@@ -123,22 +123,22 @@ func open() -> void:
 		hud._close_day()
 		open()
 	var d := park.director
-	var v := hud._day_window("Tag %d" % d.day_no)
+	var v := hud._day_window(Loc.f("Tag %d", d.day_no))
 	var se := park.season
-	var sl := "%s. Bald beginnt eine neue Jahreszeit!" % se.title()
+	var sl := Loc.f("%s. Bald beginnt eine neue Jahreszeit!", se.title())
 	if se.fest:
-		sl = "%s! Im Park sind %s versteckt. Such sie als Besucher." % [se.title(), Season.T[se.now][4]]
+		sl = Loc.f("%s! Im Park sind %s versteckt. Such sie als Besucher.", [se.title(), Season.T[se.now][4]])
 	elif Isles.now().season != "" or se.fix != "" or se.days_to_fest() == 1:
-		sl = "%s. %s ist %s." % [se.title(), Season.T[se.now][2], "morgen" if se.days_to_fest() == 1 else "in 2 Tagen"]
+		sl = Loc.f("%s. %s ist %s.", [se.title(), Season.T[se.now][2], "morgen" if se.days_to_fest() == 1 else "in 2 Tagen"])
 	hud._line(v, se.icon(), sl)
-	hud._line(v, "medal", ("Such dir ein Ziel aus!" if d.medal == 0 and d.t < Director.DAY * 0.3 else "Dein Ziel heute") + " " + _pay_text())
+	hud._line(v, "medal", Loc.t("Such dir ein Ziel aus!" if d.medal == 0 and d.t < Director.DAY * 0.3 else "Dein Ziel heute") + " " + _pay_text())
 	_goals(v)
-	hud._line(v, "chart", "Alle drei Medaillen geschafft!" if d.medal >= 3 else "Bis jetzt: %s von %s" % [UiKit.num(d.goal_progress()), UiKit.num(d.goal_need())])
+	hud._line(v, "chart", "Alle drei Medaillen geschafft!" if d.medal >= 3 else Loc.f("Bis jetzt: %s von %s", [UiKit.num(d.goal_progress()), UiKit.num(d.goal_need())]))
 	for b: Dictionary in d.buffs:
-		hud._line(v, b.icon, ("%s: %s" if str(b.id).begins_with("t_") else "%s freut sich: %s") % [b.who, ", ".join(Wishes.lines(b.fx).map(func(x: Array) -> String: return x[0]))])
-	hud._line(v, "fire", "Trend des Tages: %s. Unterhalt: %s in der Minute" % [Catalog.item(d.trend).name, UiKit.num(d.costs())])
+		hud._line(v, b.icon, Loc.f("%s: %s" if str(b.id).begins_with("t_") else "%s freut sich: %s", [b.who, Loc.list(Wishes.lines(b.fx).map(func(x: Array) -> String: return x[0]))]))
+	hud._line(v, "fire", Loc.f("Trend des Tages: %s. Unterhalt: %s in der Minute", [Catalog.item(d.trend).name, UiKit.num(d.costs())]))
 	if d.debt > 0:
-		hud._line(v, "pig", "Schulden bei Tante Trudel: %s" % UiKit.num(d.debt))
+		hud._line(v, "pig", Loc.f("Schulden bei Tante Trudel: %s", UiKit.num(d.debt)))
 	var b2 := UiKit.button("Weiter geht's", "play", UiKit.GREEN, hud._close_day, Vector2(260, 60), 23)
 	b2.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	v.add_child(b2)
@@ -153,13 +153,13 @@ func report(rep: Dictionary) -> void:
 	if hud.rig.mode == CamRig.WALK:
 		if hud.rig.player:
 			hud.rig.player.money += 25
-		hud.toast("Tag %d ist zu Ende! Du bekommst 25 Taschengeld." % rep.day, "calendar", 5.0)
+		hud.toast(Loc.f("Tag %d ist zu Ende! Du bekommst 25 Taschengeld.", rep.day), "calendar", 5.0)
 		return
 	if hud.tools.tool == BuildTools.TRACK:
-		hud.toast("Tag %d ist zu Ende!" % rep.day, "calendar", 4.0)
+		hud.toast(Loc.f("Tag %d ist zu Ende!", rep.day), "calendar", 4.0)
 		return
 	_redraw = func() -> void: report(rep)
-	var v := hud._day_window("Tag %d ist geschafft!" % rep.day)
+	var v := hud._day_window(Loc.f("Tag %d ist geschafft!", rep.day))
 	var sr := UiKit.row(6)
 	sr.alignment = BoxContainer.ALIGNMENT_CENTER
 	for i in 3:
@@ -183,19 +183,19 @@ func report(rep: Dictionary) -> void:
 		_news = []
 	var m := int(rep.get("medal", 0))
 	hud._line(v, MEDALS[m - 1] if m > 0 else "cancel", ["Diesmal keine Medaille. Morgen klappt es!", "Bronze! Morgen schaffst du vielleicht Silber.", "Silber! Ganz knapp an Gold vorbei.", "Gold! Einfach großartig."][m])
-	hud._line(v, "coin", "%s eingenommen, %s Unterhalt. %s Gäste bedient, %d %% gute Laune" % [UiKit.num(rep.earn), UiKit.num(rep.costs), UiKit.num(rep.visits), rep.mood])
+	hud._line(v, "coin", Loc.f("%s eingenommen, %s Unterhalt. %s Gäste bedient, %d %% gute Laune", [UiKit.num(rep.earn), UiKit.num(rep.costs), UiKit.num(rep.visits), rep.mood]))
 	var ex: Dictionary = rep.get("extra", {})
 	var bad := int(ex.get("stolen", 0)) + int(ex.get("spilt", 0)) + int(ex.get("loose", 0))
 	if bad + int(ex.get("caught", 0)) > 0:
-		hud._line(v, "detective", "Frechdachse: %d erwischt, %s" % [int(ex.get("caught", 0)), "kein Streich hat geklappt!" if bad == 0 else "ein Streich hat geklappt." if bad == 1 else "%d Streiche haben geklappt." % bad])
+		hud._line(v, "detective", Loc.f("Frechdachse: %d erwischt, %s", [int(ex.get("caught", 0)), "kein Streich hat geklappt!" if bad == 0 else "ein Streich hat geklappt." if bad == 1 else Loc.f("%d Streiche haben geklappt.", bad)]))
 	var ill := int(ex.get("sick", 0))
 	var wet := int(ex.get("pee", 0))
 	if ill + wet > 2:
-		hud._line(v, "sick", "%d mal übergeben, %d mal in die Hose. %s" % [ill, wet, "Mehr Klos und kürzere Schlangen helfen." if wet > ill else "Mit vollem Bauch und nach wilden Bahnen wird vielen schlecht."])
+		hud._line(v, "sick", Loc.f("%d mal übergeben, %d mal in die Hose. %s", [ill, wet, "Mehr Klos und kürzere Schlangen helfen." if wet > ill else "Mit vollem Bauch und nach wilden Bahnen wird vielen schlecht."]))
 	if int(ex.get("astray", 0)) > 0:
-		hud._line(v, "question", "%d Leute haben den Eingang nicht gefunden. Vor dem Tor fehlt ein Gehweg!" % int(ex.astray))
+		hud._line(v, "question", Loc.f("%d Leute haben den Eingang nicht gefunden. Vor dem Tor fehlt ein Gehweg!", int(ex.astray)))
 	if int(ex.get("bored", 0)) > 3:
-		hud._line(v, "sleepy", "%d Leute fanden eine Achterbahn langweilig. Bau die Strecke spannender um!" % int(ex.bored))
+		hud._line(v, "sleepy", Loc.f("%d Leute fanden eine Achterbahn langweilig. Bau die Strecke spannender um!", int(ex.bored)))
 	if rep.news != "":
 		hud._line(v, "rocket", rep.news)
 	hud._line(v, "calendar", "Was nehmen wir uns für heute vor?")
@@ -246,7 +246,7 @@ func open_wish() -> void:
 		t.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		top.add_child(t)
 		t.add_child(UiKit.label(who[1], 21, UiKit.INK, UiKit.bold))
-		var l := UiKit.label("„%s“" % who[2], 18)
+		var l := UiKit.label(Loc.f("„%s“", who[2]), 18)
 		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		t.add_child(l)
 		for e: Array in Wishes.lines(fx):
@@ -259,7 +259,7 @@ func open_wish() -> void:
 			hud.saves.close()
 			d.decide(k == 0)
 			Sfx.ui("fanfare", 0.6)
-			hud.toast("%s freut sich riesig!" % who[1], who[0], 4.0), Vector2(250, 58), 19)
+			hud.toast(Loc.f("%s freut sich riesig!", who[1]), who[0], 4.0), Vector2(250, 58), 19)
 		c.add_child(b)
 	v.add_child(UiKit.button("Später", "", UiKit.PAPER, hud.saves.close, Vector2(200, 48), 18))
 
@@ -273,7 +273,7 @@ func _league_news() -> void:
 		return
 	if not notes.has("league"):
 		var p: Array = League.PARKS[g.foe]
-		note("league", "Heute: Wettbewerb gegen %s!" % p[0], p[1], Color("ffd9a0"), func() -> void: hud.open_park_book("league"))
+		note("league", Loc.f("Heute: Wettbewerb gegen %s!", p[0]), p[1], Color("ffd9a0"), func() -> void: hud.open_park_book("league"))
 
 
 func _result(won: bool, text: String) -> void:

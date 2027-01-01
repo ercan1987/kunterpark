@@ -47,7 +47,7 @@ func _post_news() -> void:
 	if n == 0:
 		hud.days.drop("post")
 		return
-	hud.days.note("post", "Post von Familie %s!" % Game.post[0].from if n == 1 else "%d neue Postkarten!" % n, "letter", Color("fde0d2"), func() -> void: open_card(_first_new()))
+	hud.days.note("post", Loc.f("Post von Familie %s!", Game.post[0].from) if n == 1 else Loc.f("%d neue Postkarten!", n), "letter", Color("fde0d2"), func() -> void: open_card(_first_new()))
 	Sfx.ui("page")
 
 
@@ -79,14 +79,14 @@ func open_card(i: int) -> void:
 	box.add_child(t)
 	var top := UiKit.row(8)
 	t.add_child(top)
-	var hi := UiKit.label("Liebes %s!" % Game.park_name if Game.park_name != "Mein Park" else "Lieber Parkchef!", 22, UiKit.INK, UiKit.bold)
+	var hi := UiKit.label(Loc.f("Liebes %s!", Game.park_name) if Game.park_name != "Mein Park" else "Lieber Parkchef!", 22, UiKit.INK, UiKit.bold)
 	hi.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	top.add_child(hi)
 	top.add_child(UiKit.icon("smile" if int(c.get("mood", 70)) > 60 else "meh", 48))
 	var l := UiKit.label(c.text, 22)
 	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	t.add_child(l)
-	var by := UiKit.label("Eure Familie %s" % c.from, 20, Color("c4322a"), UiKit.bold)
+	var by := UiKit.label(Loc.f("Eure Familie %s", c.from), 20, Color("c4322a"), UiKit.bold)
 	by.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	t.add_child(by)
 	var f := Regulars.find(int(c.id))
@@ -107,9 +107,9 @@ func open_card(i: int) -> void:
 		Game.earn(n, "prize")
 		Sfx.ui("fanfare")
 		r.add_child(UiKit.icon("coin", 36))
-		r.add_child(UiKit.label("+%s" % UiKit.num(n), 25, UiKit.INK, UiKit.bold))
+		r.add_child(UiKit.label(Loc.f("+%s", UiKit.num(n)), 25, UiKit.INK, UiKit.bold))
 	var more := Regulars.unread()
-	r.add_child(UiKit.button("Nächste Karte (%d)" % more if more > 0 else "Schön!", "letter" if more > 0 else "heart", UiKit.GREEN, func() -> void:
+	r.add_child(UiKit.button(Loc.f("Nächste Karte (%d)", more) if more > 0 else "Schön!", "letter" if more > 0 else "heart", UiKit.GREEN, func() -> void:
 		hud.saves.close()
 		if more > 0:
 			open_card(_first_new())
@@ -138,14 +138,14 @@ func page_friends(v: VBoxContainer, wide: bool) -> void:
 		r.add_child(UiKit.pic(Catalog.pic(f.fav), 60) if str(f.fav) != "" else UiKit.icon("people", 60))
 		var c := UiKit.col(-2)
 		r.add_child(c)
-		c.add_child(UiKit.label("Fam. %s" % f.name, 17, UiKit.INK, UiKit.bold))
+		c.add_child(UiKit.label(Loc.f("Fam. %s", f.name), 17, UiKit.INK, UiKit.bold))
 		var hr := UiKit.row(1)
 		for k in 5:
 			var h := UiKit.icon("heart", 19)
 			h.modulate = Color.WHITE if k < int(f.hearts) else Color(0.4, 0.35, 0.5, 0.25)
 			hr.add_child(h)
 		c.add_child(hr)
-		c.add_child(UiKit.label("%d-mal da" % f.visits if str(f.wish) == "" else "Wunsch: %s" % Catalog.item(f.wish).name, 14, UiKit.SOFT if str(f.wish) == "" else Color("c4322a")))
+		c.add_child(UiKit.label(Loc.f("%d-mal da", f.visits) if str(f.wish) == "" else Loc.f("Wunsch: %s", Catalog.item(f.wish).name), 14, UiKit.SOFT if str(f.wish) == "" else Color("c4322a")))
 	if Game.post.is_empty():
 		return
 	v.add_child(UiKit.label("Postkasten", 21, UiKit.INK, UiKit.bold))
@@ -156,7 +156,7 @@ func page_friends(v: VBoxContainer, wide: bool) -> void:
 	v.add_child(pg)
 	for i in Game.post.size():
 		var c: Dictionary = Game.post[i]
-		var b := UiKit.button("", "letter", Color("fde0d2") if c.new else UiKit.PAPER, open_card.bind(i), Vector2(98, 74), 14, "Familie %s, Tag %d" % [c.from, c.day])
+		var b := UiKit.button("", "letter", Color("fde0d2") if c.new else UiKit.PAPER, open_card.bind(i), Vector2(98, 74), 14, Loc.f("Familie %s, Tag %d", [c.from, c.day]))
 		if Catalog.ITEMS.has(c.pic) and not c.new:
 			b.icon = Catalog.pic(c.pic)
 		pg.add_child(b)
@@ -164,7 +164,7 @@ func page_friends(v: VBoxContainer, wide: bool) -> void:
 
 ## Seite „Album“ im Parkbuch
 func page_album(v: VBoxContainer, wide: bool) -> void:
-	v.add_child(_para("Seltene Besucher: %d von %d entdeckt. Wenn über jemandem Sterne funkeln, tippe ihn schnell an!" % [Game.album.size(), Rares.LIST.size()]))
+	v.add_child(_para(Loc.f("Seltene Besucher: %d von %d entdeckt. Wenn über jemandem Sterne funkeln, tippe ihn schnell an!", [Game.album.size(), Rares.LIST.size()])))
 	var g := GridContainer.new()
 	g.columns = 7 if wide else 4
 	g.add_theme_constant_override("h_separation", 8)
@@ -193,7 +193,7 @@ func page_album(v: VBoxContainer, wide: bool) -> void:
 		c.add_child(l)
 		b.pressed.connect(func() -> void:
 			Sfx.ui("click")
-			hint.text = "%s: „%s“ (%d-mal getroffen)" % [r[0], r[6], Game.album[id]] if got else "Hinweis: %s" % r[5])
+			hint.text = Loc.f("%s: „%s“ (%d-mal getroffen)", [r[0], r[6], Game.album[id]]) if got else Loc.f("Hinweis: %s", r[5]))
 		g.add_child(b)
 	v.add_child(hint)
 
@@ -344,7 +344,7 @@ func open_parade() -> void:
 	var r := UiKit.row(10)
 	r.alignment = BoxContainer.ALIGNMENT_CENTER
 	v.add_child(r)
-	r.add_child(UiKit.button("Losfahren!  %s" % UiKit.num(pa.cost()), "parade", UiKit.PINK, func() -> void:
+	r.add_child(UiKit.button(Loc.f("Losfahren!  %s", UiKit.num(pa.cost())), "parade", UiKit.PINK, func() -> void:
 		hud.saves.close()
 		hud._start_parade(), Vector2(270, 60), 21))
 	r.add_child(UiKit.button("Fertig", "", UiKit.GREEN, hud.saves.close, Vector2(170, 60), 20))
@@ -371,7 +371,7 @@ func open_share(d: Dictionary) -> void:
 	var state := UiKit.label("", 20, Color("2f8f4e"), UiKit.bold)
 	state.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	v.add_child(UiKit.button("Link verschicken", "link", UiKit.GREEN, func() -> void:
-		Web.share("Besuch %s!" % str(d.get("name", "meinen Park")), Share.HOME + code, func(r: String) -> void:
+		Web.share(Loc.f("Besuch %s!", str(d.get("name", "meinen Park"))), Share.HOME + code, func(r: String) -> void:
 			state.text = {"kopiert": "Link kopiert! Jetzt in eine Nachricht einfügen.", "geteilt": "Verschickt!"}.get(r, "")
 			if r == "fehler":
 				_by_hand(Share.HOME + code)
@@ -383,7 +383,7 @@ func open_share(d: Dictionary) -> void:
 				_by_hand(code)
 			Sfx.ui("star")), Vector2(400, 56), 20))
 	v.add_child(state)
-	hud.saves.note(v, "Für Eltern: Im Link stehen nur Gebäude und die Namen aus dem Spiel. Es gibt kein Konto und keinen Chat." + (" Freunde können darüber Geschenke dalassen." if Net.mailing() else " Nichts wird hochgeladen."), 16)
+	hud.saves.note(v, "Für Eltern: Im Link stehen nur Gebäude und die Namen aus dem Spiel. Es gibt kein Konto und keinen Chat. Freunde können darüber Geschenke dalassen." if Net.mailing() else "Für Eltern: Im Link stehen nur Gebäude und die Namen aus dem Spiel. Es gibt kein Konto und keinen Chat. Nichts wird hochgeladen.", 16)
 	v.add_child(UiKit.button("Zurück", "", UiKit.PAPER, hud.saves.close, Vector2(180, 54), 20))
 
 
@@ -411,7 +411,7 @@ func ask_travel(s: Dictionary) -> void:
 	var i := UiKit.icon(Isles.T[Share.isle_of(s)].icon, 110)
 	i.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	v.add_child(i)
-	hud.saves.note(v, Isles.T[Share.isle_of(s)].name + ("\n%d Sterne" % Share._n(s.get("s"), 0, 999) if Share._n(s.get("s"), 0, 999) > 0 else ""), 21)
+	hud.saves.note(v, Isles.T[Share.isle_of(s)].name + (Loc.f("\n%d Sterne", Share._n(s.get("s"), 0, 999)) if Share._n(s.get("s"), 0, 999) > 0 else ""), 21)
 	var r := UiKit.row(12)
 	r.alignment = BoxContainer.ALIGNMENT_CENTER
 	v.add_child(r)
@@ -432,11 +432,11 @@ func arrive(s: Dictionary) -> void:
 		if park.is_path(Park.cell_of(q)) and Meet.role != "":
 			pl.pos = q
 			break
-	Game.say.emit("Willkommen in %s! Schau dich um und fahr mit, so oft du magst." % Game.park_name)
+	Game.say.emit(Loc.f("Willkommen in %s! Schau dich um und fahr mit, so oft du magst.", Game.park_name))
 
 
 func leave() -> void:
 	var v := hud.saves.page("Zurück nach Hause?", 520)
-	hud.saves.note(v, "Schön war es in %s!" % Game.park_name, 21)
+	hud.saves.note(v, Loc.f("Schön war es in %s!", Game.park_name), 21)
 	v.add_child(UiKit.button("Hier bleiben", "heart", UiKit.PAPER, hud.saves.close, Vector2(340, 60), 21))
 	v.add_child(UiKit.button("Heimreise", "home", UiKit.GREEN, func() -> void: hud.wants_menu.emit(), Vector2(340, 66), 23))

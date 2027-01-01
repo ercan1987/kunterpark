@@ -36,8 +36,8 @@ func open_hire(type: String) -> void:
 	hud.close_tray()
 	var d := Catalog.item(type)
 	var wide := hud.root.size.x > 900.0
-	var v := hud.saves.page("Wer wird dein neuer %s?" % d.name, 860 if wide else 600)
-	hud.saves.note(v, "%s %s. Mehr Sterne heißt: besser, aber auch teurer." % [d.name, DOES[type]], 18)
+	var v := hud.saves.page(Loc.f("Wer wird dein neuer %s?", d.name), 860 if wide else 600)
+	hud.saves.note(v, Loc.f("%s %s. Mehr Sterne heißt: besser, aber auch teurer.", [d.name, DOES[type]]), 18)
 	var box: BoxContainer = UiKit.row(12) if wide else UiKit.col(8)
 	box.alignment = BoxContainer.ALIGNMENT_CENTER
 	v.add_child(box)
@@ -80,7 +80,7 @@ func open_hire(type: String) -> void:
 			var h := park.staff.hire(type, false, a)
 			hud.saves.close()
 			Sfx.ui("star")
-			hud.toast("%s ist jetzt im Team!" % h.name, "party")
+			hud.toast(Loc.f("%s ist jetzt im Team!", h.name), "party")
 			show_helper(h), Vector2(150, 56), 22)
 		if not wide:
 			b.size_flags_vertical = Control.SIZE_SHRINK_CENTER
@@ -96,7 +96,7 @@ func open_hire(type: String) -> void:
 
 static func area_text(h: Staff.Helper) -> String:
 	if not h.route.is_empty():
-		return "Route mit %d Stationen" % h.route.size() if h.route.size() > 1 else "Eine Station"
+		return Loc.f("Route mit %d Stationen", h.route.size()) if h.route.size() > 1 else "Eine Station"
 	return "Eigenes Feld" if h.zone.has_area() else "Ganzer Park"
 
 
@@ -129,10 +129,10 @@ func area_bar(bar: Container) -> void:
 		bar.add_child(UiKit.button("Überall", "island", UiKit.PAPER, func() -> void:
 			hud.park.staff.set_zone(h, Rect2i())
 			Sfx.ui("pop")
-			hud._on_tool(), Vector2(142, 76), 20, "%s kümmert sich wieder um den ganzen Park" % h.name))
+			hud._on_tool(), Vector2(142, 76), 20, Loc.f("%s kümmert sich wieder um den ganzen Park", h.name)))
 	bar.add_child(UiKit.button("Fertig", "ok", UiKit.GREEN, func() -> void:
 		hud.tools.set_tool(BuildTools.NONE)
-		hud.toast("%s: %s" % [h.name, area_text(h)], "ok")
+		hud.toast(Loc.f("%s: %s", [h.name, area_text(h)]), "ok")
 		show_helper(h), Vector2(134, 76), 20))
 
 
@@ -176,7 +176,7 @@ func open(t: String) -> void:
 		"watch":
 			_shelf(c, ["cam"], "Kameras helfen den Wachis, Frechdachse zu finden.")
 			if not park.cams.list.is_empty():
-				c.add_child(UiKit.button("Kamerabilder ansehen  (%d)" % park.cams.list.size(), "tv", UiKit.BLUE, func() -> void:
+				c.add_child(UiKit.button(Loc.f("Kamerabilder ansehen  (%d)", park.cams.list.size()), "tv", UiKit.BLUE, func() -> void:
 					hud.saves.close()
 					Sfx.ui("camera", 0.7)
 					hud.watch.open(0), Vector2(360, 60), 21))
@@ -220,11 +220,11 @@ func _shelf(v: VBoxContainer, ids: Array, text: String) -> void:
 		c.add_child(l)
 		var n := park.staff.count(id) if d.cat == "staff" else hud.built(id)
 		if not free:
-			c.add_child(UiKit.label("ab %d Sternen" % int(d.stars), 16, UiKit.BAD, UiKit.heavy))
+			c.add_child(UiKit.label(Loc.f("ab %d Sternen", int(d.stars)), 16, UiKit.BAD, UiKit.heavy))
 		elif d.cat == "staff":
-			c.add_child(UiKit.label("%d im Team" % n if n > 0 else "noch niemand", 16, UiKit.GREEN if n > 0 else UiKit.BAD, UiKit.heavy))
+			c.add_child(UiKit.label(Loc.f("%d im Team", n) if n > 0 else "noch niemand", 16, UiKit.GREEN if n > 0 else UiKit.BAD, UiKit.heavy))
 		else:
-			c.add_child(UiKit.label("%s Münzen%s" % [UiKit.num(int(d.cost)), ", %d gebaut" % n if n > 0 else ""], 16, UiKit.INK, UiKit.heavy))
+			c.add_child(UiKit.label(Loc.f("%s Münzen%s", [UiKit.num(int(d.cost)), Loc.f(", %d gebaut", n) if n > 0 else ""]), 16, UiKit.INK, UiKit.heavy))
 		b.pressed.connect(func() -> void:
 			Sfx.ui("click")
 			hud.saves.close()
@@ -245,7 +245,7 @@ func _list(v: VBoxContainer, wide: bool) -> void:
 	if park.staff.list.is_empty():
 		hud.saves.note(v, "Noch hilft dir niemand. Such dir jemanden aus!", 21)
 	else:
-		hud.saves.note(v, "Löhne: %s Münzen am Tag. Tippe jemanden an, dann kann er etwas lernen." % UiKit.num(int(park.staff.wages() * Director.DAY / 60.0)), 18)
+		hud.saves.note(v, Loc.f("Löhne: %s Münzen am Tag. Tippe jemanden an, dann kann er etwas lernen.", UiKit.num(int(park.staff.wages() * Director.DAY / 60.0))), 18)
 	var sc := ScrollContainer.new()
 	sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	sc.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -289,7 +289,7 @@ func _list(v: VBoxContainer, wide: bool) -> void:
 		r.add_child(q)
 		var sr := UiKit.row(2)
 		sr.add_child(UiKit.icon("star", 22))
-		sr.add_child(UiKit.label("%d von 15" % h.sum(), 16, UiKit.INK, UiKit.bold))
+		sr.add_child(UiKit.label(Loc.f("%d von 15", h.sum()), 16, UiKit.INK, UiKit.bold))
 		q.add_child(sr)
 		q.add_child(UiKit.bar(h.energy / 100.0, UiKit.GREEN if h.energy > 30.0 else UiKit.ORANGE, 92, 13))
 		b.pressed.connect(func() -> void:
@@ -311,7 +311,7 @@ func _list(v: VBoxContainer, wide: bool) -> void:
 
 static func doing(h: Staff.Helper) -> String:
 	if h.stage == "school" or h.learn != "":
-		return "lernt: %s" % Staff.STAT[h.learn][0] if h.hidden else "geht zum Kurs"
+		return Loc.f("lernt: %s", Staff.STAT[h.learn][0]) if h.hidden else "geht zum Kurs"
 	match h.stage:
 		"rest": return "macht Pause"
 		"nap": return "schläft im Park ein!"
@@ -366,20 +366,20 @@ func show_helper(h: Staff.Helper) -> void:
 		r.add_child(gap)
 		if int(h.get(k)) < Staff.MOST and h.type != "guard":
 			var cost := park.staff.school_cost(h, k)
-			var plus := UiKit.button("+1", "", UiKit.YELLOW, func() -> void: _ask_train(h, k, cost), Vector2(58, 40), 18, "Lernen für %s Münzen" % UiKit.num(cost))
+			var plus := UiKit.button("+1", "", UiKit.YELLOW, func() -> void: _ask_train(h, k, cost), Vector2(58, 40), 18, Loc.f("Lernen für %s Münzen", UiKit.num(cost)))
 			r.add_child(plus)
 			if learn_btn == null or not is_instance_valid(learn_btn):
 				learn_btn = plus
 	if h.type != "guard":
 		hud.tools.turf.show_for(h)
-		var ab := UiKit.button("Bereich: überall", "map", Color("e0efec"), edit_area.bind(h), Vector2(286, 52), 18, "Wo soll %s arbeiten?" % h.name)
+		var ab := UiKit.button("Bereich: überall", "map", Color("e0efec"), edit_area.bind(h), Vector2(286, 52), 18, Loc.f("Wo soll %s arbeiten?", h.name))
 		v.add_child(ab)
 		area_btn = ab
-		hud._info_live.push_back(func() -> void: ab.text = "Bereich: %s" % {"Ganzer Park": "überall", "Eigenes Feld": "eigenes Feld"}.get(area_text(h), area_text(h)))
+		hud._info_live.push_back(func() -> void: ab.text = Loc.f("Bereich: %s", {"Ganzer Park": "überall", "Eigenes Feld": "eigenes Feld"}.get(area_text(h), area_text(h))))
 	var info := UiKit.label("", 17, UiKit.SOFT)
 	v.add_child(info)
 	v.add_child(UiKit.button("Verabschieden", "", UiKit.PAPER, func() -> void:
-		hud._dialog("%s wirklich verabschieden?" % h.name, "staff", "Ja, tschüss", func() -> void:
+		hud._dialog(Loc.f("%s wirklich verabschieden?", h.name), "staff", "Ja, tschüss", func() -> void:
 			if h in park.staff.list:
 				hud.show_building(null)
 				park.staff.dismiss(h)), Vector2(286, 44), 17))
@@ -387,28 +387,28 @@ func show_helper(h: Staff.Helper) -> void:
 		if not h in park.staff.list:
 			hud.show_building.call_deferred(null)
 			return
-		sub.text = "%s %s" % [Catalog.item(h.type).name, doing(h)]
+		sub.text = Loc.f("%s %s", [Catalog.item(h.type).name, doing(h)])
 		if en:
 			en.value = h.energy / 100.0
-		info.text = "%d-mal geholfen, Lohn %d am Tag" % [h.jobs, int(h.wage() * Director.DAY / 60.0)] if h.type != "guard" else "Lohn %d am Tag" % int(h.wage() * Director.DAY / 60.0))
+		info.text = Loc.f("%d-mal geholfen, Lohn %d am Tag", [h.jobs, int(h.wage() * Director.DAY / 60.0)]) if h.type != "guard" else Loc.f("Lohn %d am Tag", int(h.wage() * Director.DAY / 60.0)))
 	hud._update_info()
 
 
 func _ask_train(h: Staff.Helper, k: String, cost: int) -> void:
 	if park.count("crew") == 0:
-		hud._dialog("Zum Lernen braucht %s ein Pausenhaus.\nDort gibt es auch Kakao und eine Hängematte." % h.name, "idea", "Bauen!", func() -> void: hud._pick_card("crew"), true)
+		hud._dialog(Loc.f("Zum Lernen braucht %s ein Pausenhaus.\nDort gibt es auch Kakao und eine Hängematte.", h.name), "idea", "Bauen!", func() -> void: hud._pick_card("crew"), true)
 		return
 	if not Game.can_pay(cost):
 		broke(cost)
 		return
-	hud._dialog("%s lernt: %s\n%s\n\nKostet %s Münzen" % [h.name, Staff.STAT[k][0], {"speed": "Danach läuft er schneller.", "skill": "Danach ist er mit der Arbeit schneller fertig.", "stamina": "Danach wird er nicht so schnell müde."}[k], UiKit.num(cost)], Staff.STAT[k][1], "Los geht's!", func() -> void:
+	hud._dialog(Loc.f("%s lernt: %s\n%s\n\nKostet %s Münzen", [h.name, Staff.STAT[k][0], {"speed": "Danach läuft er schneller.", "skill": "Danach ist er mit der Arbeit schneller fertig.", "stamina": "Danach wird er nicht so schnell müde."}[k], UiKit.num(cost)]), Staff.STAT[k][1], "Los geht's!", func() -> void:
 		var err := park.staff.train(h, k)
 		if err != "":
 			hud.toast(err, "info")
 			Sfx.ui("error")
 		else:
 			Sfx.ui("page")
-			hud.toast("%s geht gleich zum Kurs." % h.name, "idea"), true)
+			hud.toast(Loc.f("%s geht gleich zum Kurs.", h.name), "idea"), true)
 
 
 # --- Sparschwein-Bank ----------------------------------------------------------------------------------
@@ -422,17 +422,17 @@ func broke(cost: int) -> void:
 	var need := cost - Game.money
 	var i := Bank.offer_for(need)
 	if i < 0:
-		hud.toast("Dafür brauchst du %s Münzen. Fleißig sparen!" % UiKit.num(cost), "money")
+		hud.toast(Loc.f("Dafür brauchst du %s Münzen. Fleißig sparen!", UiKit.num(cost)), "money")
 		return
-	ask_loan(i, "Dir fehlen %s Münzen." % UiKit.num(need))
+	ask_loan(i, Loc.f("Dir fehlen %s Münzen.", UiKit.num(need)))
 
 
 func ask_loan(i: int, why := "") -> void:
 	var o: Array = Bank.OFFERS[i]
-	hud._dialog("%s Die Sparschwein-Bank leiht dir %s Münzen.\nDu zahlst %d Tage lang jeden Abend %s zurück, zusammen %s." % [why, UiKit.num(o[0]), Bank.DAYS, UiKit.num(Bank.rate(o)), UiKit.num(Bank.back(o))], "pig", "Leihen!", func() -> void:
+	hud._dialog(Loc.f("%s Die Sparschwein-Bank leiht dir %s Münzen.\nDu zahlst %d Tage lang jeden Abend %s zurück, zusammen %s.", [why, UiKit.num(o[0]), Bank.DAYS, UiKit.num(Bank.rate(o)), UiKit.num(Bank.back(o))]), "pig", "Leihen!", func() -> void:
 		Bank.take(i)
 		Sfx.ui("star")
-		hud.toast("%s Münzen geliehen!" % UiKit.num(o[0]), "pig")
+		hud.toast(Loc.f("%s Münzen geliehen!", UiKit.num(o[0])), "pig")
 		if hud._ledger:
 			hud.open_park_book("money"), true)
 
@@ -451,8 +451,8 @@ func bank_page(v: VBoxContainer, wide: bool) -> void:
 	var t := UiKit.label("Sparschwein-Bank", 21, UiKit.INK, UiKit.bold)
 	r.add_child(t)
 	if Bank.open():
-		t.text = "Noch %s Münzen zurückzahlen" % UiKit.num(Game.loan.left)
-		c.add_child(UiKit.label("Jeden Abend gehen %s Münzen an die Bank." % UiKit.num(Game.loan.rate), 18, UiKit.SOFT))
+		t.text = Loc.f("Noch %s Münzen zurückzahlen", UiKit.num(Game.loan.left))
+		c.add_child(UiKit.label(Loc.f("Jeden Abend gehen %s Münzen an die Bank.", UiKit.num(Game.loan.rate)), 18, UiKit.SOFT))
 		c.add_child(UiKit.button("Alles auf einmal zurückzahlen", "ok", UiKit.GREEN, func() -> void:
 			if Bank.pay_off():
 				Sfx.ui("fanfare")
@@ -462,7 +462,7 @@ func bank_page(v: VBoxContainer, wide: bool) -> void:
 				hud.toast("Dafür reicht das Geld noch nicht!", "money")
 				Sfx.ui("error"), Vector2(360, 52), 19))
 		return
-	c.add_child(UiKit.label("Zu wenig Geld? Leih dir etwas und zahle es in %d Tagen mit Zinsen zurück." % Bank.DAYS if wide else "Leihen und in %d Tagen mit Zinsen zurückzahlen." % Bank.DAYS, 18, UiKit.SOFT))
+	c.add_child(UiKit.label(Loc.f("Zu wenig Geld? Leih dir etwas und zahle es in %d Tagen mit Zinsen zurück.", Bank.DAYS) if wide else Loc.f("Leihen und in %d Tagen mit Zinsen zurückzahlen.", Bank.DAYS), 18, UiKit.SOFT))
 	var g := GridContainer.new()
 	g.columns = 4 if wide else 2
 	g.add_theme_constant_override("h_separation", 10)
@@ -471,6 +471,6 @@ func bank_page(v: VBoxContainer, wide: bool) -> void:
 	for i in Bank.OFFERS.size():
 		var o: Array = Bank.OFFERS[i]
 		var ok: bool = Game.stars >= int(o[2])
-		var b := UiKit.button("%s\nzurück %s" % [UiKit.num(o[0]), UiKit.num(Bank.back(o))] if ok else "ab %d Sternen" % o[2], "coin" if ok else "lock", UiKit.PAPER, ask_loan.bind(i), Vector2(212, 66), 17)
+		var b := UiKit.button(Loc.f("%s\nzurück %s", [UiKit.num(o[0]), UiKit.num(Bank.back(o))]) if ok else Loc.f("ab %d Sternen", o[2]), "coin" if ok else "lock", UiKit.PAPER, ask_loan.bind(i), Vector2(212, 66), 17)
 		b.disabled = not ok
 		g.add_child(b)

@@ -332,7 +332,7 @@ func _sections() -> void:
 		for id: String in shut.slice(0, 6):
 			_todo.push_back([g, id])
 		if shut.size() > 6:
-			_none("und %d weitere, wenn du mehr Sterne hast" % (shut.size() - 6))
+			_none(Loc.f("und %d weitere, wenn du mehr Sterne hast", (shut.size() - 6)))
 
 
 func _passes(k: String) -> bool:
@@ -363,7 +363,7 @@ func _found() -> void:
 				hit.push_back(id)
 	hit.sort_custom(func(a: String, b: String) -> bool: return _score(a) + int(Game.is_unlocked(a)) * 5 > _score(b) + int(Game.is_unlocked(b)) * 5)
 	if hit.is_empty():
-		_none("„%s“ finde ich hier nicht. Unten bei „Finden“ suche ich im ganzen Spiel." % search.text)
+		_none(Loc.f("„%s“ finde ich hier nicht. Unten bei „Finden“ suche ich im ganzen Spiel.", search.text))
 		return
 	_head("Gefunden")
 	var g := _grid()
@@ -494,7 +494,7 @@ func card(id: String) -> Button:
 	var cost := hud._cost(id)
 	var b := _blank(UiKit.PAPER if free else Color("efe0c0"))
 	b.set_meta("id", id)
-	b.tooltip_text = "%s\n%s" % [d.name, d.get("text", "")]
+	b.tooltip_text = Loc.f("%s\n%s", [d.name, d.get("text", "")])
 	var v := _inside(b)
 	var p := UiKit.pic(Catalog.pic(id), 92)
 	p.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
@@ -521,7 +521,7 @@ func card(id: String) -> Button:
 		elif d.has("tale"):
 			r.add_child(UiKit.label("Geschichte", 14, UiKit.SOFT))
 		else:
-			r.add_child(UiKit.label("ab %d" % d.stars, 16, UiKit.SOFT, UiKit.bold))
+			r.add_child(UiKit.label(Loc.f("ab %d", d.stars), 16, UiKit.SOFT, UiKit.bold))
 			r.add_child(UiKit.icon("star", 19))
 	v.add_child(r)
 	if free and not Game.can_pay(cost):

@@ -324,7 +324,7 @@ class Hide extends Quest:
 
 	func line() -> String:
 		var d := theo.position.distance_to(me())
-		return "Finde Theo: %d von 3. %s" % [found, "Er kichert ganz nah!" if d < 7.0 else "Hier irgendwo …" if d < 15.0 else "Weiter weg."]
+		return Loc.f("Finde Theo: %d von 3. %s", [found, "Er kichert ganz nah!" if d < 7.0 else "Hier irgendwo …" if d < 15.0 else "Weiter weg."])
 
 	func aim() -> Vector3:
 		return theo.position if _all > 80.0 + found * 30.0 else Vector3.INF
@@ -358,9 +358,9 @@ class Teddy extends Quest:
 
 	func line() -> String:
 		if got:
-			return "Bring den Teddy zurück zu %s." % giver.get_meta("name")
+			return Loc.f("Bring den Teddy zurück zu %s.", giver.get_meta("name"))
 		var d := bear.position.distance_to(me())
-		return "Such den Teddy: " + ("Brennend heiß!" if d < 4.0 else "Heiß!" if d < 8.0 else "Warm." if d < 14.0 else "Kühl." if d < 22.0 else "Eiskalt!")
+		return Loc.f("Such den Teddy: %s", "Brennend heiß!" if d < 4.0 else "Heiß!" if d < 8.0 else "Warm." if d < 14.0 else "Kühl." if d < 22.0 else "Eiskalt!")
 
 	func aim() -> Vector3:
 		return giver.position if got else bear.position if _all > 75.0 else Vector3.INF
@@ -413,7 +413,7 @@ class Ice extends Quest:
 		_hand()
 
 	func line() -> String:
-		return "Bring das Eis zu %s!" % friend.get_meta("name")
+		return Loc.f("Bring das Eis zu %s!", friend.get_meta("name"))
 
 	func aim() -> Vector3:
 		return friend.position
@@ -463,13 +463,13 @@ class Race extends Quest:
 			for k in range(i, mini(i + 3, rings.size())):
 				rings[k].visible = true
 			if i >= rings.size():
-				play.finish(rate(0.28, 0.12), "Im Ziel! %.1f Sekunden" % (full - time))
+				play.finish(rate(0.28, 0.12), Loc.f("Im Ziel! %.1f Sekunden", (full - time)))
 
 	func late() -> void:
 		play.finish(1, "Zeit um, aber toll gefahren!")
 
 	func line() -> String:
-		return "Gleich geht es los: %d" % ceili(_go) if _go > 0.0 else "Ring %d von %d" % [mini(i + 1, rings.size()), rings.size()]
+		return Loc.f("Gleich geht es los: %d", ceili(_go)) if _go > 0.0 else Loc.f("Ring %d von %d", [mini(i + 1, rings.size()), rings.size()])
 
 	func aim() -> Vector3:
 		return rings[i].position if i < rings.size() else Vector3.INF
@@ -550,7 +550,7 @@ class Dance extends Quest:
 				_more()
 
 	func line() -> String:
-		return "Schau genau zu …" if showing else "Jetzt du! Schritt %d von %d" % [at + 1, seq.size()]
+		return "Schau genau zu …" if showing else Loc.f("Jetzt du! Schritt %d von %d", [at + 1, seq.size()])
 
 	func aim() -> Vector3:
 		return giver.position if not near(giver.position, 9.0) else Vector3.INF
@@ -618,7 +618,7 @@ class Tracks extends Quest:
 		play.p.receive(id_)
 		await play.get_tree().create_timer(1.1).timeout
 		if play.quest == self:
-			play.finish(3 if _all < 45.0 else 2 if _all < 90.0 else 1, "In der Truhe: %s!" % Catalog.THINGS[id_].name)
+			play.finish(3 if _all < 45.0 else 2 if _all < 90.0 else 1, Loc.f("In der Truhe: %s!", Catalog.THINGS[id_].name))
 
 	func line() -> String:
 		return "Folge den lila Spuren!" if not chest.visible else "Da ist etwas! Öffne die Truhe."
@@ -678,7 +678,7 @@ class Thief extends Quest:
 			thief.pose = 0
 
 	func line() -> String:
-		return "Fang den Frechdachs: %d von 3" % hits
+		return Loc.f("Fang den Frechdachs: %d von 3", hits)
 
 	func aim() -> Vector3:
 		return thief.position if thief.position.distance_to(me()) > 6.0 else Vector3.INF
@@ -705,7 +705,7 @@ class Water extends Quest:
 				play.shoot()})
 
 	func line() -> String:
-		return "Mach Leute nass: %d von %d" % [n, NEED]
+		return Loc.f("Mach Leute nass: %d von %d", [n, NEED])
 
 	func aim() -> Vector3:
 		var bd := 60.0
@@ -774,7 +774,7 @@ class Balloon extends Quest:
 					return
 
 	func line() -> String:
-		return "Fang die Ballons: %d von 6. Hüpfen hilft!" % n
+		return Loc.f("Fang die Ballons: %d von 6. Hüpfen hilft!", n)
 
 	func aim() -> Vector3:
 		var bd := 999.0
@@ -815,7 +815,7 @@ class Photo extends Quest:
 		var c := b.position + Vector3.UP * float(b.def.h) * 0.45
 		var size_ := maxf(b.size.x, b.size.y) + float(b.def.h) * 0.5
 		if cam.is_position_behind(c) or not cam.is_position_in_frustum(c):
-			say("Tante Trudel", "Hm, da ist nichts drauf. Dreh dich zu: %s!" % b.def.name)
+			say("Tante Trudel", Loc.f("Hm, da ist nichts drauf. Dreh dich zu: %s!", b.def.name))
 		elif cam.global_position.distance_to(c) > 12.0 + size_ * 2.2:
 			say("Tante Trudel", "Das ist ja winzig! Geh näher ran.")
 		else:
@@ -832,7 +832,7 @@ class Photo extends Quest:
 			o.push_front({"text": "Foto machen", "icon": "photo", "do": func() -> void: play.ui.hud._photo()})
 
 	func line() -> String:
-		return "Fotografiere: %s (%d von %d)" % [want[i].def.name, i + 1, want.size()] if i < want.size() and is_instance_valid(want[i]) else ""
+		return Loc.f("Fotografiere: %s (%d von %d)", [want[i].def.name, i + 1, want.size()]) if i < want.size() and is_instance_valid(want[i]) else ""
 
 	func aim() -> Vector3:
 		return want[i].position if i < want.size() and is_instance_valid(want[i]) and not near(want[i].position, 8.0) else Vector3.INF
@@ -881,14 +881,14 @@ class Riddle extends Quest:
 			if i >= want.size():
 				play.finish(3 if _wrong == 0 else 2 if _wrong < 3 else 1, "Du kennst deinen Park!")
 			else:
-				say("Professor Uhu", "Richtig! Nächstes Rätsel: " + Quest.RIDDLES[want[i].id])
+				say("Professor Uhu", Loc.f("Richtig! Nächstes Rätsel: %s", Quest.RIDDLES[want[i].id]))
 		else:
 			_wrong += 1
 			Sfx.ui("error", 0.5)
-			say("Professor Uhu", "Nein, nicht: %s. Denk noch mal nach!" % b.def.name)
+			say("Professor Uhu", Loc.f("Nein, nicht: %s. Denk noch mal nach!", b.def.name))
 
 	func line() -> String:
-		return "%d von 3: %s" % [i + 1, Quest.RIDDLES[want[i].id]] if i < want.size() and is_instance_valid(want[i]) else ""
+		return Loc.f("%d von 3: %s", [i + 1, Quest.RIDDLES[want[i].id]]) if i < want.size() and is_instance_valid(want[i]) else ""
 
 	func aim() -> Vector3:            # nach einer Weile hilft der Pfeil
 		return Park.pos_of(want[i].gate()) if i < want.size() and is_instance_valid(want[i]) and _t > 55.0 else Vector3.INF
@@ -917,13 +917,13 @@ class Sterne extends Quest:
 		if r != b:
 			return
 		if caught >= 4:
-			play.finish(maxi(1, st), "%d Sterne gefangen!" % caught)
+			play.finish(maxi(1, st), Loc.f("%d Sterne gefangen!", caught))
 		else:
-			say(giver.get_meta("name"), "Nur %d Sterne? Fahr noch mal, du brauchst vier!" % caught)
+			say(giver.get_meta("name"), Loc.f("Nur %d Sterne? Fahr noch mal, du brauchst vier!", caught))
 			play.p.money += b.price
 
 	func line() -> String:
-		return ("Fahr mit: %s und fang vier Sterne" % b.def.name) if is_instance_valid(b) else ""
+		return (Loc.f("Fahr mit: %s und fang vier Sterne", b.def.name)) if is_instance_valid(b) else ""
 
 	func aim() -> Vector3:
 		return Park.pos_of(b.gate()) if is_instance_valid(b) else Vector3.INF
@@ -944,7 +944,7 @@ class Clean extends Quest:
 				play.finish(3, "Blitzblank!")
 
 	func line() -> String:
-		return "Heb Müll auf: %d von 5" % n
+		return Loc.f("Heb Müll auf: %d von 5", n)
 
 	func aim() -> Vector3:
 		var bd := 30.0

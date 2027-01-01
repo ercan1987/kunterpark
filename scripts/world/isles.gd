@@ -134,7 +134,7 @@ const HERE := {"desert": ["coaster", "ferris", "carousel", "cups", "bumper", "tr
 
 ## "auf der Wolkeninsel", aber "in der Unterwasserwelt"
 static func where(id: String) -> String:
-	return ({"deep": "in der ", "dino": "im ", "spuk": "im ", "xmas": "im "}.get(id, "auf der ") as String) + str(T[id].name)
+	return Loc.f({"deep": "in der %s", "dino": "im %s", "spuk": "im %s", "xmas": "im %s"}.get(id, "auf der %s") as String, str(T[id].name))
 
 
 static var old := false             ## ein geteilter Park von früher wird aufgebaut: seine Bahnen dürfen bleiben
@@ -144,9 +144,9 @@ static func forbids(id: String) -> String:
 		return Tour.forbids(id)
 	var d := Catalog.item(id)
 	if d.has("isle") and d.isle != Game.isle:
-		return "%s gibt es nur %s!" % [d.name, where(d.isle)]
+		return Loc.f("%s gibt es nur %s!", [d.name, where(d.isle)])
 	if d.cat == "ride" and not d.has("isle") and not old and HERE.has(Game.isle) and not id in HERE[Game.isle]:
-		return "%s gibt es hier nicht. Dafür hat jedes Land eigene Bahnen!" % d.name
+		return Loc.f("%s gibt es hier nicht. Dafür hat jedes Land eigene Bahnen!", d.name)
 	if Game.isle == "snow" and Catalog.item(id).get("group", "") == "water":
 		return "Hier friert das Wasser ein!"
 	if Game.isle == "cloud" and id in ["travel_bus_"]:

@@ -138,7 +138,7 @@ static func open(tier: int, kind := "") -> Dictionary:
 		d.t = int(d.t) + back
 	if fresh and i < 48 and in_set(i / 6) == 6:
 		d.t = int(d.t) + 250
-		Game.toast.emit("%s komplett! Das gibt 250 Lose." % SETS[i / 6][1], "trophy")
+		Game.toast.emit(Loc.f("%s komplett! Das gibt 250 Lose.", SETS[i / 6][1]), "trophy")
 	return {"i": i, "new": fresh, "back": back}
 
 

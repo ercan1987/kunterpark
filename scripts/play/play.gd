@@ -343,7 +343,7 @@ func _find_gems() -> void:
 			Fx.burst(park, m.position + Vector3.UP * 0.5, "stars")
 			Sfx.ui("fanfare")
 			gain(25, true)
-			ui.card("Goldene Fahrkarte!", "%d von %d auf dieser Insel gefunden." % [n, Hero.GEMS] if n < Hero.GEMS else "Alle %d gefunden! Du bist ein Meisterdetektiv." % n, "search" if n < Hero.GEMS else "trophy", 3 if n >= Hero.GEMS else 0)
+			ui.card("Goldene Fahrkarte!", Loc.f("%d von %d auf dieser Insel gefunden.", [n, Hero.GEMS]) if n < Hero.GEMS else Loc.f("Alle %d gefunden! Du bist ein Meisterdetektiv.", n), "search" if n < Hero.GEMS else "trophy", 3 if n >= Hero.GEMS else 0)
 			if n >= Hero.GEMS:
 				p.money += 100
 
@@ -462,7 +462,7 @@ func acts(o: Array) -> void:
 	if p.state in [Guest.FREE, Guest.SIT, Guest.EMOTE] and not (quest and quest.id == "dance"):
 		for a in givers:
 			if a.position.distance_to(p.pos) < 2.5:
-				o.push_front({"text": "%s braucht dich!" % a.get_meta("name"), "icon": "talk", "do": func() -> void:
+				o.push_front({"text": Loc.f("%s braucht dich!", a.get_meta("name")), "icon": "talk", "do": func() -> void:
 					if ui:
 						ui.offer(a)})
 				break
@@ -545,7 +545,7 @@ func finish(stars: int, text := "") -> void:
 	Sfx.ui("fanfare")
 	p.do_emote(4, 1.6)
 	p.happy = minf(100.0, p.happy + 15.0)
-	ui.card(text if text != "" else "Geschafft!", ("Neu im Heldenpass: %s\n" % Quest.LIST[q.id].title if first else "") + "+%d Taschengeld" % pay, Quest.LIST[q.id].icon, stars)
+	ui.card(text if text != "" else "Geschafft!", (Loc.f("Neu im Heldenpass: %s\n", Quest.LIST[q.id].title) if first else "") + Loc.f("+%d Taschengeld", pay), Quest.LIST[q.id].icon, stars)
 	gain(18 + stars * 9 + (12 if first else 0), true)
 
 

@@ -46,7 +46,7 @@ func menu(bs: VBoxContainer) -> void:
 	var any := range(1, Saves.SLOTS + 1).any(func(n: int) -> bool: return not Saves.info(n).is_empty())
 	var h := 72 if any else 78
 	if not last.is_empty():
-		bs.add_child(UiKit.button("Weiter: " + str(last.name), "play", UiKit.GREEN, func() -> void: hud.wants_load.emit(), Vector2(440, h), 28))
+		bs.add_child(UiKit.button(Loc.f("Weiter: %s", str(last.name)), "play", UiKit.GREEN, func() -> void: hud.wants_load.emit(), Vector2(440, h), 28))
 	bs.add_child(UiKit.button("Abenteuer", "trophy", UiKit.PINK, _pick_level, Vector2(440, h), 30, "Mit Theos Aufgaben Sterne sammeln"))
 	bs.add_child(UiKit.button("Theos Weltreise", "ship", UiKit.PLUM, hud.tour.open, Vector2(440, h), 30, "Kleine Parks auf der ganzen Welt brauchen Hilfe. Dazu jeden Tag der Park des Tages."))
 	var two := UiKit.row(10)
@@ -105,8 +105,8 @@ func _pick_slot(job: Dictionary) -> void:
 	note(v, "Welcher Park soll dem neuen Platz machen?")
 	for i in range(1, Saves.SLOTS + 1):
 		var d := Saves.info(i)
-		v.add_child(UiKit.button("%s (Tag %d)" % [d.name, d.days], "trash", UiKit.PAPER, func() -> void:
-			hud._dialog("%s wird dann gelöscht. Wirklich?" % d.name, "home", "Ersetzen", func() -> void: _begin(job, i)), Vector2(540, 66), 22))
+		v.add_child(UiKit.button(Loc.f("%s (Tag %d)", [d.name, d.days]), "trash", UiKit.PAPER, func() -> void:
+			hud._dialog(Loc.f("%s wird dann gelöscht. Wirklich?", d.name), "home", "Ersetzen", func() -> void: _begin(job, i)), Vector2(540, 66), 22))
 	v.add_child(UiKit.button("Zurück", "", UiKit.GREEN, close, Vector2(540, 56), 21))
 
 
@@ -133,10 +133,10 @@ func open_list() -> void:
 		box.add_child(t)
 		if d.is_empty():
 			t.custom_minimum_size.y = 66
-			t.add_child(UiKit.label("Platz %d ist frei" % n, 22, UiKit.SOFT))
+			t.add_child(UiKit.label(Loc.f("Platz %d ist frei", n), 22, UiKit.SOFT))
 			continue
 		t.add_child(UiKit.label(d.name, 25, UiKit.INK, UiKit.bold))
-		t.add_child(UiKit.label("Tag %d, %s" % [d.days, "freies Bauen" if d.mode == "free" else "%d Sterne" % d.stars], 17, UiKit.SOFT))
+		t.add_child(UiKit.label(Loc.f("Tag %d, %s", [d.days, "freies Bauen" if d.mode == "free" else Loc.f("%d Sterne", d.stars)]), 17, UiKit.SOFT))
 		var r := UiKit.row(6)
 		box.add_child(r)
 		r.add_child(UiKit.button("Spielen", "play", UiKit.GREEN, func() -> void:
@@ -146,7 +146,7 @@ func open_list() -> void:
 		r.add_child(UiKit.button("", "link", UiKit.PAPER, func() -> void: hud.friends.open_share(Saves.read(n)), Vector2(60, 60), 20, "Park zeigen"))
 		r.add_child(UiKit.button("", "save", UiKit.PAPER, func() -> void: _backup(n), Vector2(60, 60), 20, "Als Datei sichern"))
 		r.add_child(UiKit.button("", "trash", UiKit.PAPER, func() -> void:
-			hud._dialog("%s für immer löschen?" % d.name, "trash", "Löschen", func() -> void:
+			hud._dialog(Loc.f("%s für immer löschen?", d.name), "trash", "Löschen", func() -> void:
 				Saves.erase(n)
 				changed.emit()), Vector2(60, 60), 20, "Löschen"))
 	note(v, "Tipp für Eltern: Mit dem Disketten-Knopf wird der Park als Datei gesichert. So geht er nie verloren und zieht auf ein anderes Gerät um.", 17)
@@ -171,7 +171,7 @@ func _backup(n: int) -> void:
 	var d := Saves.read(n)
 	if d.is_empty():
 		return
-	var ok := Web.save_file("Kunterpark-%s.txt" % str(d.get("name", "Mein Park")).validate_filename().replace(" ", "-"), Saves.pack(d))
+	var ok := Web.save_file(Loc.f("Kunterpark-%s.txt", str(d.get("name", "Mein Park")).validate_filename().replace(" ", "-")), Saves.pack(d))
 	hud.toast("Hebe die Datei gut auf!" if ok else "Das hat leider nicht geklappt.", "save")
 
 
@@ -186,7 +186,7 @@ func _restore(text: String) -> void:
 		return
 	Saves.write(d, n)
 	Saves.use(n)
-	hud.toast("%s ist wieder da!" % d.get("name", "Dein Park"), "party", 5.0)
+	hud.toast(Loc.f("%s ist wieder da!", d.get("name", "Dein Park")), "party", 5.0)
 	open_list()
 
 

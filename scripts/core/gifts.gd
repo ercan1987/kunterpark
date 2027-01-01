@@ -84,7 +84,7 @@ static func title(g: Dictionary) -> String:
 	match str(g.t):
 		"thing": return Catalog.THINGS[g.id].name
 		"coins": return "Sternenbeutel"
-		"ride": return "Selbst gebaute " + Coaster.skin_for(g.id).word
+		"ride": return Loc.f("Selbst gebaute %s", Coaster.skin_for(g.id).word)
 	return Catalog.item(g.id).name
 
 

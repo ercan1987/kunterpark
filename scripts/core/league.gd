@@ -152,12 +152,12 @@ func finish() -> void:
 			table[i - 1] = "me"
 		var pr := 2000 + (8 - place()) * 1500
 		Game.earn(pr, "prize")
-		over.emit(true, "Du hast %s geschlagen! Platz %d in der Parkliga und %s Münzen." % [p[0], place(), UiKit.num(pr)] if i > 0 else "Du bleibst die Nummer 1! %s guckt ganz neidisch. %s Münzen für dich." % [p[2], UiKit.num(pr)])
+		over.emit(true, Loc.f("Du hast %s geschlagen! Platz %d in der Parkliga und %s Münzen.", [p[0], place(), UiKit.num(pr)]) if i > 0 else Loc.f("Du bleibst die Nummer 1! %s guckt ganz neidisch. %s Münzen für dich.", [p[2], UiKit.num(pr)]))
 	else:
 		if i == 0:
 			table[0] = table[1]
 			table[1] = "me"
-		over.emit(false, "%s hat diesmal gewonnen. In drei Tagen gibt es die nächste Chance!" % p[0])
+		over.emit(false, Loc.f("%s hat diesmal gewonnen. In drei Tagen gibt es die nächste Chance!", p[0]))
 	changed.emit()
 
 

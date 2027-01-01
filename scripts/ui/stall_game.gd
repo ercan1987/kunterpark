@@ -113,7 +113,7 @@ func _landed(f: Array) -> void:
 	if f[0] == "l":
 		lose = int(f[1])
 		st = 1 if lose < 20 else 2
-		_msg = "%d Lose!" % lose
+		_msg = Loc.f("%d Lose!", lose)
 	elif f[0] == "c":
 		caps.push_back(int(f[1]))
 		st = 3 if f[1] == 2 else 2
@@ -217,11 +217,11 @@ func step(dt: float) -> void:
 func _draw_intro() -> void:
 	var s := Pals.set_of(kind)
 	_box(Rect2(170, 404, 560, 42), Color("fff1c4"), 20)
-	_text(Vector2(450, 425), "Stufe %d von %d     Rekord %d     %s %d von 6" % [lv, Pals.MOST, Pals.best(kind), Pals.SETS[s][1], Pals.in_set(s)] if kind != "game_wheel" else "%s %d von 6" % [Pals.SETS[s][1], Pals.in_set(s)], 21)
+	_text(Vector2(450, 425), Loc.f("Stufe %d von %d     Rekord %d     %s %d von 6", [lv, Pals.MOST, Pals.best(kind), Pals.SETS[s][1], Pals.in_set(s)]) if kind != "game_wheel" else Loc.f("%s %d von 6", [Pals.SETS[s][1], Pals.in_set(s)]), 21)
 	if lobby >= 0.0:
 		draw_rect(Rect2(6, 6, 888, 588), Color(1.0, 0.98, 0.93, 0.94))
 		_text(Vector2(450, 130), "Wer rennt mit?", 44, UiKit.PINK)
-		_text(Vector2(450, 190), "Es geht los in %d" % ceili(lobby) if host == "" else "Gleich geht es los!", 30)
+		_text(Vector2(450, 190), Loc.f("Es geht los in %d", ceili(lobby)) if host == "" else "Gleich geht es los!", 30)
 		var l := ["Du"] + ([host_name] if host != "" else []) + peers.map(func(p: Dictionary) -> String: return p.name)
 		for i in 5:
 			_box(Rect2(250, 230 + i * 46, 400, 40), LANES[i] if i < l.size() else Color("e6e2f0"), 14)
@@ -238,14 +238,14 @@ func _reward() -> void:
 	if got.is_empty() and _open_t < 0.0:
 		_text(Vector2(450, 100), _msg, 38)
 		_pic("ticket", Vector2(300, 200), 92)
-		_text(Vector2(440, 200), "+%d Lose" % lose, 44, UiKit.PINK)
-		_text(Vector2(450, 262), "Du hast jetzt %d Lose für die Preiswand." % int(Pals.data().t), 24, UiKit.SOFT)
+		_text(Vector2(440, 200), Loc.f("+%d Lose", lose), 44, UiKit.PINK)
+		_text(Vector2(450, 262), Loc.f("Du hast jetzt %d Lose für die Preiswand.", int(Pals.data().t)), 24, UiKit.SOFT)
 		if up:
 			_box(Rect2(230, 296, 440, 54), Color("ffe08a"), 26)
-			_text(Vector2(450, 322), "Stufe %d erreicht! Es wird schwerer." % (lv + 1), 26)
+			_text(Vector2(450, 322), Loc.f("Stufe %d erreicht! Es wird schwerer.", (lv + 1)), 26)
 		elif rec:
 			_box(Rect2(280, 296, 340, 54), Color("c8f0c0"), 26)
-			_text(Vector2(450, 322), "Neuer Rekord: %d!" % _score, 26)
+			_text(Vector2(450, 322), Loc.f("Neuer Rekord: %d!", _score), 26)
 		for i in caps.size():
 			_capsule(Vector2(450 + (i - (caps.size() - 1) * 0.5) * 120.0, 420 + sin(_t * 3.0 + i) * 6.0), 46.0, caps[i])
 		if caps.is_empty():
@@ -266,9 +266,9 @@ func _reward() -> void:
 	_text(Vector2(450, 440), Pals.title(got.i), 38)
 	if got.new:
 		var s: int = got.i / 6
-		_text(Vector2(450, 474), "Neu! %s" % ("Eine Geheimfigur!" if got.i >= 48 else "%s: %d von 6" % [Pals.SETS[s][1], Pals.in_set(s)]), 23, UiKit.PINK)
+		_text(Vector2(450, 474), Loc.f("Neu! %s", ("Eine Geheimfigur!" if got.i >= 48 else Loc.f("%s: %d von 6", [Pals.SETS[s][1], Pals.in_set(s)]))), 23, UiKit.PINK)
 	else:
-		_text(Vector2(450, 474), "Hast du schon. Dafür gibt es %d Lose." % got.back, 23, UiKit.SOFT)
+		_text(Vector2(450, 474), Loc.f("Hast du schon. Dafür gibt es %d Lose.", got.back), 23, UiKit.SOFT)
 
 
 func _draw_more() -> void:
@@ -660,7 +660,7 @@ func _step_rings(dt: float) -> void:
 	if _rings <= 0 and _ring.is_empty():
 		_next_t += dt
 		if _next_t > 0.9:
-			_finish(int(_score >= 8) + int(_score >= 15) + int(_score >= 23), "%d Punkte mit acht Ringen!" % _score)
+			_finish(int(_score >= 8) + int(_score >= 15) + int(_score >= 23), Loc.f("%d Punkte mit acht Ringen!", _score))
 
 
 func _draw_rings() -> void:
@@ -697,7 +697,7 @@ func _draw_rings() -> void:
 		_ring_art(home + _pull.limit_length(60.0) * float(_aiming), 44.0)
 	for i in _rings:
 		_ring_art(Vector2(70 + i * 30, 560), 14.0)
-	_text(Vector2(790, 552), "%d Punkte" % _score, 30)
+	_text(Vector2(790, 552), Loc.f("%d Punkte", _score), 30)
 
 
 func _ring_art(p: Vector2, r: float) -> void:
@@ -741,7 +741,7 @@ func _step_whack(dt: float) -> void:
 				h.bonk = 0.0
 	if _left <= 0.0:
 		var need := [34, 66, 98].map(func(n: int) -> int: return int(n * (1.0 + (lv - 1) * 0.07)))
-		_finish(int(_score >= need[0]) + int(_score >= need[1]) + int(_score >= need[2]), "%d Punkte geklopft!" % _score)
+		_finish(int(_score >= need[0]) + int(_score >= need[1]) + int(_score >= need[2]), Loc.f("%d Punkte geklopft!", _score))
 
 
 func _whack(p: Vector2) -> void:
@@ -771,7 +771,7 @@ func _whack(p: Vector2) -> void:
 		_streak += 1
 		var n: int = {"krakel": 1, "helm": 3, "gold": 5}[h.k] + mini(2, _streak / 6)
 		_score += n
-		_pop(q, "+%d%s" % [n, "  Serie!" if _streak >= 5 else ""], Color("e8890c") if h.k == "gold" else UiKit.PINK)
+		_pop(q, Loc.f("+%d%s", [n, "  Serie!" if _streak >= 5 else ""]), Color("e8890c") if h.k == "gold" else UiKit.PINK)
 		Sfx.ui("star" if h.k == "gold" else "pop")
 		return
 	_streak = 0
@@ -829,7 +829,7 @@ func _draw_whack() -> void:
 	_text(Vector2(814, 270), str(_score), 54, UiKit.PINK)
 	_text(Vector2(814, 312), "Punkte", 22, UiKit.SOFT)
 	if _streak >= 5:
-		_text(Vector2(814, 370), "Serie %d" % _streak, 26, Color("e8890c"))
+		_text(Vector2(814, 370), Loc.f("Serie %d", _streak), 26, Color("e8890c"))
 	var sw := clampf(1.0 - _ham_t * 6.0, 0.0, 1.0)
 	draw_set_transform_matrix(_base * Transform2D(lerpf(0.55, -0.35, sw), _ham + Vector2(58, 42)))
 	draw_line(Vector2.ZERO, Vector2(0, -92), Color("a5673a"), 12.0, true)
@@ -929,7 +929,7 @@ func _step_claw(dt: float) -> void:
 	if _tries <= 0 and _cs == "move":
 		_next_t += dt
 		if _next_t > 0.8:
-			_finish(mini(3, caps.size() + int(caps.has(2))), "Drei Versuche, %d Kapsel%s!" % [caps.size(), "" if caps.size() == 1 else "n"] if not caps.is_empty() else "Alles abgerutscht. So ein Pech!")
+			_finish(mini(3, caps.size() + int(caps.has(2))), ("Drei Versuche, eine Kapsel!" if caps.size() == 1 else Loc.f("Drei Versuche, %d Kapseln!", caps.size())) if not caps.is_empty() else "Alles abgerutscht. So ein Pech!")
 
 
 func _draw_claw() -> void:

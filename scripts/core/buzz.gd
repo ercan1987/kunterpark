@@ -123,10 +123,10 @@ func _write(g: Guest, stars: int, p: String, m: String) -> void:
 		tag = p if p != "" else "day"
 		text = _line(tag, true)
 		if m != "" and stars == 4 and randf() < 0.6:
-			text += " Nur: %s." % BAD[m][1]
+			text += Loc.f(" Nur: %s.", BAD[m][1])
 	elif stars == 3:
 		tag = m
-		text = _line(m, false) + ("" if p in ["", "day"] else " Dafür war „%s“ super." % thing(p) if ":" in p else " Dafür: %s!" % name_of(p))
+		text = _line(m, false) + ("" if p in ["", "day"] else Loc.f(" Dafür war „%s“ super.", thing(p)) if ":" in p else Loc.f(" Dafür: %s!", name_of(p)))
 	else:
 		tag = m if m != "" else "bored"
 		text = _line(tag, false) if m != "" else SHORT.pick_random()
@@ -140,7 +140,7 @@ func _write(g: Guest, stars: int, p: String, m: String) -> void:
 
 func _line(tag: String, nice: bool) -> String:
 	var l: Array = GOOD[tag.get_slice(":", 0)] if nice else BAD[tag]
-	return str((l[2] as Array).pick_random()).replace("{x}", "„%s“" % thing(tag))
+	return str((l[2] as Array).pick_random()).replace("{x}", Loc.f("„%s“", thing(tag)))
 
 
 ## Der Name hinter „ride:carousel“, so wie der Spieler die Bahn getauft hat.
@@ -237,7 +237,7 @@ func warning() -> String:
 	if Game.guests >= c.cap() * 0.92:
 		return "Dein Park ist schon voll. Mehr Leute passen gerade gar nicht hinein!"
 	if park.desk.waiting() > 14 + 12 * Park.land:
-		return "An der Kasse stehen schon %d Leute. Mit Werbung wird die Schlange noch länger." % park.desk.waiting()
+		return Loc.f("An der Kasse stehen schon %d Leute. Mit Werbung wird die Schlange noch länger.", park.desk.waiting())
 	if Game.happiness < 50.0:
 		return "Die Laune ist gerade nicht gut. Wer wegen der Werbung kommt und enttäuscht ist, schreibt böse Bewertungen."
 	if rating > 0.0 and votes > 8 and rating < 2.8:

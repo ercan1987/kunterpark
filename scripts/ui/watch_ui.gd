@@ -52,7 +52,7 @@ func _look(cut: bool) -> void:
 	var y := hud.park.cams.yaw_of(c) + _turn
 	var f := Vector3(sin(y), 0, cos(y))
 	hud.rig.film(Cams.eye(c) + Vector3.UP * 1.0 + f * 0.6, c.position + f * 9.5, 58.0, cut)
-	_title.text = "Kamera %d von %d" % [at + 1, hud.park.cams.list.size()]
+	_title.text = Loc.f("Kamera %d von %d", [at + 1, hud.park.cams.list.size()])
 
 
 func tick(dt: float) -> void:
@@ -99,7 +99,7 @@ func _call() -> void:
 	best.beat = to
 	best.show("megaphone", 2.0)
 	Sfx.ui("whistle", 0.5)
-	hud.toast("%s ist unterwegs!" % best.name, "walk")
+	hud.toast(Loc.f("%s ist unterwegs!", best.name), "walk")
 
 
 func _build() -> void:

@@ -392,7 +392,7 @@ static func hint(to: Node3D, at: Vector3, text: String, icon: String) -> void:
 	var s := Sprite3D.new()
 	s.texture = Catalog.icon(icon)
 	s.pixel_size = 0.052 / s.texture.get_width()
-	var w := UiKit.bold.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 52).x
+	var w := UiKit.bold.get_string_size(Loc.t(text), HORIZONTAL_ALIGNMENT_LEFT, -1, 52).x
 	s.offset = Vector2(-(w * 0.5 * 0.00075 + 0.034) / s.pixel_size, 0)
 	l.pixel_size = 0.00075
 	for e: GeometryInstance3D in [l, s]:

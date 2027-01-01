@@ -109,17 +109,17 @@ func advice() -> String:
 		return "Der Eintritt ist viel zu teuer. Viele drehen an der Kasse wieder um!"
 	var broken := park.buildings.filter(func(b: Building) -> bool: return b is Ride and (b as Ride).state == Ride.BROKEN)
 	if broken.size() > maxi(1, park.count_cat("ride") / 8):
-		return "%d Bahnen sind kaputt. Mit mehr Schraubis geht es schneller." % broken.size()
+		return Loc.f("%d Bahnen sind kaputt. Mit mehr Schraubis geht es schneller.", broken.size())
 	if park.litter_count() > 12 + Game.guests / 12:
 		return "Es liegt viel Müll herum. Ein Putzi mehr macht alle froher."
 	if park.desk.waiting() > 16 + 10 * Park.land and park.desk.level < Desk.TOP:
-		return "An der Kasse stehen %d Leute an. %s" % [park.desk.waiting(), Desk.HELPS[park.desk.level - 1]]
+		return Loc.f("An der Kasse stehen %d Leute an. %s", [park.desk.waiting(), Desk.HELPS[park.desk.level - 1]])
 	var best := ""
 	for k: String in w:
 		if WISH.has(k) and (best == "" or w[k] > w[best]):
 			best = k
 	if best != "" and int(w[best]) > 6:
-		return "Einige Besucher %s. %s" % [WISH[best][1], WISH[best][2]]
+		return Loc.f("Einige Besucher %s. %s", [WISH[best][1], WISH[best][2]])
 	if park.desk.mood("day") == 0 and Game.guests > 15:
 		return "Der Eintritt ist ein Schnäppchen. Du könntest ruhig etwas mehr nehmen."
 	if Game.happiness > 80.0:
@@ -225,7 +225,7 @@ func _desk(v: VBoxContainer, width: float) -> void:
 			num.text = str(d.price[id])
 			UiKit.put(face, FACE[m])
 			word.text = WORD[m]
-			sub.text = "%s  Heute: %d" % [t.text, int(d.today.get(id, 0))]
+			sub.text = Loc.f("%s  Heute: %d", [t.text, int(d.today.get(id, 0))])
 			var on: bool = d.on[id]
 			for c: Control in [minus, plus, num, face, word]:
 				c.modulate.a = 1.0 if on else 0.35
@@ -238,9 +238,9 @@ func _desk(v: VBoxContainer, width: float) -> void:
 	info.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	v.add_child(info)
 	var fi := func() -> void:
-		var s := "Gerade stehen %d Leute an." % d.waiting()
+		var s := Loc.f("Gerade stehen %d Leute an.", d.waiting())
 		if int(d.today.get("away", 0)) > 0:
-			s += " %d fanden es heute zu teuer und sind umgekehrt." % int(d.today.away)
+			s += Loc.f(" %d fanden es heute zu teuer und sind umgekehrt.", int(d.today.away))
 		info.text = s
 	fi.call()
 	live.push_back(fi)
@@ -252,9 +252,9 @@ func _desk(v: VBoxContainer, width: float) -> void:
 		d.use_tips()
 		refresh(), Vector2(260, 62), 21, "Theo stellt faire Preise ein"))
 	if d.level < Desk.TOP:
-		r.add_child(UiKit.button("%s  %s" % [Desk.NEXT[d.level - 1], UiKit.num(Desk.COST[d.level])], "level", UiKit.GREEN, func() -> void:
+		r.add_child(UiKit.button(Loc.f("%s  %s", [Desk.NEXT[d.level - 1], UiKit.num(Desk.COST[d.level])]), "level", UiKit.GREEN, func() -> void:
 			if not Game.can_pay(Desk.COST[d.level]):
-				hud.toast("Dafür brauchst du %s Münzen." % UiKit.num(Desk.COST[d.level]), "money")
+				hud.toast(Loc.f("Dafür brauchst du %s Münzen.", UiKit.num(Desk.COST[d.level])), "money")
 				Sfx.ui("error")
 			elif d.upgrade():
 				hud.toast("Jetzt geht es an der Kasse schneller!", "ticket")
@@ -324,7 +324,7 @@ func _money(v: VBoxContainer, width: float) -> void:
 	live.push_back(func() -> void:
 		var n := Director.total(get_.call().get("in")) - Director.total(get_.call().get("out"))
 		UiKit.put(face, "smile" if n >= 0 else "meh")
-		left.text = ("Übrig geblieben: %s Münzen" if n >= 0 else "Mehr ausgegeben als eingenommen: %s Münzen") % UiKit.num(absi(n)))
+		left.text = Loc.f("Übrig geblieben: %s Münzen" if n >= 0 else "Mehr ausgegeben als eingenommen: %s Münzen", UiKit.num(absi(n))))
 	hud.team.bank_page(v, wide)
 	v.add_child(UiKit.label("Was an den letzten Tagen übrig blieb", 19, UiKit.INK, UiKit.bold))
 	var ch := Chart.new("cols", Vector2(0, 150))
@@ -345,7 +345,7 @@ func _lab(v: VBoxContainer, width: float) -> void:
 		var p := UiKit.pic(load("res://assets/thumbs/lab.png"), 190)
 		p.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 		c.add_child(p)
-		var l := UiKit.label("Professor Uhu braucht zuerst eine Werkstatt.\nDu findest sie unter „Team“ bei den Häusern%s." % ("" if Game.is_unlocked("lab") else ", ab 2 Sternen"), 21)
+		var l := UiKit.label(Loc.f("Professor Uhu braucht zuerst eine Werkstatt.\nDu findest sie unter „Team“ bei den Häusern%s.", ("" if Game.is_unlocked("lab") else ", ab 2 Sternen")), 21)
 		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		c.add_child(l)
 		if Game.is_unlocked("lab"):
@@ -359,7 +359,7 @@ func _lab(v: VBoxContainer, width: float) -> void:
 		var id := q.now
 		var c := UiKit.col(8)
 		v.add_child(c)
-		var h := UiKit.label("Professor Uhu tüftelt an: %s" % Research.title(id), 25, UiKit.INK, UiKit.bold)
+		var h := UiKit.label(Loc.f("Professor Uhu tüftelt an: %s", Research.title(id)), 25, UiKit.INK, UiKit.bold)
 		h.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		c.add_child(h)
 		var p := _inv_pic(id, 170)
@@ -376,7 +376,7 @@ func _lab(v: VBoxContainer, width: float) -> void:
 				return
 			bar.value = q.share()
 			p.modulate = Color(0.25, 0.2, 0.4, 0.5).lerp(Color.WHITE, q.share())
-			l.text = "Fertig zu %d %%" % int(q.share() * 100.0) + ("" if q.speed() > 0.0 else ". Die Werkstatt ist gerade zu!"))
+			l.text = Loc.f("Fertig zu %d %%", int(q.share() * 100.0)) + ("" if q.speed() > 0.0 else ". Die Werkstatt ist gerade zu!"))
 	else:
 		var l := UiKit.label("Was soll Professor Uhu als Nächstes erfinden?", 24, UiKit.INK, UiKit.bold)
 		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -396,13 +396,13 @@ func _lab(v: VBoxContainer, width: float) -> void:
 		v.add_child(s)
 	var got := q.done.keys()
 	if not got.is_empty():
-		v.add_child(UiKit.label("Schon erfunden: %d" % got.size(), 18, UiKit.SOFT))
+		v.add_child(UiKit.label(Loc.f("Schon erfunden: %d", got.size()), 18, UiKit.SOFT))
 		var g := GridContainer.new()
 		g.columns = 14 if wide else 9
 		v.add_child(g)
 		for id: String in got:
 			var p := _inv_pic(id, 48)
-			p.tooltip_text = "%s: %s" % [Research.title(id), Research.text(id)]
+			p.tooltip_text = Loc.f("%s: %s", [Research.title(id), Research.text(id)])
 			p.mouse_filter = Control.MOUSE_FILTER_PASS
 			g.add_child(p)
 	refresh()
@@ -448,7 +448,7 @@ func _inv_card(id: String) -> Button:
 			hud.open_park_book("lab")
 		else:
 			Sfx.ui("error")
-			hud.toast("Dafür brauchst du %s Münzen." % UiKit.num(Research.cost(id)), "money"))
+			hud.toast(Loc.f("Dafür brauchst du %s Münzen.", UiKit.num(Research.cost(id))), "money"))
 	return b
 
 
@@ -486,12 +486,12 @@ func _league(v: VBoxContainer, _width: float) -> void:
 		var r := UiKit.row(10)
 		c.add_child(r)
 		r.add_child(UiKit.icon(foe[1], 74))
-		var l := UiKit.label("%s:\n„%s“" % [foe[2], foe[4][0]], 20)
+		var l := UiKit.label(Loc.f("%s:\n„%s“", [foe[2], foe[4][0]]), 20)
 		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		r.add_child(l)
-		c.add_child(_para("Der nächste Wettbewerb ist %s. %s Wer gewinnt, rückt einen Platz nach oben." % ["morgen" if n == 1 else "in %d Tagen" % (n if n > 0 else 3), "Du verteidigst Platz 1!" if g.place() == 1 else "Dein Gegner ist %s." % foe[0]]))
-		c.add_child(_para("Gewonnene Pokale: %d" % g.cups))
+		c.add_child(_para(Loc.f("Der nächste Wettbewerb ist %s. %s Wer gewinnt, rückt einen Platz nach oben.", ["morgen" if n == 1 else Loc.f("in %d Tagen", (n if n > 0 else 3)), "Du verteidigst Platz 1!" if g.place() == 1 else Loc.f("Dein Gegner ist %s.", foe[0])])))
+		c.add_child(_para(Loc.f("Gewonnene Pokale: %d", g.cups)))
 		return
 	var f: Array = League.PARKS[g.foe]
 	c.add_child(UiKit.label(League.KINDS[g.kind][0], 25, UiKit.INK, UiKit.bold))
@@ -507,7 +507,7 @@ func _league(v: VBoxContainer, _width: float) -> void:
 		l.custom_minimum_size.x = 82
 		r.add_child(l)
 		bars.push_back([b, l])
-	var say := _para("%s: „%s“" % [f[2], g.say()])
+	var say := _para(Loc.f("%s: „%s“", [f[2], g.say()]))
 	c.add_child(say)
 	live.push_back(func() -> void:
 		var a := g.mine()
@@ -528,16 +528,16 @@ func _league(v: VBoxContainer, _width: float) -> void:
 	for id: String in League.HELP:
 		var h: Array = League.HELP[id]
 		var used := g.used.has(id)
-		var b := UiKit.button("%s\n%s" % [h[0], "läuft!" if used else UiKit.num(g.help_cost(id))], h[1], UiKit.GREEN if used else UiKit.PAPER, func() -> void:
+		var b := UiKit.button(Loc.f("%s\n%s", [h[0], "läuft!" if used else UiKit.num(g.help_cost(id))]), h[1], UiKit.GREEN if used else UiKit.PAPER, func() -> void:
 			if g.used.has(id):
 				return
 			if g.help(id):
 				Sfx.ui("star")
-				hud.toast("%s: %s!" % [h[0], h[3]], h[1])
+				hud.toast(Loc.f("%s: %s!", [h[0], h[3]]), h[1])
 				hud.open_park_book("league")
 			else:
 				Sfx.ui("error")
-				hud.toast("Dafür brauchst du %s Münzen." % UiKit.num(g.help_cost(id)), "money"), Vector2(214, 64), 17, h[3])
+				hud.toast(Loc.f("Dafür brauchst du %s Münzen.", UiKit.num(g.help_cost(id))), "money"), Vector2(214, 64), 17, h[3])
 		hr.add_child(b)
 	refresh()
 
@@ -601,7 +601,7 @@ func _top(v: VBoxContainer, width: float) -> void:
 			if is_instance_valid(b):
 				var x: int = count.call(b)
 				bar.value = x / most
-				n.text = "%s %s" % [UiKit.num(x), "Gast" if x == 1 else "Gäste"])
+				n.text = Loc.f("%s %s", [UiKit.num(x), "Gast" if x == 1 else "Gäste"]))
 		r.add_child(UiKit.button("", "search", UiKit.PAPER, func() -> void:
 			if is_instance_valid(b):
 				hud.close_park_book()
@@ -642,7 +642,7 @@ func _mood(v: VBoxContainer, width: float) -> void:
 		var b := mini(20 - a, int(ceil(20.0 * n[1] / all)))
 		for i in 20:
 			UiKit.put(faces[i], "smile" if i < a else "meh" if i < a + b else "sad")
-		l.text = "%d sind fröhlich, %d geht so, %d sind traurig" % n
+		l.text = Loc.f("%d sind fröhlich, %d geht so, %d sind traurig", n)
 	f.call()
 	live.push_back(f)
 	v.add_child(UiKit.label("Das wünschen sie sich heute", 20, UiKit.INK, UiKit.bold))
@@ -657,14 +657,14 @@ func _mood(v: VBoxContainer, width: float) -> void:
 		var r := UiKit.row(10)
 		box.add_child(r)
 		r.add_child(UiKit.icon(WISH[k][0], 40))
-		var n := UiKit.label("%s-mal" % UiKit.num(int(w[k])), 21, UiKit.INK, UiKit.bold)
+		var n := UiKit.label(Loc.f("%s-mal", UiKit.num(int(w[k]))), 21, UiKit.INK, UiKit.bold)
 		n.custom_minimum_size.x = 84
 		n.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 		r.add_child(n)
 		var c := UiKit.col(-3)
 		c.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		r.add_child(c)
-		c.add_child(UiKit.label("Besucher %s" % WISH[k][1], 19))
+		c.add_child(UiKit.label(Loc.f("Besucher %s", WISH[k][1]), 19))
 		c.add_child(UiKit.label(WISH[k][2], 16, UiKit.SOFT))
 	_advice(v)
 
@@ -698,12 +698,12 @@ func _say(v: VBoxContainer) -> void:
 	var head := UiKit.row(14)
 	head.alignment = BoxContainer.ALIGNMENT_CENTER
 	v.add_child(head)
-	head.add_child(UiKit.label(("%.1f" % b.rating).replace(".", ","), 44, UiKit.INK, UiKit.bold))
+	head.add_child(UiKit.label(("%.1f" % b.rating).replace(".", Loc.point()), 44, UiKit.INK, UiKit.bold))
 	var hc := UiKit.col(-2)
 	hc.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	head.add_child(hc)
 	hc.add_child(stars(b.rating, 32))
-	hc.add_child(UiKit.label("%s Bewertungen" % UiKit.num(b.votes), 16, UiKit.SOFT))
+	hc.add_child(UiKit.label(Loc.f("%s Bewertungen", UiKit.num(b.votes)), 16, UiKit.SOFT))
 	# Lob und Ärger nebeneinander
 	var two: Container = UiKit.row(10) if wide else UiKit.col(8)
 	v.add_child(two)
@@ -725,7 +725,7 @@ func _say(v: VBoxContainer) -> void:
 			tc.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			r.add_child(tc)
 			var n := b.name_of(k) if nice else str(Buzz.BAD[k][1])
-			tc.add_child(UiKit.label(n.left(1).to_upper() + n.substr(1), 18))
+			tc.add_child(UiKit.label(Loc.t(n).left(1).to_upper() + Loc.t(n).substr(1), 18))
 			if not nice:
 				var h := _para(Buzz.BAD[k][3])
 				h.add_theme_font_size_override("font_size", 15)
@@ -752,7 +752,7 @@ func _post(e: Dictionary) -> Control:
 	top.add_child(UiKit.label(str(e.who), 18, UiKit.INK, UiKit.bold))
 	top.add_child(stars(n, 20))
 	var day := park.director.day_no - int(e.day)
-	top.add_child(UiKit.label("heute" if day <= 0 else "gestern" if day == 1 else "vor %d Tagen" % day, 15, UiKit.SOFT))
+	top.add_child(UiKit.label("heute" if day <= 0 else "gestern" if day == 1 else Loc.f("vor %d Tagen", day), 15, UiKit.SOFT))
 	c.add_child(_para(str(e.text)))
 	var l := UiKit.row(3)
 	l.size_flags_vertical = Control.SIZE_SHRINK_CENTER
@@ -787,13 +787,13 @@ func _ads(v: VBoxContainer) -> void:
 		c.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		r.add_child(c)
 		var g := int(round((float(b.ads.get(k + "_g", 0.0)) if on else b.gain(k)) * 100.0))
-		c.add_child(UiKit.label("%s: etwa %s%d %% Gäste" % [a[0], "+" if g >= 0 else "", g], 20, UiKit.INK if g >= 0 else UiKit.PINK, UiKit.bold))
+		c.add_child(UiKit.label(Loc.f("%s: etwa %s%d %% Gäste", [a[0], "+" if g >= 0 else "", g]), 20, UiKit.INK if g >= 0 else UiKit.PINK, UiKit.bold))
 		c.add_child(_para(a[6]))
 		if on:
 			var left := UiKit.label("", 18, UiKit.INK, UiKit.bold)
 			left.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 			r.add_child(left)
-			var f := func() -> void: left.text = "läuft noch %d %%" % int(100.0 * maxf(0.0, float(b.ads[k]) - b.now()) / (float(a[4]) * Director.DAY))
+			var f := func() -> void: left.text = Loc.f("läuft noch %d %%", int(100.0 * maxf(0.0, float(b.ads[k]) - b.now()) / (float(a[4]) * Director.DAY)))
 			f.call()
 			live.push_back(f)
 		else:
@@ -839,10 +839,10 @@ func _come(v: VBoxContainer, _width: float) -> void:
 		var pc := int(round((float(e[2]) - 1.0) * 100.0))
 		_tile(g, e[0], e[1], func() -> Array: return [("+" if pc > 0 else "") + "%d %%" % pc], Color("e4f1dc") if pc > 0 else Color("fde0d2") if pc < 0 else Color("f3ecdd"))
 	var full: bool = int(o.want) >= int(o.cap)
-	v.add_child(_para("Zusammen möchten %d Leute hier sein, Platz ist für %d. Jetzt sind %d da." % [int(o.want), int(o.cap), Game.guests]))
-	var tip := "Dein Park ist voll! " + ("Eine größere Insel macht Platz für mehr." if Park.land < Park.LANDS else "2.000 Besucher, mehr geht wirklich nicht. Das schaffen nur die allerbesten Parks!") if full else ""
+	v.add_child(_para(Loc.f("Zusammen möchten %d Leute hier sein, Platz ist für %d. Jetzt sind %d da.", [int(o.want), int(o.cap), Game.guests])))
+	var tip := Loc.t("Dein Park ist voll!") + " " + Loc.t("Eine größere Insel macht Platz für mehr." if Park.land < Park.LANDS else "2.000 Besucher, mehr geht wirklich nicht. Das schaffen nur die allerbesten Parks!") if full else ""
 	if tip == "":
-		tip = "Eine neue Art von Bahn lockt voll an, eine zweite von derselben Art nur noch halb. " + ("Du hast %d doppelte." % int(o.same) if int(o.same) > 0 else "Bei dir ist jede anders, prima!")
+		tip = Loc.t("Eine neue Art von Bahn lockt voll an, eine zweite von derselben Art nur noch halb.") + " " + (Loc.f("Du hast %d doppelte.", int(o.same)) if int(o.same) > 0 else Loc.t("Bei dir ist jede anders, prima!"))
 		if float(o.mood) < 1.1:
 			tip = "Bessere Laune bringt gerade am meisten. Unter „Bewertungen“ steht, was die Leute nervt."
 	v.add_child(_para(tip))
