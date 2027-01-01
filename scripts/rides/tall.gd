@@ -126,6 +126,8 @@ static func mesh(src: Mesh, from: float, to: float, high: float, copy: bool, nea
 
 ## Passt das höhere Riesenrad? Es ist breiter als seine Felder, unten daneben darf nichts stehen. Leer heißt ja.
 static func blocked(r: Ride, tall: int) -> String:
+	if Clearance.under(r.park, r.id, r.position, r.rotation.y, tall, r):
+		return "Darüber fährt schon eine Bahn. Bau sie zuerst höher oder woanders entlang."
 	if r.id != "ferris":
 		return ""
 	for c: Vector2i in wheel_cells(r, tall):

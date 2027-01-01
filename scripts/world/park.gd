@@ -55,6 +55,7 @@ var _deco_mm := {}
 var _litter_mm := {}
 var _glow := PackedFloat32Array()
 var _deco_dirty := true
+var _posts: Array = []            ## Bahnen, deren Stützen neu gestellt werden, eine je Bild
 var _aside := {}                  ## Deko, die einer Strecke gerade Platz macht
 var _litter_dirty := true
 var _glow_dirty := true
@@ -365,9 +366,8 @@ func can_place(id: String, o: Vector2i, rot: int) -> String:
 				return "Hier ist ein Weg!"
 			if low.has(c):
 				return "Hier fährt schon eine Bahn!"
-			for b in tracks():
-				if b.track and _track_hits(b, c, float(d.h)):
-					return "Hier fährt schon eine Bahn!"
+	if Clearance.under(self, id, Building.center_of(o, s), rot * PI * 0.5, (lifted as Ride).tall if lifted is Ride else 1):
+		return "Hier fährt schon eine Bahn!"
 	if d.cat != "deco":
 		var g := Building.gate_of(d, o, rot)
 		if not inside(g) or building_at(g) != null and not wild(building_at(g)) or low.has(g):
@@ -390,10 +390,6 @@ func tracks() -> Array[Coaster]:
 		elif b is PathRide and (b as PathRide).extra and is_instance_valid((b as PathRide).extra):
 			o.push_back((b as PathRide).extra)
 	return o
-
-
-func _track_hits(co: Coaster, c: Vector2i, h: float) -> bool:
-	return co.track.lowest(c) < h + 0.7
 
 
 ## Einzige Stelle, die weiß, welche Klasse zu welchem Bauteil gehört.
@@ -596,6 +592,10 @@ func update_low(co: Coaster, pay := false) -> void:
 		for c: Vector2i in co.track.low_cells():
 			if not own.has(c):
 				low[c] = co
+	# Stützen anderer Bahnen rücken beiseite, wo jetzt ein Zug fährt
+	for t in tracks():
+		if t != co and not t in _posts:
+			_posts.push_back(t)
 
 
 ## Die Insel wächst um eine Stufe.
@@ -835,6 +835,10 @@ func _process(dt: float) -> void:
 	staff.draw()
 	rascals.draw()
 	cams.draw()
+	while not _posts.is_empty():
+		var t: Variant = _posts.pop_back()
+		if is_instance_valid(t) and (t as Coaster).stand_again():
+			break
 	if _deco_dirty:
 		_deco_dirty = false
 		_draw_deco()
@@ -1014,6 +1018,8 @@ func from_dict(d: Dictionary) -> void:
 			update_low(b as Coaster)
 		elif b is PathRide and (b as PathRide).extra:
 			(b as PathRide).extra.revive()
+	for t in tracks():
+		t.tidy()
 	staff.from_dict(d.get("staff", {}))
 	desk.from_dict(d.get("desk", {}))
 	parade.daily = bool(d.get("parade", false))

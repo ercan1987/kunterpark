@@ -471,3 +471,6 @@ Schlittenglöckchen aus FSD50K (Freesound), alle unter CC0 1.0: https://freesoun
 
 ## Musik der Länder (`assets/musik`)
 Neunzig eigene Stücke, zehn je Land. Noten und Titel in `tools/musik/<land>.txt`, gespielt von `tools/musik/band.py` mit Instrumenten aus FluidR3 GM von Frank Wen über midi-js-soundfonts (CC BY 3.0). Keine fremden Melodien.
+
+## Fahrgeräusche (`run_…`, `tools/sounds4.py`)
+Aus FSD50K (Freesound), alle unter CC0 1.0: https://freesound.org/s/219488/ und 219489 (JarredGibb), 113524 (victormalloy), 382005 (XiiiSamples), 164039 (loopo), 348818 (Yoyodaman234), 162415 (qubodup), 171510 (esperar), 332658 (vjoe1985), 340686 (mickyman5000).

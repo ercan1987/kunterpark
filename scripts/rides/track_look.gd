@@ -147,7 +147,7 @@ static func _pipe(a: Array, t: CoasterTrack, from: int, at: Vector2, r: float, c
 		var u := t.up[k]
 		var s := t.tan_[k].cross(u)
 		var o := t.pos[k] + s * at.x + u * at.y
-		var c: Color = tint.call(k, col.lerp(Color("ff9fd0"), 0.45) if t.lift[k] == 1 else col)
+		var c: Color = tint.call(k, col)
 		for y in sides + 1:
 			var nn := s * cos(TAU * y / sides) + u * sin(TAU * y / sides)
 			a[0].push_back(o + nn * r)
@@ -182,7 +182,7 @@ static func _gallows(a: Array, p: Vector3, yaw: float, g: float, look: Array) ->
 	_post(a, Vector3(foot.x, top, foot.z), yaw, look)
 	_beam(a, Vector3(foot.x, top - 0.12, foot.z), Vector3(p.x, p.y + 0.52, p.z), float(look[2]) * 0.8, look[1])
 	_beam(a, Vector3(p.x, p.y + 0.56, p.z), Vector3(p.x, p.y + 0.36, p.z), float(look[2]) * 0.6, look[1])
-	_beam(a, Vector3(foot.x, top - 1.0, foot.z), Vector3(foot.x, top - 0.1, foot.z) - side * 0.95, float(look[2]) * 0.5, look[0])
+	_beam(a, Vector3(foot.x, top - 1.0, foot.z), Vector3(foot.x, top - 0.1, foot.z) - side * 0.6, float(look[2]) * 0.5, look[0])
 
 
 ## Holzgerüst: zwei schräge Beine, Querhölzer und Kreuze.

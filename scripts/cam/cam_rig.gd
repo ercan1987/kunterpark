@@ -248,6 +248,7 @@ func _process(dt: float) -> void:
 			fov = scene_fov
 			Sfx.listener = _s_at
 			Sfx.reach = 14.0
+	Sfx.aboard = ride if mode == RIDE else player.ride if mode == WALK and player and player.state == Guest.RIDE else null
 	# Schnelle Bahnen: Bei hohem Tempo weitet sich das Bild, und der Wagen zittert ein wenig
 	if Ride.wild and fov == 72.0 and dt > 0.0:
 		var go := t.origin.distance_to(_was_at) / dt

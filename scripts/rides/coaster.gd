@@ -34,6 +34,8 @@ var _splash := 0.0
 var _falling := false              ## gerade geht es bergab
 var _drop := 0.0                   ## so tief ging es schon hinunter
 var _yelled := false               ## für diese Abfahrt wurde schon gejubelt
+var old_line := false             ## fährt noch die Linie von vor 2027, weil die neue nicht passt
+var _gear: TrackGear
 var _old := false                  ## Spielstand von vor der strengeren Bewertung
 
 
@@ -238,16 +240,64 @@ func _multi(mesh_name: String) -> MultiMeshInstance3D:
 	return mi
 
 
-## Rechnet die Strecke. Steht einer Bahn von früher mit der neuen, runderen Linie etwas im Weg, behält sie ihre alte.
 func _calc() -> void:
-	track = CoasterTrack.new(style()).build(global_transform, points)
+	track = CoasterTrack.new(style())
+	track.old_line = old_line and not editing
+	track.build(global_transform, points)
 	track.check(park, self)
-	if not editing and track.bad_count > 0 and points.size() > 2:
-		var t := CoasterTrack.new(style())
+
+
+## Nach dem Laden: Strecken aus der Zeit vor der genauen Prüfung fahren manchmal durch etwas hindurch. Sie heben sich von selbst darüber.
+func tidy() -> void:
+	if not finished_track or points.size() < 3 or track == null or track.bad_count == 0:
+		return
+	var was := points.duplicate(true)
+	seed(hash(points.size()) + int(track.length))            # bei allen Mitspielern gleich
+	var good := CoasterTrack.heal(self)
+	randomize()
+	if not good:
+		points = was
+		var t := CoasterTrack.new(style())                     # vielleicht passt noch die Linie von früher
 		t.old_line = true
-		t.build(global_transform, points)
-		if t.check(park, self) == 0:
-			track = t
+		old_line = t.build(global_transform, points).check(park, self) == 0
+	rebuild()
+	paid += rest_price()
+	park.update_low(self)
+
+
+## Kette, Motoren, Antriebsräder und Bremsen.
+func _gear_up() -> void:
+	if _gear == null:
+		_gear = TrackGear.new(mat)
+		add_child(_gear)
+	_gear.visible = points.size() > 1 and kind() != "mono"
+	if _gear.visible:
+		_gear.build(track, style())
+
+
+func _process(dt: float) -> void:
+	# Kette und Räder laufen im Betrieb immer, zu sehen ist es nur in der Nähe
+	if _gear and _gear.visible and state in [RUN, LOAD] and (finished_track or editing) and works <= 0.0 and global_position.distance_to(Sfx.listener) < 70.0:
+		_gear.turn(dt * Game.speed, 3.0 if not wild else 5.5)
+
+
+## Nur die Stützen neu stellen. Sagt, ob etwas zu tun war.
+func stand_again() -> bool:
+	if track == null or editing or not finished_track or points.is_empty():
+		return false
+	track.check(park, self)
+	for i in track.bad.size():           # fertige Bahnen zeigen keine roten Stellen
+		track.bad[i] = 0
+	_stand_posts()
+	return true
+
+
+func _stand_posts() -> void:
+	if _pillar:
+		_stand()
+	else:
+		track.pillars(park, self)
+		_rail.mesh = track.mesh()
 
 
 ## Strecke neu berechnen, z. B. nach jedem gesetzten Punkt.
@@ -261,7 +311,10 @@ func rebuild() -> void:
 	_rail.global_transform = Transform3D.IDENTITY
 	if _pillar == null:                    # Stützen zeichnet TrackLook gleich mit
 		track.pillars(park, self)
+	if finished_track and not editing:
+		track.bad.fill(0)                  # fertige Bahnen zeigen keine roten Stellen
 	_rail.mesh = track.mesh()
+	_gear_up()
 	if _pillar:
 		_stand()
 	fun = track.fun
@@ -310,7 +363,17 @@ func eye_seat(i: int) -> Transform3D:
 
 
 func ear() -> Vector3:
-	return _train[0].global_position
+	if Sfx.aboard == self:
+		return Sfx.listener
+	var best := _train[0].global_position
+	for c in _train:
+		if c.global_position.distance_squared_to(Sfx.listener) < best.distance_squared_to(Sfx.listener):
+			best = c.global_position
+	return best
+
+
+func kind_of_sound() -> String:
+	return kind()
 
 
 func _start() -> void:
@@ -322,16 +385,13 @@ func _start() -> void:
 
 
 func pace() -> float:
-	return 1.0 if wild and kind() != "mono" else super()
+	return 1.0 if kind() != "mono" else super()
 
 
 func _run(dt: float) -> void:
 	# das Tempo richtet sich nach der Zugmitte, das wirkt über Kuppen natürlicher
 	var v := track.speed_at(s - gap * _train.size() * 0.4) if s > PARK_S + 6.0 else 3.0
 	v = minf(v, 1.0 + run_t * (5.0 if wild else 2.5)) if s < PARK_S + 5.0 else v
-	# ruhiger als die echte Physik
-	if not wild and v > 5.0:
-		v = minf(5.0 + (v - 5.0) * 0.55, 15.0)
 	s += v * dt
 	if track.launch and not _shot and s > PARK_S + 5.0:        # Katapultstart
 		_shot = true
@@ -348,10 +408,8 @@ func _run(dt: float) -> void:
 		if _clack <= 0.0:
 			_clack = 0.16
 			Sfx.at("clack", _train[0].global_position, 0.25)
-			if randf() < 0.14:
-				Sfx.on("lift", _train[0], 0.5)
+		Sfx.drive(int(get_instance_id()) * 4 + 3, "chain", ear(), 0.55, clampf(0.7 + v * 0.07, 0.7, 1.3), Sfx.aboard == self)
 	elif kind() == "coaster":
-		Sfx.rumble(_train[0].global_position, v)
 		if v > 6.5 and randf() < dt * 0.6:
 			Sfx.on("wheels", _train[0], 0.45)
 	_place_train(dt, v)

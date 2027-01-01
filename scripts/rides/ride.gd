@@ -32,6 +32,8 @@ var duration := 15.0
 var tall := 1                     ## 1 bis 3: so hoch ist sie gebaut, siehe Tall
 var high := 0.0                   ## um so viele Meter höher als normal
 var _cool := 0.0
+var _hum_v := 0.0
+var _ear_at := Vector3.ZERO
 var _clocks: Array[float] = []    ## Uhren für die eigenen Geräusche, siehe RideSounds
 var _first := 0.0
 var _slots: Array[Vector3] = []
@@ -151,6 +153,7 @@ func tick(dt: float) -> void:
 			run_t += slow
 			_run(slow)
 			_voices(dt)
+			_engine(dt)
 			if _finished():
 				state = UNLOAD
 				Sfx.at("done", global_position, 0.35)
@@ -177,8 +180,43 @@ func tick(dt: float) -> void:
 
 
 ## Von hier kommen die Geräusche der Bahn.
+## Die Stelle der Bahn, die dem Hörer am nächsten ist: Große und hohe Bahnen hört man an ihrem Rand, nicht erst in der Mitte.
 func ear() -> Vector3:
-	return global_position + Vector3.UP * 1.5
+	if Sfx.aboard == self:
+		return Sfx.listener
+	var q := to_local(Sfx.listener)
+	var w := float(def.w) * 0.8
+	var d := float(def.d) * 0.8
+	return to_global(Vector3(clampf(q.x, -w, w), clampf(q.y, 0.8, maxf(1.5, float(def.h) * 0.8)), clampf(q.z, -d, d)))
+
+
+## Motor, Räder, Wasser und Fahrtwind: schwellen mit dem Tempo an und ab.
+func _engine(dt: float) -> void:
+	if dt <= 0.0:
+		return
+	var v := 1.0
+	if not seats.is_empty():
+		var at := seat_transform(0).origin
+		v = at.distance_to(_ear_at) / dt
+		_ear_at = at
+		if v > 60.0:
+			return
+	_hum_v = lerpf(_hum_v, v, minf(1.0, dt * 6.0))
+	_hum(ear(), _hum_v)
+
+
+func _hum(p: Vector3, v: float) -> void:
+	var l := RideSounds.hum(id, def.get("group", ""), kind_of_sound())
+	var mine: bool = Sfx.aboard == self
+	for i in l.size():
+		var e: Array = l[i]
+		var m := clampf(v / float(e[2]), 0.0, 1.0)
+		var wind: bool = e[0] == "air"
+		Sfx.drive(int(get_instance_id()) * 4 + i, e[0], p, float(e[1]) * (m * m if wind else 0.22 + 0.78 * m) * (1.25 if mine else 1.0), lerpf(e[3], e[4], m), mine)
+
+
+func kind_of_sound() -> String:
+	return ""
 
 
 ## Freude hört man nur hier an der Bahn, mal lauter, mal leiser, mal gar nicht.
@@ -188,7 +226,7 @@ func _voices(dt: float) -> void:
 	RideSounds.run(id, _clocks, dt, ear())
 	if rider_count() == 0:
 		return
-	var p := global_position + Vector3.UP * minf(4.0, float(def.h) * 0.5)
+	var p := ear()
 	if id in ["frog", "lily"] and randf() < dt * 0.25:
 		Sfx.at("croak", p, 0.45)
 	elif def.get("group", "") == "high" and randf() < dt * 0.3:

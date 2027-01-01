@@ -145,6 +145,38 @@ const RUN := {
 	"donnerechse": [["stomp", 4.0, 0.40], ["roar", 14.0, 0.40]],
 	"coaster": [],
 }
+## Fahrgeräusch je Bahn: [Art, Lautstärke, Tempo in m/s, bei dem es voll klingt, tiefste und höchste Tonhöhe]. Siehe Sfx.drive().
+const MOTOR := ["motor", 0.6, 2.0, 0.8, 1.15]
+const SLOW := ["motor", 0.45, 1.2, 0.65, 0.9]
+const TINY := ["motor", 0.5, 2.5, 1.25, 1.7]
+const PUMP := ["hydro", 0.72, 3.0, 0.8, 1.15]
+const AIR := ["air", 0.65, 7.0, 0.75, 1.3]
+const RUSH := ["air", 0.75, 15.0, 0.7, 1.45]
+const BREEZE := ["air", 0.65, 2.2, 0.7, 1.1]
+const RAIL := ["rail", 0.6, 4.0, 0.75, 1.15]
+const WOOD := ["wood", 0.6, 3.5, 0.75, 1.15]
+const SWING := ["wood", 0.7, 4.0, 0.55, 0.8]
+const WATER := ["water", 0.6, 3.5, 0.85, 1.1]
+const BROTH := ["bubble", 0.6, 2.0, 0.8, 1.15]
+const HUM_GROUP := {"spin": [MOTOR], "high": [PUMP, AIR], "track": [RAIL], "water": [WATER], "fun": [MOTOR], "show": []}
+const HUM := {
+	"whale": [SWING, BREEZE], "kraken": [SWING, AIR], "bellswing": [SWING, AIR], "batswing": [SWING, AIR], "panda": [SWING, AIR], "horns": [SWING, BREEZE], "polar": [SWING, BREEZE],
+	"jelly": [BROTH, MOTOR], "kettles": [BROTH, MOTOR], "slimetub": [BROTH, WATER], "cocoaride": [BROTH, WATER], "lavaboat": [BROTH, RAIL], "geysers": [BROTH, PUMP], "medusa": [BROTH, SLOW], "seahorses": [BROTH, SLOW], "clams": [BROTH, MOTOR],
+	"floe": [WATER, SLOW], "lily": [WATER, SLOW], "angler": [WATER, SLOW], "cookietin": [WATER, SLOW], "jumbo": [SLOW, WATER],
+	"balloons": [BREEZE], "baubles": [BREEZE, SLOW], "carpet": [BREEZE, MOTOR], "manta": [BREEZE, MOTOR], "brooms": [BREEZE, MOTOR], "pteros": [BREEZE, MOTOR], "dream": [BREEZE], "windmill": [SLOW, BREEZE], "zip": [BREEZE, TINY], "slide": [BREEZE],
+	"ferris": [SLOW], "xmaspyr": [SLOW], "treetop": [PUMP], "moonlift": [PUMP], "bronto": [PUMP], "toucan": [SLOW, BREEZE],
+	"airship": [TINY, BREEZE], "prop": [TINY, AIR], "bees": [TINY], "scarab": [TINY], "bumper": [MOTOR, TINY], "bus": [PUMP], "washer": [MOTOR, WATER],
+	"bob": [BREEZE, WOOD], "husky": [WOOD], "sled": [SLOW, BREEZE], "skate": [BREEZE], "skilift": [SLOW], "caravan": [WOOD], "raptors": [WOOD], "funnel": [WOOD], "subs": [BROTH, SLOW], "moby": [RAIL, BROTH], "cycle": [TINY], "drake": [BREEZE, RAIL],
+	"ghost": [SLOW], "pyramid": [RAIL], "fennek": [SLOW], "iglu": [SLOW], "temple": [SLOW], "dreamland": [SLOW], "wreck": [SLOW], "witchhouse": [SLOW], "santahouse": [SLOW], "fossil": [SLOW], "fun": [SLOW],
+	"mono": [MOTOR], "river": [WATER],
+	"holzwurm": [WOOD, RUSH], "lore": [WOOD, RAIL], "steinzeit": [WOOD, RUSH], "rodel": [BREEZE, WOOD], "welle": [WATER, RUSH], "hai": [WATER, RUSH], "xsled": [BREEZE, WOOD],
+}
+
+
+static func hum(id: String, group: String, type := "") -> Array:
+	return HUM[id] if HUM.has(id) else [RAIL, RUSH] if type == "coaster" else HUM_GROUP.get(group, [MOTOR])
+
+
 ## Was an der Bude beim Verkaufen zu hören ist.
 const SHOP := {
 	"fries": "sizzle", "burger": "sizzle", "pizza": "fire", "pretzel": "fire", "donut": "paper", "popcorn": "rattle", "fruit": "swish", "floss": "swish", "ice": "bikebell",
@@ -167,4 +199,4 @@ static func run(id: String, t: Array[float], dt: float, p: Vector3) -> void:
 		t[i] -= dt
 		if t[i] <= 0.0:
 			t[i] = float(l[i][1]) * randf_range(0.7, 1.45)
-			Sfx.at(l[i][0], p, float(l[i][2]))
+			Sfx.at(l[i][0], p, minf(1.0, float(l[i][2]) * 1.7))
