@@ -1,6 +1,6 @@
-"""Malt die Cartoon-Muster (Runde „Remake“, Fassung kunterbunt). 16 Bilder in einem Raster, je 512 x 512, nahtlos.
+"""Malt die Cartoon-Muster (Runde „Remake“, Fassung kunterbunt). 20 Bilder in einem Raster, je 512 x 512, nahtlos.
 Kanäle: R gemalte Schattierung (128 = neutral, dunkler = Tuschelinie, heller = Glanzstrich), G Motiv (bekommt die Zweitfarbe), B Zufall je Stein/Brett/Schindel.
-assets/tex/bunt.webp (Texture2DArray, 4 x 4). Aufruf: python3 tools/bunt.py"""
+assets/tex/bunt.webp (Texture2DArray, 4 x 5), die letzten vier für die Leute. Aufruf: python3 tools/bunt.py"""
 import numpy as np, math
 from scipy.ndimage import gaussian_filter as gf, distance_transform_edt as edt
 from PIL import Image, ImageDraw
@@ -8,7 +8,7 @@ from PIL import Image, ImageDraw
 rng = np.random.default_rng(11)
 N, S = 512, 3
 M = N * S
-NAMES = ['bretter', 'schindeln', 'ziegel', 'putz', 'sterne', 'punkte', 'kringel', 'rauten', 'zacken', 'flicken', 'blech', 'blaetter', 'pinsel', 'waffel', 'wolle', 'konfetti']
+NAMES = ['bretter', 'schindeln', 'ziegel', 'putz', 'sterne', 'punkte', 'kringel', 'rauten', 'zacken', 'flicken', 'blech', 'blaetter', 'pinsel', 'waffel', 'wolle', 'konfetti', 'strick', 'jeans', 'haar', 'stroh']
 
 
 def norm(a):
@@ -497,8 +497,80 @@ def konfetti():
     return motiv(sh, 0.10, 3.2, 8)
 
 
+def strick():
+    """grobe Strickmaschen: lauter kleine V"""
+    n, k = 8, 11
+    w, h = N / n, N / k
+    d = Bild(0.24)
+    for j in range(k + 1, -2, -1):
+        for i in range(n):
+            x, y = (i + 0.5) * w, j * h
+            c = 0.52 + rng.normal(0, 0.035)
+            for s_ in (-1, 1):
+                t = np.linspace(0, 1, 14)
+                px = x + s_ * (w * 0.05 + w * 0.36 * t ** 0.9)
+                py = y + h * 0.95 - h * 1.35 * t
+                L = np.stack([px, py], 1)
+                d.line(L, 23, 0.20)
+                d.line(L, 18, c - (0.05 if s_ > 0 else 0.0))
+                d.line(L[3:11] + [-3.2, -1.0], 5, c + 0.20)
+    return d.arr() + flecken(0.05), np.zeros((M, M)), np.full((M, M), 0.5)
+
+
+def jeans():
+    """Köper mit ausgewaschenen Stellen und doppelter Naht"""
+    yy, xx = np.mgrid[0:M, 0:M] / S
+    tw = np.sin((xx + yy) / N * 2 * np.pi * 44) * 0.5 + 0.5
+    r = 0.44 + 0.12 * tw + (noise(60) - 0.5) * 0.34 + (noise(3.0) - 0.5) * 0.10
+    d = Bild(0)
+    for x in (128, 384):
+        d.poly([(x - 3, 0), (x + 3, 0), (x + 3, N), (x - 3, N)], -0.22)
+        for y in range(0, N, 32):
+            for o in (-13, 13):
+                d.line([(x + o, y + 4 + t) for t in np.linspace(0, 20, 6)], 6, 0.42)
+    return r + d.arr(), np.zeros((M, M)), np.full((M, M), 0.5)
+
+
+def haar():
+    """gemalte Strähnen von oben nach unten"""
+    d = Bild(0.34)
+    for i in range(420):
+        x, y = rng.uniform(0, N, 2)
+        l = rng.uniform(150, 330)
+        a, f = rng.uniform(6, 20), rng.uniform(0, 6.28)
+        t = np.linspace(0, 1, 26)
+        px = x + a * np.sin(t * 3.4 + f) + 10 * math.sin(x / N * 6.28)
+        L = np.stack([px, y + l * t], 1)
+        w = rng.uniform(11, 24)
+        c = float(np.clip(0.33 + 0.26 * i / 420 + rng.normal(0, 0.05), 0.2, 0.75))
+        d.line(L + [w * 0.16, 1], w + 4.5, c - 0.20)
+        d.line(L, w, c)
+        d.line(L[5:20] - [w * 0.16, 0], w * 0.26, c + 0.20)
+    return d.arr(), np.zeros((M, M)), np.full((M, M), 0.5)
+
+
+def stroh():
+    """geflochtene Hüte"""
+    n = 12
+    s = N / n
+    d = Bild(0.24)
+    for j in range(n):
+        for i in range(n):
+            x, y = (i + 0.5) * s, (j + 0.5) * s
+            an = 0.72 if (i + j) % 2 else -0.72
+            for o in (-0.27, 0.0, 0.27):
+                u = np.array([math.cos(an), math.sin(an)])
+                v = np.array([-u[1], u[0]])
+                L = np.array([x, y]) + v * o * s + u * np.linspace(-0.62, 0.62, 10)[:, None] * s
+                c = 0.50 + rng.normal(0, 0.06)
+                d.line(L, 12.5, c - 0.22)
+                d.line(L, 9.5, c)
+                d.line(L[2:8] - v * 1.8, 3, c + 0.18)
+    return d.arr() + flecken(0.06), np.zeros((M, M)), np.full((M, M), 0.5)
+
+
 def main():
-    sheet = np.zeros((4 * N, 4 * N, 3), 'u1')
+    sheet = np.zeros((5 * N, 4 * N, 3), 'u1')
     for i, n in enumerate(NAMES):
         r, g, b = globals()[n]()
         f = lambda a: np.clip(a, 0, 1).reshape(N, S, N, S).mean((1, 3))

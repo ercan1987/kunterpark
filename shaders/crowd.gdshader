@@ -15,6 +15,8 @@ global uniform float deep;
 varying float mat;
 varying vec4 cust;
 varying vec3 lp;
+varying vec3 bp;           // Ort und Richtung in Ruhehaltung, darauf liegen die gemalten Stoffe
+varying vec3 bn;
 varying flat float mood;
 varying flat float idh;
 varying flat float cut;  // eigene Figur: Muster + 4*kurz + 8*Schuhe + 24*Augen, sonst -1 (Guest.cut_of)
@@ -55,6 +57,8 @@ void vertex() {
 	float t = gtime * 9.5 + cust.x * 40.0;
 	vec3 p = VERTEX;
 	lp = vec3(VERTEX.xy, part);
+	bp = VERTEX;
+	bn = NORMAL;
 	bitten = 0.0;
 	if (cust.z > 3.9 && cust.w > 0.01) {
 		// angebissen: alles über der Bisskante wird auf die Kante gedrückt, mit kleinen Zahnbögen
@@ -291,6 +295,7 @@ vec3 pants(float h) { return 0.5 + 0.35 * cos(6.28318 * (h + vec3(0.55, 0.4, 0.2
 
 void fragment() {
 	float m = floor(mat + 0.5);
+	vec3 skin_tone = vec3(-1.0);
 	vec3 a = COLOR.rgb;
 	if (m == 1.0) { 
 		float sk = cust.z >= 2.0 ? cust.z - 2.0 : cust.z;
@@ -314,6 +319,7 @@ void fragment() {
 			else if (mood == 4.0) { skin = mix(skin, vec3(0.96, 0.36, 0.28), 0.34); }
 			else if (mood == 7.0) { skin = mix(skin, vec3(0.92, 0.95, 1.0), 0.30); }
 		}
+		skin_tone = skin;
 		if (bitten > 0.5) { a = eat_in; }
 		else if (body_part > 5.7) { a = vec3(0.56, 0.82, 1.0); }
 		else if (m == 0.0 || m == 10.0) {
@@ -355,6 +361,44 @@ void fragment() {
 			if (mood == 8.0 || mood == 7.0) { a = (UV.y > 0.02 && abs(fract(lp.x / 0.021) - 0.5) < 0.43 && abs(UV.y - 0.45) > 0.04) ? vec3(1.0, 0.98, 0.94) : vec3(0.42, 0.13, 0.17); }   // beißt die Zähne zusammen
 			else if (tone > 0.25) { a = (UV.y < 0.27 && UV.y > 0.02 && abs(lp.x) < mow * 0.6) ? vec3(1.0, 0.98, 0.94) : UV.y > 0.66 ? vec3(0.92, 0.48, 0.47) : vec3(0.42, 0.13, 0.17); }
 		}
+	}
+	// Gemalte Oberflächen: Strick und bunte Pullis, Jeans, Haarsträhnen, geflochtene Hüte, Pinselhaut
+	float seen_ = smoothstep(26.0, 11.0, -VERTEX.z) * step(0.5, muster) * (1.0 - step(0.5, bitten));
+	if (seen_ > 0.01 && body_part < 5.7) {
+		vec3 b0 = a;
+		vec3 n_ = normalize(bn);
+		if ((m == 0.0 || m == 10.0) && body_part < 4.5 && lp.y <= 0.72) {
+			float pick = cut > -0.5 ? 0.0 : h1(idh + 3.0);
+			float who_ = h1(idh);
+			if (pick > 0.34 && who_ >= 0.45 && m == 0.0) {          // Pulli mit Motiven statt Maschen
+				float ly = pick < 0.50 ? 4.0 : pick < 0.64 ? 6.0 : pick < 0.78 ? 8.0 : pick < 0.90 ? 5.0 : 15.0;
+				vec3 k = pelt(bp * 3.3, n_, ly);
+				float h_ = h1(idh + 4.0);
+				vec3 two = h_ < 0.35 ? vec3(1.0, 0.84, 0.36) : h_ < 0.65 ? vec3(1.0, 0.96, 0.88) : h_ < 0.85 ? vec3(0.62, 0.88, 0.98) : vec3(1.0, 0.68, 0.78);
+				if (min(a.r, min(a.g, a.b)) > 0.72) { two = vec3(0.90, 0.40, 0.42); }
+				a = mix(a, two, k.g * 0.92);
+				a = tint_by(a, k.r, 0.95);
+			} else {
+				a = tint_by(a, pelt(bp * 4.6, n_, 16.0).r + 0.07, 0.72);
+			}
+		}
+		else if ((m == 2.0 || m == 11.0) && distance(a, skin_tone) > 0.02) { a = tint_by(a, pelt(bp * 5.2 + vec3(0.4, 0.0, 0.4), n_, 17.0).r + 0.03, 0.95); }
+		else if (m == 0.0 && body_part >= 4.5 && !(body_part > 5.2 && body_part < 5.4)) { a = tint_by(a, pelt(bp * vec3(3.4, 2.4, 3.4), n_, 18.0).r + 0.04, 1.05); }
+		else if (m == 6.0 || m == 13.0) {
+			float straw = step(a.b, a.g) * step(a.g, a.r) * smoothstep(0.55, 0.70, a.r) * smoothstep(0.30, 0.42, a.g);
+			a = tint_by(a, pelt(bp * 4.2, n_, straw > 0.5 ? 19.0 : 16.0).r + 0.08, 0.78);
+		}
+		else if (m == 12.0) { a = tint_by(a, pelt(bp * 5.0, n_, 9.0).r, 0.7); }
+		else if (m == 1.0) {
+			a = tint_by(a, pelt(bp * 2.2, n_, 12.0).r, 0.42);
+			if (body_part > 4.9 && h1(idh + 9.0) < 0.34 && bn.z > 0.35) {         // Sommersprossen
+				vec2 q = (vec2(abs(bp.x), bp.y) - vec2(0.125, eyey - 0.045)) / 0.021;
+				vec2 c_ = floor(q);
+				vec2 o_ = fract(q) - 0.5 - 0.28 * vec2(h1(c_.x * 3.1 + c_.y * 7.7) - 0.5, h1(c_.x * 5.3 + c_.y * 2.9) - 0.5);
+				a = mix(a, a * vec3(0.78, 0.58, 0.46), smoothstep(0.24, 0.15, length(o_)) * step(length(q + vec2(0.0, 0.3)), 2.4) * 0.8);
+			}
+		}
+		a = mix(b0, clamp(a, 0.0, 1.0), seen_);
 	}
 	a = pow(a, vec3(2.2));
 	if (m == 0.0) { a *= shirt; }
