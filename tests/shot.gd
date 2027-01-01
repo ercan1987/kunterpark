@@ -3559,11 +3559,28 @@ func fenster() -> void:
 							for q in p.find_children("*", "Button", true, false) + p.find_children("*", "Label", true, false):
 								if q.is_visible_in_tree() and not p.get_global_rect().grow(4.0).encloses(q.get_global_rect()) and not _im_rollfeld(q, p): cut += 1
 							print("%-26s %4d x %4d  Maß %.2f %s%s" % [j[0], r.size.x, r.size.y, p.scale.x, "RAGT HINAUS " if out else "", "%d Teile außerhalb" % cut if cut else ""])
+			_zu_lang(h.root, str(j[0]))
 			if pic: await shot("fe_" + str(j[0]).replace(" ", "_"), 2)
 	await run.call(jobs); close.call(); h.leave_special(); for i in 4: await get_tree().process_frame
 	jobs = [["Menü", h.open_more], ["Pause", h.open_pause], ["Einstellungen", h.open_settings], ["Feiern", h.open_party], ["Weltkarte", h.map.open], ["Freunde", h.meet.open], ["Eltern", h.meet._ask.bind(func(): pass)], ["Geschichtenbuch", h.tale.open_book], ["Team", h.team.open_list], ["Einstellen", h.team.open_hire.bind("cleaner")], ["Parade", h.friends.open_parade], ["Park zeigen", h.friends.open_share.bind(Game.to_dict())], ["Code", h.friends.open_code]]
 	for e in ParkBook.TABS: jobs.push_back(["Parkbuch " + e[0], h.open_park_book.bind(e[0])])
 	await run.call(jobs); close.call()
+
+## Texte, die nicht in ihr Feld passen (wichtig für andere Sprachen)
+func _zu_lang(top: Node, wo: String) -> void:
+	for q in top.find_children("*", "Label", true, false) + top.find_children("*", "Button", true, false):
+		if not (q as Control).is_visible_in_tree() or str(q.text) == "": continue
+		var t := Loc.t(str(q.text)); var fo: Font = q.get_theme_font("font"); var fs: int = q.get_theme_font_size("font_size"); var w: float = q.size.x
+		if q is Button:
+			if (q as Button).autowrap_mode != TextServer.AUTOWRAP_OFF: continue
+			var sb: StyleBox = q.get_theme_stylebox("normal"); w -= sb.get_minimum_size().x + (30.0 if (q as Button).icon else 0.0)
+			if not (q as Button).clip_text and (q as Button).text_overrun_behavior == TextServer.OVERRUN_NO_TRIMMING: continue
+		elif (q as Label).autowrap_mode != TextServer.AUTOWRAP_OFF:
+			if (q as Label).get_visible_line_count() < (q as Label).get_line_count(): print("  ABGESCHNITTEN ", wo, ": ", t.left(70))
+			continue
+		elif not (q as Label).clip_text and (q as Label).text_overrun_behavior == TextServer.OVERRUN_NO_TRIMMING: continue
+		var need := fo.get_multiline_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
+		if need > w + 2.0: print("  ZU LANG ", wo, ": ", t.left(70), " ", int(need), " > ", int(w))
 
 func _im_rollfeld(q: Node, top: Node) -> bool:
 	while q != top and q: q = q.get_parent(); if q is ScrollContainer: return true

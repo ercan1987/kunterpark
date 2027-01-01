@@ -97,7 +97,7 @@ static func file(write: bool, name: String, done: Callable) -> bool:
 	if not on() or not DisplayServer.has_feature(DisplayServer.FEATURE_NATIVE_DIALOG_FILE):
 		return false
 	var mode := DisplayServer.FILE_DIALOG_MODE_SAVE_FILE if write else DisplayServer.FILE_DIALOG_MODE_OPEN_FILE
-	return DisplayServer.file_dialog_show("Park sichern" if write else "Sicherung öffnen", OS.get_system_dir(OS.SYSTEM_DIR_DOCUMENTS), name, false, mode, ["*.txt;Kunterpark-Sicherung"],
+	return DisplayServer.file_dialog_show(Loc.t("Park sichern" if write else "Sicherung öffnen"), OS.get_system_dir(OS.SYSTEM_DIR_DOCUMENTS), name, false, mode, ["*.txt;" + Loc.t("Kunterpark-Sicherung")],
 		func(ok: bool, paths: PackedStringArray, _f: int) -> void:
 			if ok and not paths.is_empty():
 				done.call(paths[0])) == OK

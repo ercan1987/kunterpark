@@ -1479,6 +1479,10 @@ msgstr "Santa's House"
 msgid "Zu Besuch beim Weihnachtsmann! Er zeigt dir, wo die Geschenke herkommen."
 msgstr "A visit to Santa! He'll show you where the presents come from."
 
+#: scripts/core/catalog.gd:247
+msgid "T-Rex-Express"
+msgstr "T-Rex Express"
+
 #: scripts/core/catalog.gd:248
 msgid "Hinten hinein, mitten durch den Bauch und vorn aus dem Maul wieder heraus. Rülps!"
 msgstr "In at the back, right through the belly and out of the mouth again. Burp!"
@@ -1762,6 +1766,10 @@ msgstr "Hat Shop"
 #: scripts/core/catalog.gd:321
 msgid "Hasenohren, Zylinder oder Krone?"
 msgstr "Bunny ears, top hat or crown?"
+
+#: scripts/core/catalog.gd:322
+msgid "T-Shirt-Laden"
+msgstr "T-Shirt Shop"
 
 #: scripts/core/catalog.gd:323
 msgid "Neue Farbe, neues Glück. Das teuerste Andenken im Park."
@@ -3755,6 +3763,10 @@ msgstr "Tower Burger"
 msgid "Kleiner Becher"
 msgstr "Small Cup"
 
+#: scripts/core/catalog.gd:668
+msgid "XXL-Becher"
+msgstr "XXL Cup"
+
 #: scripts/core/catalog.gd:669
 msgid "Kuschelbär"
 msgstr "Cuddly Bear"
@@ -3910,6 +3922,10 @@ msgstr "Small Lemonade"
 #: scripts/core/catalog.gd:692
 msgid "Große Limo"
 msgstr "Large Lemonade"
+
+#: scripts/core/catalog.gd:692
+msgid "XXL-Limo"
+msgstr "XXL Lemonade"
 
 #: scripts/core/catalog.gd:693
 msgid "Kleiner Slush"
@@ -6363,6 +6379,10 @@ msgstr "Back up park"
 msgid "Sicherung öffnen"
 msgstr "Open backup"
 
+#: scripts/core/pc.gd:100
+msgid "Kunterpark-Sicherung"
+msgstr "Kunterpark backup"
+
 #: scripts/core/rank.gd:8
 msgid "Fleißige Bienchen"
 msgstr "Busy Bees"
@@ -6678,6 +6698,30 @@ msgstr "Fizz"
 #: scripts/core/saves.gd:117
 msgid "Gummi"
 msgstr "Bouncy"
+
+#: scripts/core/saves.gd:118
+msgid "insel"
+msgstr "island"
+
+#: scripts/core/saves.gd:118
+msgid "hausen"
+msgstr "ville"
+
+#: scripts/core/saves.gd:118
+msgid "welt"
+msgstr "world"
+
+#: scripts/core/saves.gd:118
+msgid "garten"
+msgstr "garden"
+
+#: scripts/core/saves.gd:118
+msgid "reich"
+msgstr "kingdom"
+
+#: scripts/core/saves.gd:118
+msgid "wiese"
+msgstr "meadow"
 
 #: scripts/core/saves.gd:128
 msgid "ß"
@@ -10060,8 +10104,20 @@ msgid "Luise"
 msgstr "Luise"
 
 #: scripts/people/guest.gd:201
+msgid "traurig"
+msgstr "sad"
+
+#: scripts/people/guest.gd:201
+msgid "zufrieden"
+msgstr "content"
+
+#: scripts/people/guest.gd:201
 msgid "fröhlich"
 msgstr "cheerful"
+
+#: scripts/people/guest.gd:201
+msgid "begeistert"
+msgstr "thrilled"
 
 #: scripts/people/guest.gd:201
 msgid "wütend"
@@ -10422,6 +10478,10 @@ msgstr "Feed it litter"
 #: scripts/people/player_guest.gd:478
 msgid "Wünsch dir was (1)"
 msgstr "Make a wish (1)"
+
+#: scripts/people/player_guest.gd:480
+msgid "Trinken!"
+msgstr "Drink"
 
 #: scripts/people/player_guest.gd:486
 msgid "Party!"
@@ -14651,6 +14711,14 @@ msgstr "This browser doesn't allow full screen here. Add the game to your home s
 msgid "Vollbild an und aus"
 msgstr "Full screen on and off"
 
+#: scripts/ui/hud.gd:346
+msgid "viel!"
+msgstr "lots!"
+
+#: scripts/ui/hud.gd:363
+msgid "alle"
+msgstr "all"
+
 #: scripts/ui/hud.gd:379
 msgid "Weiterspielen"
 msgstr "Keep playing"
@@ -15118,6 +15186,10 @@ msgid "Familie %s, %s"
 msgstr "%s family, %s"
 
 #: scripts/ui/hud.gd:1525
+msgid "allein"
+msgstr "all alone"
+
+#: scripts/ui/hud.gd:1525
 msgid "zu zweit"
 msgstr "two of them"
 
@@ -15364,6 +15436,10 @@ msgstr "You're holding litter. Off to the Bin Monster!"
 #: scripts/ui/hud.gd:2366
 msgid "Noch leer. An den Buden und Spielbuden gibt es viel zu holen!"
 msgstr "Still empty. There's lots to get at the stands and game stalls!"
+
+#: scripts/ui/hud.gd:2371
+msgid "Essen!"
+msgstr "Eat"
 
 #: scripts/ui/hud.gd:2371
 msgid "Aufsetzen"
@@ -16402,6 +16478,10 @@ msgstr "%d cans"
 #: scripts/ui/minigame.gd:647
 msgid "Nochmal drehen!"
 msgstr "Spin again!"
+
+#: scripts/ui/minigame.gd:732
+msgid "KLING!"
+msgstr "DING!"
 
 #: scripts/ui/minigame.gd:740
 msgid "Zusammen %d von 300 Punkten!"
@@ -18081,6 +18161,22 @@ msgstr "Oh"
 msgid "Schau"
 msgstr "Look"
 
+#: scripts/ui/till_game.gd:7
+msgid "einmal"
+msgstr "1 x"
+
+#: scripts/ui/till_game.gd:7
+msgid "zweimal"
+msgstr "2 x"
+
+#: scripts/ui/till_game.gd:7
+msgid "dreimal"
+msgstr "3 x"
+
+#: scripts/ui/till_game.gd:7
+msgid "viermal"
+msgstr "4 x"
+
 #: scripts/ui/till_game.gd:30
 msgid "Tippe die Karten ein, die der Gast haben möchte."
 msgstr "Ring up the tickets the guest wants."
@@ -18376,6 +18472,10 @@ msgstr "There's no footpath to the gate!"
 #: scripts/ui/town_ui.gd:251
 msgid "gerade da"
 msgstr "here right now"
+
+#: scripts/ui/town_ui.gd:251
+msgid "unterwegs"
+msgstr "on the way"
 
 #: scripts/ui/town_ui.gd:259
 msgid "Mehr Spuren: Autos und Busse kommen schneller."
@@ -19620,6 +19720,10 @@ msgstr "Teddy Float"
 #: scripts/world/parade.gd:10
 msgid "Käferwagen"
 msgstr "Beetle Float"
+
+#: scripts/world/parade.gd:10
+msgid "U-Boot-Wagen"
+msgstr "Submarine Float"
 
 #: scripts/world/parade.gd:10
 msgid "Dschungelwagen"

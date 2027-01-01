@@ -3,6 +3,7 @@
 
     python tools/theo.py --liste                      nur die Sätze zählen (geht mit jedem Python)
     python tools/theo.py <Modelle> <Vorbild.wav>      fehlende Sätze sprechen (Python mit qwen-tts, sherpa-onnx, speechmos)
+    SPRACHE=en python tools/theo.py …                 dasselbe auf Englisch: Sätze aus lang/en.po, Aufnahmen nach assets/voice_en/
 
 Sprecher: Qwen3-TTS 1.7B (Alibaba, Apache 2.0), läuft ganz ohne Internet. Das Vorbild hat dasselbe Modell nach einer Beschreibung
 erfunden (tools/helfer/design.py), es gehört also keinem echten Menschen. Je Satz zwei Versuche; was die Spracherkennung (Whisper) schlecht
@@ -11,13 +12,22 @@ versteht oder aus dem Rahmen fällt, wird bis zu viermal neu gesprochen.
 """
 import sys, os, re, glob, hashlib, json, subprocess, difflib
 import numpy as np
-HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); OUT = HERE + '/assets/voice'
+HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); LANG = os.environ.get('SPRACHE', 'de')
+OUT = HERE + '/assets/voice' + ('' if LANG == 'de' else '_' + LANG)
+NAMES = {'de': 'German', 'en': 'English', 'es': 'Spanish', 'fr': 'French', 'zh': 'Chinese', 'ja': 'Japanese'}
 STR = r'"((?:[^"\\]|\\.)*)"'
 
 
 def split(t):
     t = t.replace('\\n', ' ').replace('\\"', '"')
-    return [s.strip() for s in re.findall(r'(?:[^.!?…]|\.(?=\d))+(?:[.!?…]+[“"]?|$)', t) if re.search(r'\w', s)]
+    return [s.strip() for s in re.findall(r'(?:[^.!?…]|\.(?=\d))+(?:[.!?…]+[“”"]?|$)', t) if re.search(r'\w', s)]
+
+
+def words():
+    """Deutsch -> Übersetzung"""
+    if LANG == 'de': return {}
+    import polib
+    return {e.msgid: e.msgstr for e in polib.pofile(f'{HERE}/lang/{LANG}.po') if e.msgstr}
 
 
 def key(s):
@@ -25,7 +35,7 @@ def key(s):
 
 
 def lines():
-    L = []
+    L = []; PO = words(); tr = lambda t: PO.get(t, t)
     def grab(f, pat, group=1):
         for m in re.finditer(pat, open(f'{HERE}/scripts/{f}', encoding='utf-8').read()): L.append(m[group])
     for f in glob.glob(HERE + '/scripts/**/*.gd', recursive=True):
@@ -43,13 +53,17 @@ def lines():
     grab('world/isles.gd', r'"(Über Nacht[^"]*)"'); grab('world/isles.gd', r'"(Kleine Wölkchen[^"]*)"'); grab('world/isles.gd', r'"(Die Strömung[^"]*)"')
     town = open(HERE + '/scripts/world/outside.gd', encoding='utf-8').read()
     for k in ('park', 'bus', 'harbor', 'hangar', 'station'):
-        for n in re.findall(STR, re.search(r'"%s": \{"stars": \d+, "names": \[(.*?)\]' % k, town)[1]): L.append(f'Die Leute vom Bau „{n}“ finden nicht zum Tor!')
+        for n in re.findall(STR, re.search(r'"%s": \{"stars": \d+, "names": \[(.*?)\]' % k, town)[1]): L.append(tr('Die Leute vom Bau „%s“ finden nicht zum Tor! Male einen Gehweg, oder tippe den Bau an und lass ihn legen.').replace('%s', tr(n)))
     for g in ('Weltklasse!', 'Super Bahn!', 'Macht Spaß.', 'Geht so.', 'Langweilig.'):
-        for w in ('Achterbahn', 'Panoramabahn', 'Kanufahrt'): L.append(f'{w}: {g}')
+        for w in ('Achterbahn', 'Panoramabahn', 'Kanufahrt'): L.append(f"{tr(w)}: {tr(g) if g in PO or LANG == 'de' else tr(g[:-1]) + '.'}")
     grab('rides/track_judge.gd', r', "([A-ZÄÖÜ][^"]{12,}[.!])"\]')
     L += REACT_ALL
     out = {}
     for t in L:
+        if LANG != 'de':
+            q = t.replace('\\n', '\n').replace('\\"', '"')
+            if q not in PO and re.search('[äöüß„]', q): print('ohne Übersetzung:', q[:90])
+            t = tr(q).replace('\n', ' ')
         for s in split(t):
             if '%' in s or '{' in s or len(s) < 3 or not re.search(r'[.!?…]', s) : continue
             out[s] = key(s)
@@ -62,7 +76,8 @@ REACT_ALL = [w for l in REACT.values() for w in l]
 
 
 REF_TEXT = 'Hallo, schön, dass du da bist! Ich bin Theo. Komm, ich zeig dir unseren Park. Das wird richtig schön, versprochen!'
-SAY = [('K, N, O, P und F', 'Ka, En, Oh, Pe und Eff'), ('+1', 'plus eins'), ('„', ''), ('“', ''), ('HALT', 'Halt'), ('gaaanz', 'ganz'), ('laaa', 'la'), ('T-Rex', 'Tirex'), ('…', '...')]
+SAY = [('K, N, O, P und F', 'Ka, En, Oh, Pe und Eff'), ('+1', 'plus eins'), ('„', ''), ('“', ''), ('HALT', 'Halt'), ('gaaanz', 'ganz'), ('laaa', 'la'), ('T-Rex', 'Tirex'), ('…', '...'),
+       ('B, U, T, T, O and N', 'Bee, You, Tee, Tee, Oh and En'), ('”', ''), ('Shhh', 'Shh'), ('PS:', 'P.S.')]
 
 
 def main():
@@ -72,7 +87,7 @@ def main():
     from speechmos import dnsmos
     from qwen_tts import Qwen3TTSModel
     ROOT, REF = sys.argv[1:3]; H = ROOT + '/sherpa-onnx-whisper-base'; torch.set_num_threads(2); N = int(os.environ.get('BATCH', 4))
-    R = sherpa_onnx.OfflineRecognizer.from_whisper(encoder=H + '/base-encoder.int8.onnx', decoder=H + '/base-decoder.int8.onnx', tokens=H + '/base-tokens.txt', language='de', num_threads=2)
+    R = sherpa_onnx.OfflineRecognizer.from_whisper(encoder=H + '/base-encoder.int8.onnx', decoder=H + '/base-decoder.int8.onnx', tokens=H + '/base-tokens.txt', language=LANG, num_threads=2)
     norm = lambda s: re.sub(r'[^a-zäöüß0-9]', '', s.lower())
     M = Qwen3TTSModel.from_pretrained(ROOT + '/Qwen3-TTS-12Hz-1.7B-Base', device_map='cpu', dtype=torch.bfloat16)
     P = M.create_voice_clone_prompt(ref_audio=REF, ref_text=REF_TEXT)
@@ -96,7 +111,7 @@ def main():
                 for a, b in SAY: t = t.replace(a, b)
                 T.append(t.strip())
             torch.manual_seed(run * 1000 + i)
-            X, sr = M.generate_voice_clone(text=T, language=['German'] * len(B), voice_clone_prompt=P * len(B) if isinstance(P, list) else P, max_new_tokens=int(24 + max(map(len, T)) * 1.7))
+            X, sr = M.generate_voice_clone(text=T, language=[NAMES[LANG]] * len(B), voice_clone_prompt=P * len(B) if isinstance(P, list) else P, max_new_tokens=int(24 + max(map(len, T)) * 1.7))
             for (s, k), t, x in zip(B, T, X):
                 x, q = rate(np.array(x, float), sr, t)
                 if k not in best or q['note'] > best[k][0]:

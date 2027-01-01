@@ -343,10 +343,10 @@ func set_speed(v: float) -> void:
 
 func _on_money(_a: int, delta: int) -> void:
 	if meet.building():
-		_money.text = "viel!" if Game.helper.get("free") else UiKit.num(int(Game.helper.get("money", 0)))
+		_money.text = Loc.t("viel!") if Game.helper.get("free") else UiKit.num(int(Game.helper.get("money", 0)))
 		_refresh_cards()
 		return
-	_money.text = "viel!" if Game.free_mode() else UiKit.num(Game.money)
+	_money.text = Loc.t("viel!") if Game.free_mode() else UiKit.num(Game.money)
 	if delta <= -100:
 		UiKit.bounce(_money)
 	if Game.money < 0 and not Game.free_mode():
@@ -360,7 +360,7 @@ func _on_stats() -> void:
 	_guests.text = UiKit.num(Game.guests)
 	_mood.text = "%d %%" % int(round(Game.happiness))
 	UiKit.put(_mood_icon, "smile" if Game.happiness > 62 else "meh" if Game.happiness > 38 else "sad", UiKit.GOLD)
-	_stars.text = "alle" if Game.free_mode() and not (meet.building() and not Game.helper.free) else str(Game.helper.get("stars", Game.stars))
+	_stars.text = Loc.t("alle") if Game.free_mode() and not (meet.building() and not Game.helper.free) else str(Game.helper.get("stars", Game.stars))
 	_refresh_mission()
 	_refresh_day()
 
@@ -2368,7 +2368,7 @@ func _bag_page(v: VBoxContainer) -> void:
 		var c := _thing_card(id, Game.bag[id], 84)
 		var cv: VBoxContainer = c.get_child(0)
 		var kind: String = Catalog.THINGS[id].kind
-		cv.add_child(UiKit.button({"eat": "Essen", "drink": "Trinken", "hat": "Aufsetzen", "balloon": "Nehmen", "toy": "In die Hand"}[kind], "", UiKit.GREEN, func() -> void:
+		cv.add_child(UiKit.button({"eat": "Essen!", "drink": "Trinken!", "hat": "Aufsetzen", "balloon": "Nehmen", "toy": "In die Hand"}[kind], "", UiKit.GREEN, func() -> void:
 			p.use(id)
 			reload.call(), Vector2(128, 40), 16))
 		cv.add_child(UiKit.button("Verschenken", "", UiKit.PINK, func() -> void:

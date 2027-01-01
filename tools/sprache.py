@@ -12,7 +12,8 @@ import polib
 HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); os.chdir(HERE)
 LANGS = {'en': 'en', 'es': 'es', 'fr': 'fr', 'zh': 'zh_CN', 'ja': 'ja'}
 SKIP = {'MeshInstance3D'} | {'Deutsch', 'English', 'Español', 'Français', '简体中文', '日本語'}
-SMALL = {'im %s', 'auf der %s', 'in der %s', 'gratis', 'gestern', 'heute', 'kostenlos', 'morgen', 'pappsatt', '%s-mal', '%s-%s', ' und '}      # klein geschriebene Wörter, die der Spieler sieht
+SMALL = {'viel!', 'alle', 'traurig', 'zufrieden', 'begeistert', 'allein', 'unterwegs', 'einmal', 'zweimal', 'dreimal', 'viermal', 'hausen', 'welt', 'garten', 'reich', 'wiese', 'insel',
+         'T-Rex-Express', 'T-Shirt-Laden', 'XXL-Becher', 'XXL-Limo', 'U-Boot-Wagen', 'KLING!', 'Kunterpark-Sicherung', 'im %s', 'auf der %s', 'in der %s', 'gratis', 'gestern', 'heute', 'kostenlos', 'morgen', 'pappsatt', '%s-mal', '%s-%s', ' und '}      # klein geschriebene Wörter, die der Spieler sieht
 SPEC = re.compile(r'%[-+0-9.]*[sdfcx]')
 
 

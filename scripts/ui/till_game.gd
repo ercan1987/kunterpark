@@ -251,8 +251,8 @@ func _draw_more() -> void:
 	_box(Rect2(34, 382, 302, 180), Color("f4cf9b"), 16)
 	if phase == PLAY:
 		var words := _words() if _part < 2 else "Tschüss!"
-		var parts := words.split(" und ")
-		var lines_ := [words] if parts.size() == 1 else [parts[0] + " und", parts[1]]
+		var parts := words.split(Loc.t(" und "))
+		var lines_ := [words] if parts.size() == 1 else [parts[0] + Loc.t(" und "), parts[1]]
 		_box(Rect2(38, 92, 294, 40 + 24.0 * (lines_.size() - 1)), Color.WHITE, 16)
 		for i in lines_.size():
 			_text(Vector2(185, 112 + i * 25), lines_[i], 20)

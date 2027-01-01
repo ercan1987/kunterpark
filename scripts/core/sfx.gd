@@ -86,7 +86,7 @@ var _words: Array[String] = []
 var _said := ""
 var _said_t := -99.0
 var _jingle_t := -9.0
-var _cut := RegEx.create_from_string("(?:[^.!?…]|\\.(?=\\d))+(?:[.!?…]+[“\"]?|$)")
+var _cut := RegEx.create_from_string("(?:[^.!?…]|\\.(?=\\d))+(?:[.!?…]+[“”\"]?|$)")
 var _bad := RegEx.create_from_string("Oje|Oh nein|kaputt|müde|teuer|lang|Sturm|Achtung|Frechdachs|verlaufen|nötig|quietsch|finden nicht|Durst|Problem|schnell|[Bb]roken|tired|expensive|[Ss]torm|[Cc]areful|[Ww]atch out|[Rr]ascal|lost|urgent|squeak|thirsty|problem|Oh no|Oh dear")
 const CALLS := {"good": ["Juhu!", "Hurra!", "Jippie!", "Wow!", "Super!", "Hihihi!", "Klasse!"], "bad": ["Oh nein!", "Oje, oje!", "Achtung!", "Uiuiui!", "Ach du liebe Zeit!"], "hey": ["Oh!", "Guck mal!", "Schau mal!", "Na so was!", "Huhu!"]}
 

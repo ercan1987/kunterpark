@@ -46,6 +46,8 @@ static func use(l: String, keep := true) -> void:
 		var c := ConfigFile.new()
 		c.set_value("sprache", "wahl", l)
 		c.save(CFG)
+	if OS.has_feature("web"):
+		JavaScriptBridge.eval("window.KP?.speech?.('%s')" % l)      # für den Ladebildschirm beim nächsten Mal
 
 
 static func next() -> String:

@@ -477,7 +477,7 @@ func actions() -> Array:
 				"fountain", "pond":
 					o.push_back({"text": "Wünsch dir was (1)", "icon": "wish", "do": _wish.bind(b)})
 				"drinkwell":
-					o.push_back({"text": "Trinken", "icon": "droplet", "do": func() -> void:
+					o.push_back({"text": "Trinken!", "icon": "droplet", "do": func() -> void:
 						do_emote(5, 0.8)
 						thirst = maxf(0.0, thirst - 45.0)
 						toilet = minf(100.0, toilet + 5.0)

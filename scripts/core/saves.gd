@@ -118,7 +118,7 @@ const _A := ["Kunter", "Zauber", "Wackel", "Purzel", "Glitzer", "Kicher", "Hüpf
 const _B := ["park", "land", "insel", "hausen", "welt", "garten", "reich", "wiese"]
 
 static func random_name() -> String:
-	return str(_A.pick_random()) + str(_B.pick_random())
+	return Loc.t(str(_A.pick_random())) + Loc.t(str(_B.pick_random()))
 
 
 ## Nur was in einen Namen gehört, höchstens 18 Zeichen.
