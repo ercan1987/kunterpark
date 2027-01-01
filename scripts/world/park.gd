@@ -1006,6 +1006,8 @@ func from_dict(d: Dictionary) -> void:
 	for b in buildings:
 		if b is Coaster:
 			(b as Coaster).rebuild()
+			if (b as Coaster).finished_track:      # die rundere Linie ist ein paar Meter länger oder kürzer, das kostet nichts nach
+				(b as Coaster).paid += (b as Coaster).rest_price()
 			update_low(b as Coaster)
 		elif b is PathRide and (b as PathRide).extra:
 			(b as PathRide).extra.revive()
