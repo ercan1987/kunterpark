@@ -13547,111 +13547,119 @@ msgstr "What's going on?   %d"
 msgid "Zu"
 msgstr "Closed"
 
-#: scripts/ui/build_ui.gd:5
+#: scripts/ui/build_ui.gd:6
 msgid "Fahrten"
 msgstr "Rides"
 
-#: scripts/ui/build_ui.gd:5
+#: scripts/ui/build_ui.gd:6
+msgid "Bahnen​"
+msgstr "Tracks"
+
+#: scripts/ui/build_ui.gd:6
 msgid "Wege"
 msgstr "Paths"
 
-#: scripts/ui/build_ui.gd:5
+#: scripts/ui/build_ui.gd:6
 msgid "Land"
 msgstr "Land"
 
-#: scripts/ui/build_ui.gd:6
+#: scripts/ui/build_ui.gd:7
+msgid "Alles"
+msgstr "All"
+
+#: scripts/ui/build_ui.gd:7
 msgid "Kann ich zahlen"
 msgstr "I can afford"
 
-#: scripts/ui/build_ui.gd:6
+#: scripts/ui/build_ui.gd:7
 msgid "Neu"
 msgstr "New"
 
-#: scripts/ui/build_ui.gd:6
+#: scripts/ui/build_ui.gd:7
 msgid "Zuletzt"
 msgstr "Recent"
 
-#: scripts/ui/build_ui.gd:37
+#: scripts/ui/build_ui.gd:38
 msgid "Bauen"
 msgstr "Build"
 
-#: scripts/ui/build_ui.gd:110
+#: scripts/ui/build_ui.gd:111
 msgid "Was suchst du?"
 msgstr "What are you looking for?"
 
-#: scripts/ui/build_ui.gd:197
+#: scripts/ui/build_ui.gd:198
 msgid "Versetzen"
 msgstr "Move"
 
-#: scripts/ui/build_ui.gd:198
+#: scripts/ui/build_ui.gd:199
 msgid "Abreißen"
 msgstr "Tear down"
 
-#: scripts/ui/build_ui.gd:275
+#: scripts/ui/build_ui.gd:276
 msgid "Gehwege"
 msgstr "Footpaths"
 
-#: scripts/ui/build_ui.gd:277
+#: scripts/ui/build_ui.gd:278
 msgid "Weg bauen"
 msgstr "Build path"
 
-#: scripts/ui/build_ui.gd:278
+#: scripts/ui/build_ui.gd:279
 msgid "Weg löschen"
 msgstr "Remove path"
 
-#: scripts/ui/build_ui.gd:285
+#: scripts/ui/build_ui.gd:286
 msgid "Deine Insel"
 msgstr "Your island"
 
-#: scripts/ui/build_ui.gd:312
+#: scripts/ui/build_ui.gd:313
 msgid "Nur hier im Land"
 msgstr "Only in this land"
 
-#: scripts/ui/build_ui.gd:328
+#: scripts/ui/build_ui.gd:329
 msgid "Dafür reicht das Geld gerade nicht. Spar noch ein bisschen!"
 msgstr "There isn't enough money for that right now. Save up a little more!"
 
-#: scripts/ui/build_ui.gd:328
+#: scripts/ui/build_ui.gd:329
 msgid "Hier hast du schon alles einmal gebaut. Toll!"
 msgstr "You've already built everything here once. Great!"
 
-#: scripts/ui/build_ui.gd:328
+#: scripts/ui/build_ui.gd:329
 msgid "Hier hast du zuletzt nichts gebaut."
 msgstr "You haven't built anything from here lately."
 
-#: scripts/ui/build_ui.gd:328
+#: scripts/ui/build_ui.gd:329
 msgid "Hier gibt es noch nichts."
 msgstr "There's nothing here yet."
 
-#: scripts/ui/build_ui.gd:330
+#: scripts/ui/build_ui.gd:331
 msgid "Kommt noch"
 msgstr "Coming later"
 
-#: scripts/ui/build_ui.gd:335
+#: scripts/ui/build_ui.gd:336
 msgid "und %d weitere, wenn du mehr Sterne hast"
 msgstr "and %d more once you have more stars"
 
-#: scripts/ui/build_ui.gd:366
+#: scripts/ui/build_ui.gd:367
 msgid "„%s“ finde ich hier nicht. Unten bei „Finden“ suche ich im ganzen Spiel."
 msgstr "I can't find “%s” here. “Find” at the bottom searches the whole game."
 
-#: scripts/ui/build_ui.gd:368
+#: scripts/ui/build_ui.gd:369
 msgid "Gefunden"
 msgstr "Found"
 
-#: scripts/ui/build_ui.gd:520
+#: scripts/ui/build_ui.gd:522
 msgid "Weltreise"
 msgstr "World Tour"
 
-#: scripts/ui/build_ui.gd:522
+#: scripts/ui/build_ui.gd:524
 msgid "Geschichte"
 msgstr "Story"
 
-#: scripts/ui/build_ui.gd:524
+#: scripts/ui/build_ui.gd:526
 msgid "ab %d"
 msgstr "from %d"
 
-#: scripts/ui/build_ui.gd:530
+#: scripts/ui/build_ui.gd:532
 msgid "Trend!"
 msgstr "Trend!"
 
@@ -13695,163 +13703,163 @@ msgstr "After the first day you'll see here how much was left over."
 msgid "Tag %d"
 msgstr "Day %d"
 
-#: scripts/ui/day_ui.gd:112
+#: scripts/ui/day_ui.gd:113
 msgid "Bronze bringt %s, Silber %s und Gold %s Münzen."
 msgstr "Bronze earns you %s, silver %s and gold %s coins."
 
-#: scripts/ui/day_ui.gd:128
+#: scripts/ui/day_ui.gd:129
 msgid "%s. Bald beginnt eine neue Jahreszeit!"
 msgstr "%s. A new season starts soon!"
 
-#: scripts/ui/day_ui.gd:130
+#: scripts/ui/day_ui.gd:131
 msgid "%s! Im Park sind %s versteckt. Such sie als Besucher."
 msgstr "%s! There are %s hidden in the park. Look for them as a visitor."
 
-#: scripts/ui/day_ui.gd:132
+#: scripts/ui/day_ui.gd:133
 msgid "%s. %s ist %s."
 msgstr "%s. %s is %s."
 
-#: scripts/ui/day_ui.gd:132
+#: scripts/ui/day_ui.gd:133
 msgid "morgen"
 msgstr "tomorrow"
 
-#: scripts/ui/day_ui.gd:132
+#: scripts/ui/day_ui.gd:133
 msgid "in 2 Tagen"
 msgstr "in 2 days"
 
-#: scripts/ui/day_ui.gd:134
+#: scripts/ui/day_ui.gd:135
 msgid "Such dir ein Ziel aus!"
 msgstr "Choose a goal!"
 
-#: scripts/ui/day_ui.gd:134
+#: scripts/ui/day_ui.gd:135
 msgid "Dein Ziel heute"
 msgstr "Your goal today"
 
-#: scripts/ui/day_ui.gd:136
+#: scripts/ui/day_ui.gd:137
 msgid "Alle drei Medaillen geschafft!"
 msgstr "You won all three medals!"
 
-#: scripts/ui/day_ui.gd:136
+#: scripts/ui/day_ui.gd:137
 msgid "Bis jetzt: %s von %s"
 msgstr "So far: %s of %s"
 
-#: scripts/ui/day_ui.gd:138
+#: scripts/ui/day_ui.gd:139
 msgid "%s freut sich: %s"
 msgstr "%s is happy: %s"
 
-#: scripts/ui/day_ui.gd:139
+#: scripts/ui/day_ui.gd:140
 msgid "Trend des Tages: %s. Unterhalt: %s in der Minute"
 msgstr "Trend of the day: %s. Upkeep: %s per minute"
 
-#: scripts/ui/day_ui.gd:141
+#: scripts/ui/day_ui.gd:142
 msgid "Schulden bei Tante Trudel: %s"
 msgstr "Debt to Aunt Trudy: %s"
 
-#: scripts/ui/day_ui.gd:142
+#: scripts/ui/day_ui.gd:143
 msgid "Weiter geht's"
 msgstr "Carry on"
 
-#: scripts/ui/day_ui.gd:156
+#: scripts/ui/day_ui.gd:157
 msgid "Tag %d ist zu Ende! Du bekommst 25 Taschengeld."
 msgstr "Day %d is over! You get 25 pocket money."
 
-#: scripts/ui/day_ui.gd:159
+#: scripts/ui/day_ui.gd:160
 msgid "Tag %d ist zu Ende!"
 msgstr "Day %d is over!"
 
-#: scripts/ui/day_ui.gd:162
+#: scripts/ui/day_ui.gd:163
 msgid "Tag %d ist geschafft!"
 msgstr "Day %d is done!"
 
-#: scripts/ui/day_ui.gd:185
+#: scripts/ui/day_ui.gd:186
 msgid "Diesmal keine Medaille. Morgen klappt es!"
 msgstr "No medal this time. Tomorrow you'll do it!"
 
-#: scripts/ui/day_ui.gd:185
+#: scripts/ui/day_ui.gd:186
 msgid "Bronze! Morgen schaffst du vielleicht Silber."
 msgstr "Bronze! Maybe you'll get silver tomorrow."
 
-#: scripts/ui/day_ui.gd:185
+#: scripts/ui/day_ui.gd:186
 msgid "Silber! Ganz knapp an Gold vorbei."
 msgstr "Silver! You only just missed gold."
 
-#: scripts/ui/day_ui.gd:185
+#: scripts/ui/day_ui.gd:186
 msgid "Gold! Einfach großartig."
 msgstr "Gold! Simply brilliant."
 
-#: scripts/ui/day_ui.gd:186
+#: scripts/ui/day_ui.gd:187
 msgid "%s eingenommen, %s Unterhalt. %s Gäste bedient, %d %% gute Laune"
 msgstr "Earned %s, upkeep %s. Served %s guests, %d %% good mood"
 
-#: scripts/ui/day_ui.gd:190
+#: scripts/ui/day_ui.gd:191
 msgid "Frechdachse: %d erwischt, %s"
 msgstr "Rascals: %d caught, %s"
 
-#: scripts/ui/day_ui.gd:190
+#: scripts/ui/day_ui.gd:191
 msgid "kein Streich hat geklappt!"
 msgstr "not a single prank worked!"
 
-#: scripts/ui/day_ui.gd:190
+#: scripts/ui/day_ui.gd:191
 msgid "ein Streich hat geklappt."
 msgstr "one prank worked."
 
-#: scripts/ui/day_ui.gd:190
+#: scripts/ui/day_ui.gd:191
 msgid "%d Streiche haben geklappt."
 msgstr "%d pranks worked."
 
-#: scripts/ui/day_ui.gd:194
+#: scripts/ui/day_ui.gd:195
 msgid "%d mal übergeben, %d mal in die Hose. %s"
 msgstr "%d times sick, %d little accidents. %s"
 
-#: scripts/ui/day_ui.gd:194
+#: scripts/ui/day_ui.gd:195
 msgid "Mehr Klos und kürzere Schlangen helfen."
 msgstr "More toilets and shorter queues will help."
 
-#: scripts/ui/day_ui.gd:194
+#: scripts/ui/day_ui.gd:195
 msgid "Mit vollem Bauch und nach wilden Bahnen wird vielen schlecht."
 msgstr "A full tummy plus wild rides makes lots of people feel sick."
 
-#: scripts/ui/day_ui.gd:196
+#: scripts/ui/day_ui.gd:197
 msgid "%d Leute haben den Eingang nicht gefunden. Vor dem Tor fehlt ein Gehweg!"
 msgstr "%d people couldn't find the entrance. There's a footpath missing outside the gate!"
 
-#: scripts/ui/day_ui.gd:198
+#: scripts/ui/day_ui.gd:199
 msgid "%d Leute fanden eine Achterbahn langweilig. Bau die Strecke spannender um!"
 msgstr "%d people found a roller coaster boring. Rebuild the track to make it more exciting!"
 
-#: scripts/ui/day_ui.gd:201
+#: scripts/ui/day_ui.gd:202
 msgid "Was nehmen wir uns für heute vor?"
 msgstr "What shall we aim for today?"
 
-#: scripts/ui/day_ui.gd:203
+#: scripts/ui/day_ui.gd:204
 msgid "Auf in den neuen Tag!"
 msgstr "On to the new day!"
 
-#: scripts/ui/day_ui.gd:220
+#: scripts/ui/day_ui.gd:221
 msgid "Zwei Wünsche! Wer hat recht?"
 msgstr "Two wishes! Who's right?"
 
-#: scripts/ui/day_ui.gd:230
+#: scripts/ui/day_ui.gd:231
 msgid "Du entscheidest!"
 msgstr "You decide!"
 
-#: scripts/ui/day_ui.gd:231
+#: scripts/ui/day_ui.gd:232
 msgid "Beide geht nicht. Deine Wahl gilt zwei Tage."
 msgstr "You can't do both. Your choice counts for two days."
 
-#: scripts/ui/day_ui.gd:258
+#: scripts/ui/day_ui.gd:259
 msgid "Ja, so machen wir es"
 msgstr "Yes, let's do that"
 
-#: scripts/ui/day_ui.gd:262
+#: scripts/ui/day_ui.gd:263
 msgid "%s freut sich riesig!"
 msgstr "%s is over the moon!"
 
-#: scripts/ui/day_ui.gd:264
+#: scripts/ui/day_ui.gd:265
 msgid "Später"
 msgstr "Later"
 
-#: scripts/ui/day_ui.gd:276
+#: scripts/ui/day_ui.gd:277
 msgid "Heute: Wettbewerb gegen %s!"
 msgstr "Today: contest against %s!"
 
@@ -14933,199 +14941,199 @@ msgstr "Show me!"
 msgid "Darum kümmert sich der Parkchef."
 msgstr "The park boss takes care of that."
 
-#: scripts/ui/hud.gd:1137
+#: scripts/ui/hud.gd:1139
 msgid "Selbst reparieren!"
 msgstr "Repair it yourself!"
 
-#: scripts/ui/hud.gd:1140
+#: scripts/ui/hud.gd:1142
 msgid "Mithämmern!"
 msgstr "Hammer along!"
 
-#: scripts/ui/hud.gd:1150
+#: scripts/ui/hud.gd:1152
 msgid "Zuschauen!"
 msgstr "Watch!"
 
-#: scripts/ui/hud.gd:1150
+#: scripts/ui/hud.gd:1152
 msgid "Mitfahren!"
 msgstr "Ride along!"
 
-#: scripts/ui/hud.gd:1153
+#: scripts/ui/hud.gd:1155
 msgid "Auftreten!"
 msgstr "Perform!"
 
-#: scripts/ui/hud.gd:1157
+#: scripts/ui/hud.gd:1159
 msgid "Noch %d Sekunden Umbau"
 msgstr "%d seconds of upgrading left"
 
-#: scripts/ui/hud.gd:1157
+#: scripts/ui/hud.gd:1159
 msgid "Geschlossen"
 msgstr "Closed"
 
-#: scripts/ui/hud.gd:1159
+#: scripts/ui/hud.gd:1161
 msgid "Kein Weg zum Eingang!"
 msgstr "No path to the entrance!"
 
-#: scripts/ui/hud.gd:1161
+#: scripts/ui/hud.gd:1163
 msgid "Strecke fehlt noch"
 msgstr "Track still missing"
 
-#: scripts/ui/hud.gd:1163
+#: scripts/ui/hud.gd:1165
 msgid "%d warten, steigt ein"
 msgstr "%d waiting, now boarding"
 
-#: scripts/ui/hud.gd:1163
+#: scripts/ui/hud.gd:1165
 msgid "Fährt! %d warten"
 msgstr "Running! %d waiting"
 
-#: scripts/ui/hud.gd:1163
+#: scripts/ui/hud.gd:1165
 msgid "Alle steigen aus"
 msgstr "Everyone's getting off"
 
-#: scripts/ui/hud.gd:1163
+#: scripts/ui/hud.gd:1165
 msgid "Kaputt!"
 msgstr "Broken!"
 
-#: scripts/ui/hud.gd:1168
+#: scripts/ui/hud.gd:1170
 msgid "Selbst putzen!"
 msgstr "Clean it yourself!"
 
-#: scripts/ui/hud.gd:1169
+#: scripts/ui/hud.gd:1171
 msgid "Kaputt! Schraubi kommt"
 msgstr "Broken! Fixy is on the way"
 
-#: scripts/ui/hud.gd:1169
+#: scripts/ui/hud.gd:1171
 msgid "Zu schmutzig! Putzi kommt"
 msgstr "Too dirty! Sweepy is on the way"
 
-#: scripts/ui/hud.gd:1169
+#: scripts/ui/hud.gd:1171
 msgid "Offen, %d warten"
 msgstr "Open, %d waiting"
 
-#: scripts/ui/hud.gd:1171
+#: scripts/ui/hud.gd:1173
 msgid "%d von %d Betten belegt"
 msgstr "%d of %d beds taken"
 
-#: scripts/ui/hud.gd:1173
+#: scripts/ui/hud.gd:1175
 msgid "Was erfinden wir?"
 msgstr "What shall we invent?"
 
-#: scripts/ui/hud.gd:1174
+#: scripts/ui/hud.gd:1176
 msgid "Tüftelt an: %s"
 msgstr "Working on: %s"
 
-#: scripts/ui/hud.gd:1174
+#: scripts/ui/hud.gd:1176
 msgid "Wartet auf eine Idee"
 msgstr "Waiting for an idea"
 
-#: scripts/ui/hud.gd:1176
+#: scripts/ui/hud.gd:1178
 msgid "Bringt Besucher aus der Luft"
 msgstr "Brings visitors by air"
 
-#: scripts/ui/hud.gd:1179
+#: scripts/ui/hud.gd:1181
 msgid "%d von %d Plätzen belegt"
 msgstr "%d of %d places taken"
 
-#: scripts/ui/hud.gd:1180
+#: scripts/ui/hud.gd:1182
 msgid "Alles läuft!"
 msgstr "Everything's running!"
 
-#: scripts/ui/hud.gd:1197
+#: scripts/ui/hud.gd:1199
 msgid "%s-Umbau  %s"
 msgstr "%s upgrade  %s"
 
-#: scripts/ui/hud.gd:1197
+#: scripts/ui/hud.gd:1199
 msgid "Super"
 msgstr "Super"
 
-#: scripts/ui/hud.gd:1197
+#: scripts/ui/hud.gd:1199
 msgid "Mega"
 msgstr "Mega"
 
-#: scripts/ui/hud.gd:1199
+#: scripts/ui/hud.gd:1201
 msgid "Höchste Stufe"
 msgstr "Top level"
 
-#: scripts/ui/hud.gd:1208
+#: scripts/ui/hud.gd:1210
 msgid "Kostet keinen Eintritt"
 msgstr "Costs nothing to enter"
 
-#: scripts/ui/hud.gd:1217
+#: scripts/ui/hud.gd:1219
 msgid "Spaß"
 msgstr "Fun"
 
-#: scripts/ui/hud.gd:1221
+#: scripts/ui/hud.gd:1223
 msgid "Zustand"
 msgstr "Condition"
 
-#: scripts/ui/hud.gd:1251
+#: scripts/ui/hud.gd:1253
 msgid "Zimmer bauen"
 msgstr "Build rooms"
 
-#: scripts/ui/hud.gd:1253
+#: scripts/ui/hud.gd:1255
 msgid "Höher bauen"
 msgstr "Build taller"
 
-#: scripts/ui/hud.gd:1253
+#: scripts/ui/hud.gd:1255
 msgid "Höher geht es nicht"
 msgstr "It can't get any taller"
 
-#: scripts/ui/hud.gd:1256
+#: scripts/ui/hud.gd:1258
 msgid "Strecke verlängern"
 msgstr "Extend the track"
 
-#: scripts/ui/hud.gd:1256
+#: scripts/ui/hud.gd:1258
 msgid "Strecke bauen"
 msgstr "Build the track"
 
-#: scripts/ui/hud.gd:1257
+#: scripts/ui/hud.gd:1259
 msgid "Versetzen, kostet nichts"
 msgstr "Move it, for free"
 
-#: scripts/ui/hud.gd:1260
+#: scripts/ui/hud.gd:1262
 msgid "Eigener Name"
 msgstr "Custom name"
 
-#: scripts/ui/hud.gd:1261
+#: scripts/ui/hud.gd:1263
 msgid "Öffnen"
 msgstr "Open"
 
-#: scripts/ui/hud.gd:1268
+#: scripts/ui/hud.gd:1270
 msgid "Abreißen, du bekommst %s zurück"
 msgstr "Tear down, you get %s back"
 
-#: scripts/ui/hud.gd:1275
+#: scripts/ui/hud.gd:1277
 msgid "Macht den Park schön"
 msgstr "Makes the park pretty"
 
-#: scripts/ui/hud.gd:1275
+#: scripts/ui/hud.gd:1277
 msgid "Steht im Park"
 msgstr "Stands in the park"
 
-#: scripts/ui/hud.gd:1290
+#: scripts/ui/hud.gd:1292
 msgid "Noch eins  %s"
 msgstr "Another one  %s"
 
-#: scripts/ui/hud.gd:1293
+#: scripts/ui/hud.gd:1295
 msgid "Weg damit"
 msgstr "Remove it"
 
-#: scripts/ui/hud.gd:1293
+#: scripts/ui/hud.gd:1295
 msgid "Du bekommst %s zurück"
 msgstr "You get %s back"
 
-#: scripts/ui/hud.gd:1305
+#: scripts/ui/hud.gd:1307
 msgid "Zum Drehen ist hier kein Platz."
 msgstr "There's no room to rotate here."
 
-#: scripts/ui/hud.gd:1327
+#: scripts/ui/hud.gd:1329
 msgid "Farbe"
 msgstr "Colour"
 
-#: scripts/ui/hud.gd:1352
+#: scripts/ui/hud.gd:1354
 msgid "Größer, schöner und beliebter. Alle zahlen gern mehr."
 msgstr "Bigger, nicer and more popular. Everyone is happy to pay more."
 
-#: scripts/ui/hud.gd:1355
+#: scripts/ui/hud.gd:1357
 msgid ""
 "%s-%s\n"
 "%s\n"
@@ -15137,11 +15145,11 @@ msgstr ""
 "\n"
 "Costs %s coins"
 
-#: scripts/ui/hud.gd:1355
+#: scripts/ui/hud.gd:1357
 msgid "Umbauen!"
 msgstr "Upgrade!"
 
-#: scripts/ui/hud.gd:1371
+#: scripts/ui/hud.gd:1373
 msgid ""
 "%s!\n"
 "%s wächst von %d auf %d Meter. Die Fahrt dauert länger und macht mehr Spaß.\n"
@@ -15153,131 +15161,131 @@ msgstr ""
 "\n"
 "Costs %s coins"
 
-#: scripts/ui/hud.gd:1371
+#: scripts/ui/hud.gd:1373
 msgid "Höher bauen!"
 msgstr "Build taller!"
 
-#: scripts/ui/hud.gd:1393
+#: scripts/ui/hud.gd:1395
 msgid "Umbau! Solange ist hier geschlossen."
 msgstr "Upgrading! It's closed for now."
 
-#: scripts/ui/hud.gd:1400
+#: scripts/ui/hud.gd:1402
 msgid "Themenwelt"
 msgstr "Themed world"
 
-#: scripts/ui/hud.gd:1427
+#: scripts/ui/hud.gd:1429
 msgid "Das passt hier besonders gut:"
 msgstr "These fit especially well here:"
 
-#: scripts/ui/hud.gd:1437
+#: scripts/ui/hud.gd:1439
 msgid "Passende Deko"
 msgstr "Matching decorations"
 
-#: scripts/ui/hud.gd:1499
+#: scripts/ui/hud.gd:1501
 msgid "Repariert! Du bist ein super Mechaniker!"
 msgstr "Repaired! You're a super mechanic!"
 
-#: scripts/ui/hud.gd:1501
+#: scripts/ui/hud.gd:1503
 msgid "Noch %d-mal hämmern!"
 msgstr "%d more hammer blows!"
 
-#: scripts/ui/hud.gd:1525
+#: scripts/ui/hud.gd:1527
 msgid "Familie %s, %s"
 msgstr "%s family, %s"
 
-#: scripts/ui/hud.gd:1525
+#: scripts/ui/hud.gd:1527
 msgid "allein"
 msgstr "all alone"
 
-#: scripts/ui/hud.gd:1525
+#: scripts/ui/hud.gd:1527
 msgid "zu zweit"
 msgstr "two of them"
 
-#: scripts/ui/hud.gd:1525
+#: scripts/ui/hud.gd:1527
 msgid "zu dritt"
 msgstr "three of them"
 
-#: scripts/ui/hud.gd:1525
+#: scripts/ui/hud.gd:1527
 msgid "zu viert"
 msgstr "four of them"
 
-#: scripts/ui/hud.gd:1525
+#: scripts/ui/hud.gd:1527
 msgid "zu fünft"
 msgstr "five of them"
 
-#: scripts/ui/hud.gd:1528
+#: scripts/ui/hud.gd:1530
 msgid "Zu den Eltern bringen"
 msgstr "Take them to their parents"
 
-#: scripts/ui/hud.gd:1538
+#: scripts/ui/hud.gd:1540
 msgid "Laune"
 msgstr "Mood"
 
-#: scripts/ui/hud.gd:1539
+#: scripts/ui/hud.gd:1541
 msgid "Satt"
 msgstr "Full up"
 
-#: scripts/ui/hud.gd:1540
+#: scripts/ui/hud.gd:1542
 msgid "Kein Durst"
 msgstr "Not thirsty"
 
-#: scripts/ui/hud.gd:1541
+#: scripts/ui/hud.gd:1543
 msgid "Klo"
 msgstr "Toilet"
 
-#: scripts/ui/hud.gd:1542
+#: scripts/ui/hud.gd:1544
 msgid "Ausgeruht"
 msgstr "Rested"
 
-#: scripts/ui/hud.gd:1557
+#: scripts/ui/hud.gd:1559
 msgid "Gefühl: %s"
 msgstr "Feeling: %s"
 
-#: scripts/ui/hud.gd:1563
+#: scripts/ui/hud.gd:1565
 msgid "%d Münzen Taschengeld"
 msgstr "%d coins of pocket money"
 
-#: scripts/ui/hud.gd:1568
+#: scripts/ui/hud.gd:1570
 msgid "%s abreißen?"
 msgstr "Tear down %s?"
 
-#: scripts/ui/hud.gd:1568
+#: scripts/ui/hud.gd:1570
 msgid "Ja, weg damit"
 msgstr "Yes, remove it"
 
-#: scripts/ui/hud.gd:1625
+#: scripts/ui/hud.gd:1627
 msgid "Ziehen zum Umschauen"
 msgstr "Drag to look around"
 
-#: scripts/ui/hud.gd:1695
+#: scripts/ui/hud.gd:1697
 msgid "Rucksack"
 msgstr "Backpack"
 
-#: scripts/ui/hud.gd:1695
+#: scripts/ui/hud.gd:1697
 msgid "Rucksack (R)"
 msgstr "Backpack (R)"
 
-#: scripts/ui/hud.gd:1698
+#: scripts/ui/hud.gd:1700
 msgid "Mein Heft"
 msgstr "My notebook"
 
-#: scripts/ui/hud.gd:1698
+#: scripts/ui/hud.gd:1700
 msgid "Heldenpass, Stempel, Fotos, Zimmer"
 msgstr "Hero Pass, stamps, photos, room"
 
-#: scripts/ui/hud.gd:1700
+#: scripts/ui/hud.gd:1702
 msgid "Beim Bauen helfen"
 msgstr "Help build"
 
-#: scripts/ui/hud.gd:1702
+#: scripts/ui/hud.gd:1704
 msgid "Parkchef"
 msgstr "Park boss"
 
-#: scripts/ui/hud.gd:1702
+#: scripts/ui/hud.gd:1704
 msgid "Zurück zum Bauen"
 msgstr "Back to building"
 
-#: scripts/ui/hud.gd:1742
+#: scripts/ui/hud.gd:1744
 msgid ""
 "Laufen: W A S D oder Pfeile\n"
 "Umschauen: Maus ziehen\n"
@@ -15289,111 +15297,111 @@ msgstr ""
 "Action: E, 2, 3, 4\n"
 "Jump: space bar, toy: Q"
 
-#: scripts/ui/hud.gd:1774
+#: scripts/ui/hud.gd:1776
 msgid "Rucksack %d"
 msgstr "Backpack %d"
 
-#: scripts/ui/hud.gd:1909
+#: scripts/ui/hud.gd:1912
 msgid "Ein Freund"
 msgstr "A friend"
 
-#: scripts/ui/hud.gd:1947
+#: scripts/ui/hud.gd:1950
 msgid "%s startet ein Tierrennen!"
 msgstr "%s is starting an animal race!"
 
-#: scripts/ui/hud.gd:1948
+#: scripts/ui/hud.gd:1951
 msgid "Mitrennen!"
 msgstr "Join the race!"
 
-#: scripts/ui/hud.gd:2008
+#: scripts/ui/hud.gd:2011
 msgid "%s! Am Abend gibt es ein Feuerwerk geschenkt."
 msgstr "%s! There'll be free fireworks tonight."
 
-#: scripts/ui/hud.gd:2010
+#: scripts/ui/hud.gd:2013
 msgid "Es ist %s!"
 msgstr "It's %s!"
 
-#: scripts/ui/hud.gd:2016
+#: scripts/ui/hud.gd:2019
 msgid "%d von %d gefunden!"
 msgstr "%d of %d found!"
 
-#: scripts/ui/hud.gd:2026
+#: scripts/ui/hud.gd:2029
 msgid "Du hast alle %s gefunden! Dafür gibt es: %s und 600 Münzen für den Park."
 msgstr "You found all the %s! Here's your reward: %s and 600 coins for the park."
 
-#: scripts/ui/hud.gd:2035
+#: scripts/ui/hud.gd:2038
 msgid "Oh nein! %s hat sich verlaufen. Hilfst du suchen?"
 msgstr "Oh no! %s is lost. Will you help look?"
 
-#: scripts/ui/hud.gd:2036
+#: scripts/ui/hud.gd:2039
 msgid "%s hat sich verlaufen!"
 msgstr "%s is lost!"
 
-#: scripts/ui/hud.gd:2057
+#: scripts/ui/hud.gd:2060
 msgid "Folge dem gelben Pfeil!"
 msgstr "Follow the yellow arrow!"
 
-#: scripts/ui/hud.gd:2067
+#: scripts/ui/hud.gd:2070
 msgid "%s geht mit dir. Der Pfeil zeigt zu den Eltern!"
 msgstr "%s is coming with you. The arrow points to the parents!"
 
-#: scripts/ui/hud.gd:2069
+#: scripts/ui/hud.gd:2072
 msgid "Theo hat %s gefunden und hilft beim Suchen!"
 msgstr "Theo has found %s and is helping with the search!"
 
-#: scripts/ui/hud.gd:2073
+#: scripts/ui/hud.gd:2076
 msgid "Bring %s zu den Eltern!"
 msgstr "Take %s to the parents!"
 
-#: scripts/ui/hud.gd:2079
+#: scripts/ui/hud.gd:2082
 msgid "Familie %s hat %s wiedergefunden."
 msgstr "The %s family has found %s again."
 
-#: scripts/ui/hud.gd:2092
+#: scripts/ui/hud.gd:2095
 msgid "Familie %s"
 msgstr "%s family"
 
-#: scripts/ui/hud.gd:2092
+#: scripts/ui/hud.gd:2095
 msgid "Danke, danke, danke! Hier sind 25 Münzen und ein Lolli für dich!"
 msgstr "Thank you, thank you, thank you! Here are 25 coins and a lollipop for you!"
 
-#: scripts/ui/hud.gd:2096
+#: scripts/ui/hud.gd:2099
 msgid "Familie %s ist überglücklich! +%d Münzen"
 msgstr "The %s family is overjoyed! +%d coins"
 
-#: scripts/ui/hud.gd:2109
+#: scripts/ui/hud.gd:2112
 msgid "Erfunden!"
 msgstr "Invented!"
 
-#: scripts/ui/hud.gd:2109
+#: scripts/ui/hud.gd:2112
 msgid "Gibt es jetzt im Baumenü!"
 msgstr "Now available in the build menu!"
 
-#: scripts/ui/hud.gd:2140
+#: scripts/ui/hud.gd:2143
 msgid "Album und Freunde"
 msgstr "Album and friends"
 
-#: scripts/ui/hud.gd:2178
+#: scripts/ui/hud.gd:2181
 msgid "Gage"
 msgstr "Fee"
 
-#: scripts/ui/hud.gd:2183
+#: scripts/ui/hud.gd:2186
 msgid "Trinkgeld"
 msgstr "Tip"
 
-#: scripts/ui/hud.gd:2203
+#: scripts/ui/hud.gd:2206
 msgid "Du bekommst %d Taschengeld!"
 msgstr "You get %d pocket money!"
 
-#: scripts/ui/hud.gd:2206
+#: scripts/ui/hud.gd:2209
 msgid "%d Münzen %s für die Parkkasse!"
 msgstr "%d coins %s for the park till!"
 
-#: scripts/ui/hud.gd:2241
+#: scripts/ui/hud.gd:2244
 msgid "Was darf es sein?"
 msgstr "What would you like?"
 
-#: scripts/ui/hud.gd:2309
+#: scripts/ui/hud.gd:2312
 msgid ""
 "Nach Hause gehen?\n"
 "%s"
@@ -15401,255 +15409,255 @@ msgstr ""
 "Go home?\n"
 "%s"
 
-#: scripts/ui/hud.gd:2309
+#: scripts/ui/hud.gd:2312
 msgid "Du nimmst %d Andenken mit in dein Zimmer."
 msgstr "You're taking %d souvenirs to your room."
 
-#: scripts/ui/hud.gd:2309
+#: scripts/ui/hud.gd:2312
 msgid "Dein Rucksack ist noch leer. Gewinne oder kaufe etwas!"
 msgstr "Your backpack is still empty. Win or buy something!"
 
-#: scripts/ui/hud.gd:2309
+#: scripts/ui/hud.gd:2312
 msgid "Ab nach Hause"
 msgstr "Off home"
 
-#: scripts/ui/hud.gd:2317
+#: scripts/ui/hud.gd:2320
 msgid "%d Andenken stehen jetzt in deinem Zimmer!"
 msgstr "%d souvenirs are in your room now!"
 
-#: scripts/ui/hud.gd:2346
+#: scripts/ui/hud.gd:2349
 msgid "In den Rucksack"
 msgstr "Into the backpack"
 
-#: scripts/ui/hud.gd:2351
+#: scripts/ui/hud.gd:2354
 msgid "Absetzen"
 msgstr "Take off"
 
-#: scripts/ui/hud.gd:2355
+#: scripts/ui/hud.gd:2358
 msgid "Deine Hände sind frei."
 msgstr "Your hands are free."
 
-#: scripts/ui/hud.gd:2355
+#: scripts/ui/hud.gd:2358
 msgid "Du hältst Müll in der Hand. Ab zum Müllmonster!"
 msgstr "You're holding litter. Off to the Bin Monster!"
 
-#: scripts/ui/hud.gd:2366
+#: scripts/ui/hud.gd:2369
 msgid "Noch leer. An den Buden und Spielbuden gibt es viel zu holen!"
 msgstr "Still empty. There's lots to get at the stands and game stalls!"
 
-#: scripts/ui/hud.gd:2371
+#: scripts/ui/hud.gd:2374
 msgid "Essen!"
 msgstr "Eat"
 
-#: scripts/ui/hud.gd:2371
+#: scripts/ui/hud.gd:2374
 msgid "Aufsetzen"
 msgstr "Put on"
 
-#: scripts/ui/hud.gd:2371
+#: scripts/ui/hud.gd:2374
 msgid "Nehmen"
 msgstr "Take"
 
-#: scripts/ui/hud.gd:2371
+#: scripts/ui/hud.gd:2374
 msgid "In die Hand"
 msgstr "Into your hand"
 
-#: scripts/ui/hud.gd:2374
+#: scripts/ui/hud.gd:2377
 msgid "Verschenken"
 msgstr "Give away"
 
-#: scripts/ui/hud.gd:2383
+#: scripts/ui/hud.gd:2386
 msgid "%d von %d Plätzen"
 msgstr "%d of %d places"
 
-#: scripts/ui/hud.gd:2384
+#: scripts/ui/hud.gd:2387
 msgid "Alles nach Hause bringen"
 msgstr "Take everything home"
 
-#: scripts/ui/hud.gd:2407
+#: scripts/ui/hud.gd:2410
 msgid "Mein Zimmer: %d von %d verschiedenen Andenken"
 msgstr "My room: %d of %d different souvenirs"
 
-#: scripts/ui/hud.gd:2441
+#: scripts/ui/hud.gd:2444
 msgid "Mein Foto Nr. %d"
 msgstr "My photo no. %d"
 
-#: scripts/ui/hud.gd:2502
+#: scripts/ui/hud.gd:2505
 msgid "Held"
 msgstr "Hero"
 
-#: scripts/ui/hud.gd:2502
+#: scripts/ui/hud.gd:2505
 msgid "Zimmer"
 msgstr "Room"
 
-#: scripts/ui/hud.gd:2502
+#: scripts/ui/hud.gd:2505
 msgid "Stempel"
 msgstr "Stamps"
 
-#: scripts/ui/hud.gd:2502
+#: scripts/ui/hud.gd:2505
 msgid "Sammlung"
 msgstr "Collection"
 
-#: scripts/ui/hud.gd:2502
+#: scripts/ui/hud.gd:2505
 msgid "Preise"
 msgstr "Prizes"
 
-#: scripts/ui/hud.gd:2502
+#: scripts/ui/hud.gd:2505
 msgid "Fotos"
 msgstr "Photos"
 
-#: scripts/ui/hud.gd:2502
+#: scripts/ui/hud.gd:2505
 msgid "Figur"
 msgstr "Character"
 
-#: scripts/ui/hud.gd:2533
+#: scripts/ui/hud.gd:2536
 msgid "%d von %d Stempeln. Besuche Bahnen und Buden selbst!"
 msgstr "%d of %d stamps. Visit rides and stands yourself!"
 
-#: scripts/ui/hud.gd:2540
+#: scripts/ui/hud.gd:2543
 msgid "Noch keine Fotos. Drück im Park auf die Kamera!"
 msgstr "No photos yet. Press the camera in the park!"
 
-#: scripts/ui/hud.gd:2570
+#: scripts/ui/hud.gd:2573
 msgid "Rang %d: %s"
 msgstr "Rank %d: %s"
 
-#: scripts/ui/hud.gd:2576
+#: scripts/ui/hud.gd:2579
 msgid "%d von 3"
 msgstr "%d of 3"
 
-#: scripts/ui/hud.gd:2702
+#: scripts/ui/hud.gd:2705
 msgid "KUNTERPARK"
 msgstr "KUNTERPARK"
 
-#: scripts/ui/hud.gd:2728
+#: scripts/ui/hud.gd:2731
 msgid "Bau dir deinen eigenen Freizeitpark!"
 msgstr "Build your very own amusement park!"
 
-#: scripts/ui/hud.gd:2757
+#: scripts/ui/hud.gd:2761
 msgid "Gleich kommt das nächste Lied."
-msgstr "The next song is coming right up."
+msgstr "Next song coming soon."
 
-#: scripts/ui/hud.gd:2757
+#: scripts/ui/hud.gd:2761
 msgid "Die Musik ist aus."
 msgstr "The music is off."
 
-#: scripts/ui/hud.gd:2759
+#: scripts/ui/hud.gd:2763
 msgid "Nächstes Lied"
 msgstr "Next song"
 
-#: scripts/ui/hud.gd:2785
+#: scripts/ui/hud.gd:2789
 msgid "Musik"
 msgstr "Music"
 
-#: scripts/ui/hud.gd:2787
+#: scripts/ui/hud.gd:2791
 msgid "Geräusche"
 msgstr "Sounds"
 
-#: scripts/ui/hud.gd:2788
+#: scripts/ui/hud.gd:2792
 msgid "Theo spricht"
 msgstr "Theo speaks"
 
-#: scripts/ui/hud.gd:2792
+#: scripts/ui/hud.gd:2796
 msgid "Hallo! Ich bin Theo!"
 msgstr "Hello! I'm Theo!"
 
-#: scripts/ui/hud.gd:2795
+#: scripts/ui/hud.gd:2799
 msgid "Alle Texte vorlesen"
 msgstr "Read all texts aloud"
 
-#: scripts/ui/hud.gd:2799
+#: scripts/ui/hud.gd:2803
 msgid "Ab jetzt lese ich alles vor."
 msgstr "From now on I'll read everything aloud."
 
-#: scripts/ui/hud.gd:2800
+#: scripts/ui/hud.gd:2804
 msgid "Ruhiger Blick beim Mitfahren"
 msgstr "Steady view on rides"
 
-#: scripts/ui/hud.gd:2818
+#: scripts/ui/hud.gd:2822
 msgid "Bilder je Sekunde"
 msgstr "Frames per second"
 
-#: scripts/ui/hud.gd:2821
+#: scripts/ui/hud.gd:2825
 msgid "So flüssig wie der Bildschirm, feste Zahl oder ohne Grenze"
 msgstr "As smooth as the screen, a fixed number or no limit"
 
-#: scripts/ui/hud.gd:2827
+#: scripts/ui/hud.gd:2831
 msgid "Tag"
 msgstr "Day"
 
-#: scripts/ui/hud.gd:2833
+#: scripts/ui/hud.gd:2837
 msgid "Wechsel"
 msgstr "Cycle"
 
-#: scripts/ui/hud.gd:2842
+#: scripts/ui/hud.gd:2846
 msgid "Jahreszeiten wechseln von selbst"
 msgstr "Seasons change by themselves"
 
-#: scripts/ui/hud.gd:2842
+#: scripts/ui/hud.gd:2846
 msgid "Immer %s"
 msgstr "Always %s"
 
-#: scripts/ui/hud.gd:2850
+#: scripts/ui/hud.gd:2854
 msgid "Einführung zeigen"
 msgstr "Show tutorial"
 
-#: scripts/ui/hud.gd:2888
+#: scripts/ui/hud.gd:2892
 msgid "Automatisch"
 msgstr "Automatic"
 
-#: scripts/ui/hud.gd:2888
+#: scripts/ui/hud.gd:2892
 msgid "Cartoon-Look, passt sich an dein Gerät an"
 msgstr "Cartoon look, adapts to your device"
 
-#: scripts/ui/hud.gd:2888
+#: scripts/ui/hud.gd:2892
 msgid "Cartoon"
 msgstr "Cartoon"
 
-#: scripts/ui/hud.gd:2888
+#: scripts/ui/hud.gd:2892
 msgid "Cartoon-Look in voller Pracht, für schnelle Geräte"
 msgstr "Cartoon look in full splendour, for fast devices"
 
-#: scripts/ui/hud.gd:2889
+#: scripts/ui/hud.gd:2893
 msgid "Klassisch"
 msgstr "Classic"
 
-#: scripts/ui/hud.gd:2889
+#: scripts/ui/hud.gd:2893
 msgid "Der schlichtere Look von früher"
 msgstr "The simpler look from before"
 
-#: scripts/ui/hud.gd:2889
+#: scripts/ui/hud.gd:2893
 msgid "Cartoon-Look, einfacher gezeichnet"
 msgstr "Cartoon look, drawn more simply"
 
-#: scripts/ui/hud.gd:2894
+#: scripts/ui/hud.gd:2898
 msgid "Grafik"
 msgstr "Graphics"
 
-#: scripts/ui/hud.gd:2904
+#: scripts/ui/hud.gd:2908
 msgid "Tippe, um den Look zu wechseln"
 msgstr "Tap to change the look"
 
-#: scripts/ui/hud.gd:2914
+#: scripts/ui/hud.gd:2918
 msgid "Sprache"
 msgstr "Language"
 
-#: scripts/ui/hud.gd:2928
+#: scripts/ui/hud.gd:2932
 msgid "Sprache wechseln"
 msgstr "Change language"
 
-#: scripts/ui/hud.gd:2957
+#: scripts/ui/hud.gd:2961
 msgid "III"
 msgstr "III"
 
-#: scripts/ui/hud.gd:3128
+#: scripts/ui/hud.gd:3132
 msgid "Zurück zum Parkchef"
 msgstr "Back to park boss"
 
-#: scripts/ui/hud.gd:3130
+#: scripts/ui/hud.gd:3134
 msgid "Speichern und Hauptmenü"
 msgstr "Save and main menu"
 
-#: scripts/ui/hud.gd:3135
+#: scripts/ui/hud.gd:3139
 msgid "Speichern und beenden"
 msgstr "Save and quit"
 
@@ -17905,159 +17913,159 @@ msgstr "View cameras  (%d)"
 msgid "Hier ruht sich dein Team aus, geht zur Schule und erfindet Neues."
 msgstr "This is where your team rests, goes to school and invents new things."
 
-#: scripts/ui/team_ui.gd:223
+#: scripts/ui/team_ui.gd:224
 msgid "ab %d Sternen"
 msgstr "from %d stars"
 
-#: scripts/ui/team_ui.gd:225
+#: scripts/ui/team_ui.gd:226
 msgid "%d im Team"
 msgstr "%d on the team"
 
-#: scripts/ui/team_ui.gd:225
+#: scripts/ui/team_ui.gd:226
 msgid "noch niemand"
 msgstr "nobody yet"
 
-#: scripts/ui/team_ui.gd:227
+#: scripts/ui/team_ui.gd:228
 msgid "%s Münzen%s"
 msgstr "%s coins%s"
 
-#: scripts/ui/team_ui.gd:227
+#: scripts/ui/team_ui.gd:228
 msgid ", %d gebaut"
 msgstr ", %d built"
 
-#: scripts/ui/team_ui.gd:246
+#: scripts/ui/team_ui.gd:247
 msgid "Noch hilft dir niemand. Such dir jemanden aus!"
 msgstr "Nobody is helping you yet. Choose someone!"
 
-#: scripts/ui/team_ui.gd:248
+#: scripts/ui/team_ui.gd:249
 msgid "Löhne: %s Münzen am Tag. Tippe jemanden an, dann kann er etwas lernen."
 msgstr "Wages: %s coins a day. Tap someone and they can learn something."
 
-#: scripts/ui/team_ui.gd:292
+#: scripts/ui/team_ui.gd:293
 msgid "%d von 15"
 msgstr "%d of 15"
 
-#: scripts/ui/team_ui.gd:305
+#: scripts/ui/team_ui.gd:306
 msgid "Park aufteilen"
 msgstr "Divide up the park"
 
-#: scripts/ui/team_ui.gd:309
+#: scripts/ui/team_ui.gd:310
 msgid "Jeder hat jetzt seinen eigenen Teil vom Park."
 msgstr "Everyone now has their own part of the park."
 
-#: scripts/ui/team_ui.gd:309
+#: scripts/ui/team_ui.gd:310
 msgid "Dafür brauchst du mindestens zwei Helfer mit demselben Beruf."
 msgstr "You need at least two helpers with the same job for that."
 
-#: scripts/ui/team_ui.gd:309
+#: scripts/ui/team_ui.gd:310
 msgid "Jeder Helfer bekommt einen eigenen Bereich"
 msgstr "Each helper gets an area of their own"
 
-#: scripts/ui/team_ui.gd:314
+#: scripts/ui/team_ui.gd:315
 msgid "lernt: %s"
 msgstr "is learning: %s"
 
-#: scripts/ui/team_ui.gd:314
+#: scripts/ui/team_ui.gd:315
 msgid "geht zum Kurs"
 msgstr "is going to class"
 
-#: scripts/ui/team_ui.gd:316
+#: scripts/ui/team_ui.gd:317
 msgid "macht Pause"
 msgstr "is having a break"
 
-#: scripts/ui/team_ui.gd:317
+#: scripts/ui/team_ui.gd:318
 msgid "schläft im Park ein!"
 msgstr "is falling asleep in the park!"
 
-#: scripts/ui/team_ui.gd:319
+#: scripts/ui/team_ui.gd:320
 msgid "ist müde"
 msgstr "is tired"
 
-#: scripts/ui/team_ui.gd:321
+#: scripts/ui/team_ui.gd:322
 msgid "winkt vor dem Tor"
 msgstr "is waving outside the gate"
 
-#: scripts/ui/team_ui.gd:323
+#: scripts/ui/team_ui.gd:324
 msgid "jagt einen Frechdachs!"
 msgstr "is chasing a rascal!"
 
-#: scripts/ui/team_ui.gd:325
+#: scripts/ui/team_ui.gd:326
 msgid "hilft beim Umbau"
 msgstr "is helping with an upgrade"
 
-#: scripts/ui/team_ui.gd:327
+#: scripts/ui/team_ui.gd:328
 msgid "putzt gerade"
 msgstr "is cleaning"
 
-#: scripts/ui/team_ui.gd:327
+#: scripts/ui/team_ui.gd:328
 msgid "repariert gerade"
 msgstr "is repairing"
 
-#: scripts/ui/team_ui.gd:327
+#: scripts/ui/team_ui.gd:328
 msgid "tanzt gerade"
 msgstr "is dancing"
 
-#: scripts/ui/team_ui.gd:327
+#: scripts/ui/team_ui.gd:328
 msgid "schimpft mit einem Frechdachs"
 msgstr "is telling off a rascal"
 
-#: scripts/ui/team_ui.gd:328
+#: scripts/ui/team_ui.gd:329
 msgid "läuft Streife"
 msgstr "is on patrol"
 
-#: scripts/ui/team_ui.gd:328
+#: scripts/ui/team_ui.gd:329
 msgid "ist unterwegs"
 msgstr "is out and about"
 
-#: scripts/ui/team_ui.gd:356
+#: scripts/ui/team_ui.gd:357
 msgid "Energie"
 msgstr "Energy"
 
-#: scripts/ui/team_ui.gd:369
+#: scripts/ui/team_ui.gd:370
 msgid "Lernen für %s Münzen"
 msgstr "Learn for %s coins"
 
-#: scripts/ui/team_ui.gd:375
+#: scripts/ui/team_ui.gd:376
 msgid "Bereich: überall"
 msgstr "Area: everywhere"
 
-#: scripts/ui/team_ui.gd:375
+#: scripts/ui/team_ui.gd:376
 msgid "Wo soll %s arbeiten?"
 msgstr "Where should %s work?"
 
-#: scripts/ui/team_ui.gd:378
+#: scripts/ui/team_ui.gd:379
 msgid "Bereich: %s"
 msgstr "Area: %s"
 
-#: scripts/ui/team_ui.gd:378
+#: scripts/ui/team_ui.gd:379
 msgid "überall"
 msgstr "everywhere"
 
-#: scripts/ui/team_ui.gd:378
+#: scripts/ui/team_ui.gd:379
 msgid "eigenes Feld"
 msgstr "own box"
 
-#: scripts/ui/team_ui.gd:381
+#: scripts/ui/team_ui.gd:382
 msgid "Verabschieden"
 msgstr "Say goodbye"
 
-#: scripts/ui/team_ui.gd:382
+#: scripts/ui/team_ui.gd:383
 msgid "%s wirklich verabschieden?"
 msgstr "Really say goodbye to %s?"
 
-#: scripts/ui/team_ui.gd:382
+#: scripts/ui/team_ui.gd:383
 msgid "Ja, tschüss"
 msgstr "Yes, bye-bye"
 
-#: scripts/ui/team_ui.gd:393
+#: scripts/ui/team_ui.gd:394
 msgid "%d-mal geholfen, Lohn %d am Tag"
 msgstr "Helped %d times, wage %d a day"
 
-#: scripts/ui/team_ui.gd:393
+#: scripts/ui/team_ui.gd:394
 msgid "Lohn %d am Tag"
 msgstr "Wage %d a day"
 
-#: scripts/ui/team_ui.gd:399
+#: scripts/ui/team_ui.gd:400
 msgid ""
 "Zum Lernen braucht %s ein Pausenhaus.\n"
 "Dort gibt es auch Kakao und eine Hängematte."
@@ -18065,11 +18073,11 @@ msgstr ""
 "%s needs a break house to learn.\n"
 "There's cocoa and a hammock there, too."
 
-#: scripts/ui/team_ui.gd:399
+#: scripts/ui/team_ui.gd:400
 msgid "Bauen!"
 msgstr "Build!"
 
-#: scripts/ui/team_ui.gd:404
+#: scripts/ui/team_ui.gd:405
 msgid ""
 "%s lernt: %s\n"
 "%s\n"
@@ -18081,31 +18089,31 @@ msgstr ""
 "\n"
 "Costs %s coins"
 
-#: scripts/ui/team_ui.gd:404
+#: scripts/ui/team_ui.gd:405
 msgid "Danach läuft er schneller."
 msgstr "Walks faster after that."
 
-#: scripts/ui/team_ui.gd:404
+#: scripts/ui/team_ui.gd:405
 msgid "Danach ist er mit der Arbeit schneller fertig."
 msgstr "Gets the work done faster after that."
 
-#: scripts/ui/team_ui.gd:404
+#: scripts/ui/team_ui.gd:405
 msgid "Danach wird er nicht so schnell müde."
 msgstr "Doesn't get tired so quickly after that."
 
-#: scripts/ui/team_ui.gd:411
+#: scripts/ui/team_ui.gd:412
 msgid "%s geht gleich zum Kurs."
 msgstr "%s is about to go to class."
 
-#: scripts/ui/team_ui.gd:425
+#: scripts/ui/team_ui.gd:426
 msgid "Dafür brauchst du %s Münzen. Fleißig sparen!"
 msgstr "You need %s coins for that. Keep saving!"
 
-#: scripts/ui/team_ui.gd:427
+#: scripts/ui/team_ui.gd:428
 msgid "Dir fehlen %s Münzen."
 msgstr "You need %s more coins."
 
-#: scripts/ui/team_ui.gd:432
+#: scripts/ui/team_ui.gd:433
 msgid ""
 "%s Die Sparschwein-Bank leiht dir %s Münzen.\n"
 "Du zahlst %d Tage lang jeden Abend %s zurück, zusammen %s."
@@ -18113,39 +18121,39 @@ msgstr ""
 "%s The Piggy Bank will lend you %s coins.\n"
 "For %d days you pay back %s every evening, %s in total."
 
-#: scripts/ui/team_ui.gd:432
+#: scripts/ui/team_ui.gd:433
 msgid "Leihen!"
 msgstr "Borrow!"
 
-#: scripts/ui/team_ui.gd:435
+#: scripts/ui/team_ui.gd:436
 msgid "%s Münzen geliehen!"
 msgstr "Borrowed %s coins!"
 
-#: scripts/ui/team_ui.gd:451
+#: scripts/ui/team_ui.gd:452
 msgid "Sparschwein-Bank"
 msgstr "Piggy Bank"
 
-#: scripts/ui/team_ui.gd:454
+#: scripts/ui/team_ui.gd:455
 msgid "Noch %s Münzen zurückzahlen"
 msgstr "%s coins still to pay back"
 
-#: scripts/ui/team_ui.gd:455
+#: scripts/ui/team_ui.gd:456
 msgid "Jeden Abend gehen %s Münzen an die Bank."
 msgstr "%s coins go to the bank every evening."
 
-#: scripts/ui/team_ui.gd:456
+#: scripts/ui/team_ui.gd:457
 msgid "Alles auf einmal zurückzahlen"
 msgstr "Pay it all back at once"
 
-#: scripts/ui/team_ui.gd:465
+#: scripts/ui/team_ui.gd:466
 msgid "Zu wenig Geld? Leih dir etwas und zahle es in %d Tagen mit Zinsen zurück."
 msgstr "Not enough money? Borrow some and pay it back with interest within %d days."
 
-#: scripts/ui/team_ui.gd:465
+#: scripts/ui/team_ui.gd:466
 msgid "Leihen und in %d Tagen mit Zinsen zurückzahlen."
 msgstr "Borrow and pay back with interest within %d days."
 
-#: scripts/ui/team_ui.gd:474
+#: scripts/ui/team_ui.gd:475
 msgid ""
 "%s\n"
 "zurück %s"
@@ -18273,103 +18281,103 @@ msgstr "Little parks all over the world need you. Each one has a different task!
 msgid "Weiterspielen: %s"
 msgstr "Keep playing: %s"
 
-#: scripts/ui/tour_ui.gd:110
+#: scripts/ui/tour_ui.gd:111
 msgid "Dieses Land öffnet sich ab %d Reisesternen."
 msgstr "This land opens from %d travel stars."
 
-#: scripts/ui/tour_ui.gd:152
+#: scripts/ui/tour_ui.gd:153
 msgid "Andenken: %s"
 msgstr "Souvenir: %s"
 
-#: scripts/ui/tour_ui.gd:152
+#: scripts/ui/tour_ui.gd:153
 msgid "Zu gewinnen: %s"
 msgstr "You can win: %s"
 
-#: scripts/ui/tour_ui.gd:165
+#: scripts/ui/tour_ui.gd:166
 msgid "Besonderheit heute: %s"
 msgstr "Special today: %s"
 
-#: scripts/ui/tour_ui.gd:166
+#: scripts/ui/tour_ui.gd:167
 msgid "Alle Kinder haben heute denselben Park. Morgen gibt es einen neuen."
 msgstr "Every child has the same park today. Tomorrow there'll be a new one."
 
-#: scripts/ui/tour_ui.gd:167
+#: scripts/ui/tour_ui.gd:168
 msgid "Los geht die Reise!"
 msgstr "Let's start the journey!"
 
-#: scripts/ui/tour_ui.gd:167
+#: scripts/ui/tour_ui.gd:168
 msgid "Noch einmal hin"
 msgstr "Go there again"
 
-#: scripts/ui/tour_ui.gd:197
+#: scripts/ui/tour_ui.gd:198
 msgid "Stern geschafft! Weiter?"
 msgstr "You got the star! Next one?"
 
-#: scripts/ui/tour_ui.gd:216
+#: scripts/ui/tour_ui.gd:217
 msgid "Dein Andenken: %s"
 msgstr "Your souvenir: %s"
 
-#: scripts/ui/tour_ui.gd:216
+#: scripts/ui/tour_ui.gd:217
 msgid "Der %d. Stern gehört dir!"
 msgstr "Star number %d is yours!"
 
-#: scripts/ui/tour_ui.gd:232
+#: scripts/ui/tour_ui.gd:233
 msgid "Alles geschafft!"
 msgstr "You did it all!"
 
-#: scripts/ui/tour_ui.gd:245
+#: scripts/ui/tour_ui.gd:246
 msgid "„%s“ wartet im Baumenü von deinem eigenen Park, bei Deko unter Reiseandenken."
 msgstr "“%s” is waiting in your own park's build menu, with the decorations under Souvenirs."
 
-#: scripts/ui/tour_ui.gd:247
+#: scripts/ui/tour_ui.gd:248
 msgid "Weiterreisen"
 msgstr "Travel on"
 
-#: scripts/ui/tour_ui.gd:250
+#: scripts/ui/tour_ui.gd:251
 msgid "Hierbleiben"
 msgstr "Stay here"
 
-#: scripts/ui/tour_ui.gd:251
+#: scripts/ui/tour_ui.gd:252
 msgid "Zurück zu meinem Park"
 msgstr "Back to my park"
 
-#: scripts/ui/tour_ui.gd:251
+#: scripts/ui/tour_ui.gd:252
 msgid "Zum Hauptmenü"
 msgstr "To the main menu"
 
-#: scripts/ui/tour_ui.gd:278
+#: scripts/ui/tour_ui.gd:279
 msgid "Geschenk! Such dir eine Karte aus."
 msgstr "A present! Choose a card."
 
-#: scripts/ui/tour_ui.gd:278
+#: scripts/ui/tour_ui.gd:279
 msgid "%d Geschenke warten auf dich!"
 msgstr "%d presents are waiting for you!"
 
-#: scripts/ui/tour_ui.gd:291
+#: scripts/ui/tour_ui.gd:292
 msgid "Goldenes Geschenk!"
 msgstr "A golden present!"
 
-#: scripts/ui/tour_ui.gd:291
+#: scripts/ui/tour_ui.gd:292
 msgid "Dein Geschenk"
 msgstr "Your present"
 
-#: scripts/ui/tour_ui.gd:293
+#: scripts/ui/tour_ui.gd:294
 msgid "Such dir eine Karte aus. Sie wirkt für immer%s."
 msgstr "Choose a card. It works forever%s."
 
-#: scripts/ui/tour_ui.gd:293
+#: scripts/ui/tour_ui.gd:294
 msgid " und zählt doppelt"
 msgstr " and counts double"
 
-#: scripts/ui/tour_ui.gd:346
+#: scripts/ui/tour_ui.gd:347
 msgid "Alles füllt diesen Balken: Neues bauen, Aufgaben, Medaillen, selbst mitmachen und gute Laune. Ist er voll, bekommst du ein Geschenk."
 msgstr "Everything fills this bar: building new things, tasks, medals, joining in yourself and good moods. When it's full, you get a present."
 
-#: scripts/ui/tour_ui.gd:348
+#: scripts/ui/tour_ui.gd:349
 msgid "Geschenk auspacken"
 msgstr "Unwrap present"
 
-#: scripts/ui/tour_ui.gd:350
+#: scripts/ui/tour_ui.gd:351
 msgid "Noch hast du keine Karten."
 msgstr "You don't have any cards yet."
 
@@ -18383,7 +18391,7 @@ msgstr "needs a road"
 
 #: scripts/ui/town_ui.gd:64
 msgid "%s je Feld"
-msgstr "%s per square"
+msgstr "%s each"
 
 #: scripts/ui/town_ui.gd:100
 msgid "Dafür ist kein Platz mehr frei."

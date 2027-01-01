@@ -262,6 +262,7 @@ func _row(e: Array) -> Button:
 		var l := UiKit.label(t[0], t[1], t[2], t[3])
 		l.clip_text = true
 		l.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+		UiKit.fit(l)
 		c.add_child(l)
 	b.pressed.connect(func() -> void:
 		Sfx.ui("click")

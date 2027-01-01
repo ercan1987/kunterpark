@@ -1109,6 +1109,7 @@ func show_building(b: Building) -> void:
 	var tl := UiKit.label(b.title(), 24 if b.title().length() < 13 else 19 if b.title().length() < 18 else 16, UiKit.INK, UiKit.bold)
 	tl.clip_text = true
 	tl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	UiKit.fit(tl)
 	hv.add_child(tl)
 	if b.level > 1:
 		var lr := UiKit.row(2)
@@ -1118,6 +1119,7 @@ func show_building(b: Building) -> void:
 	head.custom_minimum_size.y = 80
 	var stl := UiKit.label("", 17, UiKit.SOFT)
 	stl.clip_text = true
+	UiKit.fit(stl)
 	hv.add_child(stl)
 	var x := UiKit.button("", "cancel", UiKit.PAPER, func() -> void: show_building(null), Vector2(46, 46))
 	x.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
@@ -1811,6 +1813,7 @@ func _place_acts(all: Array) -> void:
 			var n := 3 - i
 			var nb := UiKit.button(" ", "ok", UiKit.GREEN if n == 0 else UiKit.PAPER, _do_act.bind(n), Vector2(320, 66 if n == 0 else 54), 20 if n == 0 else 18)
 			nb.clip_text = true
+			UiKit.fit(nb)
 			av.add_child(nb)
 	for i in 4:
 		var b: Button = av.get_child(3 - i)
@@ -2753,6 +2756,7 @@ func _song_row(v: Control) -> void:
 	var t := UiKit.label("", 19, UiKit.INK)
 	t.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	t.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	UiKit.fit(t)
 	t.custom_minimum_size.x = 250
 	var say := func() -> void: t.text = "♪ " + Sfx.song_name() if Sfx.song_name() != "" else "Gleich kommt das nächste Lied." if Sfx.music > 0 else "Die Musik ist aus."
 	r.add_child(t)

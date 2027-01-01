@@ -216,6 +216,7 @@ func _shelf(v: VBoxContainer, ids: Array, text: String) -> void:
 		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		l.max_lines_visible = 3
 		l.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+		UiKit.fit(l)
 		l.custom_minimum_size.x = 130
 		c.add_child(l)
 		var n := park.staff.count(id) if d.cat == "staff" else hud.built(id)

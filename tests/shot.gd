@@ -38,6 +38,7 @@ func shot(name: String, frames := 4) -> void:
 	for i in maxi(frames, 5): await get_tree().process_frame
 	if DisplayServer.get_name() == "headless": return
 	await RenderingServer.frame_post_draw
+	if OS.has_environment("SPRACHE") and main.hud: _zu_lang(main.hud.root, name)
 	get_viewport().get_texture().get_image().save_png("/tmp/s/%s.png" % name)
 	RenderingServer.render_loop_enabled = OS.get_environment("DAUER") != ""
 	print("shot ", name)
@@ -3566,21 +3567,24 @@ func fenster() -> void:
 	for e in ParkBook.TABS: jobs.push_back(["Parkbuch " + e[0], h.open_park_book.bind(e[0])])
 	await run.call(jobs); close.call()
 
+func _merk(t: String, f := "/tmp/s/zulang.txt") -> void:
+	var a := FileAccess.open(f, FileAccess.READ_WRITE if FileAccess.file_exists(f) else FileAccess.WRITE); a.seek_end(); a.store_line(t.replace("\n", " ")); a.close()
+
 ## Texte, die nicht in ihr Feld passen (wichtig für andere Sprachen)
 func _zu_lang(top: Node, wo: String) -> void:
 	for q in top.find_children("*", "Label", true, false) + top.find_children("*", "Button", true, false):
 		if not (q as Control).is_visible_in_tree() or str(q.text) == "": continue
-		var t := Loc.t(str(q.text)); var fo: Font = q.get_theme_font("font"); var fs: int = q.get_theme_font_size("font_size"); var w: float = q.size.x
+		var t := Loc.t(str(q.text)); _merk(t, "/tmp/s/gezeigt.txt"); var fo: Font = q.get_theme_font("font"); var fs: int = q.get_theme_font_size("font_size"); var w: float = q.size.x
 		if q is Button:
 			if (q as Button).autowrap_mode != TextServer.AUTOWRAP_OFF: continue
 			var sb: StyleBox = q.get_theme_stylebox("normal"); w -= sb.get_minimum_size().x + (30.0 if (q as Button).icon else 0.0)
 			if not (q as Button).clip_text and (q as Button).text_overrun_behavior == TextServer.OVERRUN_NO_TRIMMING: continue
 		elif (q as Label).autowrap_mode != TextServer.AUTOWRAP_OFF:
-			if (q as Label).get_visible_line_count() < (q as Label).get_line_count(): print("  ABGESCHNITTEN ", wo, ": ", t.left(70))
+			if (q as Label).get_visible_line_count() < (q as Label).get_line_count(): _merk("ABGESCHNITTEN %s: %s" % [wo, t.left(70)])
 			continue
 		elif not (q as Label).clip_text and (q as Label).text_overrun_behavior == TextServer.OVERRUN_NO_TRIMMING: continue
 		var need := fo.get_multiline_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
-		if need > w + 2.0: print("  ZU LANG ", wo, ": ", t.left(70), " ", int(need), " > ", int(w))
+		if need > w + 2.0: _merk("ZU LANG %s: %s %d > %d" % [wo, t.left(70), need, w])
 
 func _im_rollfeld(q: Node, top: Node) -> bool:
 	while q != top and q: q = q.get_parent(); if q is ScrollContainer: return true

@@ -37,6 +37,7 @@ func note(key: String, text: String, icon: String, c: Color, cb: Callable) -> vo
 	var b := UiKit.button(text, icon, UiKit.YELLOW if key in ["trouble", "tale"] else UiKit.PAPER, cb, Vector2(278, 50), 17)
 	b.clip_text = true
 	b.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	UiKit.fit(b)
 	b.alignment = HORIZONTAL_ALIGNMENT_LEFT
 	b.tooltip_text = text
 	hud.alarm.top.add_child(b)

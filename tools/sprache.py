@@ -18,7 +18,7 @@ SPEC = re.compile(r'%[-+0-9.]*[sdfcx]')
 
 
 def unquote(v):
-    return v[1:-1].replace('\\n', '\n').replace('\\"', '"').replace("\\'", "'").replace('\\t', '\t').replace('\\\\', '\\')
+    return v[1:-1].replace('\\n', '\n').replace('\\"', '"').replace("\\'", "'").replace('\\t', '\t').replace('\\u200b', '\u200b').replace('\\\\', '\\')
 
 
 def is_text(s):

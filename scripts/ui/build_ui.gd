@@ -2,8 +2,9 @@ class_name BuildUi
 extends RefCounted
 ## „Bauen“: die große Bude links. Rubriken untereinander, alle Karten auf einen Blick, Suchen und Filtern.
 
-const RAIL := [["ride", "Fahrten", "ferris"], ["track", "Bahnen", "ride"], ["shop", "Buden", "shop"], ["game", "Spiele", "target"], ["hotel", "Hotels", "bed"], ["deco", "Deko", "deco"], ["path", "Wege", "path"], ["out", "Land", "island"]]
-const FILTER := [["all", "Alle"], ["can", "Kann ich zahlen"], ["new", "Neu"], ["last", "Zuletzt"]]
+## Das unsichtbare Zeichen hinter „Bahnen“ trennt dieses Wort vom allgemeinen „Bahnen“: Englisch heißt das eine „Tracks“, das andere „Rides“.
+const RAIL := [["ride", "Fahrten", "ferris"], ["track", "Bahnen\u200b", "ride"], ["shop", "Buden", "shop"], ["game", "Spiele", "target"], ["hotel", "Hotels", "bed"], ["deco", "Deko", "deco"], ["path", "Wege", "path"], ["out", "Land", "island"]]
+const FILTER := [["all", "Alles"], ["can", "Kann ich zahlen"], ["new", "Neu"], ["last", "Zuletzt"]]
 const SIZE := Vector2(560, 0)
 
 var hud: Hud
@@ -485,6 +486,7 @@ static func _name(text: String) -> Label:
 	n.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	n.clip_text = true
 	n.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	UiKit.fit(n)
 	return n
 
 

@@ -90,6 +90,7 @@ func _daily(w: float) -> Button:
 	v.add_child(UiKit.label("Park des Tages", 23, UiKit.CREAM, UiKit.bold))
 	var t := UiKit.label(Loc.f("%s %s", [Tour.text_of(s, mini(n, 2)), s.twist]), 16, UiKit.CREAM)
 	t.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	UiKit.fit(t)
 	t.clip_text = true
 	v.add_child(t)
 	if Tour.day_stamps() > 0:

@@ -153,6 +153,7 @@ func _row(e: Array) -> Button:
 	var t := UiKit.label("", 15)
 	t.clip_text = true
 	t.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	UiKit.fit(t)
 	t.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	t.size_flags_vertical = Control.SIZE_FILL
 	t.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
