@@ -17,6 +17,10 @@ var bumps := 0                     ## Rempler des Spielers
 var _cars: Array[Car] = []
 
 
+func pace() -> float:
+	return CALM[level - 1] * (1.25 if wild else 1.0)
+
+
 func _build() -> void:
 	steer = "Lenken: W A S D, Pfeile oder ziehen"
 	cam_off = Vector3(0, 1.75, -1.9)

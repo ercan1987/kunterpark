@@ -52,6 +52,8 @@ func _height(t: float) -> float:
 	var g := (f - 0.56) / 0.40
 	if g >= 1.0:
 		return 0.0
+	if wild:
+		return plunge((f - 0.56) * duration / CLIMBS / pace(), top * 16.0, 0.0) / 16.0
 	var steps := 3.0
 	var s := floorf(g * steps)
 	var q := g * steps - s

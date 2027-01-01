@@ -30,6 +30,8 @@ func _height(t: float) -> float:
 		return lerpf(LOW, top, (k + smoothstep(0.0, 0.8, h - k)) / hops)
 	if u < 0.55:
 		return top
+	if wild:
+		return plunge((u - 0.55) * duration / pace(), top, LOW)
 	return lerpf(top, LOW, smoothstep(0.55, 0.98, u))
 
 

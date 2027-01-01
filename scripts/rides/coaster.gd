@@ -321,12 +321,17 @@ func _start() -> void:
 	Sfx.at("hiss", _train[0].global_position, 0.45)
 
 
+func pace() -> float:
+	return 1.0 if wild and kind() != "mono" else super()
+
+
 func _run(dt: float) -> void:
 	# das Tempo richtet sich nach der Zugmitte, das wirkt über Kuppen natürlicher
 	var v := track.speed_at(s - gap * _train.size() * 0.4) if s > PARK_S + 6.0 else 3.0
-	v = minf(v, 1.0 + run_t * 2.5) if s < PARK_S + 5.0 else v
+	v = minf(v, 1.0 + run_t * (5.0 if wild else 2.5)) if s < PARK_S + 5.0 else v
 	# ruhiger als die echte Physik
-	v = minf(minf(v, 5.0 + (v - 5.0) * 0.55), 15.0) if v > 5.0 else v
+	if not wild and v > 5.0:
+		v = minf(5.0 + (v - 5.0) * 0.55, 15.0)
 	s += v * dt
 	if track.launch and not _shot and s > PARK_S + 5.0:        # Katapultstart
 		_shot = true

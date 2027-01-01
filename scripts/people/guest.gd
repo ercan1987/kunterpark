@@ -1216,14 +1216,14 @@ func _after_ride() -> void:
 	feel(fun)
 	keep("ride:" + ride.id, fun * 0.09)
 	think_t = randf_range(0.0, 2.0)
-	dizzy += ride.thrill * 0.55 + (0.25 if ride.whirls or ride.def.get("group", "") == "spin" else 0.0)
+	dizzy += ride.thrill * (0.8 if Ride.wild else 0.55) + (0.25 if ride.whirls or ride.def.get("group", "") == "spin" else 0.0)
 	var shaky := 1.0
 	var weak := false
 	if ride is Coaster and (ride as Coaster).track:
 		var tr := (ride as Coaster).track
 		shaky += 0.35 * tr.spots.filter(func(e: Array) -> bool: return e[1] == "rough").size()
 		weak = tr.fun < 34.0
-	if randf() < queasy(ride.thrill) * minf(shaky, 2.5):
+	if randf() < queasy(ride.thrill) * minf(shaky, 2.5) * (1.5 if Ride.wild else 1.0):
 		_throw_up()
 	elif weak and randf() < 0.6:
 		show("sleepy")                  # langweilige Strecke

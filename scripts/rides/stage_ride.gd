@@ -12,6 +12,10 @@ var _spark := 0.0
 var _lit: ShaderMaterial
 
 
+func pace() -> float:
+	return CALM[level - 1]
+
+
 func _build() -> void:
 	var rows := 3 if id == "stage" else 2
 	var per := 6 if id == "stage" else 4

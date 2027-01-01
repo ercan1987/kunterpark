@@ -26,6 +26,8 @@ var first_person := false
 var scene_eye := Vector3.ZERO      ## Kamera in Szenen der Geschichte: steht ruhig und gleitet nur sanft
 var scene_at := Vector3.ZERO
 var scene_fov := 34.0
+var _rush := 0.0
+var _was_at := Vector3.ZERO
 var _s_eye := Vector3.ZERO
 var _s_at := Vector3.ZERO
 
@@ -245,6 +247,17 @@ func _process(dt: float) -> void:
 			fov = scene_fov
 			Sfx.listener = _s_at
 			Sfx.reach = 14.0
+	# Schnelle Bahnen: Bei hohem Tempo weitet sich das Bild, und der Wagen zittert ein wenig
+	if Ride.wild and fov == 72.0 and dt > 0.0:
+		var go := t.origin.distance_to(_was_at) / dt
+		_rush = lerpf(_rush, clampf((go - 7.0) * 1.15, 0.0, 24.0) if go < 60.0 else _rush, minf(1.0, dt * 3.0))
+		fov += _rush
+		if not Look.calm:
+			var z := Game.gtime * 31.0
+			t.origin += t.basis * Vector3(sin(z * 1.3), sin(z * 1.9 + 1.0), 0) * _rush * 0.0007
+	else:
+		_rush = 0.0
+	_was_at = t.origin
 	if _blend < 1.0:
 		_blend = minf(1.0, _blend + dt * 1.6)
 		var e := smoothstep(0.0, 1.0, _blend)

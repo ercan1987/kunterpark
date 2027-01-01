@@ -77,6 +77,7 @@ var _rank_bar: ProgressBar
 var friends := FriendsUi.new(self)
 var days := DayUi.new(self)
 var saves := SavesUi.new(self)
+var fast := FastUi.new(self)
 var map := MapUi.new(self)
 var team := TeamUi.new(self)
 var watch := WatchUi.new(self)
@@ -2733,6 +2734,12 @@ func _song_row(v: Control) -> void:
 	say.call()
 
 
+func close_settings() -> void:
+	if _settings:
+		_settings.queue_free()
+	_settings = null
+
+
 func open_settings() -> void:
 	if _settings:
 		return
@@ -2775,6 +2782,7 @@ func open_settings() -> void:
 		v = UiKit.col(12)
 		v.alignment = BoxContainer.ALIGNMENT_CENTER
 		two.add_child(v)
+	fast.row(v)
 	var r := UiKit.row(10)
 	r.alignment = BoxContainer.ALIGNMENT_CENTER
 	v.add_child(r)

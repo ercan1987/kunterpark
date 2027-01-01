@@ -5273,3 +5273,27 @@ func hoch() -> void:
 		if DisplayServer.get_name() != "headless":
 			cam.global_position = Vector3(2, 17, 78); cam.look_at(Vector3(2, 14, 6)); await shot("ho_" + id, 4)
 		for r in l: pk.remove(r, false)
+
+
+## free schnell: Rechenaufgaben, Schalter samt falscher und richtiger Antwort, und dieselben Bahnen ruhig und schnell. sn_*
+func schnell() -> void:
+	var h: Hud = main.hud; var pk: Park = main.park; Game.money = 90000000
+	for k in 8:
+		for i in 400: var e := Brain.ask(k); if int(e[1]) <= 0: print("SCHLECHT ", e)
+		print("Aufgabe ", k, " ", Brain.ask(k))
+	h.open_settings(); await shot("sn_einst", 5); h.close_settings(); await get_tree().process_frame; h.fast.ask(); await shot("sn_frage", 5)
+	h.fast._text = "1"; h.fast._want = 99; h.fast._check(); print("nach falsch: ", Ride.wild); h.fast._text = str(h.fast._want); h.fast._check(); print("nach richtig: ", Ride.wild); h.fast.set_wild(false)
+	ParkMaker.clear(pk); pk.set_land(3); main.rig.set_process(false); main.set_process(false)
+	for w in [false, true]:
+		Ride.wild = w; seed(2); print("== ", "schnell" if w else "ruhig")
+		for id in ["frog", "hattower", "snowtower", "whale", "carousel", "cups", "train"]:
+			var r := pk.place(id, Vector2i(20, 20), 0, true) as Ride; if Tall.fits(id): r.set_tall(3)
+			r._start(); r.state = Ride.RUN; r.run_t = 0.0; var top := 0.0; var fall := 0.0; var last := r.seat_transform(0).origin; var real := 0.0
+			while not r._finished() and real < 200.0: var d := 0.02 * r.pace(); r.run_t += d; r._run(d); real += 0.02; var p := r.seat_transform(0).origin; top = maxf(top, p.distance_to(last) / 0.02); fall = maxf(fall, (last.y - p.y) / 0.02); last = p
+			print("   ", id, " ", snappedf(real, 1), " s, höchstens ", snappedf(top, 0.1), " m/s, hinunter ", snappedf(fall, 0.1), " m/s"); pk.remove(r, false)
+		var b: Coaster = pk.place("eisdrache" if Game.isle == "snow" else "coaster", Vector2i(18, 28), 0, true)
+		b.points = [[12, 14, -5, 0], [20, 32, -16, 0], [18, 42, -30, 0], [6, 22, -44, 0], [-4, 3, -40, 0], [-12, 2, -28, 1], [-22, 25, -14, 0], [-30, 12, -26, 0], [-24, 4, -38, 0], [-12, 16, -48, 0], [4, 5, -30, 0], [-4, 10, -18, 0], [-16, 3, -8, 0]].map(func(q): return {"p": Park.clamp_pos(b.position + Vector3(q[0], q[1], q[2])), "loop": q[3] == 1})
+		b.rebuild(); b._start(); b.state = Ride.RUN; b.run_t = 0.0; var t := 0.0; var fast := 0.0; var s0 := b.s
+		while not b._finished() and t < 200.0: var d := 0.02 * b.pace(); b.run_t += d; b._run(d); t += 0.02; fast = maxf(fast, (b.s - s0) / 0.02) if b.s > s0 else fast; s0 = b.s
+		print("   Riesenachterbahn ", snappedf(t, 1), " s, höchstens ", snappedf(fast * 3.6, 1), " km/h, Spaß ", int(b.fun)); pk.remove(b, false)
+	Ride.wild = false

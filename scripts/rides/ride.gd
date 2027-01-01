@@ -5,6 +5,7 @@ extends Building
 enum { LOAD, RUN, UNLOAD, BROKEN }
 
 const CALM := [0.8, 0.86, 0.92]    ## Tempo je Stufe: ruhig, und jede Stufe nur ein wenig flotter
+static var wild := false           ## Einstellung „Schnelle Bahnen“: echtes Tempo, nur nach einer Rechenaufgabe (FastUi)
 
 var seats: Array[Node3D] = []
 var riders: Array[Guest] = []      ## je Sitz ein Gast oder null
@@ -104,6 +105,23 @@ func _start() -> void:
 	pass
 
 
+## So schnell vergeht die Fahrt. Im schnellen Modus legen wilde Bahnen kräftig zu, sanfte nur ein wenig.
+func pace() -> float:
+	return CALM[level - 1] * (lerpf(1.15, 1.9, smoothstep(0.25, 0.7, thrill)) if wild else 1.0)
+
+
+## Freier Fall für Türme im schnellen Modus: Höhe nach t Sekunden, das letzte Drittel bremst weich.
+static func plunge(t: float, from: float, to: float) -> float:
+	var d := from - to
+	var t1 := sqrt(2.0 * 0.66 * d / 9.8)
+	if t < t1:
+		return from - 4.9 * t * t
+	var v := 9.8 * t1
+	var a := v * v / (2.0 * 0.34 * d)
+	var q := minf(t - t1, v / a)
+	return from - 0.66 * d - v * q + 0.5 * a * q * q
+
+
 ## Fahrt zu Ende? Standard: nach Zeit.
 func _finished() -> bool:
 	return run_t >= duration
@@ -129,7 +147,7 @@ func tick(dt: float) -> void:
 			if not park.trouble.dark:
 				_loading()
 		RUN:
-			var slow: float = dt * CALM[level - 1]
+			var slow: float = dt * pace()
 			run_t += slow
 			_run(slow)
 			_voices(dt)
@@ -382,7 +400,7 @@ func _unloading() -> void:
 	# leer: neue Runde oder Panne
 	timer = 0.0
 	_first = 0.0
-	wear = minf(1.0, wear + (0.035 + thrill * 0.03) * park.director.level() / park.roomy() * _by(1.0, 0.6, 0.35) * (0.5 if park.research.has("whisper") else 1.0) * park.director.fx("wear"))
+	wear = minf(1.0, wear + (0.035 + thrill * 0.03) * (1.4 if wild else 1.0) * park.director.level() / park.roomy() * _by(1.0, 0.6, 0.35) * (0.5 if park.research.has("whisper") else 1.0) * park.director.fx("wear"))
 	if randf() < (wear - 0.3) * 0.32 and player_seat < 0:
 		break_down()
 	else:
@@ -425,7 +443,7 @@ func _ease(ramp := 3.0) -> float:
 
 ## Spaß mit Ausbaustufe, davon hängen Laune und fairer Preis ab.
 func joy() -> float:
-	return fun * _by(1.0, 1.5, 2.2) * (1.0 + Themes.bonus(self)) * (1.25 if Game.isle == "cloud" and def.group == "high" else 1.0) * (park.director.fx("joy") * park.rank.joy(self) if park and park.director else 1.0)
+	return fun * _by(1.0, 1.5, 2.2) * (1.0 + 0.14 * thrill if wild else 1.0) * (1.0 + Themes.bonus(self)) * (1.25 if Game.isle == "cloud" and def.group == "high" else 1.0) * (park.director.fx("joy") * park.rank.joy(self) if park and park.director else 1.0)
 
 
 ## Alle Gäste rauswerfen (Abriss).

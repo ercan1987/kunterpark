@@ -514,17 +514,17 @@ func _speeds(cnt: int) -> void:
 				var river := kind == "river"
 				var v2 := v * v - (9.0 if river else 18.0) * dy - (0.05 if river else 0.011) * v * v * ds
 				v = sqrt(maxf(v2, 0.0))
-				var slow := 3.0 if river else 3.4 + maxf(0.0, pos[i].y - 12.0) * 0.06
+				var slow := 3.0 if river else (3.4 if not Ride.wild else 5.5) + maxf(0.0, pos[i].y - 12.0) * (0.06 if not Ride.wild else 0.12)
 				if v < slow:
 					v = slow
 					if dy > (0.04 if river else 0.01):
 						lift[i] = 1
 				if launch and i < station + int(14.0 / ds):
-					v = maxf(v, lerpf(4.0, 14.0, (i - station) * ds / 14.0))
+					v = maxf(v, lerpf(4.0, 22.0 if Ride.wild else 14.0, (i - station) * ds / 14.0))
 					lift[i] = 2
-				v = minf(v, 9.5 if river or easy else 32.0)
-			var left := (cnt - i) * ds
-			v = minf(v, 3.0 + left * 0.55)
+				v = minf(v, (14.0 if Ride.wild else 9.5) if river or easy else 38.0 if Ride.wild else 32.0)
+			var left := maxf(0.0, (cnt - i) * ds - (6.0 if Ride.wild else 0.0))
+			v = minf(v, sqrt(9.0 + 22.0 * left) if Ride.wild else 3.0 + left * 0.55)
 		vel[i] = v
 		time += ds / v
 		max_v = maxf(max_v, v)
@@ -557,8 +557,8 @@ func _bank(cnt: int) -> void:
 		var b := Vector2(tan_[(i + 3) % cnt].x, tan_[(i + 3) % cnt].z)
 		var turn := a.angle_to(b) if a.length() > 0.02 and b.length() > 0.02 else 0.0
 		var flat := Vector2(tan_[i].x, tan_[i].z).length()
-		var v := minf(vel[i], CALM)
-		roll[i] = clampf(atan(turn / (6.0 * DS) * flat * v * v / 9.8 * much), -0.95, 0.95)
+		var v := vel[i] if Ride.wild else minf(vel[i], CALM)
+		roll[i] = clampf(atan(turn / (6.0 * DS) * flat * v * v / 9.8 * much), -1.25 if Ride.wild else -0.95, 1.25 if Ride.wild else 0.95)
 	for pass_ in 16:                                # etwa drei Meter weich gezogen
 		var o := roll.duplicate()
 		for i in range(1, cnt - 1):
