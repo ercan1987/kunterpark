@@ -5344,3 +5344,24 @@ func tempourteil() -> void:
 			l.push_back([int(c.track.fun), c.track.bad_count, int(c.track.max_v * 3.6), int(c.duration), snappedf(t, 1), snappedf(g, 1), c.track.drops])
 		print(id, " [Spaß, rot, km/h, Dauer, gefahren, Grad je Schritt, Abfahrten] ", l); pk.remove(c, false)
 	Ride.wild = false
+
+
+## free mitrasen: Mitfahrt auf der Riesenachterbahn im schnellen Modus: Bildwinkel, Ruckeln, Bild oben, im Fall und im Looping. mr_*
+func mitrasen() -> void:
+	var pk: Park = main.park; Game.money = 90000000; ParkMaker.clear(pk); pk.set_land(3); Ride.wild = true; main.hud.root.visible = false
+	var b: Coaster = pk.place("coaster", Vector2i(18, 28), 0, true)
+	b.points = [[12, 14, -5, 0], [20, 32, -16, 0], [18, 42, -30, 0], [6, 22, -44, 0], [-4, 3, -40, 0], [-12, 2, -28, 1], [-22, 25, -14, 0], [-30, 12, -26, 0], [-24, 4, -38, 0], [-12, 16, -48, 0], [4, 5, -30, 0], [-4, 10, -18, 0], [-16, 3, -8, 0]].map(func(q): return {"p": Park.clamp_pos(b.position + Vector3(q[0], q[1], q[2])), "loop": q[3] == 1})
+	b.rebuild(); main.set_process(false); Game.set_process(false); var rig: CamRig = main.rig; rig.start_ride(b); rig.set_process(false); b._start(); b.state = Ride.RUN; b.run_t = 0.0
+	var t := 0.0; var wide := 0.0; var turn := 0.0; var far := 0.0; var old := Basis.IDENTITY; var made := {}
+	while not b._finished() and t < 120.0:
+		var d := 1.0 / 60.0; b.run_t += d * b.pace(); b._run(d * b.pace()); Game.gtime += d; rig._process(d); t += d
+		var q: Basis = rig.cam.global_basis.orthonormalized(); var now_t := rad_to_deg(old.get_rotation_quaternion().angle_to(q.get_rotation_quaternion())); old = q
+		if t > 2.0: turn = maxf(turn, now_t)
+		if t > 2.0 and now_t > 6.0: print("   dreht ", snappedf(now_t, 1), " bei ", snappedf(t, 0.1), " s, Looping ", b.track.in_loop[int(b.s / b.track.length * b.track.pos.size()) % b.track.pos.size()])
+		var gone := rig.cam.global_position.distance_to(b.eye_seat(rig.seat).origin); if t > 2.0: far = maxf(far, gone)
+		wide = maxf(wide, rig.cam.fov); var i := int(b.s / b.track.length * b.track.pos.size()) % b.track.pos.size()
+		if DisplayServer.get_name() == "headless": continue
+		if not made.has("oben") and b.track.pos[i].y > 40.5: made.oben = 1; await shot("mr_oben", 2)
+		if made.has("oben") and not made.has("fall") and b.track.pos[i].y < 22.0: made.fall = 1; await shot("mr_fall", 2)
+		if not made.has("loop") and b.track.in_loop[i] == 1 and b.track.up[i].y < -0.3: made.loop = 1; await shot("mr_loop", 2)
+	print("Fahrt ", snappedf(t, 1), " s, Bildwinkel bis ", snappedf(wide, 0.1), ", stärkste Drehung je Bild ", snappedf(turn, 0.1), " Grad, Kamera vom Sitz weg bis ", snappedf(far, 0.1), " m")
