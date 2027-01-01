@@ -41,6 +41,7 @@ varying vec3 on;
 varying flat float layer;   // Muster
 varying flat vec3 duo;      // Farbe der Motive
 varying float metal;
+varying flat float big;     // Felswände und Berge tragen dasselbe Muster fünfmal so groß
 #ifdef LAUB
 uniform sampler2D laub : repeat_disable, filter_linear_mipmap;
 #endif
@@ -86,9 +87,11 @@ void vertex() {
 	duo = du_;
 	metal = me_;
 	if (UV.y > 1.9 || UV.y < -0.5 || UV.y > 0.75 && UV.x > 0.55) { layer = -1.0; metal = 0.0; }      // Lauflichter und Gesichter
-	if (UV.y < -1.5) { layer = floor(-UV.y - 1.5); }                   // im Modell festgelegt (MeshKit.motif)
+	if (leafy > 0.5 && layer != 0.0) { layer = -1.0; }                 // Laubkarten sind schon gemalt
+	big = 1.0;
+	if (UV.y < -1.5) { layer = floor(-UV.y - 1.5); if (layer > 31.5) { layer -= 32.0; big = 0.2; } }                   // im Modell festgelegt (MeshKit.motif)
 #ifdef WILD
-	if (layer != 2.0 && layer != 0.0) { layer = layer == 11.0 ? 11.0 : -1.0; }
+	if (UV.y > -1.5) { layer = -1.0; }                                 // tools/muster.gd trägt ein, was wohin gehört
 #endif
 }
 
@@ -124,12 +127,12 @@ void fragment() {
 		a = mix(a, mix(vec3(1.0, 0.72, 0.82), vec3(1.0, 0.86, 0.91), step(0.7, who)) * (0.55 + a.g * 0.58), leaf * spring * step(0.42, who) * 0.85);
 	}
 	// Cartoon-Muster: erst die Zweitfarbe der Motive, dann jedes Brett und jeder Stein ein wenig anders, dann gemalte Schatten und Lichter
-	float lay_ = leafy > 0.5 && layer != 0.0 || muster < 0.5 ? -1.0 : layer;
-	vec3 k = pelt(op, normalize(on), lay_);
+	float lay_ = muster < 0.5 ? -1.0 : layer;
+	vec3 k = pelt(op * big, normalize(on), lay_);
 	if (lay_ > -0.5) {
 		a = mix(a, duo * (0.55 + 0.45 * max(a.r, max(a.g, a.b))), k.g * (lay_ == 3.0 ? 0.0 : 0.88));
 		float who_ = k.b - 0.5;
-		bool solid = lay_ < 3.5 || lay_ > 6.5 && lay_ < 11.5 || lay_ == 13.0;
+		bool solid = lay_ < 3.5 || lay_ > 6.5 && lay_ < 11.5 || lay_ == 13.0 || lay_ > 19.5;
 		a = turn(a, who_ * (solid ? 0.10 : 0.0)) * (1.0 + who_ * (solid ? 0.26 : 0.0));
 		if (lay_ == 3.0) { a = mix(a, a * (0.72 + 0.5 * turn(vec3(0.95, 0.62, 0.50), who_ * 0.5)), k.g); }
 		a = tint_by(clamp(a, 0.0, 1.0), k.r, lay_ == 3.0 || lay_ == 12.0 ? 0.70 : 1.0);
@@ -182,10 +185,13 @@ void fragment() {
 	// Schatten in den Ecken nie grau, sondern in der Farbe der Fläche
 	vec3 occ = pow(vec3(ao), mix(vec3(1.0), vec3(0.55), a)) * 0.88 + 0.12;
 	vec3 env_ = around(nw, night) * mix(1.0, 0.92, night);
-	vec3 rw = (INV_VIEW_MATRIX * vec4(reflect(-VIEW, NORMAL), 0.0)).xyz;
-	float fres = pow(1.0 - nv, 5.0);
-	vec3 f = mix(vec3(0.045 + 0.95 * fres * (1.0 - rough)), a * 1.15 + fres * 0.5, metal);
-	vec3 glint = mirror(rw, rough, night) * f * mix(smoothstep(0.30, 0.95, gloss) * 0.45, 1.0, metal) * mix(0.35, 1.0, ao);
+	vec3 glint = vec3(0.0);
+	if (gloss > 0.34 || metal > 0.0) {
+		vec3 rw = (INV_VIEW_MATRIX * vec4(reflect(-VIEW, NORMAL), 0.0)).xyz;
+		float fres = pow(1.0 - nv, 5.0);
+		vec3 f = mix(vec3(0.045 + 0.95 * fres * (1.0 - rough)), a * 1.15 + fres * 0.5, metal);
+		glint = mirror(rw, rough, night) * f * mix(smoothstep(0.30, 0.95, gloss) * 0.45, 1.0, metal) * mix(0.35, 1.0, ao);
+	}
 	ALBEDO = a * (1.0 - metal * 0.55) * mix(vec3(1.0), occ, 0.55);
 	EMISSION = a * env_ * occ * AMB * (1.0 - metal * 0.55) + glint + a * lamp * mix(day_lamp, 1.25, night) + extra;
 	EMISSION += a * sky_low.rgb * pow(1.0 - nv, 4.0) * 0.10 * ao * (1.0 - night * 0.7) * (0.4 + 0.6 * clamp(nw.y + 0.4, 0.0, 1.0));      // zarter Rand vor dem Himmel

@@ -103,3 +103,15 @@ muster={
 "type": "float",
 "value": 1.0
 }
+land={
+"type": "sampler2DArray",
+"value": "res://assets/tex/land.webp"
+}
+wolken={
+"type": "sampler2D",
+"value": "res://assets/tex/wolken.webp"
+}
+rausch={
+"type": "sampler2D",
+"value": "res://assets/tex/rausch.png"
+}

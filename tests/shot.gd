@@ -5088,7 +5088,7 @@ func parkbild() -> void:
 		if main.meadow: main.meadow.all_now()
 		if main.world.wilds: main.world.wilds.refresh(); main.world.wilds.all_now()
 		Game.day = 0.3; main.world._update_day(); var g := Island.GROW[s] * 2.0
-		var at := [[Vector3(20 + g * 0.5, 44 + g * 0.8, 66), Vector3(0, 0, -g * 0.6 - 4), 48], [Vector3(-4, 2.4, 34), Vector3(-6, 2.6, 10), 65], [Vector3(-20 - g * 0.5, 9, 10 - g), Vector3(4, 1, -14 - g), 60], [Vector3(24 + g, 14, -20 - g * 2.0), Vector3(-4, 0, -30 - g), 55], [Vector3(-10, 46, 128), Vector3(10, 0, 58), 60], [Vector3(118, 26, 104), Vector3(84, 0, 60), 60], [Vector3(-70, 30, 120), Vector3(-34, 0, 66), 60]]
+		var at := [[Vector3(20 + g * 0.5, 44 + g * 0.8, 66), Vector3(0, 0, -g * 0.6 - 4), 48], [Vector3(0.5, 2.6, 37), Vector3(-3, 2.9, 10), 65], [Vector3(-20 - g * 0.5, 9, 10 - g), Vector3(4, 1, -14 - g), 60], [Vector3(24 + g, 14, -20 - g * 2.0), Vector3(-4, 0, -30 - g), 55], [Vector3(-10, 46, 128), Vector3(10, 0, 58), 60], [Vector3(118, 26, 104), Vector3(84, 0, 60), 60], [Vector3(-70, 30, 120), Vector3(-34, 0, 66), 60]]
 		for i in at.size():
 			if OS.get_environment("NUR") != "" and not str(i) in OS.get_environment("NUR"): continue
 			cam.fov = at[i][2]; cam.global_position = at[i][0]; cam.look_at(at[i][1]); RenderingServer.global_shader_parameter_set("focus", at[i][1] if i != 1 else at[i][0]); pk.crowd.draw(); pk._draw_deco(); await shot("pb_%s_%d_%d" % [Game.isle, s, i], 4)
@@ -5114,6 +5114,14 @@ func tempo() -> void:
 	var t := Time.get_ticks_usec()
 	for i in 12: await get_tree().process_frame
 	print("TEMPO Stufe ", Look.level, " ", (Time.get_ticks_usec() - t) / 12000, " ms")
+	if OS.get_environment("GENAU") == "": return
+	var env: Environment = main.world.env
+	for e: Array in [["ohne SSAO", func(): env.ssao_enabled = false], ["ohne Glanz im Bild", func(): env.glow_enabled = false], ["ohne Unebenheit", func(): RenderingServer.global_shader_parameter_set("muster", 0.6)], ["ohne Muster", func(): RenderingServer.global_shader_parameter_set("muster", 0.0)], ["ohne Schatten", func(): main.world.sun.shadow_enabled = false], ["ohne Leute", func(): main.park.crowd.visible = false], ["ohne Wiese", func(): main.world.meadow.visible = false], ["ohne Boden", func(): main.world._ground.visible = false], ["ohne Bäume", func(): main.world._nature.map(func(n): n.visible = false)], ["ohne Bahnen", func(): main.park.buildings.map(func(n): n.visible = false)]]:
+		(e[1] as Callable).call()
+		for i in 3: await get_tree().process_frame
+		t = Time.get_ticks_usec()
+		for i in 6: await get_tree().process_frame
+		print("TEMPO ", e[0], " ", (Time.get_ticks_usec() - t) / 6000, " ms")
 
 
 ## free kassenschlange [stufe der Kasse]: LAND. Voller Ansturm: Wo stehen die Leute? Keiner darf auf dem Steg oder im Wasser anstehen.

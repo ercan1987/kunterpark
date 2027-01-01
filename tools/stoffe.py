@@ -210,3 +210,10 @@ def leaves():
 
 
 leaves()
+
+
+# Zufallsgitter für weiches Rauschen in den Shadern (ein Zugriff statt vier Sinus-Rechnungen)
+r = np.random.default_rng(3)
+a = np.arange(128 * 128) % 256
+r.shuffle(a)
+Image.fromarray(a.reshape(128, 128).astype('u1')).save('assets/tex/rausch.png')

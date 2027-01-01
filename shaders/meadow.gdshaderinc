@@ -1,8 +1,9 @@
 // Wiese im Filmlook. Boden und Halme rechnen mit derselben Farbe, so wachsen sie ineinander.
 float mhash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+global uniform sampler2D rausch : repeat_enable, filter_linear;       // Zufallsgitter 128 x 128
 float mnoise(vec2 p) {
 	vec2 i = floor(p); vec2 f = fract(p); f = f * f * (3.0 - 2.0 * f);
-	return mix(mix(mhash(i), mhash(i + vec2(1, 0)), f.x), mix(mhash(i + vec2(0, 1)), mhash(i + vec2(1, 1)), f.x), f.y);
+	return textureLod(rausch, (i + f + 0.5) / 128.0, 0.0).r;
 }
 vec3 meadow_col(vec2 p) {
 	float a = mnoise(p * 0.055 + 3.0);

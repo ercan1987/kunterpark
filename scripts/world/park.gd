@@ -895,6 +895,15 @@ func _light_map() -> void:
 	_paint_map()
 
 
+## Nach dem Wechsel zwischen Cartoon und klassischem Look: Bäume gibt es in zwei Fassungen.
+func restyle() -> void:
+	for id: String in _deco_mm:
+		(_deco_mm[id] as Node).queue_free()
+	_deco_mm.clear()
+	_draw_deco()
+	world.restyle()
+
+
 func _draw_deco() -> void:
 	var by := {}
 	for b in buildings:

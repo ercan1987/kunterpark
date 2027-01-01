@@ -7,7 +7,7 @@ const CFG := "user://bild.cfg"
 ## höchstens so viele Millionen Bildpunkte in 3D, die Oberfläche bleibt immer scharf
 const MEGA := [0.8, 1.2, 2.0, 4.0]
 
-static var mode := "auto"          ## auto, schoen oder schnell
+static var mode := "auto"          ## auto, cartoon (immer volle Pracht), klassisch (der Look bis Ende 2026), schnell
 static var level := 3
 static var _cap := 3
 static var calm := false           ## Mitfahren: ruhiger Blick mit geradem Horizont
@@ -24,14 +24,40 @@ static func start() -> void:
 	var c := ConfigFile.new()
 	var known := c.load(CFG) == OK
 	mode = str(c.get_value("bild", "mode", "auto"))
+	if mode == "schoen":
+		mode = "cartoon"
 	Game.voice = bool(c.get_value("bild", "voice", Game.voice))
 	calm = bool(c.get_value("bild", "ruhig", false))
 	learned = c.get_value("bild", "learned", [])
 	var phone := DisplayServer.is_touchscreen_available()
 	_cap = 2 if phone else 3
 	level = clampi(int(c.get_value("bild", "stufe", 1 if phone else 3)), 0, _cap) if known or phone else 3
-	if mode != "auto":
-		level = 3 if mode == "schoen" else 1
+	if mode in ["cartoon", "schnell"]:
+		level = 3 if mode == "cartoon" else 1
+	dress()
+
+
+## Gemalter Cartoon-Look oder der frühere, klassische?
+static func cartoon() -> bool:
+	return mode != "klassisch"
+
+
+const SHADERS := ["toy", "wild", "laub", "ground", "blade", "crowd", "crowd_far", "sky", "water"]
+static var _new := {}              ## Quelltext der neuen Shader, solange die alten eingesetzt sind
+static var _old := false
+
+## Alle Oberflächen auf einmal umziehen: Jedes Material benutzt dieselben Shader, darum genügt es, deren Quelltext zu tauschen.
+static func dress() -> bool:
+	var want := not cartoon()
+	if want == _old:
+		return false
+	_old = want
+	for n: String in SHADERS:
+		var s: Shader = load("res://shaders/%s.gdshader" % n)
+		if not _new.has(n):
+			_new[n] = s.code
+		s.code = (load("res://shaders/alt/%s.gdshader" % n) as Shader).code if want else _new[n]
+	return true
 
 
 static func save() -> void:
@@ -52,8 +78,8 @@ static func learn(k: String) -> void:
 
 static func choose(m: String) -> void:
 	mode = m
-	if m != "auto":
-		level = 3 if m == "schoen" else 1
+	if m in ["cartoon", "schnell"]:
+		level = 3 if m == "cartoon" else 1
 	else:
 		_cap = 2 if DisplayServer.is_touchscreen_available() else 3
 	_reset()
@@ -76,7 +102,7 @@ static func settle() -> void:
 
 ## Jedes Bild mit der echten Dauer rufen. true heißt: Stufe hat gewechselt.
 static func tick(dt: float) -> bool:
-	if mode != "auto" or dt > 1.0:
+	if not mode in ["auto", "klassisch"] or dt > 1.0:
 		return false               # über einer Sekunde: Fenster war im Hintergrund
 	if _rest > 0.0:
 		_rest -= dt

@@ -1,17 +1,15 @@
 shader_type spatial;
 render_mode specular_schlick_ggx, diffuse_lambert;
 global uniform float gtime;
+#include "res://shaders/glanz.gdshaderinc"
+#include "res://shaders/meadow.gdshaderinc"
 global uniform float night;
 varying vec3 wp;
 float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
-float noise(vec2 p) {
-	vec2 i = floor(p); vec2 f = fract(p); f = f * f * (3.0 - 2.0 * f);
-	return mix(mix(hash(i), hash(i + vec2(1, 0)), f.x), mix(hash(i + vec2(0, 1)), hash(i + vec2(1, 1)), f.x), f.y);
-}
+float noise(vec2 p) { return mnoise(p + 37.0); }
 uniform vec3 isle = vec3(21.0, 17.0, -6.0);
 uniform int biome = 0;
 #include "res://shaders/deep.gdshaderinc"
-#include "res://shaders/glanz.gdshaderinc"
 float edge(vec2 p) {
 	vec2 v = p - vec2(0.0, isle.z);
 	float a = atan(v.y, v.x);

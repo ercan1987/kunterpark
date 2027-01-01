@@ -490,7 +490,7 @@ func _update_day() -> void:
 	env.fog_light_color = hor
 	env.ambient_light_color = amb
 	env.ambient_light_energy = lerpf(0.56, 0.72, night) * (1.3 if plain else 1.0)
-	env.glow_intensity = lerpf(0.45, 2.0, night)
+	env.glow_intensity = lerpf(0.45 if Look.cartoon() else 0.0, 2.0, night)
 	sun.light_color = sc
 	sun.light_energy = (2.1 if plain else 1.0) * lerpf(0.74, 0.4, night) * (1.0 - _wet * 0.45) * (1.0 + _hot * 0.12)
 	var az := deg_to_rad(lerpf(-60.0, 62.0, clampf(d / 0.6, 0.0, 1.0)))
@@ -527,6 +527,15 @@ func _update_day() -> void:
 ## Filmlicht: kräftige warme Sonne, das Himmelslicht rechnen die Shader selbst (oben kühl, unten warm).
 var tm := (OS.get_environment("TM") if OS.get_environment("TM") else "2,2.6,0.87,1.02").split(",")
 
+## Belichtung je Land im Cartoon-Look: Schnee und Wolken nicht grell, der Urwald nicht finster
+const LIT := {"snow": 0.76, "cloud": 0.76, "xmas": 0.80, "desert": 0.84, "jungle": 1.02, "dino": 0.98, "deep": 0.84}
+const TM_OLD := ["2", "3", "0.85", "0.9"]
+
+func restyle() -> void:
+	_scatter()
+	_update_day()
+
+
 func _film_light(night: float, sc: Color) -> void:
 	env.ambient_light_energy *= lerpf(0.16, 0.8, night)
 	sun.light_color = sc.lerp(Color("ffe3bd"), 0.6 * (1.0 - night))
@@ -538,9 +547,10 @@ func _film_light(night: float, sc: Color) -> void:
 	sky_mat.set_shader_parameter("horizon", (sky_mat.get_shader_parameter("horizon") as Color).lerp(Color("e3f2f4"), 0.7 * day))
 	env.fog_light_color = env.fog_light_color.lerp(Color("dcebee"), 0.6 * day)
 	# Ohne diesen Schritt rechnet die einfache Grafik jedes Licht einzeln um und alles wird zu grell
-	env.fog_light_energy = lerpf(1.0, 1.26, 1.0 - night) if Game.isle == "home" else 1.0      # so hell wie der Himmel am Horizont
+	env.fog_light_energy = lerpf(1.0, 1.26, 1.0 - night) if Game.isle == "home" and Look.cartoon() else 1.0      # so hell wie der Himmel am Horizont
 	env.adjustment_enabled = true
-	env.adjustment_saturation = float(tm[3])
-	env.tonemap_mode = int(tm[0])
-	env.tonemap_white = float(tm[1])
-	env.tonemap_exposure = float(tm[2])
+	var curve: Array = Array(tm) if Look.cartoon() else TM_OLD
+	env.adjustment_saturation = float(curve[3])
+	env.tonemap_mode = int(curve[0])
+	env.tonemap_white = float(curve[1])
+	env.tonemap_exposure = LIT.get(Game.isle, float(curve[2])) if Look.cartoon() else float(curve[2])

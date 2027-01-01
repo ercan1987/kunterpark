@@ -2,7 +2,7 @@
 global uniform vec4 sky_top : source_color;
 global uniform vec4 sky_low : source_color;
 global uniform sampler2DArray bunt : repeat_enable, filter_linear_mipmap;     // r gemalte Schattierung, g Motiv in Zweitfarbe, b Zufall je Brett oder Stein
-// 0 Bretter 1 Schindeln 2 Ziegel 3 Putz 4 Sterne 5 Punkte 6 Kringel 7 Rauten 8 Wellen 9 Flicken 10 Blech 11 Blätter 12 Pinsel 13 Waffel 14 Löckchen 15 Konfetti, Leute: 16 Strick 17 Jeans 18 Haar 19 Stroh, unter 0 kein Muster
+// 0 Bretter 1 Schindeln 2 Ziegel 3 Putz 4 Sterne 5 Punkte 6 Kringel 7 Rauten 8 Wellen 9 Flicken 10 Blech 11 Blätter 12 Pinsel 13 Waffel 14 Löckchen 15 Konfetti, Leute: 16 Strick 17 Jeans 18 Haar 19 Stroh, Landschaft: 20 Felsen 21 Eis 22 Rinde 23 Gesteinsbänder, unter 0 kein Muster
 
 global uniform float muster;      // 1 = Muster und Unebenheiten (Grafikstufe 2 und 3), 0.6 = nur Muster (1), 0 = nichts davon (0)
 const float AMB = 0.94;       // so kräftig ist das Schattenlicht
