@@ -955,7 +955,12 @@ static func magic(coaster: Coaster) -> Array:
 			if score >= best_score:
 				best_score = score
 				best = pts
-	if best_score <= 0.0:
+	if best_score <= 0.0:                  # fast: nur noch die Punkte neben den roten Stellen anheben
+		var was := coaster.points
+		coaster.points = best
+		heal(coaster)
+		best = coaster.points
+		coaster.points = was
 		return best
 	# noch ein bisschen Feinschliff, aber absichtlich nur bis „Geht so“: Eine tolle Bahn baut man selbst
 	var want := randf_range(36.0, 47.0)
