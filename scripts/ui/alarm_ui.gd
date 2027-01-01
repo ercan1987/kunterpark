@@ -88,7 +88,7 @@ func issues() -> Array:
 		if l.size() >= least:
 			add.call(l.size(), UiKit.BLUE, e[1], Crowd._thick(l), e[0], e[2])
 	if p.desk.waiting() > 14:
-		add.call(p.desk.waiting(), UiKit.BLUE, "Schlange an der Kasse", Vector3(3.75, 0, 43.4), "desk", "schlange kasse anstehen warten")
+		add.call(p.desk.waiting(), UiKit.BLUE, "Kasse voll, Boot und Bus warten" if p.desk.full > 0.0 else "Schlange an der Kasse", Vector3(3.75, 0, 43.4), "desk", "schlange kasse anstehen warten")
 	return out
 
 

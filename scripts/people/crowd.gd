@@ -263,12 +263,26 @@ func bigger() -> float:
 	return 1.0 + 0.8 * park.land
 
 
+## Passen die Leute noch an die Kasse? Wenn nicht, bleiben sie in Boot und Bus, bis vorne Platz ist.
+func _let_out(n: int) -> int:
+	var soon := 0
+	for a: Dictionary in _coming:
+		soon += int(a.n) if a.cell in Park.GATE_CELLS and not a.get("astray", false) else 0
+	for g in list:
+		if g.state == Guest.ARRIVE and g.ticket == "" and not g.astray:
+			soon += 1
+	var most := park.desk.room(soon)
+	if most < n:
+		park.desk.full = 25.0
+	return mini(n, most)
+
+
 func ferry_arrived() -> void:
 	var missing := wanted() - staying()
 	var rush := park.director.take_rush()
 	if missing > 0 or rush > 0:
 		var n := (clampi(int(ceil(missing * 0.45)), 2, int(26 * bigger())) if missing > 0 else 0) + rush
-		n = clampi(n, 0, free_room())
+		n = _let_out(clampi(n, 0, free_room()))
 		Sfx.at("horn", Vector3(0, 2, 106), 0.7)
 		_coming.push_back({"n": n, "t": 0.0, "from": Vector3(0, 0.29, 104.0), "way": [Vector3(0, 0.29, 90.0), Vector3(0, 0.0, 88.0)], "cell": Park.GATE_CELLS[0], "until": 8.0})
 
@@ -279,6 +293,8 @@ func arrived(cap_: int, from: Vector3, way: Array, cell: Vector2i, secs: float, 
 	for a: Dictionary in _coming:
 		soon += int(a.n)
 	var n := clampi(mini(wanted() - staying(), free_room()) - soon, 0, int(cap_ * bigger()))
+	if n > 0 and cell in Park.GATE_CELLS and not astray:
+		n = _let_out(n)
 	if n > 0:
 		_coming.push_back({"n": n, "t": 0.0, "from": from, "way": way, "cell": cell, "until": secs, "plot": plot, "car": car, "astray": astray})
 	return n

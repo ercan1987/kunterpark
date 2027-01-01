@@ -14,7 +14,13 @@ const HELPS := ["Eine zweite Kasse hilft!", "Die Schnellkasse hilft!", "Kartenau
 const TOP := 5
 const UPKEEP := [2.0, 6.0, 14.0, 40.0, 90.0]
 const SPEED := [1.0, 1.0, 1.65, 2.6, 4.0]
-const MAX_LINE := 34
+## Die Schlange läuft im Zickzack über den Vorplatz: so viele Reihen, ab hier, mit diesem Abstand, von innen nach außen
+const ROWS := 8
+const ROW_Z := 45.7
+const ROW_GAP := 1.05
+const INNER := 1.5
+const OUTER := 7.3
+const STEP := 0.68                 ## Platz je Person
 ## Reihenfolge wie auf der Tafel: Name, Bild, größter Preis, Schritt, Erklärung
 const TICKETS := {
 	"day": {"name": "Eintritt", "icon": "ticket", "max": 150, "step": 1, "text": "Bahnen kosten extra."},
@@ -35,6 +41,11 @@ var fast := 0.0                    ## Schwung, wenn der Parkchef selbst kassiert
 var _wait := [0.0, 0.0]            ## Zeit am Schalter
 var _hold := [0.0, 0.0]
 var _deal: Array = [{}, {}]        ## was gerade verkauft wird
+var full := 0.0                    ## > 0: Boot und Bus halten Gäste zurück, weil die Schlange voll ist
+var _bands: Array = [[], []]       ## je Kasse die Absperrbänder zwischen den Reihen
+var _rows := [0, 0]                ## so viele Reihen sind gerade abgesperrt
+static var _track := PackedVector3Array()    ## Weg der Schlange rechts, Schritt für Schritt
+static var _fits := 0              ## so viele passen in die Reihen
 var _booth: Array = []             ## {node, keeper, drawer, show, open, hop}
 var _arms: Array[Node3D] = []
 var _bots: Array[Node3D] = []
@@ -68,10 +79,14 @@ func setup(p: Park) -> void:
 		_part("desk_post", self, Vector3(s * 2.05, 0, 41.95))
 		_arms.push_back(_part("desk_arms", self, Vector3(s * 2.05, 0.82, 41.95)))
 		_part("desk_rope1", self, Vector3(s * 0.8, 0, 43.3))
-		_part("desk_rope", self, Vector3(s * 0.8, 0, 48.9))
-	for i in 4:                    # Kartenautomaten neben der Schlange
-		var bot := _part("desk_bot", self, Vector3(side(i % 2) * 3.1, 0, 46.4 + (i / 2) * 1.7))
-		bot.rotation.y = -side(i % 2) * PI * 0.5
+		for r in ROWS - 1:         # nach jeder geraden Reihe ist außen offen, nach jeder ungeraden innen
+			var band := _part("desk_rope", self, Vector3(s * (INNER - 0.55 if r % 2 == 0 else INNER + 0.72), 0, ROW_Z + (r + 0.5) * ROW_GAP))
+			band.rotation.y = s * PI * 0.5
+			band.scale = Vector3(1, 1, 0.93)
+			band.visible = false
+			_bands[lane].push_back(band)
+	for i in 4:                    # Kartenautomaten außen neben den Kassen
+		var bot := _part("desk_bot", self, Vector3(side(i % 2) * (6.0 + (i / 2) * 1.5), 0, 43.9))
 		_bots.push_back(bot)
 	_apply()
 
@@ -221,12 +236,65 @@ func waiting() -> int:
 	return lines[0].size() + lines[1].size()
 
 
+## Der Weg der Schlange: vom Schalter im Zickzack über den Vorplatz, und nur im Notfall weiter die Allee hinunter, nie bis ans Wasser.
+static func _lay() -> void:
+	var p: Array[Vector3] = [Vector3(2.2, 0, 43.4), Vector3(INNER, 0, 44.3), Vector3(INNER, 0, ROW_Z)]
+	for r in ROWS:
+		var z := ROW_Z + r * ROW_GAP
+		p.push_back(Vector3(INNER if r % 2 else OUTER, 0, z))
+		if r < ROWS - 1:
+			p.push_back(Vector3(INNER if r % 2 else OUTER, 0, z + ROW_GAP))
+	p.push_back(Vector3(INNER, 0, 80.0))
+	var over := 0.0
+	for i in p.size() - 1:
+		var long := p[i].distance_to(p[i + 1])
+		while over < long:
+			_track.push_back(p[i].lerp(p[i + 1], over / long))
+			over += STEP
+		over -= long
+		if i == p.size() - 3:
+			_fits = _track.size()
+
+
 func slot(lane: int, i: int) -> Vector3:
-	var s := side(lane)
-	if i == 0:
-		return Vector3(s * 2.2, 0, 43.4)
-	var z := 44.0 + i * 0.68
-	return Vector3(s * (1.45 + 0.12 * sin(i * 2.3)), 0.29 if z > 57.5 else 0.0, z)
+	if _track.is_empty():
+		_lay()
+	var p := _track[mini(i, _track.size() - 1)]
+	if i > 0:
+		p.z += 0.10 * sin(i * 2.3)
+	return Vector3(p.x * side(lane), 0, p.z)
+
+
+## Auf dem Vorplatz stellt man sich gleich hinten an, statt erst bis zum Tor zu laufen.
+static func square(p: Vector3) -> bool:
+	return absf(p.x) < 8.6 and p.z < ROW_Z + ROWS * ROW_GAP + 1.0
+
+
+## So viele Gäste dürfen noch aussteigen, ohne dass die Schlange überläuft. coming: schon unterwegs hierher.
+## In der Zeit, die sie für den Weg brauchen, kommen vorne auch welche dran.
+func room(coming: int) -> int:
+	if _track.is_empty():
+		_lay()
+	return maxi(0, lanes() * (_fits + int(SPEED[level - 1] * 18.0)) - waiting() - coming)
+
+
+## Bänder kommen Reihe für Reihe dazu, wenn es voller wird, und verschwinden erst, wenn es deutlich leerer ist.
+func _rope_off(lane: int) -> void:
+	var per := _fits / float(ROWS)
+	var n: int = lines[lane].size()
+	var want := clampi(ceili((n - 3) / per), 0, ROWS) if lane < lanes() else 0
+	var now: int = _rows[lane]
+	if want > now or want < now and (lane >= lanes() or clampi(ceili((n + 4) / per), 0, ROWS) < now):
+		_rows[lane] = want
+		for r in ROWS - 1:
+			var band: Node3D = _bands[lane][r]
+			var on_ := r < want - 1
+			if on_ and not band.visible:
+				band.visible = true
+				band.scale.y = 0.05
+				band.create_tween().tween_property(band, "scale:y", 1.0, 0.35).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+			elif not on_:
+				band.visible = false
 
 
 func tick(dt: float) -> void:
@@ -235,8 +303,10 @@ func tick(dt: float) -> void:
 		_fair_t = 3.0
 		_count_worth()
 	fast = maxf(0.0, fast - dt)
+	full = maxf(0.0, full - dt)
 	talk = maxf(0.0, talk - dt * 0.0015)
 	for lane in 2:
+		_rope_off(lane)
 		_serve(lane, dt * (SPEED[level - 1] + (1.2 if fast > 0.0 else 0.0)))
 		var b: Dictionary = _booth[lane]
 		b.open = move_toward(b.open, 1.0 if not _deal[lane].is_empty() and _wait[lane] > 0.35 and _wait[lane] < 1.2 else 0.0, dt * 5.0)

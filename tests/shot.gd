@@ -5114,3 +5114,23 @@ func tempo() -> void:
 	var t := Time.get_ticks_usec()
 	for i in 12: await get_tree().process_frame
 	print("TEMPO Stufe ", Look.level, " ", (Time.get_ticks_usec() - t) / 12000, " ms")
+
+
+## free kassenschlange [stufe der Kasse]: LAND. Voller Ansturm: Wo stehen die Leute? Keiner darf auf dem Steg oder im Wasser anstehen.
+func kassenschlange() -> void:
+	var pk: Park = main.park; var a := OS.get_cmdline_user_args(); main.hud.root.visible = false
+	ParkMaker.clear(pk); ParkMaker.new(pk).make({"isle": Game.isle, "size": 3, "seed": 1003})
+	pk.desk.level = int(a[2]) if a.size() > 2 else 2; pk.desk._apply(); pk.desk.use_tips(); Game.happiness = 80
+	for b in pk.buildings: if b is Ride: b.level = 3
+	var far := 0.0; var most := 0; var wet := 0
+	for i in 60:
+		sim(5)
+		for l: Array in pk.desk.lines: for g: Guest in l:
+			if g._in_slot: far = maxf(far, g.pos.z)
+			if g._in_slot and g.pos.z > 86.0: wet += 1
+		most = maxi(most, pk.desk.waiting())
+		if i % 10 == 9: print("ANDRANG t%d Gäste %d von %d, Kasse %d (%d/%d), zurückgehalten %s, Reihen %s" % [i * 5 + 5, Game.guests, pk.crowd.wanted(), pk.desk.waiting(), pk.desk.lines[0].size(), pk.desk.lines[1].size(), pk.desk.full > 0.0, pk.desk._rows])
+	print("ANDRANG längste Schlange ", most, ", hinterster bei z ", far, ", am Wasser ", wet, ", passen ", Desk._fits)
+	Game.day = 0.3; main.world._update_day(); pk.crowd.draw()
+	main.rig.jump(Vector3(0, 0, 49), 0.25, 0.75, 21.0); await shot("an_%s_1" % Game.isle, 6)
+	main.rig.jump(Vector3(0, 0, 62), 0.1, 0.6, 44.0); await shot("an_%s_2" % Game.isle, 6)
