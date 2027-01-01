@@ -5730,3 +5730,9 @@ func _flecken() -> Array:
 func pcui() -> void:
 	main.hud.open_settings(); await shot("pc_ein", 4); main.hud.close_settings()
 	main.hud.open_pause(); await shot("pc_pause", 4)
+
+## free schliessen: Fenster zu heißt gespeichert
+func schliessen() -> void:
+	var p := Saves.path(Saves.slot); Saves.erase(Saves.slot); main._playing = true; Game.mode = "free"
+	main.get_window().propagate_notification(NOTIFICATION_WM_CLOSE_REQUEST); print("nach Schließen gespeichert ", FileAccess.file_exists(p)); Saves.erase(Saves.slot)
+	main.notification(NOTIFICATION_APPLICATION_FOCUS_OUT); print("nach Wegklicken gespeichert ", FileAccess.file_exists(p)); Saves.erase(Saves.slot)
