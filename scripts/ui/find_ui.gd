@@ -92,6 +92,7 @@ func _places() -> Array:
 		["Speichern", "Menü", "save", "speichern sichern", func() -> void: h.toast("Gespeichert!" if Game.save_game() else "Speichern geht hier leider nicht.", "save")],
 		["Vollbild", "Oben rechts", "full", "vollbild gross bildschirm fenster", h.full_screen],
 		["Wege bauen", "Bauen", "path", "weg wege gehweg strasse laufen", h._on_cat.bind("path")],
+		["Versetzen", "Bauen", "hand", "versetzen verschieben umstellen umziehen bewegen anderer platz drehen", h._on_cat.bind("move")],
 		["Abreißen", "Bauen", "trash", "abreissen loeschen weg entfernen verkaufen", h._on_cat.bind("trash")],
 		["Hauptmenü", "Menü", "home", "hauptmenue beenden start anderer park", func() -> void:
 			Game.save_game()

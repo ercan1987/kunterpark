@@ -362,15 +362,15 @@ func can_place(id: String, o: Vector2i, rot: int) -> String:
 				return "Das ragt über den Zaun!"
 			if building_at(c) != null and (d.cat == "deco" and s == Vector2i.ONE or not wild(building_at(c))):
 				return "Hier steht schon etwas!"
-			if is_path(c):
+			if is_path(c) and not (lifted and c == lifted.gate() and _lone(c)):
 				return "Hier ist ein Weg!"
-			if low.has(c):
+			if _low_busy(c):
 				return "Hier fährt schon eine Bahn!"
 	if Clearance.under(self, id, Building.center_of(o, s), rot * PI * 0.5, (lifted as Ride).tall if lifted is Ride else 1):
 		return "Hier fährt schon eine Bahn!"
 	if d.cat != "deco":
 		var g := Building.gate_of(d, o, rot)
-		if not inside(g) or building_at(g) != null and not wild(building_at(g)) or low.has(g):
+		if not inside(g) or building_at(g) != null and not wild(building_at(g)) or _low_busy(g):
 			return "Vor dem Eingang ist kein Platz!"
 	if d.has("style"):
 		# links und rechts kommt die Strecke ganz niedrig aus dem Bahnhof
@@ -379,6 +379,12 @@ func can_place(id: String, o: Vector2i, rot: int) -> String:
 			if not inside(c) or is_path(c) or building_at(c) != null and not gives_way(building_at(c)):
 				return "Links und rechts braucht die Bahn freie Wiese!"
 	return ""
+
+
+## Fährt hier dicht über dem Boden ein Zug? Die Strecke, die gerade versetzt wird, zählt nicht.
+func _low_busy(c: Vector2i) -> bool:
+	var t: Variant = low.get(c)
+	return low.has(c) and (lifted == null or not is_same(t, lifted) and not (t is TrackExtra and (t as TrackExtra).ride == lifted))
 
 
 ## Alle frei gebauten Strecken, auch die Zusatzstrecken an festen Bahnen.
@@ -555,6 +561,82 @@ func remove(b: Building, refund := true) -> void:
 		Game.earned -= int(b.def.cost) / 2
 	b.queue_free()
 	changed.emit()
+
+
+## Ein einzelnes Wegstück ohne Anschluss?
+func _lone(c: Vector2i) -> bool:
+	if not is_path(c) or c in GATE_CELLS or street.has(c):
+		return false
+	for q: Vector2i in [Vector2i.LEFT, Vector2i.RIGHT, Vector2i.UP, Vector2i.DOWN]:
+		if is_path(c + q):
+			return false
+	return true
+
+
+## Kann man das gerade versetzen? Leerer Text = ja.
+func why_stuck(b: Building) -> String:
+	if b.works > 0.0:
+		return "Hier wird gerade umgebaut. Danach kannst du es versetzen."
+	if b is Ride and (b as Ride).state == Ride.BROKEN or b is Shop and (b as Shop).broken:
+		return "Das ist kaputt. Repariere es zuerst, dann kannst du es versetzen."
+	return ""
+
+
+## Stellt einen Bau woanders hin, mit allem, was dazugehört: Stufe, Höhe, Preis, Name, Farbe, Zahlen und der selbst gebauten Strecke.
+## Passt die Strecke am neuen Platz nicht, bleibt alles, wie es war (Ergebnis null).
+func move(b: Building, o: Vector2i, rot: int) -> Building:
+	var d := b.to_dict()
+	var was := [b.origin, b.rot]
+	var from := Transform3D(Basis(Vector3.UP, b.rot * PI * 0.5), Building.center_of(b.origin, b.size))
+	var id := b.id
+	var door := b.gate()
+	lifted = null
+	b.clear_out()
+	remove(b, false)
+	if d.has("cl") and Catalog.item(id).cat != "deco" and _lone(door):      # das Stück Weg vor der alten Tür führt nirgends hin
+		set_path(door, false)
+		paths_changed()
+	var n := _set_down(id, o, rot, d, from)
+	if n == null:
+		_set_down(id, was[0], was[1], d, from, true)
+	return n
+
+
+func _set_down(id: String, o: Vector2i, rot: int, d: Dictionary, from: Transform3D, must := false) -> Building:
+	var e := d.duplicate(true)
+	var gate := Building.gate_of(Catalog.item(id), o, rot)
+	var had := is_path(gate)
+	var n := place(id, o, rot, true)
+	if e.has("pts"):
+		var go := Transform3D(Basis(Vector3.UP, n.rot * PI * 0.5), n.position) * from.affine_inverse()
+		for q: Array in e.pts:
+			var p := go * Vector3(q[0], q[1], q[2])
+			q[0] = p.x
+			q[1] = p.y
+			q[2] = p.z
+	n.from_dict(e)
+	var t: Coaster = n as Coaster if n is Coaster else (n as PathRide).extra if n is PathRide else null
+	if t and not t.points.is_empty():
+		var done: bool = not n is Coaster or (n as Coaster).finished_track
+		if t is TrackExtra:
+			(t as TrackExtra).revive()
+		else:
+			t.rebuild()
+		if done and not t.valid() and CoasterTrack.heal(t):
+			t.rebuild()
+		if done and not t.valid() and not must:
+			remove(n, false)
+			if not had and is_path(gate) and building_at(gate) == null:
+				set_path(gate, false)
+				paths_changed()
+			return null
+		if done:
+			t.finished_track = true
+			t.paid += t.rest_price()
+		if t is TrackExtra:
+			(t as TrackExtra).ride.reroute()
+		update_low(t)
+	return n
 
 
 func _add_beauty(b: Building, f: float) -> void:
@@ -811,6 +893,8 @@ func _process(dt: float) -> void:
 		var h := minf(left, 0.05)
 		left -= h
 		for b in buildings:
+			if b == lifted:                # hängt gerade am Finger
+				continue
 			b.tick_works(h)
 			b.tick(h)
 		staff.tick(h)
