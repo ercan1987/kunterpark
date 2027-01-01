@@ -5166,3 +5166,75 @@ func lookwechsel() -> void:
 		if i > 0: Look.choose(["", "klassisch", "cartoon"][i]); print("getauscht ", Look.dress()); main.park.restyle(); h.apply_quality()
 		await shot("lw_%d" % i, 6)
 	h.open_settings(); await shot("lw_e", 6); Look.choose("auto")
+
+
+## free bahnform [wie viele]: dieselben Punkte mit der alten und der neuen Linie. Wie schnell kippt das Gleis, wie eng sind Kurven, schlägt die Strecke Kringel?
+func bahnform() -> void:
+	var pk: Park = main.park; Game.money = 90000000; ParkMaker.clear(pk); seed(3)
+	var a := OS.get_cmdline_user_args(); var n := int(a[2]) if a.size() > 2 else 12; var all := {}
+	var b: Coaster = pk.place("coaster", Vector2i(18, 20), 0, true)
+	for i in n:
+		var pts := []
+		if i % 2 == 0: pts = CoasterTrack.magic(b)
+		else:
+			for k in randi_range(4, 10): pts.push_back({"p": CoasterTrack._clamp(b.position + Vector3(randf_range(-16, 16), randf_range(1.4, 14), randf_range(-24, -3))), "loop": randf() < 0.1})
+		for old in [true, false]:
+			var t := CoasterTrack.new("coaster"); t.old_line = old; t.build(b.global_transform, pts); var c := t.pos.size(); var roll := 0.0; var tight := 99.0; var curl := 0; var jump := 0.0; var steep := 0.0
+			for q in range(1, c):
+				var u0 := t.up[q - 1]; u0 = (u0 - t.tan_[q] * u0.dot(t.tan_[q])).normalized()
+				if not t.in_loop[q] and not t.in_loop[q - 1]: roll = maxf(roll, rad_to_deg(u0.angle_to(t.up[q])) / t.pos[q].distance_to(t.pos[q - 1]))
+				jump = maxf(jump, rad_to_deg(t.tan_[q].angle_to(t.tan_[q - 1]))); steep = maxf(steep, rad_to_deg(asin(clampf(-t.tan_[q].y, -1, 1))) if not t.in_loop[q] else 0.0)
+				if q > 3 and not t.in_loop[q]: var x := Vector2(t.tan_[q - 2].x, t.tan_[q - 2].z); var y := Vector2(t.tan_[q].x, t.tan_[q].z); tight = minf(tight, 1.0 / maxf(0.01, absf(x.angle_to(y))))
+				if q % 4 == 0 and not t.in_loop[q]:
+					var w := 0.0
+					for e in range(q, mini(q + 20, c - 1)): w += Vector2(t.tan_[e].x, t.tan_[e].z).angle_to(Vector2(t.tan_[e + 1].x, t.tan_[e + 1].z))
+					if absf(w) > 4.6: curl += 1
+			var k := ("magic " if i % 2 == 0 else "wild ") + ("alt" if old else "neu"); var l: Array = all.get(k, []); var off := 0.0
+			for q in pts:
+				var near := 99.0
+				for x in t.pos: near = minf(near, x.distance_to(q.p))
+				off = maxf(off, near)
+			l.push_back([roll, tight, curl, jump, t.fun, t.length, off, steep]); all[k] = l
+	for k in all:
+		var l: Array = all[k]; var o := "%-10s" % k
+		for j in 8:
+			var v: Array = l.map(func(e): return float(e[j])); o += "  %s %.1f/%.1f/%.1f" % [["kippt°/m", "eng m", "Kringel", "Knick°", "Spaß", "Länge", "daneben", "steil"][j], v.min(), v.reduce(func(x, y): return x + y) / v.size(), v.max()]
+		print(o)
+
+
+func bahnform2() -> void:
+	var pk: Park = main.park; Game.money = 90000000; ParkMaker.clear(pk); seed(3)
+	var b: Coaster = pk.place("coaster", Vector2i(18, 20), 0, true)
+	for i in 8:
+		var pts := CoasterTrack.magic(b); var t := CoasterTrack.new("coaster").build(b.global_transform, pts); var c := t.pos.size(); var bad := []
+		for q in range(1, c):
+			var near := false
+			for e in range(-4, 5): near = near or t.in_loop[(q + e + c) % c] == 1
+			var k := rad_to_deg(t.tan_[q].angle_to(t.tan_[q - 1])); var u0 := t.up[q - 1]; u0 = (u0 - t.tan_[q] * u0.dot(t.tan_[q])).normalized(); var r := rad_to_deg(u0.angle_to(t.up[q])) / t.pos[q].distance_to(t.pos[q - 1])
+			if k > 14.0 or r > 15.0: bad.push_back([q, t.seg[q], "L" if near else "-", snappedf(k, 1), snappedf(r, 1), snappedf(t.tan_[q].y, 0.01)])
+		print("BAHN ", c, " letzte ", t.seg[c - 1], " ", bad)
+
+
+## free bahnbild: gleiche Punkte, links die alte, rechts die neue Linie -> bb_<n>_<alt|neu>
+func bahnbild() -> void:
+	var pk: Park = main.park; Game.money = 90000000; ParkMaker.clear(pk); for c in main.hud.get_children(): if c is CanvasItem: c.visible = false
+	main.rig.set_process(false); main.set_process(false); var cam: Camera3D = main.rig.cam; cam.fov = 45.0
+	var b: Coaster = pk.place("coaster", Vector2i(18, 20), 0, true); var sets := [
+		[[9, 9, -2, 0], [12, 4, -9, 0], [6, 7, -14, 0], [0, 1.4, -12, 1], [-7, 8, -15, 0], [-10, 2, -9, 0], [-6, 5, -6, 0], [-12, 3, -3, 0]],
+		[[7, 11, -4, 0], [7, 2, -10, 0], [2, 8, -14, 0], [-3, 2, -9, 0], [-8, 10, -12, 0], [-9, 3, -17, 0], [-14, 6, -12, 0], [-12, 2, -4, 0]],
+		[[10, 6, -5, 0], [10, 12, -9, 0], [8, 3, -12, 0], [3, 6, -9, 0], [-1, 6, -14, 0], [-4, 2, -8, 0], [-10, 7, -8, 0], [-10, 3, -3, 0]]]
+	for i in sets.size():
+		b.points = sets[i].map(func(q): return {"p": b.position + Vector3(q[0], q[1], q[2]), "loop": q[3] == 1})
+		for old in [true, false]:
+			var t := CoasterTrack.new("coaster"); t.old_line = old; t.build(b.global_transform, b.points); b.track = t; b._rail.mesh = t.mesh(); b._stand(); b.s = 30.0; b._place_train()
+			cam.global_position = b.position + Vector3(4, 17, 15); cam.look_at(b.position + Vector3(-1, 3.5, -8)); await shot("bb_%d_%s" % [i, "alt" if old else "neu"], 4)
+
+
+## free zaubertempo: Wie lange rechnet der Zauberstab, und eine einzelne Strecke?
+func zaubertempo() -> void:
+	var pk: Park = main.park; Game.money = 90000000; ParkMaker.clear(pk); seed(4)
+	for id in ["coaster", "river", "mono"]:
+		var b: Coaster = pk.place(id, Vector2i(18, 20), 0, true); var t := Time.get_ticks_msec(); var l := []
+		for i in 8: var t0 := Time.get_ticks_msec(); b.points = CoasterTrack.magic(b); l.push_back(Time.get_ticks_msec() - t0)
+		t = Time.get_ticks_usec(); for i in 20: CoasterTrack.new(id).build(b.global_transform, b.points)
+		print(id, " Zauber ms ", l, "  eine Strecke ", (Time.get_ticks_usec() - t) / 20000.0, " ms"); b.rebuild(); pk.remove(b, false)

@@ -232,10 +232,21 @@ func _multi(mesh_name: String) -> MultiMeshInstance3D:
 	return mi
 
 
-## Strecke neu berechnen, z. B. nach jedem gesetzten Punkt.
-func rebuild() -> void:
+## Rechnet die Strecke. Steht einer Bahn von früher mit der neuen, runderen Linie etwas im Weg, behält sie ihre alte.
+func _calc() -> void:
 	track = CoasterTrack.new(style()).build(global_transform, points)
 	track.check(park, self)
+	if not editing and track.bad_count > 0 and points.size() > 2:
+		var t := CoasterTrack.new(style())
+		t.old_line = true
+		t.build(global_transform, points)
+		if t.check(park, self) == 0:
+			track = t
+
+
+## Strecke neu berechnen, z. B. nach jedem gesetzten Punkt.
+func rebuild() -> void:
+	_calc()
 	if editing:
 		park.make_way(track.soft)
 		if park.world.wilds:

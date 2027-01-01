@@ -20,6 +20,7 @@ var bad := PackedByteArray()
 var length := 0.0
 var bad_count := 0
 var soft := {}                 ## Bäume und andere kleine Deko, die dieser Strecke Platz machen
+var kink := 0.0                ## schärfster Knick in Grad je halbem Meter
 var loose := false             ## im Baukasten: der Rückweg ist noch nicht gelegt und bleibt grau
 var max_h := 0.0
 var max_v := 0.0
@@ -45,6 +46,7 @@ var extra := false             ## Zusatzstrecke an einer festen Bahn
 var own_top := 5.6             ## so hoch muss die Strecke über das eigene Gebäude hinweg
 var spots_for_posts: Array = [] ## [Ort, Richtung] der Stützen, wenn TrackLook sie zeichnet
 var _st := 10.0                ## Länge des Bahnhofs
+var old_line := false         ## Linie wie bis Ende 2026: nur für alte Strecken, denen sonst etwas im Weg stünde
 var seg := PackedInt32Array()  ## zu welchem Abschnitt gehört die Stelle (0 = Bahnhof, 1 = bis Punkt 0 …)
 
 
@@ -117,40 +119,11 @@ func build(xf: Transform3D, pts: Array) -> CoasterTrack:
 	var raw := PackedVector3Array()
 	var rup := PackedVector3Array()
 	var rseg := PackedInt32Array()
-	loops = 0
-	for i in n:
-		var p0 := k[i]
-		var d0 := d[i]
-		if is_loop[i]:
-			loops += 1
-			var side := d0.cross(Vector3.UP).normalized()
-			var nx := k[(i + 1) % n]
-			if side.dot(nx - p0) < 0.0:
-				side = -side
-			for j in 40:
-				var a := TAU * j / 40.0
-				raw.push_back(p0 + d0 * sin(a) * LOOP_R + Vector3.UP * (1.0 - cos(a)) * LOOP_R + side * 1.5 * j / 40.0)
-				rup.push_back((-d0 * sin(a) + Vector3.UP * cos(a)).normalized())
-				rseg.push_back(i)
-			p0 += side * 1.5
-		var p1 := k[(i + 1) % n]
-		var d1 := d[(i + 1) % n]
-		var l := p0.distance_to(p1)
-		var steps := maxi(6, int(l * 2.5))
-		for j in steps:
-			var t := float(j) / steps
-			if extra and i == 0:           # das alte Rückstück, davon ist nichts zu sehen
-				raw.push_back(p0.lerp(p1, t))
-				rup.push_back(Vector3.ZERO)
-				rseg.push_back(0)
-				continue
-			var t2 := t * t
-			var t3 := t2 * t
-			var p := p0 * (2 * t3 - 3 * t2 + 1) + d0 * l * (t3 - 2 * t2 + t) + p1 * (-2 * t3 + 3 * t2) + d1 * l * (t3 - t2)
-			p.y = maxf(p.y, ground)
-			raw.push_back(p)
-			rup.push_back(Vector3.ZERO)
-			rseg.push_back(i)
+	loops = is_loop.count(true)
+	if old_line:
+		_draw_old(k, d, is_loop, ground, raw, rup, rseg)
+	else:
+		_draw(k, d, is_loop, own, pts.size(), raw, rup, rseg)
 	if extra:
 		way = PackedVector3Array()
 		for i in raw.size():
@@ -194,10 +167,309 @@ func build(xf: Transform3D, pts: Array) -> CoasterTrack:
 		pos[station()] = k[1]
 		tan_[station()] = d[1]
 		tan_[0] = d[0]
+	kink = 0.0
+	for i in cnt:
+		kink = maxf(kink, rad_to_deg(tan_[i].angle_to(tan_[(i + 1) % cnt])))
 	_speeds(cnt)
 	_bank(cnt)
 	TrackJudge.rate(self)
 	return self
+
+## Die Linie von früher: eine Kurve im Raum von Punkt zu Punkt. Sie konnte an engen Stellen Kringel schlagen.
+func _draw_old(k: Array[Vector3], d: Array[Vector3], is_loop: Array[bool], ground: float, raw: PackedVector3Array, rup: PackedVector3Array, rseg: PackedInt32Array) -> void:
+	var n := k.size()
+	for i in n:
+		var p0 := k[i]
+		var d0 := d[i]
+		if is_loop[i]:
+			var side := d0.cross(Vector3.UP).normalized()
+			var nx := k[(i + 1) % n]
+			if side.dot(nx - p0) < 0.0:
+				side = -side
+			for j in 40:
+				var a := TAU * j / 40.0
+				raw.push_back(p0 + d0 * sin(a) * LOOP_R + Vector3.UP * (1.0 - cos(a)) * LOOP_R + side * 1.5 * j / 40.0)
+				rup.push_back((-d0 * sin(a) + Vector3.UP * cos(a)).normalized())
+				rseg.push_back(i)
+			p0 += side * 1.5
+		var p1 := k[(i + 1) % n]
+		var d1 := d[(i + 1) % n]
+		var l := p0.distance_to(p1)
+		var steps := maxi(6, int(l * 2.5))
+		for j in steps:
+			var t := float(j) / steps
+			if extra and i == 0:           # das alte Rückstück, davon ist nichts zu sehen
+				raw.push_back(p0.lerp(p1, t))
+				rup.push_back(Vector3.ZERO)
+				rseg.push_back(0)
+				continue
+			var t2 := t * t
+			var t3 := t2 * t
+			var p := p0 * (2 * t3 - 3 * t2 + 1) + d0 * l * (t3 - 2 * t2 + t) + p1 * (-2 * t3 + 3 * t2) + d1 * l * (t3 - t2)
+			p.y = maxf(p.y, ground)
+			raw.push_back(p)
+			rup.push_back(Vector3.ZERO)
+			rseg.push_back(i)
+
+
+## Die saubere Linie: Der Grundriss ist eine runde Kurve durch alle Punkte, die Höhe läuft darüber ohne Überschwingen mit.
+## Weil es am Boden immer vorwärts geht, kann sich die Strecke nicht in sich verdrehen, auch nicht an steilen Abfahrten.
+func _draw(k: Array[Vector3], d: Array[Vector3], is_loop: Array[bool], own: int, much: int, raw: PackedVector3Array, rup: PackedVector3Array, rseg: PackedInt32Array) -> void:
+	var n := k.size()
+	var fix := PackedInt32Array()
+	# Richtung im Grundriss: wie der Kreis durch drei Nachbarpunkte
+	for i in range(own, own + much):
+		var a := _flat(k[i] - k[i - 1])
+		var b := _flat(k[(i + 1) % n] - k[i])
+		var t := a / maxf(a.length_squared(), 0.01) + b / maxf(b.length_squared(), 0.01)
+		if t.length() * minf(a.length(), b.length()) < 0.12:          # geradewegs zurück: in einem Bogen wenden
+			t = a.orthogonal() if a.length() > 0.1 else Vector2(d[i - 1].x, d[i - 1].z)
+			if t.dot(_flat(k[(i + 2) % n] - k[i])) < 0.0:
+				t = -t
+		t = t.normalized()
+		d[i] = Vector3(t.x, 0, t.y)
+	# erst der Grundriss Stück für Stück, dann weiß man, wie lang jedes ist
+	var plans: Array[PackedVector2Array] = []
+	var long := PackedFloat32Array()
+	var from: Array[Vector3] = []
+	var to: Array[Vector3] = []
+	for i in n:
+		var p0 := k[i]
+		var d0 := _flat(d[i]).normalized()
+		if is_loop[i]:
+			var side := Vector3(-d0.y, 0, d0.x)
+			if side.dot(k[(i + 1) % n] - p0) < 0.0:
+				side = -side
+			p0 += side * 1.5
+		var z := (i + 1) % n
+		var q := k[z]
+		if _firm(i, own, n, is_loop):                     # Bahnhof, Loopings und Anschlüsse: immer erst ein Stück geradeaus
+			p0 += d[i] * LEAD
+		if _firm(z, own, n, is_loop) and not (extra and i == 0):
+			q -= d[z] * LEAD
+		if extra and i == 0:
+			p0 = k[0]
+		from.push_back(p0)
+		to.push_back(q)
+		var c := _flat(q - p0)
+		var l := c.length()
+		var d1 := _flat(d[(i + 1) % n]).normalized()
+		var w0 := c.angle_to(d0) if l > 0.05 else 0.0
+		var w1 := d1.angle_to(c) if l > 0.05 else 0.0
+		var w := minf((absf(w0) + absf(w1)) * 0.5, 2.0)
+		var m := l / pow(cos(w * 0.5), 2.0)                               # so wird aus gleichen Winkeln ein Kreisbogen
+		if w0 * w1 > 0.0:                                                 # S-Kurve: nicht so weit ausholen
+			m = lerpf(m, l * 1.1, 0.7)
+		m = maxf(m, minf(absf(q.y - p0.y) * 0.4, 6.0))                    # fast senkrecht übereinander braucht es etwas Weg
+		var steps := maxi(8, int(maxf(l, m) * 3.0))
+		var line := PackedVector2Array()
+		var sum := 0.0
+		for j in steps + 1:
+			var t := float(j) / steps
+			var p := _flat(p0).lerp(_flat(q), t) if extra and i == 0 else _flat(p0).bezier_interpolate(_flat(p0) + d0 * m / 3.0, _flat(q) - d1 * m / 3.0, _flat(q), t)
+			if j > 0:
+				sum += p.distance_to(line[-1])
+			line.push_back(p)
+		plans.push_back(line)
+		long.push_back(maxf(sum, 0.01))
+	# Steigung in jedem Punkt (Fritsch-Carlson): auf Kuppen und in Tälern waagerecht, sonst sanft dazwischen
+	var rise := PackedFloat32Array()
+	for i in n:
+		var flat := i < own or i >= own + much or is_loop[i]
+		if flat:
+			rise.push_back(d[i].y / maxf(0.3, _flat(d[i]).length()) if extra and not is_loop[i] else 0.0)
+			continue
+		var a := (k[i].y - from[i - 1].y) / long[i - 1]
+		var b := (to[i].y - k[i].y) / long[i]
+		rise.push_back(0.0 if a * b <= 0.0 else 3.0 * (long[i - 1] + long[i]) / ((2.0 * long[i] + long[i - 1]) / a + (long[i] + 2.0 * long[i - 1]) / b))
+	for i in n:
+		var p0 := k[i]
+		if is_loop[i]:
+			var f0 := Vector3(d[i].x, 0, d[i].z).normalized()
+			var side := from[i] - d[i] * LEAD - p0
+			for j in 40:
+				var t := j / 40.0
+				var a := TAU * t
+				raw.push_back(p0 + f0 * sin(a) * LOOP_R + Vector3.UP * (1.0 - cos(a)) * LOOP_R + side * (t - sin(a) / TAU))
+				rup.push_back((-f0 * sin(a) + Vector3.UP * cos(a)).normalized())
+				rseg.push_back(i)
+		if _firm(i, own, n, is_loop) and (i > own - 2 or not extra):
+			for j in 3:
+				raw.push_back(from[i] - d[i] * LEAD * (1.0 - j / 3.0))
+				rup.push_back(Vector3.ZERO)
+				rseg.push_back(i)
+				fix.push_back(raw.size() - 1)
+			fix.push_back(raw.size())
+		var y0 := from[i].y
+		var y1 := to[i].y
+		var l := long[i]
+		var line := plans[i]
+		var u := 0.0
+		var fine := PackedVector3Array()
+		var sum := PackedFloat32Array([0.0])
+		for j in line.size():
+			if j > 0:
+				u += line[j].distance_to(line[j - 1])
+			var t := u / l
+			var y := y0 * (1.0 + 2.0 * t) * (1.0 - t) * (1.0 - t) + y1 * t * t * (3.0 - 2.0 * t) + rise[i] * l * t * (1.0 - t) * (1.0 - t) - rise[(i + 1) % n] * l * t * t * (1.0 - t)
+			fine.push_back(Vector3(line[j].x, y if i > 0 or not extra else lerpf(y0, y1, t), line[j].y))
+			if j > 0:
+				sum.push_back(sum[-1] + fine[j].distance_to(fine[j - 1]))
+		var cuts := maxi(2, roundi(sum[-1] / DS))
+		var at_ := 0
+		for j in cuts:
+			var w := sum[-1] * j / cuts
+			while at_ < sum.size() - 2 and sum[at_ + 1] < w:
+				at_ += 1
+			raw.push_back(fine[at_].lerp(fine[at_ + 1], (w - sum[at_]) / maxf(0.0001, sum[at_ + 1] - sum[at_])))
+			rup.push_back(Vector3.ZERO)
+			rseg.push_back(i)
+		var z := (i + 1) % n
+		if _firm(z, own, n, is_loop) and (i > own - 2 or not extra):
+			for j in 3:
+				raw.push_back(to[i] + d[z] * LEAD * j / 3.0)
+				rup.push_back(Vector3.ZERO)
+				rseg.push_back(i)
+				fix.push_back(raw.size() - 1)
+	_iron(raw, rup, rseg, own, fix)
+
+
+const LEAD := 1.5
+
+## Ist dieser Punkt fest: Bahnhof, Looping oder Anschluss an eine feste Bahn?
+func _firm(i: int, own: int, n: int, is_loop: Array[bool]) -> bool:
+	return is_loop[i] or i == 0 or i == own - 1 and not extra or extra and (i == own - 1 or i == n - 1)
+
+
+const TIGHT := 2.4            ## engster Bogen über Kuppen und durch Täler, in Metern
+const WIDE := 3.0             ## engste Kurve im Grundriss
+
+## Biegt die Linie wie einen Stahlstab: Knicke an den Punkten verschwinden, und wo es enger als TIGHT würde, rückt das Gleis
+## lieber ein Stück vom Punkt weg. Bahnhof, Loopings und die Enden fester Bahnen bleiben, wo sie sind.
+func _iron(raw: PackedVector3Array, rup: PackedVector3Array, rseg: PackedInt32Array, own: int, fix: PackedInt32Array) -> void:
+	var n := raw.size()
+	var hold := PackedFloat64Array()
+	hold.resize(n)
+	hold.fill(1.0)
+	for i in fix:
+		hold[i % n] = FIRM
+	for i in n:
+		if rseg[i] < own - 1 or rup[i] != Vector3.ZERO:
+			hold[i] = FIRM
+	# Grundriss und Höhe getrennt: In einer zu engen Kehre weicht das Gleis zur Seite aus, die Höhe der Hügel bleibt.
+	var level := hold.duplicate()
+	var plan := PackedVector2Array()
+	var tall := PackedVector2Array()
+	for p in raw:
+		plan.push_back(Vector2(p.x, p.z))
+		tall.push_back(Vector2(p.y, 0))
+	var side := true
+	var hill := true
+	var fa := PackedVector2Array()
+	var fh := PackedVector2Array()
+	for pass_ in 9:
+		if side:
+			fa = _bend(plan, hold, 1.0)
+		if hill:
+			fh = _bend(tall, level, 1.0)
+		side = false
+		hill = false
+		var s0 := -99
+		var h0 := -99
+		var a := fa[1] - fa[0]
+		var ay := fh[1].x - fh[0].x
+		var la := a.length()
+		for i in range(1, n - 1):
+			var b := fa[i + 1] - fa[i]
+			var by := fh[i + 1].x - fh[i].x
+			var lb := b.length()
+			if hold[i] < FIRM or hold[i - 1] < FIRM or hold[i + 1] < FIRM:
+				var w := (la + lb) * 0.5
+				if w > 0.04 and absf(a.angle_to(b)) > maxf(w / WIDE, 0.06):
+					for e in range(maxi(s0 + 1, i - 5), mini(n, i + 6)):
+						if hold[e] < FIRM:
+							hold[e] = maxf(hold[e] * 0.3, 0.0006)
+					s0 = i + 5
+					side = true
+				var s1 := atan2(by, lb) - atan2(ay, la)
+				if absf(s1) > (sqrt(la * la + ay * ay) + sqrt(lb * lb + by * by)) * 0.5 / TIGHT:
+					for e in range(maxi(h0 + 1, i - 3), mini(n, i + 4)):
+						if level[e] < FIRM:
+							level[e] = maxf(level[e] * 0.5, 0.004)
+					h0 = i + 3
+					hill = true
+			a = b
+			ay = by
+			la = lb
+		if not side and not hill:
+			break
+	for i in n:
+		if hold[i] < FIRM:
+			raw[i] = Vector3(fa[i].x, fh[i].x, fa[i].y)
+	# Wo zwei Punkte fast übereinander oder geradewegs zurück liegen, bleibt eine Spitze. Die wird abgeschliffen.
+	for pass_ in 60:
+		var hit := false
+		var o := raw.duplicate()
+		for i in range(2, n - 2):
+			if hold[i] == FIRM:
+				continue
+			if (o[i] - o[i - 1]).angle_to(o[i + 1] - o[i]) > 0.26 or (o[i + 1] - o[i]).angle_to(o[i + 2] - o[i + 1]) > 0.26 or (o[i - 1] - o[i - 2]).angle_to(o[i] - o[i - 1]) > 0.26:
+				raw[i] = (o[i - 1] + o[i + 1]) * 0.5
+				hit = true
+		if not hit:
+			break
+
+
+const FIRM := 1e6
+
+## Gebogener Stab durch lauter Federn: hold sagt je Stelle, wie fest sie gehalten wird, stiff wie steif der Stab ist.
+## Löst das Gleichungssystem direkt, für zwei Werte je Stelle auf einmal.
+static func _bend(want: PackedVector2Array, hold: PackedFloat64Array, stiff: float) -> PackedVector2Array:
+	var n := want.size()
+	var u := PackedFloat64Array()
+	var v := PackedFloat64Array()
+	var o := PackedVector2Array()
+	u.resize(n)
+	v.resize(n)
+	o.resize(n)
+	var d1 := 1.0                 # Pivot, und die Werte der zwei Stellen davor
+	var d2 := 1.0
+	var u1 := 0.0
+	var v1 := 0.0
+	var v2 := 0.0
+	var b1 := Vector2.ZERO
+	var b2 := Vector2.ZERO
+	for i in n:
+		var near := 1.0 if i == 0 or i == n - 1 else 5.0 if i == 1 or i == n - 2 else 6.0
+		var w := hold[i]
+		var d := w + near * stiff - d1 * u1 * u1 - d2 * v2 * v2
+		var b := want[i] * w - b1 * u1 - b2 * v2
+		var e := -d1 * u1 * v1
+		if i < n - 1:
+			e -= (2.0 if i == 0 or i == n - 2 else 4.0) * stiff
+		var q := 1.0 / d
+		v2 = v1
+		v1 = stiff * q if i < n - 2 else 0.0
+		u1 = e * q
+		u[i] = u1
+		v[i] = v1
+		o[i] = b * q
+		b2 = b1
+		b1 = b
+		d2 = d1
+		d1 = d
+	var o1 := Vector2.ZERO
+	var o2 := Vector2.ZERO
+	for i in range(n - 1, -1, -1):
+		var x := o[i] - o1 * u[i] - o2 * v[i]
+		o[i] = x
+		o2 = o1
+		o1 = x
+	return o
+
+
+static func _flat(v: Vector3) -> Vector2:
+	return Vector2(v.x, v.z)
 
 
 func _speeds(cnt: int) -> void:
@@ -248,30 +520,76 @@ func _speeds(cnt: int) -> void:
 	duration = time
 
 
+## Schräglage: so weit, wie Tempo und Kurve es brauchen, aber immer weich hinein und wieder heraus.
+## Gerechnet wird mit dem Winkel, nicht mit dem Pfeil nach oben, dadurch kann nichts umschlagen.
 func _bank(cnt: int) -> void:
+	var stop := int(_st / DS)
+	var roll := PackedFloat32Array()
+	roll.resize(cnt)
+	var hold := PackedByteArray()
+	hold.resize(cnt)
+	var much: float = {"mono": 0.5, "river": 0.12}.get(kind, 0.75)
 	for i in cnt:
-		if in_loop[i]:
+		hold[i] = 1 if i <= stop + 2 or i >= cnt - 2 or in_loop[i] else 0
+		if hold[i]:
 			continue
-		var t := tan_[i]
-		var right := t.cross(Vector3.UP)
-		if right.length() < 0.05:
-			right = up[(i - 1 + cnt) % cnt].cross(t)
-		right = right.normalized()
-		var dt := (tan_[(i + 3) % cnt] - tan_[(i - 3 + cnt) % cnt]) / (6.0 * DS)
-		var bank := clampf(dt.dot(right) * vel[i] * vel[i] / 9.8 * {"mono": 0.5, "river": 0.12}.get(kind, 0.75), -1.1, 1.1)
-		up[i] = (Vector3.UP + right * bank).normalized()
-	var station := int(_st / DS)
-	for pass_ in 6:
-		var o := up.duplicate()
-		for i in cnt:
-			if in_loop[i] or i <= station:
-				continue
-			up[i] = (o[i] * 2.0 + o[(i + 1) % cnt] + o[(i - 1 + cnt) % cnt]).normalized()
+		# Kurve im Grundriss, über drei Meter gemittelt
+		var a := Vector2(tan_[maxi(0, i - 3)].x, tan_[maxi(0, i - 3)].z)
+		var b := Vector2(tan_[(i + 3) % cnt].x, tan_[(i + 3) % cnt].z)
+		var turn := a.angle_to(b) if a.length() > 0.02 and b.length() > 0.02 else 0.0
+		var flat := Vector2(tan_[i].x, tan_[i].z).length()
+		roll[i] = clampf(atan(turn / (6.0 * DS) * flat * vel[i] * vel[i] / 9.8 * much), -0.95, 0.95)
+	for pass_ in 16:                                # etwa drei Meter weich gezogen
+		var o := roll.duplicate()
+		for i in range(1, cnt - 1):
+			if not hold[i]:
+				roll[i] = (o[i - 1] + o[i] * 2.0 + o[i + 1]) * 0.25
+	var right := tan_[0].cross(Vector3.UP).normalized()
 	for i in cnt:
-		if i <= station:
-			up[i] = Vector3.UP
-		up[i] = (up[i] - tan_[i] * up[i].dot(tan_[i])).normalized()
+		var t := tan_[i]
+		if in_loop[i]:
+			up[i] = (up[i] - t * up[i].dot(t)).normalized()
+			continue
+		var r := t.cross(Vector3.UP)
+		if r.length() > 0.02:
+			right = r.normalized()
+		up[i] = Vector3.UP if i <= stop else right.cross(t) * cos(roll[i]) + right * sin(roll[i])
+		up[i] = (up[i] - t * up[i].dot(t)).normalized()
+	# Wie weit dreht sich das Gleis wirklich um sich selbst? Gemessen gegen einen Rahmen, der nur der Strecke folgt.
+	# Nie schneller als TWIST, sonst verteilt es sich auf ein längeres Stück.
+	var base := PackedVector3Array([up[0]])
+	var ang := PackedFloat32Array([0.0])
+	for i in range(1, cnt):
+		var t := tan_[i]
+		var q := base[i - 1]
+		q = (q - t * q.dot(t)).normalized()
+		base.push_back(q)
+		ang.push_back(ang[i - 1] + wrapf(q.signed_angle_to(up[i], t) - ang[i - 1], -PI, PI))
+	var want := PackedVector2Array()
+	var firm := PackedFloat64Array()
+	for i in cnt:
+		want.push_back(Vector2(ang[i], 0))
+		firm.push_back(FIRM if hold[i] else 1.0)
+	for pass_ in 9:
+		var got := _bend(want, firm, 30.0)
+		var hit := PackedInt32Array()
+		for i in cnt:
+			if not hold[i]:
+				ang[i] = got[i].x
+			if i > 0 and not (hold[i] and hold[i - 1]) and absf(ang[i] - ang[i - 1]) > TWIST * DS:
+				hit.push_back(i)
+		if hit.is_empty():
+			break
+		for i in hit:
+			for e in range(maxi(0, i - 6), mini(cnt, i + 7)):
+				if not hold[e]:
+					firm[e] = maxf(firm[e] * 0.8, 0.0001)
+	for i in cnt:
+		if not hold[i]:
+			up[i] = base[i].rotated(tan_[i], ang[i])
 
+
+const TWIST := 0.24           ## so weit darf sich das Gleis je Meter um sich selbst drehen (gut 13 Grad)
 
 ## Prüft, ob etwas im Weg steht. Liefert die Zahl der Problemstellen.
 func check(park: Park, own: Building) -> int:
@@ -708,4 +1026,4 @@ static func _score(coaster: Coaster, xf: Transform3D, pts: Array) -> float:
 			return -900.0
 	var t := CoasterTrack.new(coaster.style()).build(xf, pts)
 	var nbad := t.check(coaster.park, coaster)
-	return t.fun if nbad == 0 else -float(nbad)
+	return t.fun - maxf(0.0, t.kink - 13.0) * 0.8 if nbad == 0 else -float(nbad)

@@ -505,6 +505,8 @@ func edit_track(c: Coaster) -> void:
 func _end_track() -> void:
 	if coaster and is_instance_valid(coaster):
 		coaster.editing = false
+		if not coaster.valid():             # nichts geändert: Eine alte Bahn darf ihre alte Linie behalten
+			coaster.rebuild()
 		var cost := coaster.rest_price()
 		if co().on:
 			cost += int(coaster.def.cost) if co().is_new(coaster) else 0

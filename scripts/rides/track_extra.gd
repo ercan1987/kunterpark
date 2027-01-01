@@ -70,8 +70,7 @@ func dir_in() -> Vector3:
 
 func rebuild() -> void:
 	place_me()
-	track = CoasterTrack.new(style()).build(global_transform, points)
-	track.check(park, self)
+	_calc()
 	if editing:
 		park.make_way(track.soft)
 		if park.world.wilds:

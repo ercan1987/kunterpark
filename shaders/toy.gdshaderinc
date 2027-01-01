@@ -151,7 +151,7 @@ void fragment() {
 	if (snow > 0.0 && UV.y < 0.05) {
 		// Schnee bleibt oben liegen, auf Glattem und Leuchtendem nicht
 		float up = smoothstep(0.62, 0.86, normalize(wn).y + sin(wp.x * 5.1 + wp.z * 3.7) * 0.07);
-		float cap = up * snow * (1.0 - swept) * (1.0 - smoothstep(0.6, 0.85, gloss)) * mix(0.88, 1.0, leafy);
+		float cap = up * snow * (1.0 - swept) * (1.0 - smoothstep(0.6, 0.85, gloss)) * mix(0.52, 1.0, leafy);      // Bahnen und Buden sind nur überzuckert
 		// graue Fahrbahnen sind geräumt
 		vec3 q = COLOR.rgb;
 		float qh = max(q.r, max(q.g, q.b));
