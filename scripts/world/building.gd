@@ -280,7 +280,7 @@ func set_hue(h: float) -> void:
 
 
 func is_open() -> bool:
-	return not closed and works <= 0.0
+	return not closed and works <= 0.0 and park.lifted != self
 
 
 const UPGRADE := [0.0, 2.5, 6.0]      ## Preis der nächsten Stufe als Vielfaches des Kaufpreises

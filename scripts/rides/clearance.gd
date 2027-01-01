@@ -43,6 +43,8 @@ static func shape(style: String, step := V) -> PackedVector2Array:
 static func of(park: Park, co: Building) -> Clearance:
 	var ride: Building = (co as TrackExtra).ride if co is TrackExtra else co
 	var k := hash(co.get_instance_id())
+	if park.lifted:
+		k += int(park.lifted.get_instance_id() % 1000003)
 	for b in park.buildings:
 		k = (k * 31 + int(b.get_instance_id() % 1000003) + b.origin.x * 7 + b.origin.y * 1009 + b.rot * 5 + ((b as Ride).tall if b is Ride else 0)) & 0xFFFFFFFFFFFF
 	for t in park.tracks():
@@ -70,10 +72,15 @@ static func of(park: Park, co: Building) -> Clearance:
 				var f := field(x, z)
 				m.hard[f] = maxf(m.hard[f], h))
 	for t in park.tracks():
-		if t != co and t != park.lifted and t.track and t.finished_track and not t.points.is_empty():
+		if t != co and not _held(park, t) and t.track and t.finished_track and not t.points.is_empty():
 			t.track.fill(m.rails)
 	_kept = m
 	return m
+
+
+## Gehört diese Strecke zu dem Bau, der gerade versetzt wird?
+static func _held(park: Park, t: Coaster) -> bool:
+	return park.lifted != null and (t == park.lifted or t is TrackExtra and (t as TrackExtra).ride == park.lifted)
 
 
 ## Fährt über diesem Platz schon ein Zug so tief, dass ein Bau dort hineinragen würde?
@@ -84,7 +91,7 @@ static func under(park: Park, id: String, at: Vector3, turn: float, tall := 1, e
 	var hit := [false]
 	var r := float(maxi(e[0], e[1])) * 0.5 + 2.0
 	for t in park.tracks():
-		if t == except or t is TrackExtra and (t as TrackExtra).ride == except or t == park.lifted or t.track == null or not t.track.box().grow(1.0).intersects(AABB(at - Vector3(r, 1, r), Vector3(r * 2.0, 99, r * 2.0))):
+		if t == except or t is TrackExtra and (t as TrackExtra).ride == except or _held(park, t) or t.track == null or not t.track.box().grow(1.0).intersects(AABB(at - Vector3(r, 1, r), Vector3(r * 2.0, 99, r * 2.0))):
 			continue
 		var low := t.track.floor_map()
 		Bulk.lay(e, at, turn, func(x: int, z: int, h: float) -> void:

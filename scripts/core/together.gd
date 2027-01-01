@@ -105,6 +105,14 @@ func built() -> void:
 		_cheer()
 
 
+## Der Parkchef hat etwas versetzt. Hat es ein Helfer gebaut, bleibt es seins.
+func moved(old: Variant, n: Building) -> void:
+	if made.has(old):
+		made[n] = made[old]
+		made.erase(old)
+	built()
+
+
 func _answer(id: String, q: int, res: int) -> void:
 	Net.send({"k": "done", "to": id, "q": q, "r": res})
 

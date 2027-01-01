@@ -193,6 +193,8 @@ func _draw_rail() -> void:
 	var gap := Control.new()
 	gap.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_rail.add_child(gap)
+	if not hud.meet.building():
+		_rail.add_child(UiKit.button("Versetzen", "hand", UiKit.PAPER, hud._on_cat.bind("move"), Vector2(124, 44), 16))
 	var t := UiKit.button("Abreißen", "trash", UiKit.PAPER, hud._on_cat.bind("trash"), Vector2(124, 44), 16)
 	_rail.add_child(t)
 

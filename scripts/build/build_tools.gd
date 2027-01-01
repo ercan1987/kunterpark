@@ -15,7 +15,7 @@ signal cam_selected(i: int)
 signal area_changed
 signal coaster_changed
 
-enum { NONE, PLACE, PATH, TRASH, TRACK, SITE, AREA, LANE }
+enum { NONE, PLACE, PATH, TRASH, TRACK, SITE, AREA, LANE, MOVE }
 
 const DRAG := 9.0
 
@@ -26,6 +26,7 @@ var tool := NONE
 var item := ""
 var rot := 0
 var cell := Vector2i(20, 24)
+var _more := false
 var ghost: Building
 var ghost_ok := false
 var magnet := true               ## aus, sobald von Hand gedreht wird
@@ -153,9 +154,19 @@ func set_tool(t: int, id := "") -> void:
 	tool_changed.emit()
 
 
-## Deko versetzen: Sie bleibt stehen, bis der neue Platz bestätigt ist.
-func lift(b: Building) -> void:
+## Versetzen, egal ob Deko, Bude oder Achterbahn: Am alten Platz ändert sich nichts, bis der neue bestätigt ist.
+## more: danach gleich das Nächste antippen
+func lift(b: Building, more := false) -> void:
 	set_tool(NONE)
+	var why := park.why_stuck(b)
+	if why != "":
+		Game.toast.emit(why, "info")
+		Sfx.ui("error")
+		if more:
+			set_tool(MOVE)
+		return
+	_more = more
+	b.clear_out()
 	rot = b.rot
 	park.lifted = b
 	b.visible = false
@@ -165,6 +176,11 @@ func lift(b: Building) -> void:
 	cell = b.origin + b.size / 2
 	_make_ghost()
 	ghost.set_hue(b.hue)
+	if b is Ride and (b as Ride).tall > 1:
+		(ghost as Ride).set_tall((b as Ride).tall)
+	if b.level > 1:
+		ghost.set_level(b.level)
+	_move_ghost()
 	tool_changed.emit()
 
 
@@ -287,11 +303,18 @@ func _move_ghost() -> void:
 		ghost.scale = Vector3.ONE
 		ghost.position = Building.center_of(o, s) + Vector3.UP * 0.03
 		ghost.rotation = Vector3(0, rot * PI * 0.5, 0)
+	var tight := false
 	if ghost is Coaster:
+		if park.lifted is Coaster:         # die ganze Strecke kommt mit
+			var l := park.lifted as Coaster
+			var go := Transform3D(Basis(Vector3.UP, rot * PI * 0.5), Building.center_of(o, s)) * l.global_transform.affine_inverse()
+			(ghost as Coaster).points = l.points.map(func(q: Dictionary) -> Dictionary: return {"p": go * (q.p as Vector3), "loop": q.loop})
 		(ghost as Coaster).rebuild()
+		tight = (ghost as Coaster).points.size() > 2 and (ghost as Coaster).track.bad_count > 0
 	var err := park.can_place(item, o, rot)
 	ghost_ok = err == ""
-	ghost.mat.set_shader_parameter("ghost_col", Color("7dff8a") if ghost_ok else Color("ff5a5a"))
+	# gelb: Der Bahnhof passt, die Strecke muss sich aber noch zurechtrücken
+	ghost.mat.set_shader_parameter("ghost_col", Color("ff5a5a") if not ghost_ok else Color("ffd84a") if tight else Color("7dff8a"))
 	_arrow.visible = ghost.def.cat != "deco"
 	if _arrow.visible:
 		_arrow.position = Park.pos_of(ghost.gate())
@@ -357,16 +380,22 @@ func confirm() -> void:
 		return
 	if park.lifted:
 		var old := park.lifted
-		var c := old.hue
 		var o := ghost.origin
-		park.lifted = null
-		park.remove(old, false)
-		var n := park.place(item, o, rot, true)
-		n.set_hue(c)
+		var more := _more
+		var n := park.move(old, o, rot)
+		if n == null:
+			Game.toast.emit("Hier passt die Strecke nicht hin. Probier einen anderen Platz!", "warn")
+			Sfx.ui("error")
+			set_tool(MOVE if more else NONE)
+			return
+		co().moved(old, n)
 		Sfx.ui("place")
-		Fx.burst(park, n.position, "dust", 1.5)
-		set_tool(NONE)
-		selected.emit(n)
+		Fx.burst(park, n.position, "dust", maxf(1.5, maxf(n.size.x, n.size.y) * 0.9))
+		if n.def.cat != "deco" and not park.connected(n):
+			Game.toast.emit("Jetzt fehlt noch ein Weg bis zum Eingang.", "path")
+		set_tool(MOVE if more else NONE)
+		if not more:
+			selected.emit(n)
 		return
 	var free := not gift.is_empty()
 	var cost: int = 0 if free else int(ghost.def.cost)
@@ -1172,6 +1201,14 @@ func _release_left(p: Vector2) -> void:
 					confirm()
 			return
 	if _moved:
+		return
+	if tool == MOVE:
+		var what := pick(p)
+		if what and not what.def.has("fixed"):
+			Sfx.ui("pop")
+			lift(what, true)
+		else:
+			Game.toast.emit("Tippe auf das, was umziehen soll.", "hand")
 		return
 	if park.trouble.tap(rig.cam, p):
 		return

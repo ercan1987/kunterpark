@@ -495,6 +495,9 @@ func _on_cat(c: String) -> void:
 		"trash":
 			close_tray()
 			tools.set_tool(BuildTools.TRASH)
+		"move":
+			close_tray()
+			tools.set_tool(BuildTools.MOVE)
 		"book":
 			open_park_book("today")
 		"walk":
@@ -696,10 +699,10 @@ func _on_tool() -> void:
 	match tools.tool:
 		BuildTools.PLACE:
 			var d := Catalog.item(tools.item)
-			bar.add_child(_hint(d.name if park.lifted == null else "%s versetzen" % d.name, "Tippe auf die Wiese, dann auf Bauen!" if Game.touch else "Klick zum Bauen, rechte Maustaste dreht.", Catalog.pic(tools.item)))
+			bar.add_child(_hint(d.name if park.lifted == null else "%s versetzen" % d.name, ("Tippe auf die Wiese, dann auf Hierhin!" if Game.touch else "Klick auf den neuen Platz, rechte Maustaste dreht.") if park.lifted else "Tippe auf die Wiese, dann auf Bauen!" if Game.touch else "Klick zum Bauen, rechte Maustaste dreht.", Catalog.pic(tools.item)))
 			bar.add_child(UiKit.button("Drehen", "rotate", UiKit.BLUE, tools.rotate_item, Vector2(150, 76)))
 			if Game.touch:
-				_bar_ok = UiKit.button("Bauen", "ok", UiKit.GREEN, tools.confirm, Vector2(150, 76))
+				_bar_ok = UiKit.button("Bauen" if park.lifted == null else "Hierhin", "ok", UiKit.GREEN, tools.confirm, Vector2(150, 76))
 				bar.add_child(_bar_ok)
 			_bar_done = UiKit.button("Fertig" if park.lifted == null else "Lieber nicht", "", UiKit.PINK, done, Vector2(110 if park.lifted == null else 150, 76))
 			bar.add_child(_bar_done)
@@ -716,6 +719,9 @@ func _on_tool() -> void:
 			bar.add_child(UiKit.button("Fertig", "ok", UiKit.GREEN, done, Vector2(140, 76)))
 		BuildTools.AREA:
 			team.area_bar(bar)
+		BuildTools.MOVE:
+			bar.add_child(_hint("Versetzen", "Tippe auf Buden, Bahnen oder Deko. Es kostet nichts.", null, "hand"))
+			bar.add_child(UiKit.button("Fertig", "ok", UiKit.GREEN, done, Vector2(140, 76)))
 		BuildTools.TRASH:
 			bar.add_child(_hint("Abreißen", "Tippe auf Deko, Buden oder Wege.", null, "trash"))
 			bar.add_child(UiKit.button("Fertig", "ok", UiKit.GREEN, done, Vector2(140, 76)))
@@ -1223,7 +1229,7 @@ func show_building(b: Building) -> void:
 	_info_live.push_back(func() -> void:
 		nl.text = UiKit.num(b.visits)
 		il.text = UiKit.num(b.income))
-	var tools_ := _slot(v, 54)         # 6. immer dieselben vier Knöpfe
+	var tools_ := _slot(v, 54)         # 6. immer dieselben fünf Knöpfe
 	var tile := func(icon: String, tip: String, c: Color, cb: Callable, ok := true) -> Button:
 		var t := UiKit.button("", icon, c if ok else Color("f1e4c8"), cb, Vector2(0, 54), 18, tip)
 		t.disabled = not ok
@@ -1238,6 +1244,9 @@ func show_building(b: Building) -> void:
 	else:
 		var more := b is PathRide and TrackExtra.fits(b.id) and not meet.building()
 		tile.call("tracks" if more else "ride", "Strecke verlängern" if more else "Strecke bauen", UiKit.BLUE, func() -> void: tools.edit_track((b as PathRide).own_track() if more else b as Coaster), (b is Coaster or more) and b.works <= 0.0)
+	tile.call("hand", "Versetzen, kostet nichts", UiKit.BLUE, func() -> void:
+		show_building(null)
+		tools.lift(b), not b.def.has("fixed"))
 	tile.call("pencil", "Eigener Name", UiKit.PAPER, friends.rename.bind(b))
 	tile.call("open" if b.closed else "closed", "Öffnen" if b.closed else "Schließen", UiKit.GREEN if b.closed else UiKit.PAPER, func() -> void:
 		b.closed = not b.closed
@@ -1419,6 +1428,10 @@ func _landmark_info(v: VBoxContainer, m: Landmark, sub: Label) -> void:
 		show_building(null)
 		_groups["deco"] = m.theme
 		open_tray("deco"), Vector2(286, 54), 20))
+	if not meet.building():
+		v.add_child(UiKit.button("Versetzen", "hand", UiKit.BLUE, func() -> void:
+			show_building(null)
+			tools.lift(m), Vector2(286, 54), 20))
 	_update_info()
 
 

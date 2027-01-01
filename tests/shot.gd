@@ -5639,3 +5639,59 @@ func technik() -> void:
 			var i: int = e[1]; var s := t.tan_[i].cross(Vector3.UP).normalized(); cam.global_position = t.pos[i] + s * e[2] * 0.8 - t.tan_[i] * e[2] * 0.6 + Vector3.UP * 1.6; cam.look_at(t.pos[i]); b.s = 400.0; await shot("te_%s_%s" % [id, e[0]], 3)
 		b.s = (last - 14) * t.length / t.pos.size(); b._place_train(); var e0 := b.eye_seat(4); cam.global_position = e0 * b.cam_off; cam.look_at(cam.global_position + e0.basis.z * 5.0, e0.basis.y); await shot("te_%s_fahrt" % id, 3)
 		pk.remove(b, false)
+
+
+## free umzug: Alles versetzen: Stufe, Preis, Name, Zahlen, Höhe und Strecke müssen mitkommen, und wo es nicht passt, bleibt alles beim Alten. uz_*
+func umzug() -> void:
+	var pk: Park = main.park; var h: Hud = main.hud; var t: BuildTools = main.tools; Game.money = 90000000; Game.mode = "free"; h._close_day(); ParkMaker.clear(pk); pk.set_land(4); road(-20, 36, 50, 36)
+	var plain := func(b: Building) -> Dictionary:
+		var d := b.to_dict(); for k in ["x", "y", "r", "pts", "paid"]: d.erase(k)
+		return d
+	for id: String in ["pizza", "toilet", "hotel", "crew", "lab", "carousel", "frog", "ferris", "ghost", "balltoss", "bin", "coaster", "mono", "river", "schwalbe", "mouse"]:
+		if not Catalog.ITEMS.has(id): print("gibt es nicht ", id); continue
+		var b := pk.place(id, Vector2i(0, 20), 0, true); b.price = 7 if b.price > 0 else 0; b.visits = 123; b.income = 456; b.set_hue(0.3)
+		if b.def.cat != "deco": b.set_level(2); b.set_nick("Otto")
+		if b is Ride and Tall.fits(id): (b as Ride).set_tall(2)
+		var c: Coaster = b as Coaster if b is Coaster else (b as PathRide).own_track() if b is PathRide and TrackExtra.fits(id) else null
+		if c: c.points = CoasterTrack.magic(c); c.rebuild(); c.finished_track = c.valid(); pk.update_low(c); if c is TrackExtra: (b as PathRide).reroute()
+		var was: Dictionary = plain.call(b); var m0 := c.track.length if c else 0.0; var money := Game.money; var n0 := pk.buildings.size(); var t0 := Time.get_ticks_msec()
+		var ok := 0; var at := Vector2i(30, 14)
+		for k in 4:
+			var r := k % 4; var o := at + Vector2i(k * 2, k); pk.lifted = b; var why := pk.can_place(id, o, r); pk.lifted = null
+			if why != "": print("   ", id, " ", o, " ", r, ": ", why); continue
+			var n := pk.move(b, o, r); if n == null: print("   ", id, " Strecke passt nicht ", o, " ", r); b = pk.buildings.filter(func(x): return x.id == id).back(); continue
+			b = n; ok += 1
+		c = b as Coaster if b is Coaster else (b as PathRide).extra if b is PathRide else null
+		print(id.rpad(10), " versetzt ", ok, "/4 gleich ", str(was) == str(plain.call(b)), " Geld ", Game.money - money, " Bauten ", pk.buildings.size() - n0, (" Strecke %d -> %d m, rot %d, fertig %s" % [m0, c.track.length, c.track.bad_count, c.finished_track]) if c else "", " ms ", (Time.get_ticks_msec() - t0) / 4)
+		if str(was) != str(plain.call(b)): print("     ", was, "\n     ", plain.call(b))
+		pk.remove(b, false); await get_tree().process_frame
+	# über die Oberfläche
+	var b := pk.place("coaster", Vector2i(4, 20), 0, true) as Coaster; b.points = CoasterTrack.magic(b); b.rebuild(); b.finished_track = true; pk.update_low(b); pk.place("pizza", Vector2i(16, 28), 0, true); main.rig.jump(b.position, 0.4, 0.7, 60.0)
+	h.show_building(b); await shot("uz_karte", 5); h._on_cat("move"); await shot("uz_werkzeug", 5); t.lift(b, true); t.rot = 1; t.magnet = false; t.cell = Vector2i(32, 18); var t1 := Time.get_ticks_usec(); t._move_ghost(); print("Geist ms ", (Time.get_ticks_usec() - t1) / 1000.0, " passt ", t.ghost_ok); await shot("uz_geist", 5); t.confirm(); print("danach Werkzeug Versetzen: ", t.tool == BuildTools.MOVE, " Bahnen ", pk.count("coaster")); await shot("uz_danach", 5)
+	h.show_building(pk.buildings.filter(func(x): return x.id == "pizza")[0]); await shot("uz_bude", 5); t.set_tool(0); h._on_cat("shop"); await shot("uz_menue", 5)
+
+
+## free umzug2: Versetzen im laufenden, vollen Park, abbrechen, und Strecken, die am neuen Platz nicht passen
+func umzug2() -> void:
+	var pk: Park = main.park; var t: BuildTools = main.tools; Game.money = 90000000; Game.mode = "free"; ParkMaker.clear(pk); ParkMaker.new(pk).make({"isle": Game.isle, "size": 3, "seed": 1003}); sim(90); seed(5); var ok := 0; var no := 0; var back := 0; var n0 := pk.buildings.size()
+	var t0 := Time.get_ticks_msec()
+	for k in 60:
+		var l := pk.buildings.filter(func(b): return not b.def.has("fixed") and pk.why_stuck(b) == "" and (b.def.cat != "deco" or k % 6 == 0)); var b: Building = l.pick_random(); var id := b.id; var at := b.origin; var len := (b as Coaster).track.length if b is Coaster else 0.0
+		t.lift(b); if not pk.lifted: print("nicht gehoben ", id); continue
+		if k % 7 == 0:
+			t.set_tool(0)
+			if not b.visible or pk.lifted or not b.is_open() and not b.closed and b.def.cat == "ride" and not b is Coaster: print("Abbruch kaputt ", id)
+		else:
+			for q in 40:
+				t.rot = randi() % 4; t.magnet = false; t.cell = Vector2i(randi_range(Park.area.position.x, Park.area.end.x), randi_range(Park.area.position.y, Park.area.end.y)); t._move_ghost(); if t.ghost_ok: break
+			if not t.ghost_ok: no += 1; t.set_tool(0); sim(2); continue
+			t.confirm(); if pk.lifted or t.ghost: print("hängt ", id)
+			var n := pk.buildings.back() as Building; if n.origin == at: back += 1
+			else: ok += 1
+			if n is Coaster and (not (n as Coaster).finished_track or absf((n as Coaster).track.length - len) > 40.0): print("Strecke ", id, " ", len, " -> ", (n as Coaster).track.length, " ", (n as Coaster).finished_track)
+		sim(2)
+	var bad := 0; for g: Guest in pk.crowd.list: if not g.pos.is_finite() or g.pos.y > 60.0 or g.goal != null and not is_instance_valid(g.goal): bad += 1
+	var occ := 0; for c in pk.occ: if c != null and not is_instance_valid(c): occ += 1
+	print("versetzt ", ok, ", zurückgestellt ", back, ", kein Platz ", no, ", Bauten ", n0, " -> ", pk.buildings.size(), ", Gäste ", pk.crowd.list.size(), " kaputt ", bad, ", tote Felder ", occ, ", ", Time.get_ticks_msec() - t0, " ms"); sim(60)
+	main.hud.show_building(null)
+	var d: Dictionary = JSON.parse_string(JSON.stringify(pk.to_dict())); ParkMaker.clear(pk); pk.from_dict(d); print("nach Laden ", pk.buildings.size(), " rote Bahnen ", pk.tracks().filter(func(c): return c.track.bad_count > 0 and c.finished_track).size())
