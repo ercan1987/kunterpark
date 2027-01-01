@@ -5379,3 +5379,24 @@ func hochcode() -> void:
 	var was: Array = show.call(); var code := Share.from_save(JSON.parse_string(JSON.stringify({"park": pk.to_dict(), "isle": Game.isle, "mode": "free", "game": Game.to_dict()})))
 	print("Code ", code.length(), " ", was); var d := Share.read(code); print("gelesen ", not d.is_empty()); ParkMaker.clear(pk)
 	if not d.is_empty(): Share.build(pk, d); print("gebaut ", show.call())
+
+
+## free fahrklang [Abstand]: Was hört man von jeder Bahn? Lautstärke der Fahrgeräusche neben der Bahn, aus der Höhe und beim Mitfahren
+func fahrklang() -> void:
+	var pk: Park = main.park; Game.money = 90000000; ParkMaker.clear(pk); pk.set_land(4); Sfx.start(); main.set_process(false); main.rig.set_process(false); Sfx.set_process(false); Game.set_process(false)
+	var ids: Array = Catalog.ITEMS.keys().filter(func(i): return Catalog.item(i).get("cat", "") == "ride" and not Catalog.item(i).has("style") or i in ["coaster", "holzwurm", "river", "mono", "skorpion"])
+	var silent := []; var t0 := 0.0
+	for id: String in ids:
+		var r := pk.place(id, Vector2i(18, 22), 0, true) as Ride
+		if r == null: print("geht nicht ", id); continue
+		if r is Coaster: (r as Coaster).points = CoasterTrack.magic(r); (r as Coaster).rebuild(); (r as Coaster).finished_track = true
+		var out := []
+		for view in [[14.0, 9.0], [34.0, 6.0], [0.0, 0.0]]:
+			Sfx.aboard = r if view[0] == 0.0 else null; Sfx.reach = maxf(14.0, view[0]); Sfx.listener = r.position + Vector3(0, 0, view[1]); r._start(); r.state = Ride.RUN; r.run_t = 0.0; var sum := 0.0; var top := 0.0; var n := 0
+			while not r._finished() and n < 1200:
+				var d := 0.05 * r.pace(); r.run_t += d; r._run(d); r._voices(0.05); r._engine(0.05); Sfx._now += 0.05
+				var v := 0.0; for w in Sfx._want.values(): v += w[1] * w[1]
+				v = sqrt(v); sum += v; top = maxf(top, v); n += 1; Sfx._engines(0.05, true)
+			out.push_back("%.2f/%.2f" % [sum / maxi(1, n), top]); if sum / maxi(1, n) < 0.05: silent.push_back([id, view[0]])
+		print(id.rpad(12), " ", " ".join(out), "  ", RideSounds.hum(id, r.def.group, r.kind_of_sound()).map(func(e): return e[0])); r.state = Ride.LOAD; pk.remove(r, false); await get_tree().process_frame
+	print("zu leise: ", silent)

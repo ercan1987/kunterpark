@@ -310,7 +310,17 @@ func eye_seat(i: int) -> Transform3D:
 
 
 func ear() -> Vector3:
-	return _train[0].global_position
+	if Sfx.aboard == self:
+		return Sfx.listener
+	var best := _train[0].global_position
+	for c in _train:
+		if c.global_position.distance_squared_to(Sfx.listener) < best.distance_squared_to(Sfx.listener):
+			best = c.global_position
+	return best
+
+
+func kind_of_sound() -> String:
+	return kind()
 
 
 func _start() -> void:
@@ -348,10 +358,8 @@ func _run(dt: float) -> void:
 		if _clack <= 0.0:
 			_clack = 0.16
 			Sfx.at("clack", _train[0].global_position, 0.25)
-			if randf() < 0.14:
-				Sfx.on("lift", _train[0], 0.5)
+		Sfx.drive(int(get_instance_id()) * 4 + 3, "chain", ear(), 0.55, clampf(0.7 + v * 0.07, 0.7, 1.3), Sfx.aboard == self)
 	elif kind() == "coaster":
-		Sfx.rumble(_train[0].global_position, v)
 		if v > 6.5 and randf() < dt * 0.6:
 			Sfx.on("wheels", _train[0], 0.45)
 	_place_train(dt, v)

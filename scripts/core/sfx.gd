@@ -107,6 +107,8 @@ func _ready() -> void:
 	add_child(_music)
 	_space(_tune)
 	_space(_roll)
+	for i in ENGINES + 2:
+		_eng.push_back([_space(AudioStreamPlayer3D.new()), 0, "", 0.0, 1.0, Vector3.ZERO])
 	add_child(_mouth)
 	_mouth.finished.connect(_next_word)
 	for n: String in ["birds", "sea", "crickets", "crowd", "rain", "wind", "jungle", "cicada", "deep", "volcano", "haunt", "jingle", "fair"]:
@@ -373,6 +375,79 @@ func _note(name: String, pos: Vector3, v: float) -> void:
 		log_.push_back([_now, name, int(_prev.get(name, 0)), listener.distance_to(pos), v])
 
 
+## Fahrgeräusch einer Bahn: Motor, Räder, Wasser, Fahrtwind. Wer fährt, meldet sich in jedem Schritt mit seiner Lautstärke,
+## wer sich nicht mehr meldet, verklingt. Die Lautstärke folgt der Bewegung, darum klingt nichts nach Dauerschleife.
+const ENGINES := 7                 ## so viele Fahrgeräusche klingen höchstens zugleich
+const KINDS := ["motor", "wood", "rail", "water", "air", "chain", "bubble", "hydro"]
+var aboard: Ride = null            ## damit fährt man gerade selbst mit
+var _eng: Array = []               ## [Spieler, Schlüssel, Art, Ziel, Tonhöhe, Ort]
+var _want := {}                    ## Schlüssel -> [Art, Lautstärke, Tonhöhe, Ort]
+
+func drive(key: int, kind: String, pos: Vector3, vol: float, pitch := 1.0, mine := false) -> void:
+	if sound == 0 or not _started or vol <= 0.0:
+		return
+	var v := vol
+	if not mine:
+		var d := listener.distance_to(pos)
+		var r := maxf(18.0, hear() * 1.25)
+		if d >= r:
+			return
+		var near := 1.0 - d / r
+		v *= near * near * (3.0 - 2.0 * near) * clampf(36.0 / reach, 0.45, 1.2)
+	if v > 0.02:
+		_want[key] = [kind, v, pitch, pos]
+
+
+func _engines(dt: float, run: bool) -> void:
+	var l := _want.keys()
+	if l.size() > ENGINES:
+		l.sort_custom(func(a: int, b: int) -> bool: return _want[a][1] > _want[b][1])
+		l.resize(ENGINES)
+	var open := {}
+	for k: int in l:
+		open[k] = true
+	for e: Array in _eng:
+		var p: AudioStreamPlayer3D = e[0]
+		if open.has(e[1]) and _want[e[1]][0] == e[2] and run:
+			var w: Array = _want[e[1]]
+			open.erase(e[1])
+			e[3] = w[1]
+			e[4] = lerpf(e[4], w[2], minf(1.0, dt * 4.0))
+			e[5] = w[3]
+		else:
+			e[3] = 0.0
+		if not p.playing:
+			continue
+		p.pitch_scale = clampf(e[4], 0.4, 2.0)
+		p.global_position = _ear(e[5])
+		var now := lerpf(db_to_linear(p.volume_db), float(e[3]) * LEVELS[sound], minf(1.0, dt * 5.0))
+		p.volume_db = linear_to_db(maxf(0.0005, now))
+		if e[3] == 0.0 and now < 0.008:
+			p.stop()
+			e[1] = 0
+	if run:
+		for k: int in open:
+			for e: Array in _eng:
+				var p: AudioStreamPlayer3D = e[0]
+				if p.playing:
+					continue
+				var w: Array = _want[k]
+				var o: AudioStreamOggVorbis = load("res://assets/audio/run_%s.ogg" % w[0])
+				o.loop = true
+				p.stream = o
+				p.volume_db = -50.0
+				p.pitch_scale = w[2]
+				p.global_position = _ear(w[3])
+				p.play(randf_range(0.0, 5.5))
+				e[1] = k
+				e[2] = w[0]
+				e[3] = w[1]
+				e[4] = w[2]
+				e[5] = w[3]
+				break
+	_want.clear()
+
+
 ## Rollen auf Schienen: klingt nur, solange wirklich etwas in der Nähe fährt.
 func rumble(pos: Vector3, speed: float) -> void:
 	var v := clampf(speed / 9.0, 0.0, 1.0) * gain(pos, 1.2)
@@ -433,6 +508,7 @@ func _process(dt: float) -> void:
 		_roll.global_position = _ear(_roll_p)
 		_roll.pitch_scale = lerpf(0.85, 1.12, minf(1.0, _roll_v))
 	_roll_v = 0.0
+	_engines(dt, run)
 	if _tune.playing:
 		_fade(_tune, _tune_v * 0.4 * LEVELS[music] if run else 0.0, dt * 2.0)
 	_tune_v = 0.0
@@ -491,7 +567,7 @@ func _songs(dt: float) -> void:
 	_slot += dt
 	if _music.playing:
 		# am Karussell macht die Parkmusik Platz
-		_music.volume_db = lerpf(_music.volume_db, _music_db() - (9.0 if _mouth.playing else 0.0) - (24.0 if _tune.playing and db_to_linear(_tune.volume_db) > 0.05 else 0.0), minf(1.0, dt * 2.0))
+		_music.volume_db = lerpf(_music.volume_db, _music_db() - (9.0 if _mouth.playing else 0.0) - (6.0 if aboard else 0.0) - (24.0 if _tune.playing and db_to_linear(_tune.volume_db) > 0.05 else 0.0), minf(1.0, dt * 2.0))
 		return
 	playing_song = -1
 	if Game.park and not _asked.has(Game.isle) and _slot > SLOT - 1.0:
