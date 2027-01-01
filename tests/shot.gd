@@ -5573,3 +5573,37 @@ func zauberrot() -> void:
 			b.points = CoasterTrack.magic(b); b.rebuild(); funs.push_back(int(b.fun)); if b.track.bad_count > 0: n += 1
 			for i in b.track.pos.size(): if b.track.bad[i]: var s := "loop" if b.track.in_loop[i] else "seg%d/%d" % [b.track.seg[i], b.points.size()]; why[s] = why.get(s, 0) + 1
 		print(id, " rot bei ", n, "/6 ", why, " ms je ", (Time.get_ticks_msec() - t0) / 6, " Spaß ", funs, " Loopings ", b.track.loops); pk.remove(b, false)
+
+
+## free altlast: Ein alter Spielstand mit zwei Bahnen, die durcheinander und durch ein Gebäude fahren. Nach dem Laden muss alles frei sein.
+func altlast() -> void:
+	var pk: Park = main.park; Game.money = 90000000; ParkMaker.clear(pk); pk.set_land(3); road(1, 38, 38, 38); var l: Array = []
+	for e in [["coaster", 16, 30], ["holzwurm", 16, 18]]:
+		var c := pk.place(e[0], Vector2i(e[1], e[2]), 0, true) as Coaster; l.push_back(c)
+		c.points = [[14, 8, -6], [14, 10, -16], [4, 5, -20], [-8, 7, -18], [-16, 4, -8]].map(func(q): return {"p": Park.clamp_pos(c.position + Vector3(q[0], q[1], q[2] + (8 if e[0] == "holzwurm" else 0))), "loop": false}); c.rebuild(); c.finished_track = true; pk.update_low(c)
+	var tw := pk.place("frog", Vector2i(24, 22), 0, true); print("Turm ", tw != null)
+	for c in l: c.track.check(pk, c); print(c.id, " vorher rot ", c.track.bad_count, " Meter ", int(c.track.length))
+	var d: Dictionary = JSON.parse_string(JSON.stringify(pk.to_dict())); ParkMaker.clear(pk); var t0 := Time.get_ticks_msec(); pk.from_dict(d); print("geladen in ms ", Time.get_ticks_msec() - t0)
+	for c in pk.tracks(): c.track.check(pk, c); print(c.id, " nachher rot ", c.track.bad_count, " Meter ", int(c.track.length), " alt ", c.old_line, " offen ", c.rest_price(), " hoch ", snappedf(c.track.max_h, 0.1))
+	for i in 5: await get_tree().process_frame
+	print("Stützen ", pk.tracks().map(func(c): return c.track.spots_for_posts.size()), " Warteschlange ", pk._posts.size())
+
+
+## free werimweg <x> <y> <r>: Zauberstab im Startpark, woran hängt es?
+func werimweg() -> void:
+	var a := OS.get_cmdline_user_args(); var pk: Park = main.park; Game.money = 90000000
+	var c := pk.place("coaster", Vector2i(int(a[2]), int(a[3])), int(a[4]), true) as Coaster; print("Bau ", pk.buildings.size())
+	for k in 4:
+		c.points = CoasterTrack.magic(c); c.rebuild(); print(" rot ", c.track.bad_count, " von ", c.track.pos.size()); var d: Dictionary = c.track.get("dbg") if c.track.get("dbg") is Dictionary else {}
+		for x in d: print("    ", x, " ", (d[x] as Array).slice(0, 6))
+
+
+## free werimweg2 <id…>: dasselbe für Zusatzstrecken
+func werimweg2() -> void:
+	var pk: Park = main.park; Game.money = 90000000; ParkMaker.clear(pk); pk.set_land(3); road(-8, 30, 47, 30)
+	for id: String in OS.get_cmdline_user_args().slice(2):
+		var r := pk.place(id, Vector2i(16, 24), 0, true) as PathRide; var e := r.own_track(); main.tools.edit_track(e)
+		for k in 3:
+			e.points = CoasterTrack.magic(e); e.rebuild(); print(id, " rot ", e.track.bad_count, " von ", e.track.pos.size(), " Halt ", e.track.station()); var d: Dictionary = e.track.get("dbg") if e.track.get("dbg") is Dictionary else {}
+			for x in d: print("    ", x, " ", (d[x] as Array).slice(0, 5))
+		pk.remove(r, false)

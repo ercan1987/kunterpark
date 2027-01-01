@@ -631,7 +631,7 @@ func check(park: Park, own: Building) -> int:
 	walls = map
 	var cnt := pos.size()
 	var station := int(_st / DS) + 1
-	var near := int((7.0 if extra else 4.0) / DS)          # so weit gehört die Strecke noch zum eigenen Gebäude
+	var near := int((7.0 if extra else 5.5) / DS)          # so weit gehört die Strecke noch zum eigenen Gebäude
 	var far := int(6.5 / DS)                               # näher beieinander ist es dieselbe Kurve
 	var cut := Clearance.shape(style, 1.0 if draft else Clearance.V)
 	var step := 2 if draft else 1
@@ -647,20 +647,20 @@ func check(park: Park, own: Building) -> int:
 			var w := p + side * q.x + u * q.y
 			var k := Clearance.cube(w)
 			var j: int = vox.get(k, -1)
-			if j >= 0 and i - j > far and cnt - i + j > far and not (in_loop[i] and in_loop[j]):
+			if j >= 0 and i - j > far and cnt - i + j > far and not (in_loop[i] and in_loop[j]) and not (extra and (j - station < near or cnt - i < near)):
 				b = true
 				if not bad[j] and j > station:
 					bad[j] = 1
 					bad_count += 1
 			else:
 				vox[k] = i
-			if i <= station or b:
+			if i <= station or b or not mine and absf(q.x) > 0.5:      # dicht am Bahnhof liegt die Spur fest
 				continue
 			if map.rails.has(k):
 				b = true
 				continue
 			var f := Clearance.field(w.x, w.z)
-			if map.hard[f] > w.y or mine and w.y < float(map.own.get(f, 0.0)):
+			if map.hard[f] > maxf(w.y, 0.1) or mine and w.y < float(map.own.get(f, 0.0)):
 				b = true
 			elif map.soft.has(f):
 				for e: Array in map.soft[f]:
@@ -670,7 +670,8 @@ func check(park: Park, own: Building) -> int:
 			continue
 		if not b:
 			var low := p - u * drop - Vector3.UP * 0.1
-			for g: float in [-cut[0].x, 0.0, cut[0].x]:
+			var edge := absf(cut[0].x) - 0.25 if mine else 0.0
+			for g: float in [-edge, 0.0, edge]:
 				var c := Park.cell_of(p + side * g)
 				if not Park.inside(c) or low.y < CLEAR and park.is_path(c):
 					b = true
@@ -955,6 +956,9 @@ func pillars(park: Park, own: Building) -> Array:
 		var h := p.y - (0.34 if kind == "river" else 0.48 if kind == "mono" else 0.4)
 		var turn := Basis(Vector3.UP, atan2(tan_[i].x, tan_[i].z))
 		var g := 0.0
+		if arm and absf(tan_[i].y) > 0.45:
+			i += 1
+			continue
 		if arm:                                # Galgen: Der Mast steht neben der Strecke, dort muss auch Platz sein
 			var reach := maxf(1.7, float(Bulk.car(style)[0]) + 0.5)          # weit genug, dass auch Flügel vorbeipassen
 			var side := Vector3(tan_[i].z, 0, -tan_[i].x).normalized() * reach
