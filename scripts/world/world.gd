@@ -383,6 +383,7 @@ func _props() -> void:
 		var c := prop("world_cloud", Vector3(cos(a) * (130 + i % 3 * 30), 46 + (i * 7 % 4) * 7, sin(a) * (130 + i % 3 * 30)), a, 2.4 + (i % 3) * 0.9)
 		c.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		_clouds.push_back(c)
+		c.visible = not Look.cartoon()
 	for i in 3:
 		var b := prop("world_airballoon", Vector3([-62, 74, 20][i], [30, 38, 44][i], [-58, -30, -104][i]), i, 1.7)
 		b.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -533,6 +534,8 @@ const TM_OLD := ["2", "3", "0.85", "0.9"]
 
 func restyle() -> void:
 	_scatter()
+	for c in _clouds:                  # im Cartoon-Look sind die Wolken an den Himmel gemalt
+		c.visible = not Look.cartoon()
 	_update_day()
 
 

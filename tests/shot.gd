@@ -5087,7 +5087,8 @@ func parkbild() -> void:
 		sim(8)
 		if main.meadow: main.meadow.all_now()
 		if main.world.wilds: main.world.wilds.refresh(); main.world.wilds.all_now()
-		Game.day = 0.3; main.world._update_day(); var g := Island.GROW[s] * 2.0
+		Game.day = 0.3 if OS.get_environment("TAG") == "" else float(OS.get_environment("TAG")); Game.day_auto = false; if OS.get_environment("TAG") != "": Game.set_process(false); pk.set_process(false); pk.director.set_process(false)
+		main.world._update_day(); var g := Island.GROW[s] * 2.0
 		var at := [[Vector3(20 + g * 0.5, 44 + g * 0.8, 66), Vector3(0, 0, -g * 0.6 - 4), 48], [Vector3(0.5, 2.6, 37), Vector3(-3, 2.9, 10), 65], [Vector3(-20 - g * 0.5, 9, 10 - g), Vector3(4, 1, -14 - g), 60], [Vector3(24 + g, 14, -20 - g * 2.0), Vector3(-4, 0, -30 - g), 55], [Vector3(-10, 46, 128), Vector3(10, 0, 58), 60], [Vector3(118, 26, 104), Vector3(84, 0, 60), 60], [Vector3(-70, 30, 120), Vector3(-34, 0, 66), 60]]
 		for i in at.size():
 			if OS.get_environment("NUR") != "" and not str(i) in OS.get_environment("NUR"): continue
