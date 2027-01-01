@@ -903,6 +903,7 @@ static func ids(cat: String) -> Array:
 static var land := ""              ## Land, dessen Kleid die Modelle tragen, siehe dress_desert.gd
 static var _worn := {}
 
+static var classic := false      ## klassischer Look: setzt Look.dress(). Hier kein Zugriff auf Look, sonst laden die Werkzeuge nicht
 const TREES := ["world_tree", "world_pine", "deco_tree", "deco_pine"]     ## die gibt es für den klassischen Look noch einmal
 
 static func mesh(name: String) -> Mesh:
@@ -912,7 +913,7 @@ static func mesh(name: String) -> Mesh:
 			_worn[n] = ResourceLoader.exists("res://assets/meshes/%s.res" % n)
 		if _worn[n]:
 			return load("res://assets/meshes/%s.res" % n)
-	if name in TREES and not Look.cartoon():
+	if name in TREES and classic:
 		name += "__alt"
 	return load("res://assets/meshes/%s.res" % name)
 
