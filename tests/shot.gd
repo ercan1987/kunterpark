@@ -5695,3 +5695,38 @@ func umzug2() -> void:
 	print("versetzt ", ok, ", zurückgestellt ", back, ", kein Platz ", no, ", Bauten ", n0, " -> ", pk.buildings.size(), ", Gäste ", pk.crowd.list.size(), " kaputt ", bad, ", tote Felder ", occ, ", ", Time.get_ticks_msec() - t0, " ms"); sim(60)
 	main.hud.show_building(null)
 	var d: Dictionary = JSON.parse_string(JSON.stringify(pk.to_dict())); ParkMaker.clear(pk); pk.from_dict(d); print("nach Laden ", pk.buildings.size(), " rote Bahnen ", pk.tracks().filter(func(c): return c.track.bad_count > 0 and c.finished_track).size())
+
+
+## free fein: LAND, TAG, NUR (Ansicht 0..2). Nur mit Vulkan: dieselbe Ansicht mit einzeln abgeschalteten PC-Effekten. fe_<nr>
+func fein() -> void:
+	var pk: Park = main.park; var w: World = main.world; var env := w.env; var cam: Camera3D = main.rig.cam
+	for c in main.hud.get_children(): if c is CanvasItem: c.visible = false
+	main.rig.set_process(false); main.set_process(false)
+	ParkMaker.clear(pk); ParkMaker.new(pk).make({"isle": Game.isle, "size": 1, "seed": 1001}); pk.crowd.prefill(90); sim(8)
+	if main.meadow: main.meadow.all_now()
+	if w.wilds: w.wilds.refresh(); w.wilds.all_now()
+	Game.day = 0.3 if OS.get_environment("TAG") == "" else float(OS.get_environment("TAG")); Game.day_auto = false; Game.set_process(false); pk.set_process(false); pk.director.set_process(false)
+	w._update_day(); pk._light_map(); var g := 14.0
+	var at: Array = [[Vector3(20 + g * 0.5, 44 + g * 0.8, 66), Vector3(0, 0, -g * 0.6 - 4), 48], [Vector3(0.5, 2.6, 37), Vector3(-3, 2.9, 10), 65], [Vector3(-20 - g * 0.5, 9, 10 - g), Vector3(4, 1, -14 - g), 60]][int(OS.get_environment("NUR"))]
+	cam.fov = at[2]; cam.global_position = at[0]; cam.look_at(at[1]); pk.crowd.draw(); pk._draw_deco(); await shot("fe_0", 5)
+	var all := {"glow": func() -> void: env.glow_enabled = false, "vol": func() -> void: env.volumetric_fog_enabled = false, "fog": func() -> void: env.fog_enabled = false, "ssil": func() -> void: env.ssil_enabled = false, "ssr": func() -> void: env.ssr_enabled = false, "ssao": func() -> void: env.ssao_enabled = false, "ton": func() -> void: env.tonemap_mode = Environment.TONE_MAPPER_LINEAR}
+	for v in OS.get_environment("MIX").split(";", false):
+		Fine.mix = Array(v.split(",")).map(func(x): return float(x)); w._update_day(); await shot("fe_mix_" + v.replace(",", "_"), 3)
+	if OS.get_environment("FLECK") != "":       # wer macht die weißen Flecken? nacheinander alles ausblenden
+		var hide := {"leute": func() -> void: pk.crowd.visible = false, "wiese": func() -> void: w.meadow.visible = false if w.meadow else false, "deko": func() -> void: pk._deco_mm.values().map(func(m): m.visible = false), "bau": func() -> void: pk.buildings.map(func(b): b.visible = false), "natur": func() -> void: w._nature.map(func(m): m.visible = false)}
+		for k: String in hide: (hide[k] as Callable).call(); await shot("fe_ohne_" + k, 3); print("Fleck ohne ", k, " ", _flecken())
+		return
+	if OS.get_environment("MIX") != "": return
+	for k: String in (OS.get_cmdline_user_args().slice(2) if OS.get_cmdline_user_args().size() > 2 else all.keys()): (all[k] as Callable).call(); await shot("fe_" + k, 3)
+
+func _flecken() -> Array:
+	var im := get_viewport().get_texture().get_image(); var out := []
+	for y in range(8, im.get_height() - 8):
+		for x in range(8, im.get_width() - 8):
+			if im.get_pixel(x, y).get_luminance() < 0.1 and im.get_pixel(x + 4, y).get_luminance() > 0.97 and im.get_pixel(x - 4, y).get_luminance() > 0.97 and im.get_pixel(x, y + 4).get_luminance() > 0.97: out.push_back(Vector2i(x, y))
+	return out
+
+## free pcui: Hauptmenü, Einstellungen und Pausenmenü der PC-Fassung
+func pcui() -> void:
+	main.hud.open_settings(); await shot("pc_ein", 4); main.hud.close_settings()
+	main.hud.open_pause(); await shot("pc_pause", 4)

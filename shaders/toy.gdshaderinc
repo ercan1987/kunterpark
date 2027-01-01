@@ -16,7 +16,7 @@ uniform float flash = 0.0;
 varying vec3 wp;
 varying vec3 wn;
 
-vec3 lin(vec3 s) { return pow(s, vec3(2.2)); }
+vec3 lin(vec3 s) { return pow(max(s, 0.0), vec3(2.2)); }
 
 vec3 rot_hue(vec3 col, float h) {
 	const vec3 k = vec3(0.57735);
@@ -80,7 +80,8 @@ void vertex() {
 		VERTEX.z += sin(gtime * 0.9 + r.z * 0.4 + VERTEX.y * 1.3) * sw;
 	}
 	wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
-	wn = normalize((MODEL_MATRIX * vec4(NORMAL, 0.0)).xyz);
+	wn = (MODEL_MATRIX * vec4(NORMAL, 0.0)).xyz;
+	wn = dot(wn, wn) > 1e-12 ? normalize(wn) : vec3(0.0, 1.0, 0.0);
 	layer = -1.0;
 	big = 1.0;
 	duo = vec3(0.0);
@@ -102,7 +103,7 @@ void vertex() {
 }
 
 void fragment() {
-	vec3 a = COLOR.rgb;
+	vec3 a = clamp(COLOR.rgb, 0.0, 1.0);      // an Dreiecksrändern rechnet die Kantenglättung sonst über das Ziel hinaus
 #ifdef LAUB
 	NORMAL = normalize((VIEW_MATRIX * vec4(wn, 0.0)).xyz);      // die Karten leuchten wie eine Kugel, nicht wie Bretter
 	float card = step(0.001, UV2.x);
@@ -134,7 +135,7 @@ void fragment() {
 	}
 	// Cartoon-Muster: erst die Zweitfarbe der Motive, dann jedes Brett und jeder Stein ein wenig anders, dann gemalte Schatten und Lichter
 	float lay_ = muster < 0.5 ? -1.0 : layer;
-	vec3 k = pelt(op * big, normalize(on), lay_);
+	vec3 k = pelt(op * big, dot(on, on) > 1e-6 ? normalize(on) : vec3(0.0, 1.0, 0.0), lay_);
 	if (lay_ > -0.5) {
 		a = mix(a, duo * (0.55 + 0.45 * max(a.r, max(a.g, a.b))), k.g * (lay_ == 3.0 ? 0.0 : 0.88));
 		float who_ = k.b - 0.5;
@@ -146,8 +147,8 @@ void fragment() {
 	float hi = max(a.r, max(a.g, a.b));
 	float sat = hi - min(a.r, min(a.g, a.b));
 	a = lin(a);
-	float ao = COLOR.a;
-	float gloss = UV.x;
+	float ao = clamp(COLOR.a, 0.0, 1.0);
+	float gloss = clamp(UV.x, 0.0, 1.0);
 	if (snow > 0.0 && UV.y < 0.05) {
 		// Schnee bleibt oben liegen, auf Glattem und Leuchtendem nicht
 		float up = smoothstep(0.62, 0.86, normalize(wn).y + sin(wp.x * 5.1 + wp.z * 3.7) * 0.07);
@@ -176,7 +177,8 @@ void fragment() {
 		extra = a * (0.55 + 0.75 * pow(0.5 + 0.5 * sin(UV.y * 25.13 - TIME * 7.0), 3.0) + night * 0.6);
 		ao = 1.0;
 	}
-	vec3 nw = normalize(wn);
+	if (!(dot(NORMAL, NORMAL) > 0.2)) { NORMAL = VIEW; }      // entartete Dreiecke haben keine Richtung und gäben sonst weiße Flecken
+	vec3 nw = dot(wn, wn) > 1e-6 ? normalize(wn) : vec3(0.0, 1.0, 0.0);
 	float away = distance(CAMERA_POSITION_WORLD, wp);
 	float leaf_ = step(0.5, leafy);
 	if (lay_ > -0.5 && away < 24.0 && muster > 0.7) { NORMAL = normalize(mix(NORMAL, dent(NORMAL, VERTEX, k.r * 0.010), smoothstep(24.0, 8.0, away))); }
@@ -199,8 +201,9 @@ void fragment() {
 		glint = mirror(rw, rough, night) * f * mix(smoothstep(0.30, 0.95, gloss) * 0.45, 1.0, metal) * mix(0.35, 1.0, ao);
 	}
 	ALBEDO = a * (1.0 - metal * 0.55) * mix(vec3(1.0), occ, 0.55);
-	EMISSION = a * env_ * occ * AMB * (1.0 - metal * 0.55) + glint + a * lamp * mix(day_lamp, 1.25, night) + extra;
+	EMISSION = glint + a * lamp * mix(day_lamp, 1.25, night) + extra;
 	EMISSION += a * sky_low.rgb * pow(1.0 - nv, 4.0) * 0.10 * ao * (1.0 - night * 0.7) * (0.4 + 0.6 * clamp(nw.y + 0.4, 0.0, 1.0));      // zarter Rand vor dem Himmel
+	SKYLIGHT(a * (1.0 - metal * 0.55), env_ * occ * AMB);
 	ROUGHNESS = rough;
 	SPECULAR = mix(0.06, 0.34, gloss) + metal * 0.7;
 	BACKLIGHT = vec3(0.55, 0.62, 0.10) * leaf_ * a.g * 1.6;
@@ -217,6 +220,13 @@ void fragment() {
 		EMISSION = ghost_col * (0.18 + 0.12 * sin(TIME * 5.0));
 	}
 	EMISSION += vec3(1.0, 0.95, 0.7) * flash * 0.5;
+#ifdef FINE
+	if (!(dot(NORMAL, NORMAL) > 0.2)) { NORMAL = VIEW; }
+	if (!(ALBEDO.r + ALBEDO.g + ALBEDO.b >= 0.0)) { ALBEDO = vec3(0.1); }
+	if (!(EMISSION.r + EMISSION.g + EMISSION.b >= 0.0)) { EMISSION = vec3(0.0); }
+	if (!(IRRADIANCE.r + IRRADIANCE.g + IRRADIANCE.b >= 0.0)) { IRRADIANCE = vec4(0.5, 0.5, 0.5, 1.0); }
+	EMISSION = min(EMISSION, vec3(8.0));
+#endif
 }
 
 #include "res://shaders/licht.gdshaderinc"

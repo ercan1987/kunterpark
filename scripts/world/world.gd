@@ -35,6 +35,7 @@ var _docked := false
 var _clouds: Array[Node3D] = []
 var _air: Array[Node3D] = []
 var _night := -1.0
+var fine: Fine                    ## nur auf dem PC: echte Lampen und mehr
 var _wet := 0.0
 var _hot := 0.0
 var weather := "sun"
@@ -68,6 +69,9 @@ func _ready() -> void:
 	_water_mat.set_shader_parameter("biome", biome)
 	set_land(0)
 	_props()
+	if Fine.on():
+		fine = Fine.new()
+		add_child(fine)
 	_update_day()
 	_indoors()
 
@@ -557,3 +561,5 @@ func _film_light(night: float, sc: Color) -> void:
 	env.tonemap_mode = int(curve[0])
 	env.tonemap_white = float(curve[1])
 	env.tonemap_exposure = LIT.get(Game.isle, float(curve[2])) if Look.cartoon() else float(curve[2])
+	if Fine.on():
+		Fine.mood(self, night)

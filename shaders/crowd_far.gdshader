@@ -80,7 +80,7 @@ void fragment() {
 	ALBEDO = tint * mix(0.75, 1.0, ao);
 	ROUGHNESS = 0.9;
 	SPECULAR = 0.08;
-	EMISSION = tint * hemi * ao * AMB * mix(1.0, 0.95, night);
+	SKYLIGHT(tint, hemi * ao * AMB * mix(1.0, 0.95, night));
 	BACKLIGHT = vec3(0.0);
 }
 

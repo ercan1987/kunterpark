@@ -400,7 +400,7 @@ void fragment() {
 		}
 		a = mix(b0, clamp(a, 0.0, 1.0), seen_);
 	}
-	a = pow(a, vec3(2.2));
+	a = pow(max(a, 0.0), vec3(2.2));
 	if (m == 0.0) { a *= shirt; }
 	// Haut, Stoff, Haare: jedes mit eigenem Licht
 	float skin_ = m == 1.0 || m == 5.0 ? 1.0 : 0.0;
@@ -409,7 +409,7 @@ void fragment() {
 	float nv = clamp(dot(NORMAL, VIEW), 0.0, 1.0);
 	vec3 nw = normalize((INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz);
 	ALBEDO = a;
-	EMISSION = a * around(nw, night) * AMB * mix(1.0, 0.95, night);
+	SKYLIGHT(a, around(nw, night) * AMB * mix(1.0, 0.95, night));
 	EMISSION += a * vec3(0.16, 0.045, 0.02) * skin_ * (1.0 - night * 0.6);            // durchscheinende Haut
 	EMISSION += a * sky_low.rgb * pow(1.0 - nv, 3.0) * mix(0.30, 0.16, skin_) * (1.0 - night * 0.7);   // Flaum am Rand
 	vec3 rw = (INV_VIEW_MATRIX * vec4(reflect(-VIEW, NORMAL), 0.0)).xyz;

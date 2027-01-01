@@ -1,0 +1,16 @@
+#!/bin/bash
+# Baut die Fassungen für Windows, Mac und Linux (Steam Deck) nach build/pc. Aufruf: bash tools/pc.sh [Windows Mac Linux]
+cd "$(dirname "$0")/.." || exit 1
+G=${GODOT:-../tools/godot}; O=build/pc; mkdir -p $O; touch build/.gdignore
+timeout 250 "$G" --headless --import >/tmp/imp.log 2>&1; grep -E "SCRIPT|Parse" /tmp/imp.log
+for p in ${@:-Windows Mac Linux}; do
+	rm -rf "$O/$p" "$O/Kunterpark-$p.zip"; mkdir -p "$O/$p/Kunterpark"
+	case $p in
+		Windows) f="$O/$p/Kunterpark/Kunterpark.exe";;
+		Mac) f="$O/Kunterpark-Mac.zip"; rm -rf "$O/$p";;
+		Linux) f="$O/$p/Kunterpark/Kunterpark.x86_64";;
+	esac
+	"$G" --headless --export-release $p "$f" > /tmp/pc_$p.log 2>&1; grep -E "ERROR|SCRIPT|WARN" /tmp/pc_$p.log | head
+	[ $p != Mac ] && (cd "$O/$p" && zip -q -1 -r "../Kunterpark-$p.zip" Kunterpark)
+	ls -la "$O/Kunterpark-$p.zip"
+done

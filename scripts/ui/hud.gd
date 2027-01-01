@@ -305,7 +305,10 @@ func full_screen() -> void:
 		toast("Dieser Browser erlaubt hier kein Vollbild. Leg das Spiel auf den Startbildschirm, dann füllt es alles aus.", "info", 7.0)
 		return
 	var on := DisplayServer.window_get_mode() in [DisplayServer.WINDOW_MODE_FULLSCREEN, DisplayServer.WINDOW_MODE_EXCLUSIVE_FULLSCREEN]
-	DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_WINDOWED if on else DisplayServer.WINDOW_MODE_FULLSCREEN)
+	if Pc.on():
+		Pc.set_full(not on)
+	else:
+		DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_WINDOWED if on else DisplayServer.WINDOW_MODE_FULLSCREEN)
 
 
 func _full_btn(size := Vector2(56, 54)) -> Button:
@@ -2795,6 +2798,15 @@ func open_settings() -> void:
 		v = UiKit.col(12)
 		v.alignment = BoxContainer.ALIGNMENT_CENTER
 		two.add_child(v)
+	if Pc.on():
+		_toggle(v, "Vollbild", "full", Pc.is_full, func(_on: bool) -> void: full_screen())
+		var r0 := UiKit.row(12)
+		r0.add_child(UiKit.icon("fast", 40))
+		var l0 := UiKit.label("Bilder je Sekunde", 23)
+		l0.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		r0.add_child(l0)
+		r0.add_child(UiKit.switch(func() -> Array: return [Pc.rate_name(), UiKit.GREEN], Pc.next_rate, Vector2(170, 52), 21, "So flüssig wie der Bildschirm, feste Zahl oder ohne Grenze"))
+		v.add_child(r0)
 	fast.row(v)
 	var r := UiKit.row(10)
 	r.alignment = BoxContainer.ALIGNMENT_CENTER
@@ -2855,6 +2867,8 @@ func apply_quality() -> void:
 	for m: MeshInstance3D in get_tree().get_nodes_in_group("moving"):
 		m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if q > 1 else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	RenderingServer.directional_shadow_atlas_set_size(4096 if q > 2 else 2048, true)
+	if Fine.on():
+		Fine.level(park.world, get_viewport(), q)
 
 
 ## Grafik: Der gemalte Cartoon-Look ist Standard, der klassische bleibt wählbar.
@@ -3066,3 +3080,8 @@ func open_pause() -> void:
 			leave_special()
 			Game.save_game()
 			wants_menu.emit()), Vector2(420, 56), 20))
+	if Pc.on():
+		v.add_child(UiKit.button("Speichern und beenden", "exit", UiKit.GREY, func() -> void:
+			if Game.mode != "visit":
+				Game.save_game()
+			get_tree().quit(), Vector2(420, 52), 19))
