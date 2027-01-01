@@ -341,7 +341,7 @@ func _run(dt: float) -> void:
 	arms_up = false
 	var cruise: float = _c.cruise * _by(1.0, 1.06, 1.12)
 	var lift: float = _c.lift
-	var pull: float = _c.pull * 0.6
+	var pull: float = _c.pull * (1.3 if wild else 0.85)            # bergab zieht das Gewicht, bergauf bremst es
 	var left := _goal - _s[_s.size() - 1 if _c.gap > 0.0 else 0]
 	_go = 0.0 if level == 1 else (1.0 if _c.gap > 0.0 and id != "raft" else minf(smoothstep(0.5, 5.0, _s[0]), smoothstep(0.4, 6.0, left)))
 	if id == "cycle" and drive.y > 0.2:
@@ -356,8 +356,8 @@ func _run(dt: float) -> void:
 		if slope > 0.06 and v <= lift + 0.05:
 			v = move_toward(v, lift, dt * 2.0)
 		else:
-			v += (cruise - v) * minf(1.0, dt * _c.relax) - slope * pull * dt
-		v = clampf(v, 0.05, 5.0)
+			v += (cruise - v) * minf(1.0, dt * _c.relax * (0.45 if wild else 0.7)) - slope * pull * dt
+		v = clampf(v, 0.05, 13.0 if wild else 6.5)
 		v = minf(v, sqrt(2.0 * 1.2 * maxf(0.0, _goal - _s[i])) + 0.12)
 		_v[i] = v
 		_s[i] = minf(_goal, _s[i] + v * dt)

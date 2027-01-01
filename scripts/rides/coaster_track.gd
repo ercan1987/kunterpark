@@ -26,6 +26,7 @@ var kink := 0.0                ## schärfster Knick in Grad je halbem Meter
 var loose := false             ## im Baukasten: der Rückweg ist noch nicht gelegt und bleibt grau
 var max_h := 0.0
 var max_v := 0.0
+var top_v := 0.0                ## so schnell fährt der Zug wirklich
 var loops := 0
 var drops := 0
 var fun := 50.0
@@ -176,15 +177,11 @@ func build(xf: Transform3D, pts: Array) -> CoasterTrack:
 	kink = 0.0
 	for i in cnt:
 		kink = maxf(kink, rad_to_deg(tan_[i].angle_to(tan_[(i + 1) % cnt])))
-	var flat := up.duplicate()
-	_speeds(cnt, false)
-	_bank(cnt, false)
+	_speeds(cnt)
+	_bank(cnt)
 	TrackJudge.rate(self)
-	if Ride.wild and not draft:              # bewertet wird immer bei ruhiger Fahrt, damit das Urteil in beiden Einstellungen gleich bleibt
-		up = flat
-		lift.fill(0)
-		_speeds(cnt, true)
-		_bank(cnt, true)
+	if not draft:                            # bewertet wird immer gleich, gefahren wird mit echter Physik, ruhig oder schnell
+		_drive(cnt, Ride.wild)
 	return self
 
 ## Die Linie von früher: eine Kurve im Raum von Punkt zu Punkt. Sie konnte an engen Stellen Kringel schlagen.
@@ -497,7 +494,8 @@ static func _flat(v: Vector3) -> Vector2:
 	return Vector2(v.x, v.z)
 
 
-func _speeds(cnt: int, wild: bool) -> void:
+## Tempo für das Urteil (TrackJudge) und die Schräglage, unabhängig von der Einstellung „Schnelle Bahnen“. Gefahren wird nach _drive().
+func _speeds(cnt: int) -> void:
 	var ds := length / cnt
 	var v := 3.0
 	max_v = 0.0
@@ -524,17 +522,17 @@ func _speeds(cnt: int, wild: bool) -> void:
 				var river := kind == "river"
 				var v2 := v * v - (9.0 if river else 18.0) * dy - (0.05 if river else 0.011) * v * v * ds
 				v = sqrt(maxf(v2, 0.0))
-				var slow := 3.0 if river else (3.4 if not wild else 5.5) + maxf(0.0, pos[i].y - 12.0) * (0.06 if not wild else 0.12)
+				var slow := 3.0 if river else 3.4 + maxf(0.0, pos[i].y - 12.0) * 0.06
 				if v < slow:
 					v = slow
 					if dy > (0.04 if river else 0.01):
 						lift[i] = 1
 				if launch and i < station + int(14.0 / ds):
-					v = maxf(v, lerpf(4.0, 22.0 if wild else 14.0, (i - station) * ds / 14.0))
+					v = maxf(v, lerpf(4.0, 14.0, (i - station) * ds / 14.0))
 					lift[i] = 2
-				v = minf(v, (14.0 if wild else 9.5) if river or easy else 38.0 if wild else 32.0)
-			var left := maxf(0.0, (cnt - i) * ds - (6.0 if wild else 0.0))
-			v = minf(v, sqrt(9.0 + 22.0 * left) if wild else 3.0 + left * 0.55)
+				v = minf(v, 9.5 if river or easy else 32.0)
+			var left := (cnt - i) * ds
+			v = minf(v, 3.0 + left * 0.55)
 		vel[i] = v
 		time += ds / v
 		max_v = maxf(max_v, v)
@@ -549,9 +547,96 @@ func _speeds(cnt: int, wild: bool) -> void:
 	duration = time
 
 
+const CHAIN := 1                ## Kettenlift
+const BOOST := 2                ## Antriebsräder, die den Zug beschleunigen
+const ROLL := 3                 ## Förderräder, wo er sonst stehen bliebe
+const BRAKE := 4                ## Bremsen vor dem Bahnhof
+
+## So fährt der Zug wirklich: Bergab wird Höhe zu Tempo, je steiler, desto schneller geht das. Bergauf zehrt es ihn wieder auf,
+## dazu bremsen Reibung und Luft. Erst wenn der Schwung nicht mehr reicht, greift die Kette (lift).
+## Ruhig heißt: dieselbe Physik mit schwächerer Schwerkraft, alles bleibt im richtigen Verhältnis, nur gemächlicher.
+func _drive(cnt: int, wild: bool) -> void:
+	if kind == "mono":
+		return                             # die Schwebebahn hat überall Motoren
+	lift.fill(0)
+	var ds := length / cnt
+	var river := kind == "river"
+	var half := maxi(1, int(float(Coaster.skin_for(style).gap) * int(Coaster.skin_for(style).cars) * 0.4 / ds))
+	# ein langer Zug spürt das Mittel der Höhe über seine ganze Länge
+	var sum := PackedFloat32Array([0.0])
+	for i in cnt + half * 2 + 1:
+		sum.push_back(sum[i] + pos[(i - half + cnt) % cnt].y)
+	var mean := PackedFloat32Array()
+	for i in cnt + 1:
+		mean.push_back((sum[i + half * 2 + 1] - sum[i]) / (half * 2 + 1))
+	var much := (1.0 if wild else 0.62) * (0.8 if river else 1.0)          # Tempo im Verhältnis zur Wirklichkeit
+	var g2 := 19.6 * much * much
+	var air := 0.03 if river or easy else 0.0085
+	var rub := 0.25 * much * much
+	var station := int(_st / ds)
+	var v := 3.0
+	var ring := 0
+	for i in cnt:
+		if i > station:
+			var dh := mean[i + 1] - mean[i]
+			var v_was := v
+			v = sqrt(maxf(0.0, v * v - g2 * dh - (rub + air * v * v) * ds))
+			if in_loop[i] and not in_loop[i - 1]:
+				var need := 11.6 * much * sqrt((loop_r[ring] if ring < loop_r.size() else LOOP_R) / LOOP_R)
+				ring += 1
+				if v < need:
+					v = need
+					lift[i] = BOOST
+			var crawl := 2.6 if river else (3.0 if not wild else 5.5) + maxf(0.0, pos[i].y - 10.0) * (0.05 if not wild else 0.12)
+			if v < crawl:
+				lift[i] = CHAIN if dh > 0.06 else ROLL
+				v = minf(crawl, sqrt(v_was * v_was + 2.0 * (5.0 if wild else 2.5) * ds))
+			if launch and i < station + int(14.0 / ds):
+				v = maxf(v, lerpf(4.0, 22.0 if wild else 12.0, (i - station) * ds / 14.0))
+				lift[i] = BOOST
+		vel[i] = minf(v, 38.0 if wild else 19.0)
+		v = vel[i]
+	# rückwärts: rechtzeitig Schwung holen für den Looping und rechtzeitig bremsen für den Bahnhof
+	var pull := 7.0 if wild else 3.5
+	var slow := 9.0 if wild else 4.0
+	var end := maxi(station + 1, cnt - int((5.0 if wild else 1.0) / ds))
+	for i in range(cnt - 1, station, -1):
+		if i >= end:
+			if vel[i] > 3.05:
+				lift[i] = BRAKE
+			vel[i] = minf(vel[i], 3.0)
+			continue
+		var n := vel[i + 1]
+		if lift[i + 1] == BOOST and vel[i] < n and not launch:
+			var least := sqrt(maxf(9.0, n * n - 2.0 * pull * ds))
+			if vel[i] < least:
+				vel[i] = least
+				lift[i] = BOOST
+		elif (i + 1 >= end or lift[i + 1] == BRAKE) and vel[i] > n:
+			var most := sqrt(n * n + 2.0 * slow * ds)
+			if vel[i] > most:
+				vel[i] = most
+				lift[i] = BRAKE
+	# kurze Lücken im Lift schließen, damit die Kette nicht abreißt
+	var last := -99
+	for i in range(station, cnt):
+		if lift[i] == CHAIN:
+			if i - last > 1 and i - last < 8:
+				for j in range(last + 1, i):
+					if lift[j] in [0, ROLL]:
+						lift[j] = CHAIN
+			last = i
+	var time := 0.0
+	top_v = 0.0
+	for i in cnt:
+		time += ds / vel[i]
+		top_v = maxf(top_v, vel[i])
+	duration = time
+
+
 ## Schräglage: so weit, wie Tempo und Kurve es brauchen, aber immer weich hinein und wieder heraus.
 ## Gerechnet wird mit dem Winkel, nicht mit dem Pfeil nach oben, dadurch kann nichts umschlagen.
-func _bank(cnt: int, wild: bool) -> void:
+func _bank(cnt: int) -> void:
 	var stop := int(_st / DS)
 	var roll := PackedFloat32Array()
 	roll.resize(cnt)
@@ -567,8 +652,8 @@ func _bank(cnt: int, wild: bool) -> void:
 		var b := Vector2(tan_[(i + 3) % cnt].x, tan_[(i + 3) % cnt].z)
 		var turn := a.angle_to(b) if a.length() > 0.02 and b.length() > 0.02 else 0.0
 		var flat := Vector2(tan_[i].x, tan_[i].z).length()
-		var v := vel[i] if wild else minf(vel[i], CALM)
-		roll[i] = clampf(atan(turn / (6.0 * DS) * flat * v * v / 9.8 * much), -1.25 if wild else -0.95, 1.25 if wild else 0.95)
+		var v := minf(vel[i], CALM)
+		roll[i] = clampf(atan(turn / (6.0 * DS) * flat * v * v / 9.8 * much), -0.95, 0.95)
 	for pass_ in 16:                                # etwa drei Meter weich gezogen
 		var o := roll.duplicate()
 		for i in range(1, cnt - 1):

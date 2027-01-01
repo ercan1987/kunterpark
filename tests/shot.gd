@@ -5318,7 +5318,7 @@ func hochpark() -> void:
 	print("Gäste an unmöglicher Stelle: ", bad)
 	var c: Coaster = null
 	for b in pk.buildings: if b is Coaster: c = b
-	if c: print("Bahn ", c.id, " ", int(c.track.max_v * 3.6), " km/h")
+	if c: print("Bahn ", c.id, " ", int(c.track.top_v * 3.6), " km/h")
 	var a: Dictionary = JSON.parse_string(JSON.stringify(pk.to_dict())); var was: Array = show.call()
 	ParkMaker.clear(pk); pk.from_dict(a); print("geladen gleich: ", was.map(func(x): return x.slice(0, 4)) == show.call().map(func(x): return x.slice(0, 4)), " ", show.call()); sim(20)
 	Ride.wild = false
@@ -5343,7 +5343,7 @@ func tempourteil() -> void:
 			Ride.wild = w; c.rebuild(); c._start(); c.state = Ride.RUN; c.run_t = 0.0; var t := 0.0
 			while not c._finished() and t < 300.0: var d := 0.02 * c.pace(); c.run_t += d; c._run(d); t += 0.02
 			var g := 0.0; for i in range(1, c.track.up.size() - 1): g = maxf(g, rad_to_deg(c.track.up[i].angle_to(c.track.up[i - 1])))
-			l.push_back([int(c.track.fun), c.track.bad_count, int(c.track.max_v * 3.6), int(c.duration), snappedf(t, 1), snappedf(g, 1), c.track.drops])
+			l.push_back([int(c.track.fun), c.track.bad_count, int(c.track.top_v * 3.6), int(c.track.duration), snappedf(t, 1), snappedf(g, 1), c.track.drops])
 		print(id, " [Spaß, rot, km/h, Dauer, gefahren, Grad je Schritt, Abfahrten] ", l); pk.remove(c, false)
 	Ride.wild = false
 
@@ -5607,3 +5607,17 @@ func werimweg2() -> void:
 			e.points = CoasterTrack.magic(e); e.rebuild(); print(id, " rot ", e.track.bad_count, " von ", e.track.pos.size(), " Halt ", e.track.station()); var d: Dictionary = e.track.get("dbg") if e.track.get("dbg") is Dictionary else {}
 			for x in d: print("    ", x, " ", (d[x] as Array).slice(0, 5))
 		pk.remove(r, false)
+
+
+## free physik: Tempo entlang der Riesenachterbahn: Höhe, Tempo, Antrieb, in beiden Einstellungen
+func physik() -> void:
+	var pk: Park = main.park; Game.money = 90000000; ParkMaker.clear(pk); pk.set_land(3); seed(3)
+	for id in ["coaster", "riese", "river"]:
+		var b: Coaster = pk.place("coaster" if id == "riese" else id, Vector2i(18, 28), 0, true)
+		b.points = CoasterTrack.magic(b) if id != "riese" else [[12, 14, -5, 0], [20, 32, -16, 0], [18, 42, -30, 0], [6, 22, -44, 0], [-4, 3, -40, 0], [-12, 2, -28, 1], [-22, 25, -14, 0], [-30, 12, -26, 0], [-24, 4, -38, 0], [-12, 16, -48, 0], [4, 5, -30, 0], [-4, 10, -18, 0], [-16, 3, -8, 0]].map(func(q): return {"p": Park.clamp_pos(b.position + Vector3(q[0], q[1], q[2])), "loop": q[3] == 1})
+		for w in [false, true]:
+			Ride.wild = w; b.rebuild(); var t := b.track; var o := ""; var jump := 0.0
+			for i in range(1, t.vel.size()): jump = maxf(jump, absf(t.vel[i] * t.vel[i] - t.vel[i - 1] * t.vel[i - 1]) / (2.0 * t.length / t.pos.size()))
+			for i in range(0, t.pos.size(), maxi(1, t.pos.size() / 30)): o += "%d:%d%s " % [int(t.pos[i].y), int(t.vel[i] * 3.6), ["", "K", "B", "r", "x"][t.lift[i]]]
+			print(id, " ", "schnell" if w else "ruhig", " Spaß ", int(t.fun), " Dauer ", int(t.duration), " s, bis ", int(t.top_v * 3.6), " km/h, stärkste Beschleunigung ", snappedf(jump, 0.1), " m/s²\n   Höhe:km/h ", o)
+		Ride.wild = false; pk.remove(b, false)
