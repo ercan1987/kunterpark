@@ -5155,3 +5155,13 @@ func regal() -> void:
 		var b := q.get_aabb(); var s := 1.7 / maxf(b.size.y, maxf(b.size.x, b.size.z) * 0.9); var m := MeshInstance3D.new(); m.mesh = q; m.material_override = main.world.toy; add_child(m)
 		m.scale = Vector3.ONE * s; m.rotation.y = 0.45; m.position = Vector3((i % n - (n - 1) * 0.5) * 2.0, 300.0 - (i / n) * 2.0, 0) - m.basis * (b.position + b.size * 0.5)
 	var rows := ceili(l.size() / float(n)); var cam: Camera3D = main.rig.cam; cam.fov = 20.0; cam.global_position = Vector3(0, 300.0 - (rows - 1) + 1.2, maxf(rows * 2.1, n * 2.1 * 9.0 / 16.0) / (2.0 * tan(deg_to_rad(10.0)))); cam.look_at(Vector3(0, 300.0 - (rows - 1), 0)); await shot("regal", 5)
+
+
+## demo lookwechsel: im Spiel vom Cartoon-Look zum klassischen und zurück, dazu die Einstellungen. lw_0..2, lw_e
+func lookwechsel() -> void:
+	var h: Hud = main.hud; main.rig.set_process(false); main.set_process(false); Game.day = 0.3; main.world._update_day()
+	var cam: Camera3D = main.rig.cam; cam.fov = 45.0; cam.global_position = Vector3(16, 13, 34); cam.look_at(Vector3(-2, 1, 8))
+	for i in 3:
+		if i > 0: Look.choose(["", "klassisch", "cartoon"][i]); print("getauscht ", Look.dress()); main.park.restyle(); h.apply_quality()
+		await shot("lw_%d" % i, 6)
+	h.open_settings(); await shot("lw_e", 6); Look.choose("auto")

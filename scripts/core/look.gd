@@ -26,6 +26,8 @@ static func start() -> void:
 	mode = str(c.get_value("bild", "mode", "auto"))
 	if mode == "schoen":
 		mode = "cartoon"
+	if OS.has_environment("LOOK"):     # nur für Proben
+		mode = OS.get_environment("LOOK")
 	Game.voice = bool(c.get_value("bild", "voice", Game.voice))
 	calm = bool(c.get_value("bild", "ruhig", false))
 	learned = c.get_value("bild", "learned", [])

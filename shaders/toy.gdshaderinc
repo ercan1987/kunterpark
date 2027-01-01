@@ -81,18 +81,24 @@ void vertex() {
 	}
 	wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	wn = normalize((MODEL_MATRIX * vec4(NORMAL, 0.0)).xyz);
-	float me_;
-	vec3 du_;
-	layer = motif(COLOR.rgb, UV.x, du_, me_);
-	duo = du_;
-	metal = me_;
-	if (UV.y > 1.9 || UV.y < -0.5 || UV.y > 0.75 && UV.x > 0.55) { layer = -1.0; metal = 0.0; }      // Lauflichter und Gesichter
-	if (leafy > 0.5 && layer != 0.0) { layer = -1.0; }                 // Laubkarten sind schon gemalt
+	layer = -1.0;
 	big = 1.0;
-	if (UV.y < -1.5) { layer = floor(-UV.y - 1.5); if (layer > 63.5) { layer -= 64.0; big = 2.6; } else if (layer > 31.5) { layer -= 32.0; big = 0.2; } }                   // im Modell festgelegt (MeshKit.motif)
+	duo = vec3(0.0);
+	metal = 0.0;
+	if (!IN_SHADOW_PASS) {        // für Schatten zählt nur die Form
+		float me_;
+		vec3 du_;
+		layer = motif(COLOR.rgb, UV.x, du_, me_);
+		duo = du_;
+		metal = me_;
+		if (UV.y > 1.9 || UV.y < -0.5 || UV.y > 0.75 && UV.x > 0.55) { layer = -1.0; metal = 0.0; }      // Lauflichter und Gesichter
+		if (leafy > 0.5 && layer != 0.0) { layer = -1.0; }                 // Laubkarten sind schon gemalt
+		big = 1.0;
+		if (UV.y < -1.5) { layer = floor(-UV.y - 1.5); if (layer > 63.5) { layer -= 64.0; big = 2.6; } else if (layer > 31.5) { layer -= 32.0; big = 0.2; } }                   // im Modell festgelegt (MeshKit.motif)
 #ifdef WILD
-	if (UV.y > -1.5) { layer = -1.0; }                                 // tools/muster.gd trägt ein, was wohin gehört
+		if (UV.y > -1.5) { layer = -1.0; }                                 // tools/muster.gd trägt ein, was wohin gehört
 #endif
+	}
 }
 
 void fragment() {

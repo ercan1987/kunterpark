@@ -42,7 +42,7 @@ vec3 dent(vec3 n, vec3 pos, float h) {
 vec3 pelt(vec3 p, vec3 n, float layer) {
 	if (layer < -0.5) { return vec3(0.5, 0.0, 0.5); }
 	vec3 w = abs(n);
-	w = max(w - 0.72 * max(w.x, max(w.y, w.z)), 0.0);
+	w = max(w - 0.82 * max(w.x, max(w.y, w.z)), 0.0);
 	w /= w.x + w.y + w.z + 1e-4;
 	vec3 q = p / 1.6;
 	bool cross_ = abs(n.x) > abs(n.z);
