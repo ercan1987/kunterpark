@@ -358,37 +358,54 @@ func _iron(raw: PackedVector3Array, rup: PackedVector3Array, rseg: PackedInt32Ar
 			hold[i] = FIRM
 	# Grundriss und Höhe getrennt: In einer zu engen Kehre weicht das Gleis zur Seite aus, die Höhe der Hügel bleibt.
 	var level := hold.duplicate()
-	var want := raw.duplicate()
-	for pass_ in 24:
-		var got := _bend(want, hold, 1.0)
-		var tall := _bend(want, level, 1.0)
-		for i in n:
-			if hold[i] < FIRM:
-				raw[i] = Vector3(got[i].x, tall[i].y, got[i].z)
-		var side := {}
-		var hill := {}
+	var plan := PackedVector2Array()
+	var tall := PackedVector2Array()
+	for p in raw:
+		plan.push_back(Vector2(p.x, p.z))
+		tall.push_back(Vector2(p.y, 0))
+	var side := true
+	var hill := true
+	var fa := PackedVector2Array()
+	var fh := PackedVector2Array()
+	for pass_ in 9:
+		if side:
+			fa = _bend(plan, hold, 1.0)
+		if hill:
+			fh = _bend(tall, level, 1.0)
+		side = false
+		hill = false
+		var s0 := -99
+		var h0 := -99
+		var a := fa[1] - fa[0]
+		var ay := fh[1].x - fh[0].x
+		var la := a.length()
 		for i in range(1, n - 1):
-			if hold[i] == FIRM and hold[i - 1] == FIRM and hold[i + 1] == FIRM:
-				continue
-			var a := raw[i] - raw[i - 1]
-			var b := raw[i + 1] - raw[i]
-			var w := (a.length() + b.length()) * 0.5
-			if a.angle_to(b) > w / TIGHT:
-				for e in range(maxi(0, i - 3), mini(n, i + 4)):
-					hill[e] = true
-			var fa := _flat(a)
-			var fb := _flat(b)
-			if fa.length() + fb.length() > 0.08 and absf(fa.angle_to(fb)) > maxf((fa.length() + fb.length()) * 0.5 / WIDE, 0.06):
-				for e in range(maxi(0, i - 6), mini(n, i + 7)):
-					side[e] = true
-		if hill.is_empty() and side.is_empty():
+			var b := fa[i + 1] - fa[i]
+			var by := fh[i + 1].x - fh[i].x
+			var lb := b.length()
+			if hold[i] < FIRM or hold[i - 1] < FIRM or hold[i + 1] < FIRM:
+				var w := (la + lb) * 0.5
+				if w > 0.04 and absf(a.angle_to(b)) > maxf(w / WIDE, 0.06):
+					for e in range(maxi(s0 + 1, i - 5), mini(n, i + 6)):
+						if hold[e] < FIRM:
+							hold[e] = maxf(hold[e] * 0.3, 0.0006)
+					s0 = i + 5
+					side = true
+				var s1 := atan2(by, lb) - atan2(ay, la)
+				if absf(s1) > (sqrt(la * la + ay * ay) + sqrt(lb * lb + by * by)) * 0.5 / TIGHT:
+					for e in range(maxi(h0 + 1, i - 3), mini(n, i + 4)):
+						if level[e] < FIRM:
+							level[e] = maxf(level[e] * 0.5, 0.004)
+					h0 = i + 3
+					hill = true
+			a = b
+			ay = by
+			la = lb
+		if not side and not hill:
 			break
-		for e: int in side:
-			if hold[e] < FIRM:
-				hold[e] = maxf(hold[e] * 0.62, 0.0006)
-		for e: int in hill:
-			if level[e] < FIRM:
-				level[e] = maxf(level[e] * 0.78, 0.004)
+	for i in n:
+		if hold[i] < FIRM:
+			raw[i] = Vector3(fa[i].x, fh[i].x, fa[i].y)
 	# Wo zwei Punkte fast übereinander oder geradewegs zurück liegen, bleibt eine Spitze. Die wird abgeschliffen.
 	for pass_ in 60:
 		var hit := false
@@ -405,59 +422,49 @@ func _iron(raw: PackedVector3Array, rup: PackedVector3Array, rseg: PackedInt32Ar
 
 const FIRM := 1e6
 
-## Gebogener Stab durch lauter Federn: hold sagt je Stelle, wie fest sie gehalten wird, stiff wie steif der Stab ist. Löst das Gleichungssystem direkt.
-static func _bend(want: PackedVector3Array, hold: PackedFloat64Array, stiff: float) -> PackedVector3Array:
+## Gebogener Stab durch lauter Federn: hold sagt je Stelle, wie fest sie gehalten wird, stiff wie steif der Stab ist.
+## Löst das Gleichungssystem direkt, für zwei Werte je Stelle auf einmal.
+static func _bend(want: PackedVector2Array, hold: PackedFloat64Array, stiff: float) -> PackedVector2Array:
 	var n := want.size()
-	var d := hold.duplicate()
 	var u := PackedFloat64Array()
 	var v := PackedFloat64Array()
+	var o := PackedVector2Array()
 	u.resize(n)
 	v.resize(n)
-	for j in range(1, n - 1):
-		d[j - 1] += stiff
-		d[j] += 4.0 * stiff
-		d[j + 1] += stiff
-		u[j - 1] -= 2.0 * stiff
-		u[j] -= 2.0 * stiff
-		v[j - 1] += stiff
-	var x := PackedFloat64Array()
-	var y := PackedFloat64Array()
-	var z := PackedFloat64Array()
-	x.resize(n)
-	y.resize(n)
-	z.resize(n)
-	for i in n:
-		x[i] = want[i].x * hold[i]
-		y[i] = want[i].y * hold[i]
-		z[i] = want[i].z * hold[i]
-		if i > 0:
-			d[i] -= d[i - 1] * u[i - 1] * u[i - 1]
-			u[i] -= d[i - 1] * u[i - 1] * v[i - 1]
-			x[i] -= u[i - 1] * x[i - 1]
-			y[i] -= u[i - 1] * y[i - 1]
-			z[i] -= u[i - 1] * z[i - 1]
-		if i > 1:
-			d[i] -= d[i - 2] * v[i - 2] * v[i - 2]
-			x[i] -= v[i - 2] * x[i - 2]
-			y[i] -= v[i - 2] * y[i - 2]
-			z[i] -= v[i - 2] * z[i - 2]
-		u[i] /= d[i]
-		v[i] /= d[i]
-	var o := PackedVector3Array()
 	o.resize(n)
-	for i in range(n - 1, -1, -1):
-		x[i] /= d[i]
-		y[i] /= d[i]
-		z[i] /= d[i]
+	var d1 := 1.0                 # Pivot, und die Werte der zwei Stellen davor
+	var d2 := 1.0
+	var u1 := 0.0
+	var v1 := 0.0
+	var v2 := 0.0
+	var b1 := Vector2.ZERO
+	var b2 := Vector2.ZERO
+	for i in n:
+		var near := 1.0 if i == 0 or i == n - 1 else 5.0 if i == 1 or i == n - 2 else 6.0
+		var w := hold[i]
+		var d := w + near * stiff - d1 * u1 * u1 - d2 * v2 * v2
+		var b := want[i] * w - b1 * u1 - b2 * v2
+		var e := -d1 * u1 * v1
 		if i < n - 1:
-			x[i] -= u[i] * x[i + 1]
-			y[i] -= u[i] * y[i + 1]
-			z[i] -= u[i] * z[i + 1]
-		if i < n - 2:
-			x[i] -= v[i] * x[i + 2]
-			y[i] -= v[i] * y[i + 2]
-			z[i] -= v[i] * z[i + 2]
-		o[i] = Vector3(x[i], y[i], z[i])
+			e -= (2.0 if i == 0 or i == n - 2 else 4.0) * stiff
+		var q := 1.0 / d
+		v2 = v1
+		v1 = stiff * q if i < n - 2 else 0.0
+		u1 = e * q
+		u[i] = u1
+		v[i] = v1
+		o[i] = b * q
+		b2 = b1
+		b1 = b
+		d2 = d1
+		d1 = d
+	var o1 := Vector2.ZERO
+	var o2 := Vector2.ZERO
+	for i in range(n - 1, -1, -1):
+		var x := o[i] - o1 * u[i] - o2 * v[i]
+		o[i] = x
+		o2 = o1
+		o1 = x
 	return o
 
 
@@ -558,12 +565,12 @@ func _bank(cnt: int) -> void:
 		q = (q - t * q.dot(t)).normalized()
 		base.push_back(q)
 		ang.push_back(ang[i - 1] + wrapf(q.signed_angle_to(up[i], t) - ang[i - 1], -PI, PI))
-	var want := PackedVector3Array()
+	var want := PackedVector2Array()
 	var firm := PackedFloat64Array()
 	for i in cnt:
-		want.push_back(Vector3(ang[i], 0, 0))
+		want.push_back(Vector2(ang[i], 0))
 		firm.push_back(FIRM if hold[i] else 1.0)
-	for pass_ in 20:
+	for pass_ in 9:
 		var got := _bend(want, firm, 30.0)
 		var hit := PackedInt32Array()
 		for i in cnt:
@@ -576,7 +583,7 @@ func _bank(cnt: int) -> void:
 		for i in hit:
 			for e in range(maxi(0, i - 6), mini(cnt, i + 7)):
 				if not hold[e]:
-					firm[e] = maxf(firm[e] * 0.65, 0.0001)
+					firm[e] = maxf(firm[e] * 0.8, 0.0001)
 	for i in cnt:
 		if not hold[i]:
 			up[i] = base[i].rotated(tan_[i], ang[i])

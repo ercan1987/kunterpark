@@ -5228,3 +5228,13 @@ func bahnbild() -> void:
 		for old in [true, false]:
 			var t := CoasterTrack.new("coaster"); t.old_line = old; t.build(b.global_transform, b.points); b.track = t; b._rail.mesh = t.mesh(); b._stand(); b.s = 30.0; b._place_train()
 			cam.global_position = b.position + Vector3(4, 17, 15); cam.look_at(b.position + Vector3(-1, 3.5, -8)); await shot("bb_%d_%s" % [i, "alt" if old else "neu"], 4)
+
+
+## free zaubertempo: Wie lange rechnet der Zauberstab, und eine einzelne Strecke?
+func zaubertempo() -> void:
+	var pk: Park = main.park; Game.money = 90000000; ParkMaker.clear(pk); seed(4)
+	for id in ["coaster", "river", "mono"]:
+		var b: Coaster = pk.place(id, Vector2i(18, 20), 0, true); var t := Time.get_ticks_msec(); var l := []
+		for i in 8: var t0 := Time.get_ticks_msec(); b.points = CoasterTrack.magic(b); l.push_back(Time.get_ticks_msec() - t0)
+		t = Time.get_ticks_usec(); for i in 20: CoasterTrack.new(id).build(b.global_transform, b.points)
+		print(id, " Zauber ms ", l, "  eine Strecke ", (Time.get_ticks_usec() - t) / 20000.0, " ms"); b.rebuild(); pk.remove(b, false)
