@@ -612,7 +612,7 @@ func next_song() -> void:
 
 ## Titel des laufenden Lieds oder "".
 func song_name() -> String:
-	return Songs.TITLES[Game.isle][playing_song] if _music.playing and playing_song >= 0 and Songs.TITLES.has(Game.isle) else ""
+	return Loc.t(Songs.TITLES[Game.isle][playing_song]) if _music.playing and playing_song >= 0 and Songs.TITLES.has(Game.isle) else ""
 
 
 ## Natur und Stimmengewirr kommen in einzelnen, langen Stücken mit Pausen dazwischen.

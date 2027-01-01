@@ -472,8 +472,8 @@ func _gold(c: String, at: Vector3) -> MeshInstance3D:
 	t.depth = 0.13
 	t.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
 	var m := StandardMaterial3D.new()
-	m.albedo_color = Color("ffc93c")
-	m.metallic = 0.25
+	m.albedo_color = Color("ffc02e")
+	m.metallic = 0.0
 	m.roughness = 0.35
 	m.emission_enabled = true
 	m.emission = Color("c98a12")

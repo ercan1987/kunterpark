@@ -58,7 +58,7 @@ def lines():
         for w in ('Achterbahn', 'Panoramabahn', 'Kanufahrt'): L.append(f"{tr(w)}: {tr(g) if g in PO or LANG == 'de' else tr(g[:-1]) + '.'}")
     grab('rides/track_judge.gd', r', "([A-ZÄÖÜ][^"]{12,}[.!])"\]')
     L += REACT_ALL
-    out = {}
+    out = {}; CALL = {tr(w) for w in REACT_ALL} if LANG != 'de' else set()
     for t in L:
         if LANG != 'de':
             q = t.replace('\\n', '\n').replace('\\"', '"')
@@ -66,7 +66,7 @@ def lines():
             t = tr(q).replace('\n', ' ')
         for s in split(t):
             if '%' in s or '{' in s or len(s) < 3 or not re.search(r'[.!?…]', s) : continue
-            out[s] = key(s)
+            out[s] = ('ruf_' if s in CALL else '') + key(s)
     return out
 
 

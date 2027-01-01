@@ -99,4 +99,6 @@ static func point() -> String:
 
 
 static func voice(s: String) -> String:
-	return VOICES.get(lang, VOICES["en"]) + s.md5_text().left(12) + ".ogg"
+	var d: String = VOICES.get(lang, VOICES["en"])
+	var k := s.md5_text().left(12) + ".ogg"
+	return d + k if lang == "de" or ResourceLoader.exists(d + k) else d + "ruf_" + k      # die Ausrufe heißen ruf_…, nur sie kommen in den Browser
