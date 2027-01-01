@@ -14,6 +14,7 @@ var pos := PackedVector3Array()
 var up := PackedVector3Array()
 var tan_ := PackedVector3Array()
 var vel := PackedFloat32Array()
+var draft := false                ## nur zum Vergleichen gezeichnet, etwa vom Zauberstab: ohne das schnelle Tempo
 var in_loop := PackedByteArray()
 var lift := PackedByteArray()
 var bad := PackedByteArray()
@@ -172,9 +173,15 @@ func build(xf: Transform3D, pts: Array) -> CoasterTrack:
 	kink = 0.0
 	for i in cnt:
 		kink = maxf(kink, rad_to_deg(tan_[i].angle_to(tan_[(i + 1) % cnt])))
-	_speeds(cnt)
-	_bank(cnt)
+	var flat := up.duplicate()
+	_speeds(cnt, false)
+	_bank(cnt, false)
 	TrackJudge.rate(self)
+	if Ride.wild and not draft:              # bewertet wird immer bei ruhiger Fahrt, damit das Urteil in beiden Einstellungen gleich bleibt
+		up = flat
+		lift.fill(0)
+		_speeds(cnt, true)
+		_bank(cnt, true)
 	return self
 
 ## Die Linie von früher: eine Kurve im Raum von Punkt zu Punkt. Sie konnte an engen Stellen Kringel schlagen.
@@ -487,7 +494,7 @@ static func _flat(v: Vector3) -> Vector2:
 	return Vector2(v.x, v.z)
 
 
-func _speeds(cnt: int) -> void:
+func _speeds(cnt: int, wild: bool) -> void:
 	var ds := length / cnt
 	var v := 3.0
 	max_v = 0.0
@@ -514,17 +521,17 @@ func _speeds(cnt: int) -> void:
 				var river := kind == "river"
 				var v2 := v * v - (9.0 if river else 18.0) * dy - (0.05 if river else 0.011) * v * v * ds
 				v = sqrt(maxf(v2, 0.0))
-				var slow := 3.0 if river else (3.4 if not Ride.wild else 5.5) + maxf(0.0, pos[i].y - 12.0) * (0.06 if not Ride.wild else 0.12)
+				var slow := 3.0 if river else (3.4 if not wild else 5.5) + maxf(0.0, pos[i].y - 12.0) * (0.06 if not wild else 0.12)
 				if v < slow:
 					v = slow
 					if dy > (0.04 if river else 0.01):
 						lift[i] = 1
 				if launch and i < station + int(14.0 / ds):
-					v = maxf(v, lerpf(4.0, 22.0 if Ride.wild else 14.0, (i - station) * ds / 14.0))
+					v = maxf(v, lerpf(4.0, 22.0 if wild else 14.0, (i - station) * ds / 14.0))
 					lift[i] = 2
-				v = minf(v, (14.0 if Ride.wild else 9.5) if river or easy else 38.0 if Ride.wild else 32.0)
-			var left := maxf(0.0, (cnt - i) * ds - (6.0 if Ride.wild else 0.0))
-			v = minf(v, sqrt(9.0 + 22.0 * left) if Ride.wild else 3.0 + left * 0.55)
+				v = minf(v, (14.0 if wild else 9.5) if river or easy else 38.0 if wild else 32.0)
+			var left := maxf(0.0, (cnt - i) * ds - (6.0 if wild else 0.0))
+			v = minf(v, sqrt(9.0 + 22.0 * left) if wild else 3.0 + left * 0.55)
 		vel[i] = v
 		time += ds / v
 		max_v = maxf(max_v, v)
@@ -541,7 +548,7 @@ func _speeds(cnt: int) -> void:
 
 ## Schräglage: so weit, wie Tempo und Kurve es brauchen, aber immer weich hinein und wieder heraus.
 ## Gerechnet wird mit dem Winkel, nicht mit dem Pfeil nach oben, dadurch kann nichts umschlagen.
-func _bank(cnt: int) -> void:
+func _bank(cnt: int, wild: bool) -> void:
 	var stop := int(_st / DS)
 	var roll := PackedFloat32Array()
 	roll.resize(cnt)
@@ -557,8 +564,8 @@ func _bank(cnt: int) -> void:
 		var b := Vector2(tan_[(i + 3) % cnt].x, tan_[(i + 3) % cnt].z)
 		var turn := a.angle_to(b) if a.length() > 0.02 and b.length() > 0.02 else 0.0
 		var flat := Vector2(tan_[i].x, tan_[i].z).length()
-		var v := vel[i] if Ride.wild else minf(vel[i], CALM)
-		roll[i] = clampf(atan(turn / (6.0 * DS) * flat * v * v / 9.8 * much), -1.25 if Ride.wild else -0.95, 1.25 if Ride.wild else 0.95)
+		var v := vel[i] if wild else minf(vel[i], CALM)
+		roll[i] = clampf(atan(turn / (6.0 * DS) * flat * v * v / 9.8 * much), -1.25 if wild else -0.95, 1.25 if wild else 0.95)
 	for pass_ in 16:                                # etwa drei Meter weich gezogen
 		var o := roll.duplicate()
 		for i in range(1, cnt - 1):
@@ -1024,7 +1031,9 @@ static func heal(coaster: Coaster) -> bool:
 	var best := pts
 	var best_n := 99999
 	for tries in 60:
-		var t := CoasterTrack.new(coaster.style()).build(xf, pts)
+		var t := CoasterTrack.new(coaster.style())
+		t.draft = true
+		t.build(xf, pts)
 		var n := t.check(coaster.park, coaster)
 		if n < best_n:
 			best_n = n
@@ -1059,6 +1068,8 @@ static func _score(coaster: Coaster, xf: Transform3D, pts: Array) -> float:
 	for i in range(1, pts.size()):
 		if (pts[i].p as Vector3).distance_to(pts[i - 1].p) < 4.0:
 			return -900.0
-	var t := CoasterTrack.new(coaster.style()).build(xf, pts)
+	var t := CoasterTrack.new(coaster.style())
+	t.draft = true
+	t.build(xf, pts)
 	var nbad := t.check(coaster.park, coaster)
 	return t.fun - maxf(0.0, t.kink - 13.0) * 0.8 if nbad == 0 else -float(nbad)

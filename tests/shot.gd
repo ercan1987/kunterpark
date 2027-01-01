@@ -5297,3 +5297,50 @@ func schnell() -> void:
 		while not b._finished() and t < 200.0: var d := 0.02 * b.pace(); b.run_t += d; b._run(d); t += 0.02; fast = maxf(fast, (b.s - s0) / 0.02) if b.s > s0 else fast; s0 = b.s
 		print("   Riesenachterbahn ", snappedf(t, 1), " s, höchstens ", snappedf(fast * 3.6, 1), " km/h, Spaß ", int(b.fun)); pk.remove(b, false)
 	Ride.wild = false
+
+
+## free hochpark: Türme und Riesenrad im Betrieb, Tempo mitten in der Fahrt umschalten, speichern und laden, Dialog, sechs Höhenstufen. hp_*
+func hochpark() -> void:
+	var h: Hud = main.hud; var pk: Park = main.park; Game.money = 90000000; Game.mode = "free"
+	ParkMaker.clear(pk); ParkMaker.new(pk).make({"isle": Game.isle, "size": 3, "seed": 1003})
+	var ids: Array = []
+	for id in ["ferris", "frog", "giraffe"]:
+		for b in pk.buildings: if b.id == id and b is Ride and Tall.blocked(b as Ride, 2) == "": (b as Ride).set_tall(2); ids.push_back(id); if Tall.blocked(b as Ride, 3) == "": (b as Ride).set_tall(3)
+		if not id in ids: print(id, " gebaut ", spot(id))
+		for b in pk.buildings: if b.id == id and (b as Ride).tall == 1: (b as Ride).set_tall(3)
+	var show := func() -> Array: return pk.buildings.filter(func(b): return b is Ride and (b as Ride).tall > 1).map(func(r): return [r.id, r.tall, snappedf(r.def.h, 0.1), r.seats.size(), r.state, r.riders.size()])
+	print("hoch: ", show.call()); sim(60); print("nach 60 s ", show.call())
+	h.fast.set_wild(true); sim(90); print("schnell ", show.call(), " Gäste ", pk.crowd.list.size(), " zufrieden ", int(Game.happiness)); h.fast.set_wild(false); sim(20); h.fast.set_wild(true); sim(30)
+	var bad := 0
+	for g: Guest in pk.crowd.list: if not g.pos.is_finite() or g.pos.y > 60.0 or g.pos.y < -8.0: bad += 1
+	print("Gäste an unmöglicher Stelle: ", bad)
+	var c: Coaster = null
+	for b in pk.buildings: if b is Coaster: c = b
+	if c: print("Bahn ", c.id, " ", int(c.track.max_v * 3.6), " km/h")
+	var a: Dictionary = JSON.parse_string(JSON.stringify(pk.to_dict())); var was: Array = show.call()
+	ParkMaker.clear(pk); pk.from_dict(a); print("geladen gleich: ", was.map(func(x): return x.slice(0, 4)) == show.call().map(func(x): return x.slice(0, 4)), " ", show.call()); sim(20)
+	Ride.wild = false
+	for b in pk.buildings: if b.id == "frog": (b as Ride).set_tall(1); main.rig.jump(b.position, 0.4, 0.4, 24.0); h.show_building(b); await shot("hp_karte", 6); h._ask_taller(b as Ride); await shot("hp_frage", 6); break
+	ParkMaker.clear(pk); var t: BuildTools = main.tools; h._close_day(); for q in h.get_children(): pass
+	var n := pk.place("coaster", Vector2i(18, 28), 0, true) as Coaster; t.edit_track(n); t.pen.level = 5; t.track_magic(); t.pen.mode = "draw"; h.track.refresh(); await get_tree().create_timer(0.6).timeout; await shot("hp_bau", 6)
+
+
+## free hochbau: nur das Baufenster mit den sechs Höhenstufen. hb_*
+func hochbau() -> void:
+	var h: Hud = main.hud; var pk: Park = main.park; Game.money = 90000000; Game.mode = "free"; var t: BuildTools = main.tools; h._close_day()
+	var n := pk.place("coaster", Vector2i(18, 28), 0, true) as Coaster; t.edit_track(n); t.pen.level = 5; h.track.refresh(); await get_tree().create_timer(0.8).timeout; await shot("hb_1", 6)
+	t.track_magic(); t.pen.mode = "draw"; h.track.refresh(); await get_tree().create_timer(0.8).timeout; await shot("hb_2", 6)
+
+
+## free tempourteil: Zauberstrecken in beiden Tempos. Das Urteil muss gleich bleiben, und nichts darf haken.
+func tempourteil() -> void:
+	var pk: Park = main.park; ParkMaker.clear(pk); pk.set_land(3); Game.money = 90000000
+	for id in ["coaster", "coaster", "river", "mono"]:
+		var c := pk.place(id, Vector2i(18, 28), 0, true) as Coaster; c.points = CoasterTrack.magic(c); var l: Array = []
+		for w in [false, true]:
+			Ride.wild = w; c.rebuild(); c._start(); c.state = Ride.RUN; c.run_t = 0.0; var t := 0.0
+			while not c._finished() and t < 300.0: var d := 0.02 * c.pace(); c.run_t += d; c._run(d); t += 0.02
+			var g := 0.0; for i in range(1, c.track.up.size() - 1): g = maxf(g, rad_to_deg(c.track.up[i].angle_to(c.track.up[i - 1])))
+			l.push_back([int(c.track.fun), c.track.bad_count, int(c.track.max_v * 3.6), int(c.duration), snappedf(t, 1), snappedf(g, 1), c.track.drops])
+		print(id, " [Spaß, rot, km/h, Dauer, gefahren, Grad je Schritt, Abfahrten] ", l); pk.remove(c, false)
+	Ride.wild = false
