@@ -5365,3 +5365,15 @@ func mitrasen() -> void:
 		if made.has("oben") and not made.has("fall") and b.track.pos[i].y < 22.0: made.fall = 1; await shot("mr_fall", 2)
 		if not made.has("loop") and b.track.in_loop[i] == 1 and b.track.up[i].y < -0.3: made.loop = 1; await shot("mr_loop", 2)
 	print("Fahrt ", snappedf(t, 1), " s, Bildwinkel bis ", snappedf(wide, 0.1), ", stärkste Drehung je Bild ", snappedf(turn, 0.1), " Grad, Kamera vom Sitz weg bis ", snappedf(far, 0.1), " m")
+
+
+## free hochcode: Parkcode mit hohen Türmen und Himmelsbahn hin und zurück, und Übelkeit und Verschleiß in beiden Tempos
+func hochcode() -> void:
+	var pk: Park = main.park; Game.money = 90000000; ParkMaker.clear(pk); pk.set_land(3); road(1, 30, 38, 30)
+	for e in [["ferris", 4], ["frog", 14], ["giraffe", 24]]: var r := pk.place(e[0], Vector2i(e[1], 24), 0, true) as Ride; if r: r.set_tall(3)
+	var b: Coaster = pk.place("coaster", Vector2i(18, 32), 0, true)
+	b.points = [[12, 14, -5], [20, 42, -16], [6, 22, -30], [-12, 2, -28], [-22, 25, -14]].map(func(q): return {"p": Park.clamp_pos(b.position + Vector3(q[0], q[1], q[2])), "loop": false}); b.rebuild(); b.finished_track = true
+	var show := func() -> Array: return pk.buildings.filter(func(x): return x is Ride).map(func(r): return [r.id, r.tall, snappedf(r.def.h, 0.1)] + ([int(r.track.max_h)] if r is Coaster else []))
+	var was: Array = show.call(); var code := Share.from_save(JSON.parse_string(JSON.stringify({"park": pk.to_dict(), "isle": Game.isle, "mode": "free", "game": Game.to_dict()})))
+	print("Code ", code.length(), " ", was); var d := Share.read(code); print("gelesen ", not d.is_empty()); ParkMaker.clear(pk)
+	if not d.is_empty(): Share.build(pk, d); print("gebaut ", show.call())
