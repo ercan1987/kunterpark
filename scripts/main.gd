@@ -20,6 +20,7 @@ func _ready() -> void:
 	next = {}
 	if _first:
 		Look.start()
+		Pc.start()
 	Look.settle()
 	var d := {}
 	var gift := {}
@@ -298,6 +299,8 @@ func _process(dt: float) -> void:
 
 
 func _notification(what: int) -> void:
+	if what in [NOTIFICATION_APPLICATION_FOCUS_OUT, NOTIFICATION_APPLICATION_FOCUS_IN]:
+		Pc.rest(what == NOTIFICATION_APPLICATION_FOCUS_OUT)
 	if what == NOTIFICATION_WM_CLOSE_REQUEST or what == NOTIFICATION_APPLICATION_FOCUS_OUT:
 		if _playing and tools.tool != BuildTools.TRACK:
 			Game.save_game()
@@ -430,6 +433,10 @@ func _squeeze(id: String) -> bool:
 
 ## Schon der erste Fingertipp auf einen Knopf zählt, damit später die Knöpfe für Finger da sind.
 func _input(e: InputEvent) -> void:
+	if Pc.wants_full(e):
+		hud.full_screen()
+		get_viewport().set_input_as_handled()
+		return
 	if e is InputEventScreenTouch and (not Game.touch or not e.pressed and get_window().content_scale_size.x == 1280):
 		Game.touch = true
 		if not e.pressed:

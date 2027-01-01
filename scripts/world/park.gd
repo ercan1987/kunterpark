@@ -984,6 +984,8 @@ func _light_map() -> void:
 					var f := maxf(0.0, 1.0 - m.distance_to(Vector2(x, y)) / r)
 					_glow[ix(c)] = minf(1.0, _glow[ix(c)] + f * f * 1.2)
 	_paint_map()
+	if world.fine:
+		world.fine.gather(self)
 
 
 ## Nach dem Wechsel zwischen Cartoon und klassischem Look: Bäume gibt es in zwei Fassungen.

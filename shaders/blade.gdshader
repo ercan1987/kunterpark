@@ -38,12 +38,12 @@ void vertex() {
 }
 void fragment() {
 	NORMAL = normalize((VIEW_MATRIX * vec4(0.0, 1.0, 0.0, 0.0)).xyz);
-	vec3 a = pow(tint, vec3(2.2)) * mix(0.72, 1.18, tip);
+	vec3 a = pow(max(tint, 0.0), vec3(2.2)) * mix(0.72, 1.18, clamp(tip, 0.0, 1.0));
 	float sunny = cloud_sun(root, gtime);
 	ALBEDO = a * sunny;
 	ROUGHNESS = 0.7;
 	SPECULAR = 0.05;
-	EMISSION = a * around(vec3(0.0, 1.0, 0.0), night) * AMB * mix(1.0, 0.92, night) * mix(1.0, sunny, 0.4);
+	SKYLIGHT(a, around(vec3(0.0, 1.0, 0.0), night) * AMB * mix(1.0, 0.92, night) * mix(1.0, sunny, 0.4));
 	BACKLIGHT = a * tip * 0.6;
 }
 

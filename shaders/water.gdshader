@@ -110,7 +110,7 @@ void fragment() {
 	vec3 r_ = reflect(view_, nw);
 	r_.y = abs(r_.y);
 	ALBEDO = a_ * 0.72;
-	EMISSION = a_ * around(vec3(0.0, 1.0, 0.0), night) * 0.62 * mix(1.0, 0.92, night);
+	SKYLIGHT(a_, around(vec3(0.0, 1.0, 0.0), night) * 0.62 * mix(1.0, 0.92, night));
 	EMISSION += mirror(r_, 0.25, night) * fres * (1.0 - still) * 0.85;
 	ROUGHNESS = mix(0.16, 1.0, still);
 	SPECULAR = 0.75 * (1.0 - still);

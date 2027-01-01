@@ -62,6 +62,11 @@ static func save_file(name: String, text: String) -> bool:
 	if on():
 		JavaScriptBridge.get_interface("KP").save(name, text)
 		return true
+	if Pc.file(true, name, func(path: String) -> void:
+			var o := FileAccess.open(path, FileAccess.WRITE)
+			if o:
+				o.store_string(text)):
+		return true
 	var f := FileAccess.open("user://" + name, FileAccess.WRITE)
 	if f:
 		f.store_string(text)
@@ -71,7 +76,7 @@ static func save_file(name: String, text: String) -> bool:
 static func open_file(hud: Hud, done: Callable) -> void:
 	if on():
 		JavaScriptBridge.get_interface("KP").open(_wait(done))
-	else:
+	elif not Pc.file(false, "", func(path: String) -> void: done.call(FileAccess.get_file_as_string(path))):
 		ask(hud, "Sicherung hier einfügen", "", done, true)
 
 
@@ -109,7 +114,7 @@ static func take_hash() -> String:
 
 ## Schaut gerade jemand auf dieses Fenster? Verdeckte Fenster laufen gebremst.
 static func watched() -> bool:
-	return not on() or bool(JavaScriptBridge.eval("!document.hidden && document.hasFocus()", true))
+	return DisplayServer.window_is_focused() if not on() else bool(JavaScriptBridge.eval("!document.hidden && document.hasFocus()", true))
 
 
 ## Bittet den Browser, den Spielstand nicht von selbst zu löschen.

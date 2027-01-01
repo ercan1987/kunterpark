@@ -581,9 +581,12 @@ void fragment() {
 	float sunny = biome == 5 ? 1.0 : cloud_sun(p, gtime);
 	ALBEDO = a * sunny;
 	// warmer Lichtschein von Laternen, Buden und Bahnen
+#ifdef FINE
+	pl.g *= 0.25;      // auf dem PC leuchten die Laternen wirklich (Fine)
+#endif
 	EMISSION = a * vec3(1.0, 0.72, 0.42) * pl.g * night * 2.4 + pow(neon, vec3(2.2)) * (0.35 + night);
 	vec3 up_ = normalize((INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz);
-	EMISSION += a * around(up_, night) * AMB * mix(1.0, 0.92, night) * mix(1.0, sunny, 0.4);
+	SKYLIGHT(a, around(up_, night) * AMB * mix(1.0, 0.92, night) * mix(1.0, sunny, 0.4));
 	// Steine sind leicht poliert, der Himmel liegt als Schimmer darauf
 	float nv = clamp(dot(NORMAL, VIEW), 0.0, 1.0);
 	float gloss = paved * smoothstep(0.35, 0.9, bump) * (0.5 + 0.5 * hh_) + road_ * 0.15;

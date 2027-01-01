@@ -22,8 +22,9 @@ func _initialize() -> void:
 				out.push_back(f)
 		var s := FileAccess.get_file_as_string("res://export_presets.cfg").split("\n")
 		for i in s.size():
-			if s[i].begins_with("exclude_filter="):
+			if s[i].begins_with("exclude_filter="):        # nur das erste, der Browser. Windows und Mac bringen alles mit
 				s[i] = "exclude_filter=\"%s\"" % ",".join(out)
+				break
 		FileAccess.open("res://export_presets.cfg", FileAccess.WRITE).store_string("\n".join(s))
 	else:
 		for land: String in all:

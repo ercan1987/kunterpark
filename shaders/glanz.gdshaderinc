@@ -1,4 +1,13 @@
 // Runde „Remake“, Fassung kunterbunt: gemalte Cartoon-Muster stehen im Vordergrund (tools/bunt.py), Licht und Glanz halten sich zurück.
+// Auf dem PC (Forward+) ist das Himmelslicht echtes Umgebungslicht: Ecken werden von selbst dunkler, Farben strahlen auf Nachbarn ab.
+// Im Browser wird es aufgemalt. farbe ist die Oberfläche, licht das Himmelslicht.
+#if CURRENT_RENDERER == RENDERER_COMPATIBILITY
+#define SKYLIGHT(farbe, licht) EMISSION += (farbe) * (licht)
+#else
+#define FINE
+global uniform float himmel;      // wie viel Himmelslicht gegen die Sonne, setzt Fine.mood()
+#define SKYLIGHT(farbe, licht) IRRADIANCE = vec4((farbe) * (licht) * himmel / max(ALBEDO, vec3(0.0005)), 1.0)
+#endif
 global uniform vec4 sky_top : source_color;
 global uniform vec4 sky_low : source_color;
 global uniform sampler2DArray bunt : repeat_enable, filter_linear_mipmap;     // r gemalte Schattierung, g Motiv in Zweitfarbe, b Zufall je Brett oder Stein
@@ -35,7 +44,9 @@ vec3 dent(vec3 n, vec3 pos, float h) {
 	vec3 r2 = cross(n, px);
 	float det = dot(px, r1);
 	vec3 g = sign(det) * (dFdx(h) * r1 + dFdy(h) * r2);
-	return normalize(abs(det) * n - g);
+	vec3 r = abs(det) * n - g;
+	float l = dot(r, r);
+	return l > 1e-20 && l < 1e20 ? r * inversesqrt(l) : n;      // winzige Dreiecke haben keine Richtung
 }
 
 // Muster im Raum des Modells, von der Seite aufgelegt, auf die die Fläche schaut. Auf Dächern läuft es den Hang hinunter.

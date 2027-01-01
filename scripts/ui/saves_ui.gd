@@ -59,6 +59,8 @@ func menu(bs: VBoxContainer) -> void:
 	bs.add_child(r)
 	r.add_child(UiKit.button("Meine Parks", "home", UiKit.PAPER, open_list, Vector2(215, 56), 20))
 	r.add_child(UiKit.button("Freunde treffen", "globe", UiKit.PAPER, hud.meet.open, Vector2(215, 56), 20, "Andere Kinder treffen oder den Park von jemand anderem besuchen"))
+	if Pc.on():
+		bs.add_child(UiKit.button("Spiel beenden", "exit", UiKit.GREY, func() -> void: hud.get_tree().quit(), Vector2(440, 50), 19))
 	if Web.install_state() in ["ios", "install"]:
 		bs.add_child(UiKit.button("Auf den Startbildschirm", "star", UiKit.PAPER, open_install, Vector2(440, 52), 19))
 
