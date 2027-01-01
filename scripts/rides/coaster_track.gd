@@ -35,7 +35,10 @@ var spots: Array = []          ## Stellen zum Verbessern: [Index, "dull" | "roug
 var way := PackedVector3Array() ## nur Zusatzstrecke: ihre genaue Linie vom offenen Ende bis zum anderen
 var way_in := Vector3.RIGHT
 var way_out := Vector3.RIGHT
-var _low := {}                 ## Feld -> tiefste Stelle, siehe lowest()
+var _floor := {}               ## siehe floor_map()
+var _box := AABB()
+var vox := {}                  ## Würfel -> Stelle der Strecke, aus der letzten Prüfung
+var walls: Clearance
 var duration := 20.0
 var style := "coaster"         ## Schlüssel in Coaster.SKIN
 var kind := "coaster"          ## wie sie sich fährt: coaster, mono oder river
@@ -249,7 +252,7 @@ func _draw(k: Array[Vector3], d: Array[Vector3], is_loop: Array[bool], own: int,
 			var side := Vector3(-d0.y, 0, d0.x)
 			if side.dot(k[(i + 1) % n] - p0) < 0.0:
 				side = -side
-			p0 += side * 1.5
+			p0 += side * maxf(1.5, Clearance.shape(style)[0].abs().x * 2.0 + 0.9)          # Ein- und Ausfahrt des Loopings nebeneinander
 		var z := (i + 1) % n
 		var q := k[z]
 		if _firm(i, own, n, is_loop):                     # Bahnhof, Loopings und Anschlüsse: immer erst ein Stück geradeaus
@@ -619,58 +622,119 @@ func _bank(cnt: int, wild: bool) -> void:
 const CALM := 16.5            ## so schnell wird höchstens gerechnet, wo es um Bequemlichkeit geht: Gefahren wird im ruhigen Modus nie schneller
 const TWIST := 0.24           ## so weit darf sich das Gleis je Meter um sich selbst drehen (gut 13 Grad)
 
-## Prüft, ob etwas im Weg steht. Liefert die Zahl der Problemstellen.
+## Prüft, ob der Zug überall Platz hat: an Bauten, Wegen, anderen Bahnen und an sich selbst vorbei. Liefert die Zahl der Problemstellen.
 func check(park: Park, own: Building) -> int:
 	bad_count = 0
 	soft.clear()
-	var own_cells := {}
-	for c in own.cells():
-		own_cells[c] = true
+	vox = {}
+	var map := Clearance.of(park, own)
+	walls = map
 	var cnt := pos.size()
 	var station := int(_st / DS) + 1
+	var near := int((7.0 if extra else 4.0) / DS)          # so weit gehört die Strecke noch zum eigenen Gebäude
+	var far := int(6.5 / DS)                               # näher beieinander ist es dieselbe Kurve
+	var cut := Clearance.shape(style, 1.0 if draft else Clearance.V)
+	var step := 2 if draft else 1
 	for i in cnt:
 		bad[i] = 0
+	for i in range(0, cnt, step):
+		var p := pos[i]
+		var u := up[i]
+		var side := tan_[i].cross(u)
+		var b := false
+		var mine := i - station > near and cnt - i > near
+		for q in cut:
+			var w := p + side * q.x + u * q.y
+			var k := Clearance.cube(w)
+			var j: int = vox.get(k, -1)
+			if j >= 0 and i - j > far and cnt - i + j > far and not (in_loop[i] and in_loop[j]):
+				b = true
+				if not bad[j] and j > station:
+					bad[j] = 1
+					bad_count += 1
+			else:
+				vox[k] = i
+			if i <= station or b:
+				continue
+			if map.rails.has(k):
+				b = true
+				continue
+			var f := Clearance.field(w.x, w.z)
+			if map.hard[f] > w.y or mine and w.y < float(map.own.get(f, 0.0)):
+				b = true
+			elif map.soft.has(f):
+				for e: Array in map.soft[f]:
+					if float(e[1]) > w.y:
+						soft[e[0]] = true
 		if i <= station:
 			continue
-		var p := pos[i]
-		var c := Park.cell_of(p)
-		var b := false
-		if not Park.inside(c):
-			b = true
-		elif not own_cells.has(c):
-			var o := park.building_at(c)
-			if o != null and Park.gives_way(o):
-				if p.y - drop < float(o.def.h) + 0.7:
-					soft[o] = true
-			elif o != null:
-				b = p.y - drop < float(o.def.h) + 0.7
-			elif p.y - drop < CLEAR and park.is_path(c):
-				b = true
-			elif park.low.has(c) and park.low[c] != own and p.y - drop < CLEAR:
-				b = true
-		elif extra:                            # Zusatzstrecke: über die eigene Bahn hinweg, nur am Anschluss nicht
-			b = p.y - drop < own_top and (i - station) * DS > 7.0 and (cnt - i) * DS > 7.0
-		elif p.y - drop < 5.6 and i < cnt - 3:
-			b = c != Park.cell_of(pos[0]) and c != Park.cell_of(pos[station])
-		if not b and i % 2 == 0:                       # auch neben dem Wagen darf kein Ast hängen
-			var side := Vector3(tan_[i].z, 0, -tan_[i].x).normalized() * 0.85
-			for g: float in [-1.0, 1.0]:
-				var n := Park.cell_of(p + side * g)
-				if n != c and Park.inside(n) and not own_cells.has(n):
-					var o := park.building_at(n)
-					if o != null and Park.gives_way(o) and p.y - drop < float(o.def.h) + 0.4:
-						soft[o] = true
-		if b:
+		if not b:
+			var low := p - u * drop - Vector3.UP * 0.1
+			for g: float in [-cut[0].x, 0.0, cut[0].x]:
+				var c := Park.cell_of(p + side * g)
+				if not Park.inside(c) or low.y < CLEAR and park.is_path(c):
+					b = true
+		if b and not bad[i]:
 			bad[i] = 1
 			bad_count += 1
 	return bad_count
 
 
+## Trägt alle Würfel ein, durch die dieser Zug fährt.
+func fill(o: Dictionary) -> void:
+	var cut := Clearance.shape(style)
+	for i in pos.size():
+		var side := tan_[i].cross(up[i])
+		for q in cut:
+			o[Clearance.cube(pos[i] + side * q.x + up[i] * q.y)] = true
+
+
+func box() -> AABB:
+	if _box.size == Vector3.ZERO and not pos.is_empty():
+		_box = AABB(pos[0], Vector3.ZERO)
+		for p in pos:
+			_box = _box.expand(p)
+		_box = _box.grow(2.0)
+	return _box
+
+
+## Feld -> so tief reicht der Zug dort hinunter.
+func floor_map() -> Dictionary:
+	if _floor.is_empty():
+		var cut := Clearance.shape(style)
+		for i in pos.size():
+			var side := tan_[i].cross(up[i])
+			for q in cut:
+				var w := pos[i] + side * q.x + up[i] * q.y
+				var f := Clearance.field(w.x, w.z)
+				_floor[f] = minf(w.y, _floor.get(f, INF))
+	return _floor
+
+
+## Ist auf dieser Senkrechten vom Boden bis y Platz für eine Stütze? i: dort steht sie.
+func _free_post(x: float, z: float, y: float, i: int) -> bool:
+	if walls and (walls.hard[Clearance.field(x, z)] > 0.3 or walls.own.has(Clearance.field(x, z))):
+		return false
+	var h := 0.2
+	while h < y:
+		var k := Clearance.cube(Vector3(x, h, z))
+		if walls and walls.rails.has(k):
+			return false
+		var j: int = vox.get(k, -1)
+		if j >= 0 and absi(i - j) > 3:
+			return false
+		h += Clearance.V * 0.9
+	return true
+
+
 func low_cells() -> Dictionary:
 	var o := {}
-	for p in pos:
-		if p.y - drop < CLEAR:
-			o[Park.cell_of(p)] = true
+	var w: float = Clearance.shape(style)[0].x
+	for i in pos.size():
+		if pos[i].y - drop < CLEAR:
+			var side := tan_[i].cross(up[i])
+			for g: float in [w, 0.0, -w]:
+				o[Park.cell_of(pos[i] + side * g)] = true
 	return o
 
 
@@ -702,15 +766,6 @@ func speed_at(s: float) -> float:
 
 
 # --- Modell --------------------------------------------------------------------
-
-## So tief hängt die Strecke über diesem Feld. INF heißt: Hier ist keine.
-func lowest(c: Vector2i) -> float:
-	if _low.is_empty():
-		for p in pos:
-			var k := Park.cell_of(p)
-			_low[k] = minf(p.y - drop, _low.get(k, INF))
-	return _low.get(c, INF)
-
 
 func mesh() -> ArrayMesh:
 	var look: Dictionary = Coaster.skin_for(style).get("look", {})
@@ -887,12 +942,13 @@ func pillars(park: Park, own: Building) -> Array:
 			var c := Park.cell_of(p)
 			if not Park.inside(c) or park.is_path(c) or park.building_at(c) != null and not Park.gives_way(park.building_at(c)):
 				ok = false
-			else:
-				for j in cnt:
-					var q := pos[j]
-					if q.y < p.y - 0.8 and Vector2(q.x - p.x, q.z - p.z).length_squared() < 1.7:
-						ok = false
-						break
+			elif not arm:
+				# auf dem Weg nach unten darf keine Bahn im Weg sein, auch nicht für die gespreizten Beine des Holzgerüsts
+				var wide := 0.5 + p.y * 0.06 if step == 4 else 0.3
+				var flat := Vector3(tan_[i].z, 0, -tan_[i].x).normalized()
+				ok = _free_post(p.x, p.z, p.y - 1.0, i) and _free_post(p.x + flat.x * wide, p.z + flat.z * wide, p.y * 0.4 if step == 4 else p.y - 1.0, i) and _free_post(p.x - flat.x * wide, p.z - flat.z * wide, p.y * 0.4 if step == 4 else p.y - 1.0, i)
+				if ok and step == 4 and p.y > 4.0:
+					ok = _free_post(p.x + flat.x * 0.6, p.z + flat.z * 0.6, p.y - 1.2, i) and _free_post(p.x - flat.x * 0.6, p.z - flat.z * 0.6, p.y - 1.2, i)
 		if not ok:
 			i += 1
 			continue
@@ -900,11 +956,12 @@ func pillars(park: Park, own: Building) -> Array:
 		var turn := Basis(Vector3.UP, atan2(tan_[i].x, tan_[i].z))
 		var g := 0.0
 		if arm:                                # Galgen: Der Mast steht neben der Strecke, dort muss auch Platz sein
-			var side := Vector3(tan_[i].z, 0, -tan_[i].x).normalized() * 1.7
+			var reach := maxf(1.7, float(Bulk.car(style)[0]) + 0.5)          # weit genug, dass auch Flügel vorbeipassen
+			var side := Vector3(tan_[i].z, 0, -tan_[i].x).normalized() * reach
 			for f: float in [1.0, -1.0]:
 				var c2 := Park.cell_of(p + side * f)
-				if g == 0.0 and Park.inside(c2) and not park.is_path(c2) and (park.building_at(c2) == null or Park.gives_way(park.building_at(c2))):
-					g = f
+				if g == 0.0 and Park.inside(c2) and not park.is_path(c2) and (park.building_at(c2) == null or Park.gives_way(park.building_at(c2))) and _free_post((p + side * f).x, (p + side * f).z, p.y + 0.6, i):
+					g = f * reach / 1.7
 			if g == 0.0:
 				i += 1
 				continue
@@ -937,7 +994,7 @@ static func magic(coaster: Coaster) -> Array:
 		var sr := randf_range(0.75, 1.5) * lerpf(1.0, 0.35, tight * randf())
 		var sz := randf_range(0.7, 1.7) * lerpf(1.0, 0.8, tight)
 		var hs := [randf_range(6, 11), randf_range(3.5, 6), randf_range(6, 9), 1.4, randf_range(4, 7), randf_range(3, 5)]
-		var ps := [Vector3(5 + 5.5 * sr, 0, -5 * sz), Vector3(3 + 5 * sr, 0, -11.5 * sz), Vector3(1.5, 0, -14.5 * sz), Vector3(-1 - 4 * sl, 0, -11 * sz), Vector3(-5 - 5.5 * sl, 0, -11 * sz), Vector3(-6 - 5.5 * sl, 0, -4.5 * sz)]
+		var ps := [Vector3(5 + 5.5 * sr, 0, -5 * sz), Vector3(3 + 5 * sr, 0, -11.5 * sz), Vector3(1.5, 0, -14.5 * sz), Vector3(-4 - 4 * sl, 0, -13 * sz), Vector3(-7 - 5.5 * sl, 0, -9.5 * sz), Vector3(-6 - 5.5 * sl, 0, -4.5 * sz)]
 		if tries % 3 == 1:
 			ps.insert(3, Vector3(-1.5 * sl, 0, -7.5 * sz))
 			hs.insert(3, randf_range(3.2, 5.5))
@@ -951,6 +1008,8 @@ static func magic(coaster: Coaster) -> Array:
 			pts.push_back({"p": _clamp(p), "loop": hs[i] < 2.0 and coaster.can_loop() and coaster.floor_y() < 9.0})
 		pts.append_array(home.duplicate(true))
 		var score := _score(coaster, coaster.global_transform, pts)
+		if score > best_score and score > 0.0 and not _clean(coaster, pts):
+			score = -1.0
 		if score > best_score:
 			best_score = score
 			best = pts
@@ -970,7 +1029,7 @@ static func magic(coaster: Coaster) -> Array:
 				var pts := []
 				for e: Array in [[8.5, -1.0], [9.0, -8.0], [0.0, -10.5], [-9.0, -8.0], [-8.5, -1.0]]:
 					var p: Vector3 = xf * (Vector3(e[0] * side, 0, e[1]) * Vector3(w, 0, randf_range(0.7, 1.5)))
-					p.y = maxf(coaster.floor_y(), randf_range(4.5, 9.0))
+					p.y = maxf(coaster.floor_y(), randf_range(4.5, 9.0) + start * 1.5)
 					pts.push_back({"p": _clamp(p), "loop": false})
 				if side < 0.0:
 					pts.reverse()
@@ -999,6 +1058,17 @@ static func magic(coaster: Coaster) -> Array:
 		best = coaster.points
 		coaster.points = was
 		return best
+	var keep := coaster.points                 # jetzt ganz genau nachsehen
+	coaster.points = best
+	if not _clean(coaster, best) and not heal(coaster) and best.any(func(q: Dictionary) -> bool: return q.loop):
+		for q: Dictionary in coaster.points:       # zu eng für einen Looping
+			if q.loop:
+				q.loop = false
+				q.p.y += 2.0
+		heal(coaster)
+	best = coaster.points
+	coaster.points = keep
+	best_score = _score(coaster, coaster.global_transform, best)
 	# noch ein bisschen Feinschliff, aber absichtlich nur bis „Geht so“: Eine tolle Bahn baut man selbst
 	var want := randf_range(36.0, 47.0)
 	for tries in 110:
@@ -1016,10 +1086,15 @@ static func magic(coaster: Coaster) -> Array:
 		for q2: Dictionary in pts:
 			q2.p.y = maxf(q2.p.y, coaster.floor_y())
 		var score := _score(coaster, coaster.global_transform, pts)
-		if score > best_score:
+		if score > best_score and _clean(coaster, pts):
 			best_score = score
 			best = pts
 	return best
+
+
+## Genau geprüft nirgends im Weg?
+static func _clean(coaster: Coaster, pts: Array) -> bool:
+	return CoasterTrack.new(coaster.style()).build(coaster.global_transform, pts).check(coaster.park, coaster) == 0
 
 
 ## Räumt rote Stellen weg: hebt die Punkte daneben an, zur Not rückt sie auch zur Seite.
@@ -1035,6 +1110,9 @@ static func heal(coaster: Coaster) -> bool:
 		t.draft = true
 		t.build(xf, pts)
 		var n := t.check(coaster.park, coaster)
+		if n == 0:                         # grob geprüft ist frei, jetzt ganz genau
+			t.draft = false
+			n = t.check(coaster.park, coaster)
 		if n < best_n:
 			best_n = n
 			best = pts.duplicate(true)
@@ -1052,6 +1130,10 @@ static func heal(coaster: Coaster) -> bool:
 				continue
 			var q: Vector3 = pts[k].p
 			q.y += 0.75
+			for e: int in [k - 1, k + 1]:      # neben einem Looping hilft nur Abstand
+				if not pts[k].loop and e >= 0 and e < pts.size() and pts[e].loop:
+					var off: Vector3 = (q - pts[e].p) * Vector3(1, 0, 1)
+					q += off.normalized() * 1.2 - Vector3.UP * 0.75
 			if tries > 10:
 				q += Vector3(randf_range(-3, 3), randf_range(-1, 1.5), randf_range(-3, 3))
 			pts[k].p = _clamp(q)

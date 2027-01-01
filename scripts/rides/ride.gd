@@ -185,8 +185,8 @@ func ear() -> Vector3:
 	if Sfx.aboard == self:
 		return Sfx.listener
 	var q := to_local(Sfx.listener)
-	var w := float(def.w) * 0.35
-	var d := float(def.d) * 0.35
+	var w := float(def.w) * 0.8
+	var d := float(def.d) * 0.8
 	return to_global(Vector3(clampf(q.x, -w, w), clampf(q.y, 0.8, maxf(1.5, float(def.h) * 0.8)), clampf(q.z, -d, d)))
 
 

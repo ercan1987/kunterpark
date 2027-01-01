@@ -34,6 +34,7 @@ var _splash := 0.0
 var _falling := false              ## gerade geht es bergab
 var _drop := 0.0                   ## so tief ging es schon hinunter
 var _yelled := false               ## für diese Abfahrt wurde schon gejubelt
+var old_line := false             ## fährt noch die Linie von vor 2027, weil die neue nicht passt
 var _old := false                  ## Spielstand von vor der strengeren Bewertung
 
 
@@ -238,16 +239,48 @@ func _multi(mesh_name: String) -> MultiMeshInstance3D:
 	return mi
 
 
-## Rechnet die Strecke. Steht einer Bahn von früher mit der neuen, runderen Linie etwas im Weg, behält sie ihre alte.
 func _calc() -> void:
-	track = CoasterTrack.new(style()).build(global_transform, points)
+	track = CoasterTrack.new(style())
+	track.old_line = old_line and not editing
+	track.build(global_transform, points)
 	track.check(park, self)
-	if not editing and track.bad_count > 0 and points.size() > 2:
-		var t := CoasterTrack.new(style())
+
+
+## Nach dem Laden: Strecken aus der Zeit vor der genauen Prüfung fahren manchmal durch etwas hindurch. Sie heben sich von selbst darüber.
+func tidy() -> void:
+	if not finished_track or points.size() < 3 or track == null or track.bad_count == 0:
+		return
+	var was := points.duplicate(true)
+	seed(hash(points.size()) + int(track.length))            # bei allen Mitspielern gleich
+	var good := CoasterTrack.heal(self)
+	randomize()
+	if not good:
+		points = was
+		var t := CoasterTrack.new(style())                     # vielleicht passt noch die Linie von früher
 		t.old_line = true
-		t.build(global_transform, points)
-		if t.check(park, self) == 0:
-			track = t
+		old_line = t.build(global_transform, points).check(park, self) == 0
+	rebuild()
+	paid += rest_price()
+	park.update_low(self)
+
+
+## Nur die Stützen neu stellen. Sagt, ob etwas zu tun war.
+func stand_again() -> bool:
+	if track == null or editing or not finished_track or points.is_empty():
+		return false
+	track.check(park, self)
+	for i in track.bad.size():           # fertige Bahnen zeigen keine roten Stellen
+		track.bad[i] = 0
+	_stand_posts()
+	return true
+
+
+func _stand_posts() -> void:
+	if _pillar:
+		_stand()
+	else:
+		track.pillars(park, self)
+		_rail.mesh = track.mesh()
 
 
 ## Strecke neu berechnen, z. B. nach jedem gesetzten Punkt.
@@ -261,6 +294,8 @@ func rebuild() -> void:
 	_rail.global_transform = Transform3D.IDENTITY
 	if _pillar == null:                    # Stützen zeichnet TrackLook gleich mit
 		track.pillars(park, self)
+	if finished_track and not editing:
+		track.bad.fill(0)                  # fertige Bahnen zeigen keine roten Stellen
 	_rail.mesh = track.mesh()
 	if _pillar:
 		_stand()

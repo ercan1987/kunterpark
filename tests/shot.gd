@@ -5400,3 +5400,176 @@ func fahrklang() -> void:
 			out.push_back("%.2f/%.2f" % [sum / maxi(1, n), top]); if sum / maxi(1, n) < 0.05: silent.push_back([id, view[0]])
 		print(id.rpad(12), " ", " ".join(out), "  ", RideSounds.hum(id, r.def.group, r.kind_of_sound()).map(func(e): return e[0])); r.state = Ride.LOAD; pk.remove(r, false); await get_tree().process_frame
 	print("zu leise: ", silent)
+
+
+## Umriss aller Netze unter n in Weltmaß, ohne Teilchen
+func _box_of(n: Node, skip: Array = []) -> AABB:
+	var o := AABB(); var first := true
+	var l: Array = [n]
+	while not l.is_empty():
+		var x: Node = l.pop_back()
+		if x in skip or x is Node3D and not (x as Node3D).visible: continue
+		l.append_array(x.get_children())
+		if x is MeshInstance3D and (x as MeshInstance3D).mesh:
+			var b: AABB = (x as MeshInstance3D).global_transform * (x as MeshInstance3D).mesh.get_aabb(); o = b if first else o.merge(b); first = false
+	return o
+
+
+## free freiraum: Ragen Bauten über ihre angegebene Höhe oder Grundfläche hinaus (auch in Bewegung)? Und wie groß sind die Wagen?
+func freiraum() -> void:
+	var pk: Park = main.park; Game.money = 90000000; ParkMaker.clear(pk); pk.set_land(4); main.set_process(false); Game.set_process(false)
+	for st in ["coaster", "mono", "river"] + CoasterTypes.T.keys():
+		var c: Coaster = null
+		for id in Catalog.ITEMS: if Catalog.item(id).get("style", "") == st: c = pk.place(id, Vector2i(18, 22), 0, true) as Coaster
+		if c == null: continue
+		var w := 0.0; var top := 0.0; var low := 0.0; var ln := 0.0
+		for i in c._train.size():
+			c._train[i].global_transform = Transform3D.IDENTITY; var b := _box_of(c._train[i]); w = maxf(w, maxf(b.end.x, -b.position.x)); top = maxf(top, b.end.y); low = minf(low, b.position.y); ln = maxf(ln, maxf(b.end.z, -b.position.z))
+		var seat := 0.0; for s in c.seats: seat = maxf(seat, s.global_position.y)
+		print("WAGEN ", st.rpad(12), " halb ", snappedf(w, 0.01), " oben ", snappedf(top, 0.01), " Sitz ", snappedf(seat, 0.01), " unten ", snappedf(low, 0.01), " lang ", snappedf(ln, 0.01), " drop ", CoasterTrack.new(st).drop, " Bahnhof ", snappedf(_box_of(c, c._train + [c._rail]).end.y, 0.1), "/", c.def.h); pk.remove(c, false)
+	for id: String in Catalog.ITEMS:
+		var d := Catalog.item(id); if d.has("style") or not d.has("w"): continue
+		if pk.can_place(id, Vector2i(18, 22), 0) != "" and d.get("cat", "") != "ride" : continue
+		var b := pk.place(id, Vector2i(18, 22), 0, true); if b == null: continue
+		for lev in ([1, 3] if b is Ride else [1]):
+			if b is Ride: (b as Ride).set_level(lev)
+			var o := _box_of(b)
+			if b is Ride: 
+				var r := b as Ride; r._start(); r.state = Ride.RUN; r.run_t = 0.0; var n := 0
+				while not r._finished() and n < 400: r.run_t += 0.1; r._run(0.1); n += 1; o = o.merge(_box_of(b)) if n % 3 == 0 else o
+				r.state = Ride.LOAD
+			var hx := float(b.size.x) * 0.5; var hz := float(b.size.y) * 0.5; var over := maxf(maxf(o.end.x - b.position.x - hx, b.position.x - o.position.x - hx), maxf(o.end.z - b.position.z - hz, b.position.z - o.position.z - hz))
+			if o.end.y > float(b.def.h) + 0.35 or over > 0.45: print("RAGT ", id, " Stufe ", lev, " hoch ", snappedf(o.end.y, 0.1), " statt ", b.def.h, " seitlich +", snappedf(over, 0.1))
+		pk.remove(b, false)
+
+
+var _pts := {}
+func _points_of(m: Mesh) -> PackedVector3Array:
+	if _pts.has(m): return _pts[m]
+	var got := {}; var f := m.get_faces()
+	for i in range(0, f.size(), 3):
+		var a := f[i]; var b := f[i + 1]; var c := f[i + 2]; var n := clampi(ceili(maxf(a.distance_to(b), maxf(b.distance_to(c), c.distance_to(a))) / 0.45), 1, 60)
+		for u in n + 1: for v in n + 1 - u:
+			var p := a + (b - a) * u / n + (c - a) * v / n; var k := Vector3i((p / 0.35).round())
+			if not got.has(k) or got[k].y < p.y: got[k] = p
+	_pts[m] = PackedVector3Array(got.values()); return _pts[m]
+
+
+## free umrisse: misst, wie hoch jeder Bau auf jedem Quadratmeter ragt, und schreibt assets/umrisse.res
+func umrisse() -> void:
+	var pk: Park = main.park; Game.money = 90000000; ParkMaker.clear(pk); pk.set_land(4); main.set_process(false); Game.set_process(false); main.rig.set_process(false)
+	var out := Bulk.new(); var o0 := Vector2i(18, 22)
+	for id: String in Catalog.ITEMS:
+		var d := Catalog.item(id); if not d.has("w"): continue
+		var b := pk.place(id, o0, 0, true); if b == null or not is_instance_valid(b): print("fehlt ", id); continue
+		var talls := 3 if Tall.fits(id) else 1; await get_tree().process_frame
+		for tl in range(1, talls + 1):
+			if tl > 1: (b as Ride).set_tall(tl)
+			var h := {}; var skip: Array = []
+			if b is Coaster: skip = (b as Coaster)._train + [(b as Coaster)._rail]
+			for lev in ([1, 2, 3] if b is Ride else [1]):
+				if b is Ride and lev > 1: (b as Ride).set_level(lev)
+				var old := {}; var r := b as Ride; var n := 0
+				if r and not b is Coaster: r._start(); r.state = Ride.RUN; r.run_t = 0.0
+				while true:
+					var l: Array = [b]
+					while not l.is_empty():
+						var x: Node = l.pop_back()
+						if x in skip or x is Node3D and not (x as Node3D).visible: continue
+						l.append_array(x.get_children())
+						if x is MeshInstance3D and (x as MeshInstance3D).mesh:
+							var t: Transform3D = (x as MeshInstance3D).global_transform
+							if old.get(x) == t: continue
+							old[x] = t
+							for p in _points_of((x as MeshInstance3D).mesh):
+								var q: Vector3 = t * p - b.position; var k := Vector2i(floori(q.x), floori(q.z)); if q.y > h.get(k, 0.25): h[k] = q.y
+					n += 1
+					if r == null or b is Coaster or r._finished() or n > 260: break
+					var dt := r.duration / 130.0 if lev == 1 else r.duration / 60.0; r.run_t += dt; r._run(dt)
+				if r: r.state = Ride.LOAD
+			if h.is_empty() and ResourceLoader.exists("res://assets/meshes/deco_%s.res" % id):      # Deko wird gesammelt gezeichnet
+				for p in _points_of(Catalog.mesh("deco_" + id)): var k := Vector2i(floori(p.x), floori(p.z)); if p.y > h.get(k, 0.25): h[k] = p.y
+			if b is Ride: (b as Ride).set_level(1)
+			var ex := 1; var ez := 1
+			for k: Vector2i in h: ex = maxi(ex, maxi(k.x + 1, -k.x)); ez = maxi(ez, maxi(k.y + 1, -k.y))
+			ex = mini(ex, 14); ez = mini(ez, 14); var by := PackedByteArray(); by.resize(ex * ez * 4); var top := 0.0
+			for k: Vector2i in h: if absi(k.x) <= ex and absi(k.y) <= ez and k.x < ex and k.y < ez: by[(k.y + ez) * ex * 2 + k.x + ex] = clampi(ceili(h[k] * 5.0), 1, 255); top = maxf(top, h[k])
+			out.w[id if talls == 1 else "%s/%d" % [id, tl]] = [ex * 2, ez * 2, by]
+			print("UMRISS ", id, " ", tl, " ", ex * 2, "x", ez * 2, " Grund ", b.size * 2, " hoch ", snappedf(top, 0.1), " statt ", b.def.h)
+		pk.remove(b, false)
+	# Wagen: [halbe Breite, unten, oben], gemessen von der Schiene. Oben zählt auch, wer drinsitzt und die Arme hebt, und die Kamera beim Mitfahren
+	for id: String in Catalog.ITEMS:
+		var d := Catalog.item(id); var st: String = d.get("style", "ext_" + id)
+		if out.cars.has(st) or not d.has("style") and not TrackExtra.fits(id): continue
+		var r := pk.place(id, o0, 0, true) as Ride; await get_tree().process_frame; var l: Array = (r as Coaster)._train if r is Coaster else (r as PathRide)._cars
+		var wide := 0.0; var low := -0.5; var hi := 0.0
+		for c: Node3D in l:
+			c.global_transform = Transform3D.IDENTITY; var q := _box_of(c); wide = maxf(wide, maxf(q.end.x, -q.position.x)); hi = maxf(hi, q.end.y); low = minf(low, q.position.y)
+		for x in r.seats: hi = maxf(hi, x.global_position.y + 1.45)
+		if CoasterTrack.new(st).drop == 0.0: hi = maxf(hi, r.cam_off.y + 0.3)
+		else: hi = 0.6; wide += 0.3
+		for e: Array in Coaster.skin_for(st).get("look", {}).get("rib", []): for q: Array in e[3]: wide = maxf(wide, absf(q[0])); low = minf(low, q[1])
+		out.cars[st] = [minf(wide, 1.7), low, hi]; print("WAGEN ", st, " ", out.cars[st]); pk.remove(r, false)
+	print("gespeichert ", ResourceSaver.save(out, "res://assets/umrisse.res", ResourceSaver.FLAG_COMPRESS), " ", out.w.size())
+
+
+## free durchfahrt [Zahl]: Fertige Parks samt Achterbahnen abfahren und mit Strahlen durch den Zug messen, ob dort irgendein Netz im Weg ist. Env LAND, BILD
+func durchfahrt() -> void:
+	var pk: Park = main.park; var a := OS.get_cmdline_user_args(); Game.money = 90000000; main.hud.root.visible = false; var all := 0; var bad := 0; main.set_process(false)
+	for k in range(int(a[3]) if a.size() > 3 else 0, int(a[2]) if a.size() > 2 else 2):
+		ParkMaker.clear(pk); ParkMaker.new(pk).make({"isle": Game.isle, "size": 3, "seed": 1003 + k * 7})
+		# dazu zwei eigene Bahnen mit dem Zauberstab, kreuz und quer, und ein paar hoch gebaute Türme
+		for b in pk.buildings: if b is Ride and Tall.fits(b.id) and Tall.blocked(b, 2) == "": (b as Ride).set_tall(2)
+		for b in pk.buildings: if b is Ride and not b is Coaster: (b as Ride).set_level(3)
+		for n in 2: spot("coaster" if n == 0 else "holzwurm")
+		for b in pk.buildings: if b is Coaster and not (b as Coaster).finished_track: var c := b as Coaster; c.points = CoasterTrack.magic(c); c.rebuild(); c.finished_track = c.track.bad_count == 0; print("   neu ", b.id, " rot ", c.track.bad_count); pk.update_low(c)
+		for i in 30: await get_tree().process_frame
+		var boxes := []; var l: Array = [pk]
+		while not l.is_empty():
+			var x: Node = l.pop_back()
+			if x is Node3D and not (x as Node3D).visible or x is Crowd: continue
+			l.append_array(x.get_children())
+			if x is MeshInstance3D and (x as MeshInstance3D).mesh: boxes.push_back([(x as MeshInstance3D).global_transform * (x as MeshInstance3D).mesh.get_aabb(), (x as MeshInstance3D).global_transform, (x as MeshInstance3D).mesh, x])
+			elif x is MultiMeshInstance3D and (x as MultiMeshInstance3D).multimesh and (x as MultiMeshInstance3D).multimesh.mesh:
+				var mm := (x as MultiMeshInstance3D).multimesh
+				for i in (mm.instance_count if mm.visible_instance_count < 0 else mm.visible_instance_count): var t: Transform3D = (x as MultiMeshInstance3D).global_transform * mm.get_instance_transform(i); boxes.push_back([t * mm.mesh.get_aabb(), t, mm.mesh, x])
+		var tri := {}
+		for c: Coaster in pk.tracks():
+			if not c.finished_track: continue
+			var t := c.track; var car := Bulk.car(c.style()); var hits := {}; var cnt := t.pos.size(); var own := []; var w: float = float(car[0]) * 0.85
+			for n in c._train: own.append_array(n.find_children("*", "MeshInstance3D", true, false))
+			var st := t.station() + 9
+			var near: Array = boxes.filter(func(e): return e[0].intersects(t.box().grow(1.0)) and not e[3] in own)
+			for i in range(st, cnt - 10):
+				var side := t.tan_[i].cross(t.up[i]); var j := (i + 1) % cnt; var s2 := t.tan_[j].cross(t.up[j]); var lo: float = float(car[1]) + 0.55 if t.drop > 0.0 else 0.35; var hi: float = float(car[2]) - (0.9 if t.drop > 0.0 else 0.1)
+				var segs := []
+				for g: float in [-w, 0.0, w]: for h: float in [lo, (lo + hi) * 0.5, hi]: segs.push_back([t.pos[i] + side * g + t.up[i] * h, t.pos[j] + s2 * g + t.up[j] * h])
+				segs.push_back([t.pos[i] + side * -w + t.up[i] * lo, t.pos[i] + side * w + t.up[i] * hi]); segs.push_back([t.pos[i] + side * w + t.up[i] * lo, t.pos[i] + side * -w + t.up[i] * hi])
+				var bb := AABB(segs[0][0], Vector3.ZERO); for e in segs: bb = bb.expand(e[0]).expand(e[1])
+				for e in near:
+					if not (e[0] as AABB).intersects(bb): continue
+					if not tri.has(e[2]): tri[e[2]] = (e[2] as Mesh).generate_triangle_mesh()
+					if tri[e[2]] == null: continue
+					var inv: Transform3D = (e[1] as Transform3D).affine_inverse()
+					for sg in segs:
+						if not (tri[e[2]] as TriangleMesh).intersect_segment(inv * (sg[0] as Vector3), inv * (sg[1] as Vector3)).is_empty():
+							var who: Node = e[3]; while who and not who is Building and who.get_parent() != pk: who = who.get_parent()
+							var nm := str((who as Building).id) + ("*" if who == c else "") + " " + str(e[3].name) if who is Building else str(who.name if who else "?") + ":" + (e[2] as Mesh).resource_path.get_file()
+							if not hits.has(nm): hits[nm] = []
+							hits[nm].push_back(i); break
+			all += 1; if not hits.is_empty(): bad += 1
+			print("PARK ", k, " ", c.id, " ", "Anbau" if c is TrackExtra else "", " rot ", t.bad_count, " Länge ", int(t.length), " Treffer ", hits.keys().map(func(q): return "%s ×%d (%d)" % [q, hits[q].size(), hits[q][0]]))
+			if not hits.is_empty() and OS.get_environment("BILD") != "" and DisplayServer.get_name() != "headless":
+				var i0: int = hits.values()[0][0]; main.rig.set_process(false); var cam: Camera3D = main.rig.cam; cam.fov = 60; cam.global_position = t.pos[i0] - t.tan_[i0] * 5.0 + Vector3(0, 2.5, 0) + t.tan_[i0].cross(Vector3.UP) * 2.0; cam.look_at(t.pos[i0] + Vector3.UP); await shot("df_%d_%s" % [k, c.id], 4)
+	print("Bahnen ", all, " mit Treffern ", bad)
+
+
+## free zauberrot: Woran scheitern Zauberentwürfe auf leerer Wiese?
+func zauberrot() -> void:
+	var pk: Park = main.park; Game.money = 90000000; ParkMaker.clear(pk); pk.set_land(3); seed(4)
+	for id in ["coaster", "skorpion", "pegasus", "schwalbe"]:
+		var b: Coaster = pk.place(id, Vector2i(18, 20), 0, true); var n := 0; var funs := []; var why := {}; var t0 := Time.get_ticks_msec(); var kink := 0
+		for k in 6:
+			b.points = CoasterTrack.magic(b); b.rebuild(); funs.push_back(int(b.fun)); if b.track.bad_count > 0: n += 1
+			for i in b.track.pos.size(): if b.track.bad[i]: var s := "loop" if b.track.in_loop[i] else "seg%d/%d" % [b.track.seg[i], b.points.size()]; why[s] = why.get(s, 0) + 1
+		print(id, " rot bei ", n, "/6 ", why, " ms je ", (Time.get_ticks_msec() - t0) / 6, " Spaß ", funs, " Loopings ", b.track.loops); pk.remove(b, false)

@@ -88,6 +88,11 @@ func rebuild() -> void:
 	ride.open_back(points.size() > 0)
 
 
+func _stand_posts() -> void:
+	track.pillars(park, self)
+	_rail.mesh = bent()
+
+
 func show_rail(on: bool) -> void:
 	_rail.visible = on
 
