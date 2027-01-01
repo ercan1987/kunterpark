@@ -61,7 +61,7 @@ func _height(t: float) -> float:
 func _run(dt: float) -> void:
 	pw = _ease(2.0)
 	var h := _height(run_t)
-	var y := lerpf(LOW, TOP, h)
+	var y := lerpf(LOW, TOP + high, h)
 	arms_up = y < _car.position.y - 0.02 and h > 0.2
 	_car.position.y = lerpf(_car.position.y, y, minf(1.0, dt * 8.0))
 	_car.rotation.y += dt * _by(0.16, 0.20, 0.24) * pw
@@ -83,3 +83,7 @@ func _idle(dt: float) -> void:
 	_lid(smoothstep(0.0, 1.0, _hello))
 	_head.rotation.y = lerpf(_head.rotation.y, sin(Game.gtime * 0.5) * 0.25, minf(1.0, dt * 2.0))
 	_head.rotation.x = lerpf(_head.rotation.x, 0.0, minf(1.0, dt * 2.0))
+
+
+func _grown() -> void:
+	_head.position.y = 5.35 + high

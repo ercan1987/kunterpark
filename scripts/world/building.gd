@@ -243,6 +243,7 @@ func _build_cordon(kind: String) -> void:
 func part(mesh_name: String, parent: Node3D = null) -> MeshInstance3D:
 	var m := MeshInstance3D.new()
 	m.mesh = Catalog.mesh(mesh_name)
+	m.set_meta("part", mesh_name)
 	m.material_override = mat
 	if parent:
 		# bewegte Kleinteile: ohne „Schöne Grafik“ kein eigener Schatten

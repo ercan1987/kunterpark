@@ -28,6 +28,8 @@ var player_seat := -1              ## Sitz, auf dem der Spieler mitfährt
 var fun := 50.0
 var thrill := 0.5
 var duration := 15.0
+var tall := 1                     ## 1 bis 3: so hoch ist sie gebaut, siehe Tall
+var high := 0.0                   ## um so viele Meter höher als normal
 var _cool := 0.0
 var _clocks: Array[float] = []    ## Uhren für die eigenen Geräusche, siehe RideSounds
 var _first := 0.0
@@ -266,6 +268,47 @@ func _by(normal: float, super_: float, mega: float) -> float:
 func _refit() -> void:
 	duration = def.run
 	_upgrade_parts()
+	if high > 0.0:
+		_tower()
+
+
+## Höher bauen. Die Werte stehen danach in def, damit alle, die nach der Höhe fragen, die richtige sehen.
+func set_tall(n: int) -> void:
+	n = clampi(n, 1, 3)
+	if not Tall.fits(id) or n == tall:
+		return
+	clear_out()
+	tall = n
+	high = float(Tall.T[id].step) * (n - 1)
+	var base: Dictionary = Catalog.item(id)
+	def = base.duplicate()
+	def.h = float(base.h) + high * (1.0 if id != "ferris" else 2.1)
+	def.run = float(base.run) * (1.0 + 0.35 * (n - 1))
+	def.fun = float(base.fun) * (1.0 + 0.24 * (n - 1))
+	def.thrill = minf(1.0, float(base.thrill) + 0.13 * (n - 1))
+	fun = def.fun
+	thrill = def.thrill
+	for c: Vector2i in park.low.keys():
+		if is_same(park.low[c], self):
+			park.low.erase(c)
+	for c in Tall.wheel_cells(self, n):
+		park.low[c] = self
+	_grown()
+	set_level(level)
+
+
+## Unterklassen rücken hier Kopf, Hut oder Rad an die neue Höhe.
+func _grown() -> void:
+	pass
+
+
+func _tower() -> void:
+	var t: Dictionary = Tall.T[id]
+	for q: MeshInstance3D in find_children("*", "MeshInstance3D", true, false):
+		if str(q.get_meta("part", "")).get_slice("__", 0) == t.mesh or q.get_parent() == self and q in _dress and "grow_" in q.mesh.resource_path and q.mesh.get_aabb().end.y > float(t.to) + 0.6:
+			if not q.has_meta("low"):
+				q.set_meta("low", q.mesh)
+			q.mesh = Tall.mesh(q.get_meta("low"), t.from, t.to, high, t.copy, t.r)
 
 
 ## Unterklassen bauen hier ihre Zusatzmechanik ein.
@@ -413,6 +456,8 @@ func seat_transform(i: int) -> Transform3D:
 func to_dict() -> Dictionary:
 	var d := super()
 	d["w"] = wear
+	if tall > 1:
+		d["tall"] = tall
 	d["c"] = closed
 	return d
 
@@ -420,4 +465,5 @@ func to_dict() -> Dictionary:
 func from_dict(d: Dictionary) -> void:
 	super(d)
 	wear = float(d.get("w", 0.0))
+	set_tall(int(d.get("tall", 1)))
 	closed = bool(d.get("c", false))

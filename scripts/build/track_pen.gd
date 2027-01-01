@@ -3,7 +3,7 @@ extends RefCounted
 ## Strecken mit dem Finger bauen: am großen Pfeil ziehen legt Schienen, an der Schiene ziehen macht Berge,
 ## Extras tippt man einfach auf die Strecke. Die Einzelteile und Bälle in BuildTools gibt es weiter.
 
-const LEVELS := [1.6, 5.0, 9.0, 14.0]     ## unten, mittel, hoch, riesig
+const LEVELS := [1.6, 5.0, 9.0, 14.0, 26.0, 42.0]     ## unten, mittel, hoch, riesig, gigantisch, himmelhoch
 const STEP := 5.5
 
 var t: BuildTools
@@ -29,7 +29,7 @@ func _init(tools: BuildTools) -> void:
 
 
 func height() -> float:
-	return clampf(LEVELS[level], t.coaster.floor_y() if t.coaster.floor_y() > 2.0 else 0.0, float(t.coaster.skin().top))
+	return clampf(LEVELS[level], t.coaster.floor_y() if t.coaster.floor_y() > 2.0 else 0.0, t.coaster.top())
 
 
 ## Hier fährt die Bahn wieder in den Bahnhof.
@@ -114,7 +114,7 @@ func _lift() -> void:
 		if t.coaster.points[k].loop and k != _k:
 			continue
 		var y: float = float(_base[k]) + up * (1.0 if k == _k else 0.4)
-		t.coaster.points[k].p.y = clampf(y, maxf(1.2, t.coaster.floor_y() if t.coaster.floor_y() > 2.0 else 1.2), float(t.coaster.skin().top))
+		t.coaster.points[k].p.y = clampf(y, maxf(1.2, t.coaster.floor_y() if t.coaster.floor_y() > 2.0 else 1.2), t.coaster.top())
 	t._track_dirty()
 
 
@@ -220,11 +220,11 @@ func tap(p: Vector2) -> bool:
 	match extra:
 		"loop":
 			q.loop = not q.loop
-			q.p.y = clampf(float(q.p.y), t.coaster.floor_y(), 9.0) if q.loop else float(q.p.y)
+			q.p.y = clampf(float(q.p.y), t.coaster.floor_y(), 27.0) if q.loop else float(q.p.y)
 		"hill":
-			q.p.y = minf(float(c.skin().top), float(q.p.y) + 3.0)
+			q.p.y = minf(c.top(), float(q.p.y) + maxf(3.0, float(q.p.y) * 0.30))
 		"dip":
-			q.p.y = maxf(1.3, float(q.p.y) - 3.0)
+			q.p.y = maxf(1.3, float(q.p.y) - maxf(3.0, float(q.p.y) * 0.30))
 	c.points[k] = q
 	Sfx.ui("star")
 	Fx.burst(t.park, q.p, "stars", 0.8)

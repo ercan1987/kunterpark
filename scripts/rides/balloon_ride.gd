@@ -32,14 +32,14 @@ func pose_of(i: int) -> int:
 
 func _upgrade_parts() -> void:
 	if level > 1:
-		_col = _column(Vector3(0, 6.2, -1.0), 0.8)
+		_col = _column(Vector3(0, 6.2 + high, -1.0), 0.8)
 
 
 ## Super: höher, Körbe drehen sich. Mega: Die Ballons sausen auf 9 Meter, tauchen ab und wirbeln.
 func _place() -> void:
-	var y := lerpf(LOW, HIGH + _by(0.0, 0.8, 1.7), pw) + pw * _by(0.0, 0.1, 0.2) * sin(Game.gtime * 0.5)
+	var y := lerpf(LOW, HIGH + high + _by(0.0, 0.8, 1.7), pw) + pw * _by(0.0, 0.1, 0.2) * sin(Game.gtime * 0.5)
 	_top.position = Vector3(0, y, -1.0)
-	_stretch(_col, y - 6.0 if y > 6.2 else 0.0)
+	_stretch(_col, y - 6.0 - high if y > 6.2 + high else 0.0)
 	_top.basis = Basis(Vector3(cos(Game.gtime * 0.35), 0, sin(Game.gtime * 0.35)), _by(0.07, 0.08, 0.09) * pw) * Basis(Vector3.UP, _angle)
 	for i in 6:
 		var a := TAU * i / 6.0

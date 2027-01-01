@@ -530,6 +530,9 @@ func remove(b: Building, refund := true) -> void:
 		for c: Vector2i in low.keys():
 			if low[c] == t:
 				low.erase(c)
+	for c: Vector2i in low.keys():
+		if is_same(low[c], b):
+			low.erase(c)
 	crowd.forget(b)
 	if b is CrewHouse:
 		b.clear_out()

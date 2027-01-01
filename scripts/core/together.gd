@@ -209,7 +209,7 @@ static func _rails(item: String, o: Vector2i, r: int, pts: Array) -> int:
 			c.push_back({"p": Vector3(Buddy._f(q[0], -150, 150), Buddy._f(q[1], 0, 60), Buddy._f(q[2], -150, 150)), "loop": Share._n(q[3], 0, 1) == 1})
 	var st: String = Catalog.item(item).style
 	var s := Building.rotated_size(Catalog.item(item), r)
-	return int(CoasterTrack.new(st).build(Transform3D(Basis(Vector3.UP, r * PI * 0.5), Building.center_of(o, s)), c).length * float(Coaster.skin_for(st).meter))
+	return CoasterTrack.new(st).build(Transform3D(Basis(Vector3.UP, r * PI * 0.5), Building.center_of(o, s)), c).cost()
 
 
 func _do(id: String, q: int, a: String, e: Array, cost: int) -> void:

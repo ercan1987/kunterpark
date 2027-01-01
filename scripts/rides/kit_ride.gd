@@ -164,7 +164,7 @@ func _place(dt: float) -> void:
 		"cups": _cups(dt)
 		"hop": _hop()
 		"jets": _jets(dt)
-		"tower": _tower(dt)
+		"tower": _spire(dt)
 		"swing": _swing(dt)
 		"tiers": _tiers()
 
@@ -256,10 +256,15 @@ func _height(t: float) -> float:
 	return top * (1.0 - (s + q * q * (3.0 - 2.0 * q)) / 4.0) + sin(q * PI) * 0.03
 
 
-func _tower(dt: float) -> void:
+func _grown() -> void:
+	if _head:
+		_head.position.y = float(_k.head) + high
+
+
+func _spire(dt: float) -> void:
 	var low: float = _k.low
 	var h := _height(run_t) if state == RUN else 0.0
-	var y := lerpf(low, float(_k.top), h)
+	var y := lerpf(low, float(_k.top) + high, h)
 	arms_up = state == RUN and y < _hub.position.y - 0.02 and h > 0.2
 	_hub.position.y = lerpf(_hub.position.y, y, minf(1.0, dt * 8.0)) if dt > 0.0 else low
 	_hub.rotation.y = _a * 0.45 if state == RUN else lerp_angle(_hub.rotation.y, 0.0, minf(1.0, dt * 2.0))

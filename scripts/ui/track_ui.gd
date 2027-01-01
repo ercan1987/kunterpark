@@ -82,12 +82,12 @@ class Side extends Control:
 		draw_circle(at.call(int(fposmod(co.s, t.length) / t.length * n) % n), 6.0, UiKit.GREEN)
 
 
-## Schiene auf Stützen in einer von vier Höhen.
+## Schiene auf Stützen in einer von sechs Höhen.
 class Step extends Control:
 	var level := 0
 
 	func _draw() -> void:
-		var y := size.y * (0.80 - level * 0.21)
+		var y := size.y * (0.80 - level * 0.136)
 		draw_line(Vector2(2, size.y - 4), Vector2(size.x - 2, size.y - 4), Color("9ccf7c"), 5.0, true)
 		for x: float in [0.2, 0.5, 0.8]:
 			draw_line(Vector2(size.x * x, y), Vector2(size.x * x, size.y - 5), Color("d9b48a"), 4.0, true)
@@ -250,10 +250,10 @@ func refresh() -> void:
 						_row.add_child(UiKit.button("Wieder öffnen", "undo", UiKit.PAPER, pen.reopen, Vector2(180, 82), 18, "Nimmt das letzte Stück weg. Dann kannst du weiterbauen."))
 					else:
 						_say("Zieh den rosa Pfeil über die Wiese! So hoch baut er weiter:")
-						for i in 4:
+						for i in 6:
 							var s := Step.new()
 							s.level = i
-							_row.add_child(_tile(["Unten", "Mittel", "Hoch", "Riesig"][i], s, pen.level == i, "Beim Weiterziehen geht die Schiene auf diese Höhe", func() -> void:
+							_row.add_child(_tile(["Unten", "Mittel", "Hoch", "Riesig", "Gigant", "Himmel"][i], s, pen.level == i, "Beim Weiterziehen geht die Schiene auf diese Höhe", func() -> void:
 								pen.level = i
 								Sfx.ui("click")
 								refresh(), 88.0))

@@ -20,13 +20,14 @@ func _build() -> void:
 
 
 func _height(t: float) -> float:
-	var top := Models.FROG_TOP - 0.7
+	var top := Models.FROG_TOP - 0.7 + high
 	# sechs sanfte Hüpfer nach oben, kurz schauen, langsam wieder hinunter
 	var u := t / duration
 	if u < 0.42:
-		var h := u / 0.42 * 6.0
-		var k := minf(floorf(h), 5.0)
-		return lerpf(LOW, top, (k + smoothstep(0.0, 0.8, h - k)) / 6.0)
+		var hops := 6.0 + 3.0 * (tall - 1)
+		var h := u / 0.42 * hops
+		var k := minf(floorf(h), hops - 1.0)
+		return lerpf(LOW, top, (k + smoothstep(0.0, 0.8, h - k)) / hops)
 	if u < 0.55:
 		return top
 	return lerpf(top, LOW, smoothstep(0.55, 0.98, u))

@@ -5238,3 +5238,38 @@ func zaubertempo() -> void:
 		for i in 8: var t0 := Time.get_ticks_msec(); b.points = CoasterTrack.magic(b); l.push_back(Time.get_ticks_msec() - t0)
 		t = Time.get_ticks_usec(); for i in 20: CoasterTrack.new(id).build(b.global_transform, b.points)
 		print(id, " Zauber ms ", l, "  eine Strecke ", (Time.get_ticks_usec() - t) / 20000.0, " ms"); b.rebuild(); pk.remove(b, false)
+
+
+## free riesenbahn [id …]: LAND. Strecke bis 42 m, hoch gemessen und von drei Seiten fotografiert -> rb_<id>_0..2
+func riesenbahn() -> void:
+	var pk: Park = main.park; Game.money = 90000000; ParkMaker.clear(pk); pk.set_land(3); for c in main.hud.get_children(): if c is CanvasItem: c.visible = false
+	main.rig.set_process(false); main.set_process(false); var cam: Camera3D = main.rig.cam; cam.fov = 50.0
+	for id: String in OS.get_cmdline_user_args().slice(2):
+		var b: Coaster = pk.place(id, Vector2i(18, 28), 0, true)
+		b.points = [[12, 14, -5, 0], [20, 32, -16, 0], [18, 42, -30, 0], [6, 22, -44, 0], [-4, 3, -40, 0], [-12, 2, -28, 1 if b.can_loop() else 0], [-22, 25, -14, 0], [-30, 12, -26, 0], [-24, 4, -38, 0], [-12, 16, -48, 0], [4, 5, -30, 0], [-4, 10, -18, 0], [-16, 3, -8, 0]].map(func(q): return {"p": Park.clamp_pos(b.position + Vector3(q[0], maxf(q[1], b.floor_y()), q[2])), "loop": q[3] == 1})
+		var t0 := Time.get_ticks_usec(); b.rebuild(); var t := b.track
+		print("RIESE ", id, " ms ", (Time.get_ticks_usec() - t0) / 1000, " Höhe ", snappedf(t.max_h, 0.1), " Länge ", int(t.length), " Tempo ", snappedf(t.max_v * 3.6, 1), " km/h rot ", t.bad_count, " Spaß ", int(t.fun), " Knick ", snappedf(t.kink, 0.1), " Preis ", t.cost(), " Dauer ", int(t.duration), " ", t.parts.map(func(p): return "%s %d/%d" % [p[0], p[1], p[2]]), " ", t.faults.map(func(p): return [p[0], int(p[1])]), " Stützen ", t.spots_for_posts.size())
+		b.s = 70.0; b._place_train()
+		if DisplayServer.get_name() == "headless": pk.remove(b, false); continue
+		for v in [[Vector3(34, 26, 30), Vector3(-2, 15, -22)], [Vector3(-44, 12, 8), Vector3(-6, 14, -28)], [Vector3(8, 2.5, 6), Vector3(8, 16, -30)]]:
+			cam.global_position = b.position + v[0]; cam.look_at(b.position + v[1]); await shot("rb_%s_%d" % [id, [Vector3(34, 26, 30), Vector3(-44, 12, 8), Vector3(8, 2.5, 6)].find(v[0])], 4)
+		pk.remove(b, false)
+
+
+## free hoch <Bahn …>: Türme und Riesenrad normal, doppelt und dreifach nebeneinander, in der Fahrt -> ho_<id>; dazu Speichern und Laden
+func hoch() -> void:
+	var pk: Park = main.park; Game.money = 90000000; ParkMaker.clear(pk); pk.set_land(3); for c in main.hud.get_children(): if c is CanvasItem: c.visible = false
+	main.rig.set_process(false); main.set_process(false); Game.set_process(false); var cam: Camera3D = main.rig.cam; cam.fov = 42.0
+	for id: String in OS.get_cmdline_user_args().slice(2):
+		var l: Array = []; var t0 := Time.get_ticks_msec()
+		for n in 3:
+			var r := pk.place(id, Vector2i([8, 20, 33][n], 22), 0, true) as Ride; var no := Tall.blocked(r, n + 1); r.set_tall(n + 1); if n == 2 and OS.get_environment("MEGA") != "": r.set_level(3)
+			l.push_back(r); print(id, " ", n + 1, " hoch ", r.def.h, " Spaß ", snappedf(r.joy(), 1), " Dauer ", r.duration, " Plätze ", r.seats.size(), " Preis nächste ", Tall.cost(r), " blockiert: ", no, " faire ", snappedf(Guest.fair_price(r), 1)); var top := 0.0
+			r._start(); r.state = Ride.RUN; r.run_t = 0.0; var step := 0.0; var last := r.seat_transform(0).origin
+			while r.run_t < r.duration: r.run_t += 0.05; r._run(0.05); var p := r.seat_transform(0).origin; step = maxf(step, p.distance_to(last) / 0.05); last = p; top = maxf(top, p.y)
+			print("    Sitz bis ", snappedf(top, 0.1), " m, schnellste Bewegung ", snappedf(step, 0.1), " m/s"); r.run_t = 0.0; while r.run_t < r.duration * (0.48 if id != "ferris" else 0.3): r.run_t += 0.05; r._run(0.05)
+			r.set_process(false)
+		print("   ms ", Time.get_ticks_msec() - t0); var d: Dictionary = JSON.parse_string(JSON.stringify((l[2] as Ride).to_dict())); print("   gespeichert tall ", d.get("tall"), " Code ", Share.one((l[2] as Ride).to_dict(), 0))
+		if DisplayServer.get_name() != "headless":
+			cam.global_position = Vector3(2, 17, 78); cam.look_at(Vector3(2, 14, 6)); await shot("ho_" + id, 4)
+		for r in l: pk.remove(r, false)

@@ -34,11 +34,11 @@ func _build() -> void:
 ## Umbauten: Der Hals wächst ein Stück, die Aussicht wird noch schöner.
 func _run(dt: float) -> void:
 	var grow := _by(0.0, 1.2, 2.6) * smoothstep(0.0, 9.0, run_t) * smoothstep(0.0, 9.0, duration - run_t)
-	_neck.scale.y = 1.0 + grow / ModelsRides.GIR_H
-	_head.position.y = ModelsRides.GIR_H + grow
+	_neck.scale.y = 1.0 + grow / (ModelsRides.GIR_H + high)
+	_head.position.y = ModelsRides.GIR_H + high + grow
 	_head.rotation.y = sin(run_t * 0.5) * 0.3
 	pw = smoothstep(0.0, 9.0, run_t) * smoothstep(0.0, 9.0, duration - run_t)
-	_ring.position.y = lerpf(LOW, HIGH + grow, pw)
+	_ring.position.y = lerpf(LOW, HIGH + high + grow, pw)
 	_ring.rotation.y += dt * _by(0.3, 0.33, 0.36) * _ease(2.0)
 	arms_up = pw > 0.97 and fmod(run_t, 4.0) > 2.4
 
@@ -46,7 +46,7 @@ func _run(dt: float) -> void:
 func _idle(_dt: float) -> void:
 	_ring.position.y = LOW
 	_neck.scale.y = 1.0
-	_head.position.y = ModelsRides.GIR_H
+	_head.position.y = ModelsRides.GIR_H + high
 	_head.rotation = Vector3.ZERO
 
 

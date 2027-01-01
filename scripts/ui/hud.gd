@@ -1232,6 +1232,8 @@ func show_building(b: Building) -> void:
 		return t
 	if b is HouseRide:
 		tile.call("door", "Zimmer bauen", UiKit.BLUE, func() -> void: rooms.open(b as HouseRide), b.works <= 0.0 and Game.helper.is_empty())
+	elif b is Ride and Tall.fits(b.id):
+		tile.call("height", "Höher bauen" if (b as Ride).tall < 3 else "Höher geht es nicht", UiKit.BLUE, func() -> void: _ask_taller(b as Ride), b.works <= 0.0 and (b as Ride).tall < 3 and not meet.building())
 	else:
 		var more := b is PathRide and TrackExtra.fits(b.id) and not meet.building()
 		tile.call("tracks" if more else "ride", "Strecke verlängern" if more else "Strecke bauen", UiKit.BLUE, func() -> void: tools.edit_track((b as PathRide).own_track() if more else b as Coaster), (b is Coaster or more) and b.works <= 0.0)
@@ -1333,6 +1335,28 @@ func _ask_upgrade(b: Building) -> void:
 	_dialog("%s-%s\n%s\n\nKostet %s Münzen" % [["Super", "Mega"][b.level - 1], b.def.name, what, UiKit.num(c)], "level", "Umbauen!", func() -> void:
 		if is_instance_valid(b):
 			_upgrade(b), true)
+
+
+## Türme und Riesenrad höher bauen, siehe Tall.
+func _ask_taller(r: Ride) -> void:
+	var c := Tall.cost(r)
+	if not Game.can_pay(c):
+		team.broke(c)
+		return
+	var no := Tall.blocked(r, r.tall + 1)
+	if no != "":
+		toast(no, "info")
+		Sfx.ui("error")
+		return
+	_dialog("%s!\n%s wächst von %d auf %d Meter. Die Fahrt dauert länger und macht mehr Spaß.\n\nKostet %s Münzen" % [Tall.NAMES[r.tall - 1], r.title(), int(r.def.h), int(float(Catalog.item(r.id).h) + float(Tall.T[r.id].step) * r.tall * (1.0 if r.id != "ferris" else 2.1)), UiKit.num(c)], "height", "Höher bauen!", func() -> void:
+		if is_instance_valid(r) and Game.can_pay(c):
+			Game.pay(c)
+			r.set_tall(r.tall + 1)
+			Fx.burst(park, r.position, "dust", maxf(r.size.x, r.size.y) * 1.2)
+			Fx.burst(park, r.position + Vector3.UP * float(r.def.h) * 0.8, "stars", 2.0)
+			Sfx.at("place", r.position, 1.0, 1.2)
+			rig.dist = clampf(float(r.def.h) * 2.2, rig.dist, 90.0)
+			show_building(r), true)
 
 
 ## Umbau beginnen. Den Rest macht das Gebäude selbst, siehe Building.start_works().

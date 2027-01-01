@@ -33,7 +33,7 @@ func _height(u: float) -> float:
 func _run(dt: float) -> void:
 	pw = _ease(3.0)
 	_t += dt
-	var y := lerpf(LOW, TOP, _height(clampf(run_t / duration, 0.0, 1.0)))
+	var y := lerpf(LOW, TOP + high, _height(clampf(run_t / duration, 0.0, 1.0)))
 	arms_up = y < _moon.position.y - 0.02
 	_moon.position.y = lerpf(_moon.position.y, y, minf(1.0, dt * 6.0))
 	_moon.rotation.z = sin(_t * 1.05) * _by(0.10, 0.13, 0.16) * pw
