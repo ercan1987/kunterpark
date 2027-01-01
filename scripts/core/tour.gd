@@ -371,7 +371,7 @@ func share() -> float:
 static func text_of(s: Dictionary, n := 0) -> String:
 	if int(s.steps[clampi(n, 0, 2)]) == 1:
 		return s.one
-	return str(s.text).replace("%s", UiKit.num(int(s.steps[clampi(n, 0, 2)]))).replace(" % ", " Prozent ")
+	return Loc.t(str(s.text)).replace("%s", UiKit.num(int(s.steps[clampi(n, 0, 2)]))).replace(" % ", Loc.t(" Prozent "))
 
 
 func text() -> String:

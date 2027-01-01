@@ -95,7 +95,7 @@ static func goodbye(f: Family) -> void:
 	var pic := old if gone else str(e.fav)
 	if pic == "":
 		pic = "carousel"
-	text = text.replace("{fav}", Loc.f("„%s“", name_of(f.park, pic))).replace("{kid}", kid)
+	text = Loc.t(text).replace("{fav}", Loc.f("„%s“", name_of(f.park, pic))).replace("{kid}", kid)
 	var card := {"from": e.name, "id": e.id, "day": day, "pic": pic, "text": text, "new": true, "coins": 0, "mood": int(mood)}
 	# Wunsch erfüllt?
 	if str(e.wish) != "" and f.park.count(e.wish) > 0:

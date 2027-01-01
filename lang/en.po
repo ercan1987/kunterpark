@@ -9517,7 +9517,7 @@ msgstr "Ice Cream Fans"
 
 #: scripts/core/trouble.gd:255
 msgid "%s Was tun? (%d)"
-msgstr "%s What to do? (%d)"
+msgstr "%s (%d)"
 
 #: scripts/core/trouble.gd:257
 msgid "Sturm! Noch %d Sekunden"
@@ -11105,7 +11105,7 @@ msgstr "Foamy"
 
 #: scripts/people/staff.gd:70
 msgid "Rubbel"
-msgstr "Rubby"
+msgstr "Scrubs"
 
 #: scripts/people/staff.gd:71
 msgid "Mutter Müller"
@@ -12245,7 +12245,7 @@ msgstr "Wave"
 
 #: scripts/play/quest.gd:484
 msgid "Drehen"
-msgstr "Spin"
+msgstr "Turn"
 
 #: scripts/play/quest.gd:484
 msgid "Klatschen"

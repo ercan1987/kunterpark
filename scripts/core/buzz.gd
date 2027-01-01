@@ -140,7 +140,7 @@ func _write(g: Guest, stars: int, p: String, m: String) -> void:
 
 func _line(tag: String, nice: bool) -> String:
 	var l: Array = GOOD[tag.get_slice(":", 0)] if nice else BAD[tag]
-	return str((l[2] as Array).pick_random()).replace("{x}", Loc.f("„%s“", thing(tag)))
+	return Loc.t(str((l[2] as Array).pick_random())).replace("{x}", Loc.f("„%s“", thing(tag)))
 
 
 ## Der Name hinter „ride:carousel“, so wie der Spieler die Bahn getauft hat.

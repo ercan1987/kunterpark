@@ -284,4 +284,4 @@ static func scene(id: String) -> Array:
 
 static func fill(text: String) -> String:
 	var p: Dictionary = Game.tale.get("picks", {})
-	return text.replace("{1}", LETTER[0][clampi(int(p.get("b1", 0)), 0, 2)]).replace("{2}", LETTER[1][clampi(int(p.get("b2", 0)), 0, 2)])
+	return Loc.t(text).replace("{1}", Loc.t(LETTER[0][clampi(int(p.get("b1", 0)), 0, 2)])).replace("{2}", Loc.t(LETTER[1][clampi(int(p.get("b2", 0)), 0, 2)]))
