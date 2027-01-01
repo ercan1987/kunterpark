@@ -20,7 +20,7 @@ func _ready() -> void:
 	var sun := DirectionalLight3D.new()
 	sun.rotation_degrees = Vector3(-34, 34, 0)
 	sun.light_color = Color("fff0dc")
-	sun.light_energy = 0.62
+	sun.light_energy = 0.54
 	sun.shadow_enabled = true
 	vp.add_child(sun)
 	var cam := Camera3D.new()
@@ -35,6 +35,8 @@ func _ready() -> void:
 	var only := Array(OS.get_cmdline_user_args())
 	for id: String in ids:
 		if id in ["land", "thing_balloon"] or not only.is_empty() and not only.any(func(p: String) -> bool: return id.begins_with(p)):
+			continue
+		if OS.has_environment("NURDA") and not FileAccess.file_exists("res://assets/thumbs/%s.png" % (id + tail)):      # nur Bilder auffrischen, die es schon gibt
 			continue
 		var n := Node3D.new()
 		vp.add_child(n)
@@ -178,7 +180,7 @@ func _ready() -> void:
 			await get_tree().process_frame
 		await RenderingServer.frame_post_draw
 		var img := vp.get_texture().get_image()
-		img.resize(192, 192, Image.INTERPOLATE_LANCZOS)
+		img.resize(256, 256, Image.INTERPOLATE_LANCZOS)
 		img.save_png("res://assets/thumbs/%s.png" % (id + tail))
 		n.queue_free()
 		await get_tree().process_frame

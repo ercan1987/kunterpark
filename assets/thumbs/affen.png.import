@@ -15,10 +15,10 @@ dest_files=["res://.godot/imported/affen.png-d37ad85af18dddd8bca81e5a0cb7f80f.ct
 
 [params]
 
-compress/mode=0
+compress/mode=1
 compress/high_quality=false
 compress/high_quality_mode=0
-compress/lossy_quality=0.7
+compress/lossy_quality=0.86
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0
 compress/hdr_compression=1

@@ -15,10 +15,10 @@ dest_files=["res://.godot/imported/puffer.png-8b6e9a6b768b342d00d293538b8ec150.c
 
 [params]
 
-compress/mode=0
+compress/mode=1
 compress/high_quality=false
 compress/high_quality_mode=0
-compress/lossy_quality=0.7
+compress/lossy_quality=0.86
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0
 compress/hdr_compression=1

@@ -1,8 +1,9 @@
 extends SceneTree
 ## Landschaft und Bäume: welches gemalte Muster welche Farbe eines Modells trägt (UV.y = -(2 + Muster), siehe glanz.gdshaderinc).
 ## godot --headless -s tools/muster.gd        Nach dem Backen neuer Modelle noch einmal laufen lassen.
-## Farben: w weiß g grau n braun (auch Sand) o orange y gelb r rot p rosa v lila b blau t türkis l grün. Fehlt eine, bleibt die Fläche glatt.
+## Farben: w weiß g grau n braun (auch Sand) o orange y gelb r rot p rosa v lila b blau t türkis l grün. Fehlt eine, bleibt die Fläche glatt, mit * davor behält sie, was die Farbe von selbst ergibt.
 const RULES := [
+	["desk_keeper", "* n14 o14"], ["xm_deer", "* n14 o14"], ["xm_peek", "* n14 o14 g14 w14"], ["xm_santa", "* r16 w14"], ["xm_elf", "* r16 l16 w14"], ["xm_porter", "* n14 w14"], ["xm_ginger", "* n12 o12"],	["fen_band", "* o14 w14"], ["fen_fox", "* o14 w14"], ["fen_host", "* o14 w14"], ["fen_king", "* o14 w14"], ["fen_peek", "* o14 w14"], ["fen_sleep", "* o14 w14"], ["fen_digger", "* o14 w14"],
 	["wild_desert_palm", "n23 l12"], ["wild_desert_camels", "n14 o14"], ["wild_desert_vulture", ""], ["wild_desert_skull", "w12 n12"], ["wild_desert_ribs", "w12 n12"],
 	["wild_desert_sphinx", "n2 o2 y2 w2"], ["wild_desert_obelisk", "n2 o2 y2 w2"], ["wild_desert_jar", "n8 o8 r8"], ["wild_desert_dune", ""], ["wild_desert_ripple", ""],
 	["wild_desert_berm", ""], ["wild_desert", "n23 o23 r23 y23 w23 g20 l12"],
@@ -84,6 +85,8 @@ func _dress(f: String, rule: String) -> void:
 		if u[i].y > 0.02 or u[i].y < -0.002 and u[i].y > -0.5:          # leuchtet, Auge
 			continue
 		var t := tone(c[i])
+		if map.has("*") and (not map.has(t) or u[i].y < -0.5):
+			continue
 		var want: float = -2.0 - map[t] - big if map.has(t) else -1.0
 		(seen if map.has(t) else left)[t] = true
 		if absf(u[i].y - want) > 0.05:
