@@ -1,10 +1,10 @@
-// Neue Oberflächen (Runde „Remake“): gemeinsames Licht für alles, was gebaut ist oder läuft.
-// Weicher, farbiger Übergang in den Schatten, Himmel und Wiese spiegeln sich, Stoffe aus einer Textur mit vier Mustern.
+// Runde „Remake“, Fassung kunterbunt: gemalte Cartoon-Muster stehen im Vordergrund (tools/bunt.py), Licht und Glanz halten sich zurück.
 global uniform vec4 sky_top : source_color;
 global uniform vec4 sky_low : source_color;
-global uniform sampler2D stoff : repeat_enable, filter_linear_mipmap;     // r Holz, g Stoff, b Putz, a Stein
+global uniform sampler2DArray bunt : repeat_enable, filter_linear_mipmap;     // r gemalte Schattierung, g Motiv in Zweitfarbe, b Zufall je Brett oder Stein
+// 0 Bretter 1 Schindeln 2 Ziegel 3 Putz 4 Sterne 5 Punkte 6 Kringel 7 Rauten 8 Wellen 9 Flicken 10 Blech 11 Blätter 12 Pinsel 13 Waffel 14 Löckchen 15 Konfetti, unter 0 kein Muster
 
-global uniform float muster;      // 1 = mit Mustern und Unebenheiten (Grafikstufe 2 und 3), 0 = schnell
+global uniform float muster;      // 1 = Muster und Unebenheiten (Grafikstufe 2 und 3), 0.6 = nur Muster (1), 0 = nichts davon (0)
 const float AMB = 0.94;       // so kräftig ist das Schattenlicht
 
 // Licht aus der Umgebung: oben Himmel, unten warmer Widerschein der Wiese
@@ -38,35 +38,68 @@ vec3 dent(vec3 n, vec3 pos, float h) {
 	return normalize(abs(det) * n - g);
 }
 
-// Muster im Raum des Modells, von der Seite aufgelegt, auf die die Fläche schaut. Seiten bekommen stehende Fasern.
-vec4 pelt(vec3 p, vec3 n) {
-	if (muster < 0.5) { return vec4(0.5); }
-	vec3 q = p / 1.6;
+// Muster im Raum des Modells, von der Seite aufgelegt, auf die die Fläche schaut. Auf Dächern läuft es den Hang hinunter.
+vec3 pelt(vec3 p, vec3 n, float layer) {
+	if (layer < -0.5) { return vec3(0.5, 0.0, 0.5); }
 	vec3 w = abs(n);
-	w = max(w - 0.35 * max(w.x, max(w.y, w.z)), 0.0);
+	w = max(w - 0.72 * max(w.x, max(w.y, w.z)), 0.0);
 	w /= w.x + w.y + w.z + 1e-4;
-	vec2 dx = dFdx(q.xy); vec2 dy = dFdy(q.xy);
-	float zx = dFdx(q.z); float zy = dFdy(q.z);
-	vec4 s = vec4(0.0);
-	if (w.x > 0.02) { s += w.x * textureGrad(stoff, q.yz, vec2(dx.y, zx), vec2(dy.y, zy)); }
-	if (w.y > 0.02) { s += w.y * textureGrad(stoff, q.xz + 0.37, vec2(dx.x, zx), vec2(dy.x, zy)); }
-	if (w.z > 0.02) { s += w.z * textureGrad(stoff, q.yx + 0.71, dx.yx, dy.yx); }
+	vec3 q = p / 1.6;
+	bool cross_ = abs(n.x) > abs(n.z);
+	vec2 ux = vec2(-q.z * sign(n.x), -q.y);
+	vec2 uz = vec2(q.x * sign(n.z), -q.y);
+	vec2 uy = cross_ ? vec2(-q.z, q.x) * sign(n.x) : vec2(q.x, q.z) * (n.z < 0.0 ? -1.0 : 1.0);
+	vec3 dx = dFdx(q);
+	vec3 dy = dFdy(q);
+	vec3 s = vec3(0.0);
+	if (w.x > 0.01) { s += w.x * textureGrad(bunt, vec3(ux, layer), dx.zy, dy.zy).rgb; }
+	if (w.y > 0.01) { s += w.y * textureGrad(bunt, vec3(uy, layer), cross_ ? dx.zx : dx.xz, cross_ ? dy.zx : dy.xz).rgb; }
+	if (w.z > 0.01) { s += w.z * textureGrad(bunt, vec3(uz, layer), dx.xy, dy.xy).rgb; }
 	return s;
 }
 
-// Woraus ist das? Aus Farbe und Glanz des Modells geschätzt: x Holz, y Stoff, z Lack und Putz, w Stein; m Metall
-vec4 matter(vec3 c, float gloss, out float m) {
+// Gemalter Schatten wird satter und kühler, gemaltes Licht wärmer, wie mit dem Pinsel gemischt
+vec3 tint_by(vec3 a, float r, float much) {
+	float d = (r - 0.5) * 2.0 * much;
+	vec3 dark = a * a * vec3(0.52, 0.40, 0.58) + a * vec3(0.06, 0.03, 0.10);
+	vec3 light = 1.0 - (1.0 - a) * vec3(0.30, 0.38, 0.52);
+	return d < 0.0 ? mix(a, dark, min(1.0, -d * 1.25)) : mix(a, light, min(1.0, d * 1.15));
+}
+
+vec3 turn(vec3 c, float h) {
+	const vec3 k = vec3(0.57735);
+	float ca = cos(h * 6.28318);
+	return clamp(c * ca + cross(k, c) * sin(h * 6.28318) + k * dot(k, c) * (1.0 - ca), 0.0, 1.0);
+}
+
+// Welches Muster passt zu dieser Farbe? Ergibt das Muster, die Zweitfarbe für die Motive und wie metallisch es ist.
+float motif(vec3 c, float gloss, out vec3 duo, out float m) {
 	float hi = max(c.r, max(c.g, c.b));
 	float lo = min(c.r, min(c.g, c.b));
 	float s = (hi - lo) / max(hi, 0.001);
-	float warm = step(c.b, c.g) * step(c.g, c.r);
-	float tone = (c.g - lo) / max(hi - lo, 0.001);        // 0 rot, 1 gelb
-	float wood = warm * smoothstep(0.26, 0.38, s) * smoothstep(0.86, 0.76, hi) * smoothstep(0.24, 0.36, tone) * smoothstep(0.86, 0.70, tone) * smoothstep(0.62, 0.50, gloss);
-	float gold = warm * smoothstep(0.45, 0.58, s) * smoothstep(0.66, 0.78, hi) * smoothstep(0.52, 0.62, tone) * smoothstep(0.93, 0.84, tone) * smoothstep(0.44, 0.52, gloss);
-	float steel = smoothstep(0.20, 0.12, s) * smoothstep(0.52, 0.62, gloss) * smoothstep(0.30, 0.45, hi) * smoothstep(0.93, 0.86, hi);
-	m = max(gold, steel);
-	float rock = smoothstep(0.24, 0.16, s) * smoothstep(0.38, 0.28, gloss) * smoothstep(0.90, 0.80, hi);
-	float weave = (1.0 - wood) * (1.0 - rock) * smoothstep(0.42, 0.32, gloss) * smoothstep(0.22, 0.38, s) * smoothstep(0.02, 0.08, gloss);
-	weave *= 1.0 - warm * smoothstep(0.22, 0.30, s) * smoothstep(0.72, 0.60, s) * smoothstep(0.20, 0.32, tone) * smoothstep(0.80, 0.70, tone);      // Haut ist kein Stoff
-	return vec4(wood, weave, max(0.0, 1.0 - wood - rock - weave) , rock) * (1.0 - m);
+	float h = 0.0;
+	if (hi - lo > 0.001) {
+		h = hi == c.r ? (c.g - c.b) / (hi - lo) : hi == c.g ? 2.0 + (c.b - c.r) / (hi - lo) : 4.0 + (c.r - c.g) / (hi - lo);
+		h = fract(h / 6.0 + 1.0);
+	}
+	m = 0.0;
+	duo = mix(c, vec3(1.0), 0.45);
+	if (s < 0.17) {                                                   // Weiß, Creme, Grau
+		if (hi > 0.84) { return 12.0; }
+		if (gloss > 0.5) { m = 0.5; return 10.0; }
+		return hi < 0.30 ? 10.0 : 2.0;
+	}
+	if (h > 0.035 && h < 0.135 && hi < 0.80 && gloss < 0.56) { return 0.0; }      // Holz
+	if (h > 0.085 && h < 0.150 && s > 0.45 && gloss > 0.48) { m = 1.0; return -1.0; }      // Gold bleibt blank
+	if (s < 0.30 && h > 0.04 && h < 0.18) { return gloss < 0.34 && hi > 0.6 ? 3.0 : 12.0; }             // Sandfarben: Putz mit Mauerwerk
+	if (h > 0.66 && hi > 0.80 && s < 0.40) { return 14.0; }            // Zuckerwatte, rosa und fliederfarbenes Fell
+	if (h < 0.035 || h > 0.94) { duo = vec3(1.0, 0.80, 0.30); return s > 0.50 ? 4.0 : 5.0; }      // Rot mit goldenen Sternen, Rosa mit Punkten
+	if (h < 0.085) { duo = vec3(1.0, 0.86, 0.36); return 8.0; }       // Orange: Wellen
+	if (h < 0.180) { duo = vec3(1.0, 0.70, 0.34); return 7.0; }       // Gelb: Rauten
+	if (h < 0.420) { duo = mix(c, vec3(0.92, 0.92, 0.34), 0.75); return gloss < 0.24 ? 11.0 : 9.0; }      // Grün: Blätter, sonst Flicken
+	if (h < 0.530) { duo = vec3(0.86, 1.0, 0.90); return 5.0; }       // Türkis: Punkte
+	if (h < 0.700) { duo = hi < 0.45 ? vec3(0.98, 0.84, 0.40) : vec3(1.0, 0.86, 0.38); return 4.0; }      // Blau: Sterne
+	if (h < 0.860) { duo = vec3(1.0, 0.66, 0.86); return hi < 0.45 ? 1.0 : 6.0; }      // Lila: Kringel, dunkles Lila: Dachschindeln
+	duo = vec3(1.0, 0.94, 0.66);
+	return 5.0;                                                        // Pink: Punkte
 }

@@ -38,7 +38,8 @@ vec3 grade(vec3 c) {
 
 varying vec3 op;              // Ort und Richtung im Modell, darauf liegen die Muster
 varying vec3 on;
-varying vec4 mat;
+varying flat float layer;   // Muster
+varying flat vec3 duo;      // Farbe der Motive
 varying float metal;
 #ifdef LAUB
 uniform sampler2D laub : repeat_disable, filter_linear_mipmap;
@@ -80,12 +81,14 @@ void vertex() {
 	wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	wn = normalize((MODEL_MATRIX * vec4(NORMAL, 0.0)).xyz);
 	float me_;
-	mat = matter(COLOR.rgb, UV.x, me_);
+	vec3 du_;
+	layer = motif(COLOR.rgb, UV.x, du_, me_);
+	duo = du_;
 	metal = me_;
-	if (UV.y > 1.9) { mat = vec4(0.0); metal = 0.0; }
+	if (UV.y > 1.9 || UV.y < -0.5 || UV.y > 0.75 && UV.x > 0.55) { layer = -1.0; metal = 0.0; }      // Lauflichter und Gesichter
+	if (UV.y < -1.5) { layer = floor(-UV.y - 1.5); }                   // im Modell festgelegt (MeshKit.motif)
 #ifdef WILD
-	mat.z += mat.y;
-	mat.y = 0.0;        // Pflanzen sind kein Stoff
+	if (layer != 2.0 && layer != 0.0) { layer = layer == 11.0 ? 11.0 : -1.0; }
 #endif
 }
 
@@ -120,6 +123,17 @@ void fragment() {
 		a = mix(a, au * (0.36 + a.g * 0.82), leaf * autumn * 0.92);
 		a = mix(a, mix(vec3(1.0, 0.72, 0.82), vec3(1.0, 0.86, 0.91), step(0.7, who)) * (0.55 + a.g * 0.58), leaf * spring * step(0.42, who) * 0.85);
 	}
+	// Cartoon-Muster: erst die Zweitfarbe der Motive, dann jedes Brett und jeder Stein ein wenig anders, dann gemalte Schatten und Lichter
+	float lay_ = leafy > 0.5 && layer != 0.0 || muster < 0.5 ? -1.0 : layer;
+	vec3 k = pelt(op, normalize(on), lay_);
+	if (lay_ > -0.5) {
+		a = mix(a, duo * (0.55 + 0.45 * max(a.r, max(a.g, a.b))), k.g * (lay_ == 3.0 ? 0.0 : 0.88));
+		float who_ = k.b - 0.5;
+		bool solid = lay_ < 3.5 || lay_ > 6.5 && lay_ < 11.5 || lay_ == 13.0;
+		a = turn(a, who_ * (solid ? 0.10 : 0.0)) * (1.0 + who_ * (solid ? 0.26 : 0.0));
+		if (lay_ == 3.0) { a = mix(a, a * (0.72 + 0.5 * turn(vec3(0.95, 0.62, 0.50), who_ * 0.5)), k.g); }
+		a = tint_by(clamp(a, 0.0, 1.0), k.r, lay_ == 3.0 || lay_ == 12.0 ? 0.70 : 1.0);
+	}
 	float hi = max(a.r, max(a.g, a.b));
 	float sat = hi - min(a.r, min(a.g, a.b));
 	a = lin(a);
@@ -153,29 +167,17 @@ void fragment() {
 		extra = a * (0.55 + 0.75 * pow(0.5 + 0.5 * sin(UV.y * 25.13 - TIME * 7.0), 3.0) + night * 0.6);
 		ao = 1.0;
 	}
-	// Oberfläche: Holz hat Maserung, Stoff ein Gewebe, Putz Pinselstriche, Stein Körnung
 	vec3 nw = normalize(wn);
 	float away = distance(CAMERA_POSITION_WORLD, wp);
-	float close = smoothstep(46.0, 14.0, away);
 	float leaf_ = step(0.5, leafy);
-	vec4 k = pelt(op, normalize(on));
-	vec4 use = mat * (1.0 - leaf_ * 0.8);
-	float cut_ = smoothstep(90.0, 30.0, away);
-	a *= mix(1.0, mix(0.60, 1.24, k.r), use.x * mix(0.45, 1.0, cut_));
-	a *= mix(1.0, mix(0.84, 1.12, k.g), use.y * cut_);
-	a *= mix(1.0, mix(0.88, 1.09, k.b), min(1.0, use.y * 0.7 + use.z * (1.0 - gloss) * 0.9 + use.w * 0.5));
-	a *= mix(1.0, mix(0.70, 1.18, k.a), use.w);
-	if (close * muster > 0.01) {
-		float high = k.r * use.x * 0.011 + k.g * use.y * 0.0045 + k.a * use.w * 0.012 + k.b * use.z * (1.0 - gloss) * 0.004;
-		NORMAL = normalize(mix(NORMAL, dent(NORMAL, VERTEX, high), close));
-	}
+	if (lay_ > -0.5 && away < 24.0 && muster > 0.7) { NORMAL = normalize(mix(NORMAL, dent(NORMAL, VERTEX, k.r * 0.010), smoothstep(24.0, 8.0, away))); }
 	float nv = clamp(dot(NORMAL, VIEW), 0.0, 1.0);
 	#ifdef LAUB
 	gloss *= 0.25 * card;
 	ao = mix(ao, 1.0, 0.45);
 	a *= 1.12;
 #endif
-	float shine = gloss * mix(1.0, 0.75 + 0.5 * k.b, 0.5) * (1.0 - use.x * 0.35 * (1.0 - k.r));
+	float shine = gloss * (layer > -0.5 ? 0.55 + 0.5 * k.r : 1.0);
 	float rough = mix(0.92, 0.16, clamp(shine, 0.0, 1.0));
 	// Schatten in den Ecken nie grau, sondern in der Farbe der Fläche
 	vec3 occ = pow(vec3(ao), mix(vec3(1.0), vec3(0.55), a)) * 0.88 + 0.12;
@@ -183,12 +185,12 @@ void fragment() {
 	vec3 rw = (INV_VIEW_MATRIX * vec4(reflect(-VIEW, NORMAL), 0.0)).xyz;
 	float fres = pow(1.0 - nv, 5.0);
 	vec3 f = mix(vec3(0.045 + 0.95 * fres * (1.0 - rough)), a * 1.15 + fres * 0.5, metal);
-	vec3 glint = mirror(rw, rough, night) * f * mix(smoothstep(0.30, 0.95, gloss), 1.0, metal) * mix(0.35, 1.0, ao);
+	vec3 glint = mirror(rw, rough, night) * f * mix(smoothstep(0.30, 0.95, gloss) * 0.45, 1.0, metal) * mix(0.35, 1.0, ao);
 	ALBEDO = a * (1.0 - metal * 0.55) * mix(vec3(1.0), occ, 0.55);
 	EMISSION = a * env_ * occ * AMB * (1.0 - metal * 0.55) + glint + a * lamp * mix(day_lamp, 1.25, night) + extra;
 	EMISSION += a * sky_low.rgb * pow(1.0 - nv, 4.0) * 0.10 * ao * (1.0 - night * 0.7) * (0.4 + 0.6 * clamp(nw.y + 0.4, 0.0, 1.0));      // zarter Rand vor dem Himmel
 	ROUGHNESS = rough;
-	SPECULAR = mix(0.10, 0.62, gloss) + metal * 0.6;
+	SPECULAR = mix(0.06, 0.34, gloss) + metal * 0.7;
 	BACKLIGHT = vec3(0.55, 0.62, 0.10) * leaf_ * a.g * 1.6;
 #ifdef WILD
 	EMISSION += a * soft * mix(vec3(0.62, 0.62, 0.86), vec3(0.34), clamp(wn.y, 0.0, 1.0)) * (1.0 - night * 0.8);

@@ -94,6 +94,9 @@ func _init() -> void:
 			else:
 				k.bake_ao(1.2 if k.v.size() > 1500 or name.ends_with("_tail") else 0.7, not name.begins_with("carousel_s") or name == "carousel_base")
 		total += k.idx.size() / 3
+		if name.begins_with("seller_"):        # Gesichter bekommen kein Muster
+			for i in k.uv.size():
+				if k.uv[i].y == 0.0: k.uv[i].y = -1.0
 		if name == "guest_tiny":           # Farbe und Deckung tragen dort je Gast etwas anderes, die Schattierung zieht nach UV um
 			for i in k.v.size():
 				k.uv[i] = Vector2(k.c[i].a, 0.0)

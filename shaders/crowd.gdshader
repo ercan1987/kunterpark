@@ -362,11 +362,6 @@ void fragment() {
 	float skin_ = m == 1.0 || m == 5.0 ? 1.0 : 0.0;
 	float eye_ = m == 9.0 || (m == 3.0 && body_part > 4.5) ? 1.0 : 0.0;
 	float fabric = (m == 0.0 || m == 10.0 || m == 2.0) && body_part < 5.0 && eye_ < 0.5 ? 1.0 : 0.0;
-	float shut = smoothstep(16.0, 6.0, -VERTEX.z);
-	if (fabric > 0.5 && shut * muster > 0.0) {
-		vec4 k = texture(stoff, vec2(lp.x + lp.z * 0.0, lp.y) * 1.5);
-		a *= mix(1.0, mix(0.86, 1.10, k.g), shut);
-	}
 	float nv = clamp(dot(NORMAL, VIEW), 0.0, 1.0);
 	vec3 nw = normalize((INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz);
 	ALBEDO = a;

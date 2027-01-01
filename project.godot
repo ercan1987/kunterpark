@@ -91,9 +91,9 @@ sky_low={
 "type": "color",
 "value": Color(0.82, 0.93, 0.98, 1)
 }
-stoff={
-"type": "sampler2D",
-"value": "res://assets/tex/stoff.webp"
+bunt={
+"type": "sampler2DArray",
+"value": "res://assets/tex/bunt.webp"
 }
 boden={
 "type": "sampler2D",

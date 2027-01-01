@@ -420,8 +420,8 @@ void fragment() {
 		float shade = smoothstep(0.3, 0.49, m);
 		col *= mix(1.0, 0.86, shade);
 		// Pflaster: versetzte runde Steine
-		vec4 co = texture(boden, p / 4.0);
-		float stone = smoothstep(0.05, 0.55, co.b);
+		vec4 co = texture(boden, vec2(p.x, p.y) / 4.0);
+		float stone = smoothstep(0.27, 0.42, co.b);
 		float r = 0.02 - co.b * 0.20;
 		float hh = co.a;
 		bump = co.b;
@@ -434,6 +434,10 @@ void fragment() {
 			s1 = mix(vec3(0.97, 0.89, 0.76), vec3(0.92, 0.80, 0.65), hh);
 			if (hh > 0.88) { s1 = vec3(0.93, 0.76, 0.64); }
 			if (hh < 0.10) { s1 = vec3(0.84, 0.82, 0.78); }
+			// kunterbunte Steine zwischen den sandfarbenen
+			float pick = fract(hh * 7.31);
+			vec3 bright = pick < 0.2 ? vec3(1.0, 0.74, 0.66) : pick < 0.4 ? vec3(0.66, 0.86, 0.90) : pick < 0.6 ? vec3(1.0, 0.85, 0.52) : pick < 0.8 ? vec3(0.80, 0.74, 0.95) : vec3(0.74, 0.90, 0.66);
+			s1 = mix(s1, bright, step(0.50, fract(hh * 3.77)) * 0.66);
 			s1 *= 0.95 + 0.09 * n2 + (n3 - 0.5) * 0.05;
 			pav = mix(vec3(0.78, 0.68, 0.54), s1, stone);
 		}
@@ -562,16 +566,19 @@ void fragment() {
 	float road_ = smoothstep(0.55, 0.60, fo.r);
 	float soil_ = (1.0 - paved) * (1.0 - road_);
 	// Gemalte Halme auf der Wiese, Körnung auf Sand, Erde, Stein und Asphalt
-	vec4 gr = texture(boden, p / 3.4);
+	vec4 gr = texture(boden, p / 3.6);
 	vec4 gr2 = texture(boden, p.yx / 11.0 + 0.3);
-	vec4 st4 = texture(stoff, p / 2.6);
+	vec4 st4 = texture(bunt, vec3(p / 3.2, 3.0));
 	float lawn = biome == 0 ? soil_ * (1.0 - sand) * (1.0 - snow * 0.9) * (1.0 - max(max(zo.r, zo.b), max(zq.r, max(zq.g, zq.b)))) : 0.0;
 	float near_ = smoothstep(70.0, 16.0, away_);
-	col *= mix(1.0, mix(0.78, 1.20, mix(0.5, gr.r, 0.25 + 0.75 * near_)) * mix(0.90, 1.10, gr2.r), lawn);
+	col = clamp(col, 0.0, 1.0);
+	col = mix(col, tint_by(col, mix(0.5, gr.r, 0.45 + 0.55 * near_), 0.95), lawn);
+	col = mix(col, tint_by(col, gr2.r, 0.35), lawn);
+	col = mix(col, tint_by(col, mix(0.5, bump, smoothstep(0.24, 0.34, bump)), 1.0), paved);
 	col = mix(col, col * mix(vec3(0.86, 1.0, 0.98), vec3(1.12, 1.03, 0.80), gr2.g), lawn * 0.8);
-	col *= mix(1.0, mix(0.86, 1.10, st4.a), (soil_ - lawn) * 0.8 + paved * 0.55 + road_ * 0.6);
-	if (away_ < 60.0 && muster > 0.5) {
-		float high = (gr.r * lawn * 0.030 + bump * paved * 0.050 + st4.a * (1.0 - lawn) * 0.010) ;
+	col *= mix(1.0, mix(0.86, 1.10, st4.r), (soil_ - lawn) * 0.8 + paved * 0.55 + road_ * 0.6);
+	if (away_ < 60.0 && muster > 0.7) {
+		float high = (gr.r * lawn * 0.030 + bump * paved * 0.050 + st4.r * (1.0 - lawn) * 0.010) ;
 		NORMAL = normalize(mix(NORMAL, dent(NORMAL, VERTEX, high), smoothstep(60.0, 20.0, away_)));
 	}
 	vec3 a = pow(clamp(col, 0.0, 1.2), vec3(2.2));

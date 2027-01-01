@@ -169,10 +169,7 @@ def save(name, ch, levels=64):
     Image.fromarray(np.concatenate([(np.clip(c, 0, 1) * 255).astype('u1') for c in ch], 1)).save(f'/tmp/s/tex_{name}_k.png')
 
 
-save('stoff', [wood(), cloth(), paint(), rock()], 40)
-g, w = grass()
-p, q = cobble()
-save('boden', [g, w, p, q], 48)
+# der Boden kommt jetzt aus tools/bunt.py
 
 
 def leaves():
