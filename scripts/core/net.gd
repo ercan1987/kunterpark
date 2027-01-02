@@ -77,7 +77,7 @@ func my_name() -> String:
 
 
 static func name_of(a: int, b: int) -> String:
-	return "%s %s" % [HOW[posmod(a, HOW.size())], WHO[posmod(b, WHO.size())]]
+	return Loc.f("%s %s", [HOW[posmod(a, HOW.size())], WHO[posmod(b, WHO.size())]])
 
 
 func roll() -> void:
@@ -134,7 +134,7 @@ func _dial() -> void:
 
 func _lost() -> void:
 	if OS.is_debug_build():
-		print("Treffen: Verbindung weg, Zustand %d, Grund %s" % [state, _ws.get_close_code() if _ws else 0])
+		print(Loc.f("Treffen: Verbindung weg, Zustand %d, Grund %s", [state, _ws.get_close_code() if _ws else 0]))
 	_ws = null
 	_tries += 1
 	for id: String in people.keys():

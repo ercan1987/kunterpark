@@ -44,6 +44,22 @@ canvas{display:block;outline:none}
 </div>
 <script src="$GODOT_URL"></script>
 <script>
+// Sprache: was im Spiel gewählt wurde, sonst die vom Browser, sonst Englisch. Die Kürzel und Texte gehören zu scripts/core/loc.gd
+const TEXTS = {
+	de: {"canvas": "Dein Browser unterstützt leider kein Canvas.", "build": "Der Park wird aufgebaut …", "go": "Gleich geht es los …", "cancel": "Abbrechen", "done": "Fertig", "copyall": "Bitte alles kopieren und aufheben", "fail": "Das Spiel konnte nicht starten: ", "missing": "Dieser Browser kann das Spiel leider nicht zeigen: ", "old": "Dieser Browser ist zu alt für das Spiel. Bitte einmal aktualisieren."},
+	en: {"build": "The park is being built …", "go": "Almost ready …", "cancel": "Cancel", "done": "Done", "copyall": "Please copy everything and keep it safe", "fail": "The game could not start: ", "missing": "Sorry, this browser cannot show the game: ", "old": "This browser is too old for the game. Please update it."},
+	es: {"build": "Estamos montando el parque…", "go": "¡Ya casi está!", "cancel": "Cancelar", "done": "Listo", "copyall": "Copia todo el texto y guárdalo bien", "fail": "No se pudo iniciar el juego: ", "missing": "Este navegador no puede mostrar el juego: ", "old": "Este navegador es demasiado antiguo para el juego. Actualízalo, por favor."},
+	fr: {"build": "Le parc se construit…", "go": "C’est presque prêt…", "cancel": "Annuler", "done": "Terminé", "copyall": "Copie tout le texte et garde-le bien", "fail": "Le jeu n’a pas pu démarrer : ", "missing": "Ce navigateur ne peut pas afficher le jeu : ", "old": "Ce navigateur est trop ancien pour le jeu. Mets-le à jour, s’il te plaît."},
+	zh: {"build": "乐园正在搭建中……", "go": "马上就好……", "cancel": "取消", "done": "完成", "copyall": "请复制全部内容并妥善保存", "fail": "游戏无法启动：", "missing": "很抱歉，此浏览器无法运行游戏：", "old": "此浏览器版本太旧，请更新后再试。"},
+	ja: {"build": "パークを組み立てています…", "go": "もうすぐはじまるよ…", "cancel": "キャンセル", "done": "できた", "copyall": "ぜんぶコピーして、たいせつに保存してね", "fail": "ゲームを起動できませんでした：", "missing": "このブラウザではゲームを表示できません：", "old": "ブラウザが古いため遊べません。更新してください。"},
+};
+let speech = '';
+try { speech = localStorage.getItem('kunterpark_sprache') || ''; } catch (e) {}
+const HAVE = /*SPRACHEN*/['de', 'en'];
+if (!HAVE.includes(speech)) speech = (navigator.language || 'en').slice(0, 2);
+if (!HAVE.includes(speech)) speech = 'en';
+const TX = TEXTS[speech];
+document.documentElement.lang = speech; document.querySelector('#t').textContent = TX.build;
 // Hilfen, die das Spiel aus Godot heraus aufruft (scripts/core/web.gd)
 let installer = null;
 addEventListener('hashchange', () => { if (/^#[pg]=/.test(location.hash)) location.reload(); });
@@ -55,7 +71,7 @@ window.KP = {
 		const f = document.createElement('form'), l = document.createElement('label'), i = document.createElement(long ? 'textarea' : 'input');
 		const r = document.createElement('div'), no = document.createElement('button'), ok = document.createElement('button');
 		l.textContent = title; l.htmlFor = i.id = 'ki'; i.value = value; i.autocomplete = 'off'; if (!long) i.maxLength = 18;
-		no.type = 'button'; no.textContent = 'Abbrechen'; ok.type = 'submit'; ok.textContent = 'Fertig';
+		no.type = 'button'; no.textContent = TX.cancel; ok.type = 'submit'; ok.textContent = TX.done;
 		r.append(no, ok); f.append(l, i, r); d.append(f); document.body.append(d);
 		const end = v => { d.remove(); document.querySelector('#canvas').focus(); cb(v); };
 		no.onclick = () => end(null);
@@ -68,7 +84,7 @@ window.KP = {
 			// Artefakt-Fassung: dort speichert nur die Seite drumherum
 			const d = await Promise.race([dl, new Promise(r => setTimeout(r, 4000))]);
 			if (d) try { await d.save({ filename: name, data: text }); return; } catch (e) { if (e.code === 'declined') return; }
-			this.ask('Bitte alles kopieren und aufheben', text, true, () => {});
+			this.ask(TX.copyall, text, true, () => {});
 			return;
 		}
 		const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], { type: 'text/plain' })); a.download = name;
@@ -94,6 +110,7 @@ window.KP = {
 	},
 	// neuer Park-Link in einem Tab, in dem das Spiel schon läuft
 	hash() { const h = decodeURIComponent(location.hash.slice(1)); if (h) history.replaceState(null, '', location.pathname + location.search); return h; },
+	speech(l) { try { localStorage.setItem('kunterpark_sprache', l); } catch (e) {} },
 	keep() { navigator.storage?.persist?.().catch(() => {}); },
 	state() {
 		if (matchMedia('(display-mode: standalone)').matches || matchMedia('(display-mode: fullscreen)').matches || navigator.standalone) return 'app';
@@ -126,7 +143,7 @@ const load = async (name, size) => {       // size: ein Landespaket, der Ladebal
 				if (size) { to.enqueue(c); return; }
 				got += c.byteLength;
 				$('#b i').style.width = Math.min(100, got / ALL * 100) + '%';
-				if (got >= ALL) $('#t').textContent = 'Gleich geht es los …';
+				if (got >= ALL) $('#t').textContent = TX.go;
 				to.enqueue(c);
 			} });
 			return new Uint8Array(await new Response(r.body.pipeThrough(count).pipeThrough(new DecompressionStream('gzip'))).arrayBuffer());
@@ -169,15 +186,15 @@ KP.land = async (isle, cb) => {
 	} catch (e) { console.warn('Landespaket', e); cb('fehler'); }
 };
 const missing = Engine.getMissingFeatures({ threads: $GODOT_THREADS_ENABLED });
-if (missing.length) fail('Dieser Browser kann das Spiel leider nicht zeigen: ' + missing.join(', '));
-else if (!window.DecompressionStream) fail('Dieser Browser ist zu alt für das Spiel. Bitte einmal aktualisieren.');
+if (missing.length) fail(TX.missing + missing.join(', '));
+else if (!window.DecompressionStream) fail(TX.old);
 else {
 	const wasm = load('index.wasm'), data = load('index.pck');
 	window.fetch = async (u, o) => /index\.wasm(\?|$)/.test(u.url || u) ? new Response(await wasm, { headers: { 'Content-Type': 'application/wasm' } }) : http(u, o);
 	Promise.all([engine.init(cfg.executable), data.then(u => engine.preloadFile(unfold(u).buffer, 'index.pck'))])
 		.then(() => engine.start({ args: ['--main-pack', 'index.pck'] }))
 		.then(() => { window.fetch = http; $('#s').style.opacity = 0; setTimeout(() => $('#s').remove(), 550); $('#canvas').focus(); },
-			e => fail('Das Spiel konnte nicht starten: ' + (e.message || e)));
+			e => fail(TX.fail + (e.message || e)));
 }
 addEventListener('contextmenu', e => e.preventDefault());
 }

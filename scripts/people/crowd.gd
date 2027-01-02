@@ -439,9 +439,9 @@ func inspector_done(_g: Guest) -> void:
 		Game.earn(prize)
 		Game.count_stat("inspector")
 		Sfx.ui("fanfare")
-		Game.say.emit("Frau Penibel gibt %d von 100 Punkten. Bestanden! Du bekommst %s Münzen." % [score, UiKit.num(prize)])
+		Game.say.emit(Loc.f("Frau Penibel gibt %d von 100 Punkten. Bestanden! Du bekommst %s Münzen.", [score, UiKit.num(prize)]))
 	else:
-		Game.say.emit("Frau Penibel gibt %d Punkte, nötig waren %d. Dein Park könnte %s." % [score, need, worst])
+		Game.say.emit(Loc.f("Frau Penibel gibt %d Punkte, nötig waren %d. Dein Park könnte %s.", [score, need, worst]))
 
 
 ## Neuer Gast, der zu einer Familie gehören kann. room: so viele kommen noch.
@@ -731,7 +731,7 @@ func _milestone() -> void:
 	if not Game.free_mode():
 		var bonus: int = [3000, 10000, 40000, 100000, 300000][m]
 		Game.earn(bonus)
-		Game.toast.emit("%s Besucher! +%s Münzen" % [UiKit.num(int(MARKS[m])) if m < 4 else "2.000", UiKit.num(bonus)], "people")
+		Game.toast.emit(Loc.f("%s Besucher! +%s Münzen", [UiKit.num(int(MARKS[m])) if m < 4 else "2.000", UiKit.num(bonus)]), "people")
 	match m:
 		0: Game.say.emit("Zweihundertfünfzig Besucher auf einmal! So voll war es noch nie. Du bist der beste Parkchef der Welt!")
 		1: Game.say.emit("Fünfhundert Besucher! Mir wird ganz schwindelig vom Zählen. Jetzt brauchst du viele Buden und viele Helfer!")
@@ -756,15 +756,15 @@ func _hints() -> void:
 		if Game.tell("trash", "Iih, hier liegt viel Müll! Stell noch einen Putzi ein oder bau Müllmonster auf.", _dirtiest()):
 			return
 	match best:
-		"thief": Game.tell(best, "Die Besucher ärgern sich über Frechdachse. %s" % ("Mehr Wachis oder Kameras helfen!" if park.staff.count("watch") else "Ein Wachi passt auf!" if Game.is_unlocked("watch") else "Tippe sie an, dann laufen sie weg!"), park.rascals.busiest(at))
+		"thief": Game.tell(best, Loc.f("Die Besucher ärgern sich über Frechdachse. %s", ("Mehr Wachis oder Kameras helfen!" if park.staff.count("watch") else "Ein Wachi passt auf!" if Game.is_unlocked("watch") else "Tippe sie an, dann laufen sie weg!")), park.rascals.busiest(at))
 		"broken": Game.tell(best, "Viele wollten mit einer Bahn fahren, die kaputt ist. Hämmere selbst mit, oder stell einen Schraubi mehr ein!", _broken())
 		"tired": Game.tell(best, "Viele Beine sind müde! Stell Bänke an die Wege. Sie passen jetzt auch direkt auf den Weg.", at)
 		"toilet": Game.tell(best, "Oje, die Besucher zappeln schon! Es fehlt ein offenes Klohäuschen in der Nähe, sonst gibt es Pfützen.", at)
-		"thirst": Game.tell(best, "Viele Besucher haben Durst. " + ("Bau noch eine Limobude!" if park.count("drink") else "Bau doch eine Limobude!"), at)
+		"thirst": Game.tell(best, "Viele Besucher haben Durst. Bau noch eine Limobude!" if park.count("drink") else "Viele Besucher haben Durst. Bau doch eine Limobude!", at)
 		"hunger": Game.tell(best, "Die Bäuche knurren! Eine Eis- oder Pommesbude hilft.", at)
 		"bored": Game.tell(best, "Einigen Besuchern ist langweilig. Eine neue Bahn oder eine Spielbude wäre toll!", at)
 		"price": Game.tell(best, "Manchen Besuchern ist etwas zu teuer. Im Parkbuch siehst du die Preise von Kasse, Bahnen und Buden.", at)
-		"line": Game.tell(best, "Die Schlangen sind lang! %s" % ("Mehr Tempo an der Kasse hilft, sieh im Parkbuch nach." if park.desk.waiting() > 12 + 10 * park.land and park.desk.level < Desk.TOP else "Noch eine Bahn verteilt die Leute besser."), at)
+		"line": Game.tell(best, Loc.f("Die Schlangen sind lang! %s", ("Mehr Tempo an der Kasse hilft, sieh im Parkbuch nach." if park.desk.waiting() > 12 + 10 * park.land and park.desk.level < Desk.TOP else "Noch eine Bahn verteilt die Leute besser.")), at)
 
 
 var _where := {}                    ## Wunsch -> Orte, an denen er zuletzt entstanden ist

@@ -16,7 +16,7 @@ func _initialize() -> void:
 	for d in DirAccess.get_directories_at("res://assets/musik"):        # die Lieder je Land kommen im Hintergrund nach
 		all["musik_" + d] = Array(DirAccess.get_files_at("res://assets/musik/" + d)).filter(func(f: String) -> bool: return f.ends_with(".ogg")).map(func(f: String) -> String: return "assets/musik/%s/%s" % [d, f])
 	if a[0] == "filter":
-		var out := PackedStringArray(["tests/*", "tools/*", "web/*", "docs/*", "build/*", "scripts/gfx/models.gd.uid"])
+		var out := PackedStringArray(["tests/*", "tools/*", "web/*", "docs/*", "build/*", "scripts/gfx/models.gd.uid", "assets/voice_*/????????????.ogg"])      # fremde Stimmen: im Browser nur die Ausrufe (ruf_…)
 		for land: String in all:
 			for f: String in all[land]:
 				out.push_back(f)

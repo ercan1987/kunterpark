@@ -15,7 +15,7 @@ func open(r: HouseRide, pick := 0, choose := "") -> void:
 	_pick = clampi(pick, 0, r.rooms.size() - 1)
 	_choose = choose
 	var wide := hud.root.size.x > 900.0
-	var v := hud.saves.page("Zimmer: %s" % r.title(), 940 if wide else 640)
+	var v := hud.saves.page(Loc.f("Zimmer: %s", r.title()), 940 if wide else 640)
 	if choose != "":
 		_shop(v, r, wide)
 	else:
@@ -68,15 +68,15 @@ func _plan(v: VBoxContainer, r: HouseRide, wide: bool) -> void:
 		g.add_child(_card(r.rooms[i], big, i == _pick, open.bind(r, i), i + 1))
 	if r.rooms.size() < HouseRooms.MOST:
 		var price := r.room_price()
-		g.add_child(UiKit.button("Anbauen\n%s" % UiKit.num(price), "", UiKit.GREEN, func() -> void:
+		g.add_child(UiKit.button(Loc.f("Anbauen\n%s", UiKit.num(price)), "", UiKit.GREEN, func() -> void:
 			if not Game.can_pay(price):
-				hud.toast("Ein Zimmer mehr kostet %s Münzen." % UiKit.num(price), "money")
+				hud.toast(Loc.f("Ein Zimmer mehr kostet %s Münzen.", UiKit.num(price)), "money")
 				Sfx.ui("error")
 				return
 			open(r, _pick, "add"), Vector2(big, big * 0.5625 + 38.0), 21))
 	v.add_child(UiKit.scroll(g, hud.root.size.y - (330.0 if wide else 480.0)))
 	var id: String = r.rooms[_pick]
-	hud.saves.note(v, "%s: %s" % [HouseRooms.LIST[id].name, HouseRooms.LIST[id].text], 18)
+	hud.saves.note(v, Loc.f("%s: %s", [HouseRooms.LIST[id].name, HouseRooms.LIST[id].text]), 18)
 	var t := UiKit.row(10)
 	t.alignment = BoxContainer.ALIGNMENT_CENTER
 	v.add_child(t)
@@ -94,9 +94,9 @@ func _plan(v: VBoxContainer, r: HouseRide, wide: bool) -> void:
 	var on := UiKit.button("Später", "", UiKit.PAPER, shift.bind(1), Vector2(112, 54), 19)
 	on.disabled = _pick == r.rooms.size() - 1
 	t.add_child(on)
-	t.add_child(UiKit.button("Umgestalten  %s" % UiKit.num(HouseRooms.SWAP), "brush", UiKit.ORANGE, func() -> void:
+	t.add_child(UiKit.button(Loc.f("Umgestalten  %s", UiKit.num(HouseRooms.SWAP)), "brush", UiKit.ORANGE, func() -> void:
 		if not Game.can_pay(HouseRooms.SWAP):
-			hud.toast("Umgestalten kostet %s Münzen." % UiKit.num(HouseRooms.SWAP), "money")
+			hud.toast(Loc.f("Umgestalten kostet %s Münzen.", UiKit.num(HouseRooms.SWAP)), "money")
 			Sfx.ui("error")
 			return
 		open(r, _pick, "swap"), Vector2(262, 54), 19))
@@ -138,6 +138,6 @@ func _take(r: HouseRide, id: String) -> void:
 		l[_pick] = id
 	r.set_rooms(l)
 	Sfx.ui("fixed")
-	hud.toast("%s ist fertig!" % HouseRooms.LIST[id].name, "hammer")
+	hud.toast(Loc.f("%s ist fertig!", HouseRooms.LIST[id].name), "hammer")
 	Game.save_game()
 	open(r, _pick)

@@ -166,7 +166,7 @@ func _mail() -> void:
 		sum += int(Game.away[id].get("income", 0))
 	if sum > 0:
 		Game.earn(sum, "post")
-		Game.toast.emit("Post von deinen anderen Inseln: +%s Münzen" % UiKit.num(sum), "mail")
+		Game.toast.emit(Loc.f("Post von deinen anderen Inseln: +%s Münzen", UiKit.num(sum)), "mail")
 
 
 func _visits() -> int:
@@ -206,7 +206,7 @@ func _make_goal() -> void:
 	var steps := func(x: float, step: float) -> Array: return [snappedf(x * 0.85, step), snappedf(x * 1.08, step), snappedf(x * 1.32, step)].map(func(v: float) -> int: return maxi(1, int(v)))
 	opts.push_back({"kind": "earn", "icon": "coin", "steps": steps.call(_usual("earn", 1500.0 * sqrt(l)), 50.0), "text": "Verdiene %s Münzen"})
 	opts.push_back({"kind": "visits", "icon": "people", "steps": steps.call(_usual("visits", 90.0), 5.0), "text": "Bediene %s Gäste an Bahnen und Buden"})
-	opts.push_back({"kind": "trend", "id": trend, "icon": "fire", "steps": steps.call((9 + day_no * 1.6) * l, 1.0), "text": "Verkaufe %s-mal: " + str(Catalog.item(trend).name)})
+	opts.push_back({"kind": "trend", "id": trend, "icon": "fire", "steps": steps.call((9 + day_no * 1.6) * l, 1.0), "text": "Verkaufe %s-mal: %s", "what": str(Catalog.item(trend).name)})
 	if day_no > 1:
 		opts.push_back({"kind": "mood", "icon": "smile", "steps": [70, 80, 88], "text": "Hab am Abend %s %% gute Laune"})
 		var pk := _usual("peak", 40.0)
@@ -243,7 +243,8 @@ func _ride_visits(id: String) -> int:
 func goal_text(o := goal) -> String:
 	if o.is_empty():
 		return ""
-	return str(o.get("text", "")) % UiKit.num(o.steps[mini(medal, 2) if o == goal else 0])
+	var n := UiKit.num(o.steps[mini(medal, 2) if o == goal else 0])
+	return Loc.f(str(o.get("text", "")), [n, str(o.what)] if o.has("what") else n)
 
 
 func goal_need() -> int:
@@ -432,7 +433,7 @@ func _goal_won() -> void:
 	Game.count_stat(["bronze", "silver", "gold"][m])
 	Game.earn(medal_pay(m))
 	park.rank.add(12.0 + 5.0 * m)
-	Game.toast.emit("%s geschafft! +%s Münzen" % [["Bronze", "Silber", "Gold"][m], UiKit.num(medal_pay(m))], ["bronze", "silver", "gold"][m])
+	Game.toast.emit(Loc.f("%s geschafft! +%s Münzen", [["Bronze", "Silber", "Gold"][m], UiKit.num(medal_pay(m))]), ["bronze", "silver", "gold"][m])
 	Sfx.ui("star")
 	goal_changed.emit()
 

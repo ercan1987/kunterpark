@@ -295,7 +295,7 @@ func _finish_snack() -> void:
 	var drunk := held == "cup"
 	held = "trash"
 	bites = 0
-	Game.toast.emit("%s Bring den Müll zu einem Müllmonster." % ("Ausgetrunken!" if drunk else "Aufgegessen!"), "trash")
+	Game.toast.emit(Loc.f("%s Bring den Müll zu einem Müllmonster.", ("Ausgetrunken!" if drunk else "Aufgegessen!")), "trash")
 
 
 func bitten() -> bool:
@@ -323,19 +323,19 @@ func receive(id: String) -> void:
 	var what: String = Catalog.THINGS[id].name
 	if held == "" and kind in ["eat", "drink"]:
 		take_food(id, food_of(id))
-		Game.toast.emit("%s: %s" % [what, _bites_text()], "drink" if held == "cup" else "eat")
+		Game.toast.emit(Loc.f("%s: %s", [what, _bites_text()]), "drink" if held == "cup" else "eat")
 	elif kind == "balloon" and not balloon:
 		balloon = true
 		balloon_col = SHIRTS.pick_random()
 		Game.toast.emit("Dein Luftballon tanzt an der Schnur!", "balloon")
 	elif kind == "hat" and hat < 0:
 		hat = int(id.trim_prefix("hat"))
-		Game.toast.emit("%s sitzt schon auf deinem Kopf!" % what, "hat")
+		Game.toast.emit(Loc.f("%s sitzt schon auf deinem Kopf!", what), "hat")
 	elif kind == "toy" and held == "":
 		held = id
-		Game.toast.emit("%s ist in deiner Hand." % what, "hand")
+		Game.toast.emit(Loc.f("%s ist in deiner Hand.", what), "hand")
 	elif Game.bag_add(id):
-		Game.toast.emit("%s ist im Rucksack." % what, "backpack")
+		Game.toast.emit(Loc.f("%s ist im Rucksack.", what), "backpack")
 
 
 ## Aus dem Rucksack holen: essen, in die Hand nehmen, aufsetzen.
@@ -460,7 +460,7 @@ func actions() -> Array:
 				do_emote(13, 1.6)
 				feel(3.0)})
 	if park.tale and park.tale.waiting and park.tale.waiting.position.distance_to(pos) < 2.6:
-		o.push_front({"text": "Mit %s reden" % Tale.WHO[park.tale.waiting.who][0], "icon": "talk", "do": func() -> void: tale.emit()})
+		o.push_front({"text": Loc.f("Mit %s reden", Tale.WHO[park.tale.waiting.who][0]), "icon": "talk", "do": func() -> void: tale.emit()})
 	for b in park.buildings:
 		if b is Ride or b is Shop or b is Hotel:
 			var g := Park.pos_of(b.gate())
@@ -477,7 +477,7 @@ func actions() -> Array:
 				"fountain", "pond":
 					o.push_back({"text": "Wünsch dir was (1)", "icon": "wish", "do": _wish.bind(b)})
 				"drinkwell":
-					o.push_back({"text": "Trinken", "icon": "droplet", "do": func() -> void:
+					o.push_back({"text": "Trinken!", "icon": "droplet", "do": func() -> void:
 						do_emote(5, 0.8)
 						thirst = maxf(0.0, thirst - 45.0)
 						toilet = minf(100.0, toilet + 5.0)
@@ -489,14 +489,14 @@ func actions() -> Array:
 			o.push_back({"text": "Müll aufheben", "icon": "broom", "do": _pick_up.bind(c)})
 			break
 	if held in Crowd.FOOD and bites > 0 and bite_t <= 0.0 and not (park.play and park.play.quest is Quest.Ice):
-		o.push_front({"text": ("Trinken (noch %d)" if held == "cup" else "Abbeißen (noch %d)") % bites, "icon": "drink" if held == "cup" else "eat", "do": _bite})
+		o.push_front({"text": Loc.f("Trinken (noch %d)" if held == "cup" else "Abbeißen (noch %d)", bites), "icon": "drink" if held == "cup" else "eat", "do": _bite})
 	if held == "trash":
 		o.push_back({"text": "Müll hinwerfen", "icon": "trash", "do": _litter})
 	if balloon:
 		o.push_back({"text": "Ballon fliegen lassen", "icon": "balloon", "do": _let_go})
 	var f := crowd.lost
 	if f and f.lost and f.stage == "cry" and f.lost.pos.distance_to(pos) < 2.6:
-		o.push_front({"text": "%s an die Hand nehmen" % f.lost.name, "icon": "hand", "do": func() -> void:
+		o.push_front({"text": Loc.f("%s an die Hand nehmen", f.lost.name), "icon": "hand", "do": func() -> void:
 			if state == SIT:
 				pos.y = 0.0
 			state = FREE
@@ -505,21 +505,21 @@ func actions() -> Array:
 	var pt := park.pet
 	if pt.visible and pt.position.distance_to(pos) < 2.0:
 		if Pet.have():
-			o.push_back({"text": "%s streicheln" % Game.pet.name, "icon": "paw", "do": func() -> void:
+			o.push_back({"text": Loc.f("%s streicheln", Game.pet.name), "icon": "paw", "do": func() -> void:
 				do_emote(13, 1.2)
 				Game.toast.emit(pt.care(false), "paw")})
 		else:
 			o.push_front({"text": "Das Ei anschauen", "icon": "egg", "do": func() -> void: Game.egg_touched.emit()})
 	var bud := park.meet.near() if park.meet else null
 	if bud:
-		o.push_front({"text": "Mit %s einschlagen" % bud.name, "icon": "handshake", "do": func() -> void: park.meet.high_five(bud)})
+		o.push_front({"text": Loc.f("Mit %s einschlagen", bud.name), "icon": "handshake", "do": func() -> void: park.meet.high_five(bud)})
 	var near := _nearest_guest(1.7)
 	if near and near.rare != "" and not near.met:
-		o.push_front({"text": "%s begrüßen" % near.name, "icon": "spark", "do": func() -> void:
+		o.push_front({"text": Loc.f("%s begrüßen", near.name), "icon": "spark", "do": func() -> void:
 			do_emote(9, 1.4)
 			Game.rare_met.emit(near)})
 	elif near:
-		o.push_back({"text": "Mit %s reden" % near.name, "icon": "talk", "do": _talk.bind(near)})
+		o.push_back({"text": Loc.f("Mit %s reden", near.name), "icon": "talk", "do": _talk.bind(near)})
 	if park.play:
 		park.play.acts(o)              # zuletzt, damit der Auftrag ganz oben steht
 	return o
@@ -531,13 +531,13 @@ func _building_actions(b: Building, o: Array) -> void:
 		if r.state == Ride.BROKEN:
 			o.push_front({"text": "Reparieren", "icon": "hammer", "do": _repair.bind(r)})
 		elif r.is_open():
-			o.push_front({"text": ("Zuschauen: %s (%d)" if r is StageRide else "Anstellen: %s (%d)") % [r.def.name, r.price], "icon": "ticket", "do": _queue_up.bind(r)})
+			o.push_front({"text": Loc.f("Zuschauen: %s (%d)" if r is StageRide else "Anstellen: %s (%d)", [r.def.name, r.price]), "icon": "ticket", "do": _queue_up.bind(r)})
 			if r.id == "stage":
 				o.push_front({"text": "Selbst auftreten!", "icon": "stage", "do": func() -> void: perform.emit()})
 		return
 	if b is Hotel:
 		if (b as Hotel).has_room():
-			o.push_front({"text": "Übernachten: %s (%d)" % [b.def.name, b.price], "icon": "bed", "do": _sleep_at.bind(b)})
+			o.push_front({"text": Loc.f("Übernachten: %s (%d)", [b.def.name, b.price]), "icon": "bed", "do": _sleep_at.bind(b)})
 		return
 	var s := b as Shop
 	if s.broken or s.dirt >= Shop.DIRTY:
@@ -547,7 +547,7 @@ func _building_actions(b: Building, o: Array) -> void:
 		return
 	var price := " (%d)" % s.price if s.price > 0 else ""
 	match s.def.need:
-		"game": o.push_front({"text": "Spielen: %s%s" % [s.def.name, price], "icon": "target", "do": _play.bind(s)})
+		"game": o.push_front({"text": Loc.f("Spielen: %s%s", [s.def.name, price]), "icon": "target", "do": _play.bind(s)})
 		"toilet":                          # man sucht sich selbst aus, durch welche Tür
 			for c in [1, 0] if girl() else [0, 1]:
 				o.push_front({"text": ["Mädchen-Klo", "Jungen-Klo"][c], "icon": "toilet", "do": func() -> void:
@@ -610,7 +610,7 @@ func buy(s: Shop, i: int) -> void:
 		if crowd.player == self:
 			receive(id)
 			if id == "map":
-				Game.toast.emit("Hier gibt es %d Bahnen und %d Buden. Du hast %d Stempel." % [park.count_cat("ride", true), park.count_cat("shop", true), Game.stamps.size()], "map"))
+				Game.toast.emit(Loc.f("Hier gibt es %d Bahnen und %d Buden. Du hast %d Stempel.", [park.count_cat("ride", true), park.count_cat("shop", true), Game.stamps.size()]), "map"))
 
 
 func _cash(s: Shop) -> void:
@@ -741,7 +741,7 @@ func _pick_up(c: Vector2i) -> void:
 	money += n
 	Game.count_stat("trash", n)
 	Sfx.own("sweep", pos, 0.8)
-	Game.toast.emit("Sauber! +%d Taschengeld" % n if n > 0 else "Schon besser! Deinen eigenen Müll räumst du gratis weg.", "broom")
+	Game.toast.emit(Loc.f("Sauber! +%d Taschengeld", n) if n > 0 else "Schon besser! Deinen eigenen Müll räumst du gratis weg.", "broom")
 
 
 func _wish(b: Building) -> void:
@@ -822,7 +822,7 @@ func _litter() -> void:
 		if guard:
 			guard.show("megaphone")
 		Sfx.at("whistle", guard.pos if guard else pos, 0.8)
-		said.emit(guard.name if guard else "Kamera", "Halt! Müll gehört ins Müllmonster!" + (" Das kostet %d Taschengeld." % fine if fine > 0 else ""))
+		said.emit(guard.name if guard else "Kamera", Loc.t("Halt! Müll gehört ins Müllmonster!") + (Loc.f(" Das kostet %d Taschengeld.", fine) if fine > 0 else ""))
 		return
 	var copy := 0
 	for g in crowd.list:

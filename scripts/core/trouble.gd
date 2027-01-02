@@ -139,13 +139,13 @@ func start(k: String) -> void:
 		"rival":
 			foe = park.league.rival()
 			_balloon()
-	Game.say.emit("%s Entscheide schnell!" % info().title)
+	Game.say.emit(Loc.f("%s Entscheide schnell!", info().title))
 	park.director._fx.clear()
 	changed.emit()
 
 
 func text() -> String:
-	return str(info().text) % League.PARKS[foe][0] if id == "rival" else str(info().text)
+	return Loc.f(str(info().text), League.PARKS[foe][0]) if id == "rival" else str(info().text)
 
 
 func choose(i: int) -> bool:
@@ -252,12 +252,12 @@ func note_text() -> String:
 	if id == "":
 		return ""
 	if stage == "ask":
-		return "%s Was tun? (%d)" % [info().note, ceili(maxf(0.0, limit - t))]
+		return Loc.f("%s Was tun? (%d)", [info().note, ceili(maxf(0.0, limit - t))])
 	if id == "storm":
-		return "Sturm! Noch %d Sekunden" % ceili(maxf(0.0, limit - t))
+		return Loc.f("Sturm! Noch %d Sekunden", ceili(maxf(0.0, limit - t)))
 	if id == "power" and pick == 2:
-		return "Strom in %d Sekunden" % ceili(maxf(0.0, limit - t))
-	return str(info().job) % left() if "%d" in str(info().job) else str(info().note)
+		return Loc.f("Strom in %d Sekunden", ceili(maxf(0.0, limit - t)))
+	return Loc.f(str(info().job), left()) if "%d" in str(info().job) else str(info().note)
 
 
 ## Wohin soll die Kamera, wenn man auf die Meldung tippt?
@@ -401,7 +401,7 @@ func _after_storm() -> void:
 			park.add_litter(c, Park.pos_of(c) + Vector3(randf_range(-0.4, 0.4), 0.012, randf_range(-0.4, 0.4)), "cup")
 	park.director._weather_t = 0.0
 	if broken > 0:
-		Game.tell("after", "Puh, der Sturm ist vorbei. %d Bahnen quietschen und brauchen einen Schraubi!" % broken if broken > 1 else "Puh, der Sturm ist vorbei. Eine Bahn quietscht und braucht einen Schraubi!", park.buildings.filter(func(b: Building) -> bool: return b is Ride and (b as Ride).wear >= 1.0).front())
+		Game.tell("after", Loc.f("Puh, der Sturm ist vorbei. %d Bahnen quietschen und brauchen einen Schraubi!", broken) if broken > 1 else "Puh, der Sturm ist vorbei. Eine Bahn quietscht und braucht einen Schraubi!", park.buildings.filter(func(b: Building) -> bool: return b is Ride and (b as Ride).wear >= 1.0).front())
 	end(broken == 0)
 
 
@@ -434,7 +434,7 @@ func end(good: bool, own := false) -> void:
 		if own:
 			var pay := int(snappedf(unit() * 0.5, 50.0))
 			Game.earn(pay, "prize")
-			Game.toast.emit("Selbst geschafft! +%s Münzen" % UiKit.num(pay), "medal")
+			Game.toast.emit(Loc.f("Selbst geschafft! +%s Münzen", UiKit.num(pay)), "medal")
 		else:
 			Game.toast.emit({"power": "Der Strom ist wieder da!", "storm": "Der Sturm ist vorbei, alles heil!", "pipe": "Alles wieder dicht!", "gulls": "Alle Möwen sind weg!", "strike": "Das Team arbeitet wieder!", "rival": "Der Werbeballon fliegt davon!", "filth": "Der Park ist wieder sauber!", "unsafe": "Alle Bahnen fahren wieder!"}[k], "ok")
 	elif k == "power":
@@ -527,7 +527,7 @@ func _balloon() -> void:
 	l.font_size = 80
 	l.outline_size = 30
 	l.outline_modulate = Color("7a2b8f")
-	l.text = "Kommt zu\n%s!" % League.PARKS[foe][0]
+	l.text = Loc.f("Kommt zu\n%s!", League.PARKS[foe][0])
 	l.pixel_size = 0.0115
 	l.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	l.no_depth_test = true

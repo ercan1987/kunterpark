@@ -73,7 +73,7 @@ func _go(i: int) -> void:
 	var s: Dictionary = _steps[i]
 	_text.custom_minimum_size.x = minf(560.0, hud.root.size.x - 170.0)
 	_text.text = s.text
-	_dots.text = "Schritt %d von %d" % [i + 1, _steps.size()] if _steps.size() > 1 else ""
+	_dots.text = Loc.f("Schritt %d von %d", [i + 1, _steps.size()]) if _steps.size() > 1 else ""
 	if topic == "":
 		# am Anfang nur die Knöpfe zeigen, die schon dran waren
 		hud.show_main([["-"], ["build"], ["build"], ["build"], ["build", "staff"], ["build", "staff"], ["build", "staff"], ["build", "staff", "book", "walk"]][mini(i, 7)] if i < _steps.size() - 1 else [])

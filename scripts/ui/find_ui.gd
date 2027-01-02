@@ -47,12 +47,12 @@ static func _hit(q: String, name: String, words: String) -> int:
 
 static func score(q: String, id: String) -> int:
 	var d := Catalog.item(id)
-	var s := _hit(q, d.name, str(SAME.get(id, "")))
+	var s := _hit(q, Loc.t(d.name), Loc.t(str(SAME.get(id, ""))))
 	if s == 0:
 		var g := str(d.get("group", ""))
-		var names := "%s %s" % [Catalog.CATS[d.cat].name if Catalog.CATS.has(d.cat) else "", {"ride": Catalog.RIDE_GROUPS, "shop": Catalog.GROUPS, "deco": Catalog.DECO_GROUPS}.get(d.cat, {}).get(g, "")]
+		var names := Loc.f("%s %s", [Catalog.CATS[d.cat].name if Catalog.CATS.has(d.cat) else "", {"ride": Catalog.RIDE_GROUPS, "shop": Catalog.GROUPS, "deco": Catalog.DECO_GROUPS}.get(d.cat, {}).get(g, "")])
 		s = mini(20, _hit(q, names, names))
-	if s == 0 and q.length() > 3 and plain(str(d.get("text", ""))).contains(plain(q)):
+	if s == 0 and q.length() > 3 and plain(Loc.t(str(d.get("text", "")))).contains(plain(q)):
 		s = 10
 	return s
 
@@ -168,14 +168,14 @@ func _find() -> Array:
 			var built := hud.built(id)
 			var rail := BuildUi.RAIL.filter(func(r: Array) -> bool: return r[0] == hud.build.tab_of(id))
 			var where: String = "Team" if rail.is_empty() else rail[0][1]
-			out.push_back([d.name, "%s%s" % [where, ", steht %d-mal im Park" % built if built > 0 else "" if Game.is_unlocked(id) else ", ab %d Sternen" % int(d.get("stars", 0))], "", Catalog.pic(id), _go.bind(id, hud._pick_card.bind(id)), s - (0 if Game.is_unlocked(id) else 30)])
+			out.push_back([d.name, Loc.f("%s%s", [where, Loc.f(", steht %d-mal im Park", built) if built > 0 else "" if Game.is_unlocked(id) else Loc.f(", ab %d Sternen", int(d.get("stars", 0)))]), "", Catalog.pic(id), _go.bind(id, hud._pick_card.bind(id)), s - (0 if Game.is_unlocked(id) else 30)])
 			if built > 0 and s >= 45 and not d.cat in ["staff", "deco"]:
 				var b: Building = hud.park.buildings.filter(func(x: Building) -> bool: return x.id == id)[0]
 				out.push_back([d.name, "im Park ansehen", "", Catalog.pic(id), _go.bind("", hud.show_spot.bind(b)), s - 3])
 	for e: Array in hud.alarm.issues():
 		var s := _hit(_q, e[2], e[5])
 		if s > 0:
-			out.push_back([e[2], "jetzt im Park, %d-mal" % e[0] if e[0] > 1 else "jetzt im Park", "pin", null, _go.bind("", hud.show_spot.bind(e[3])), s + 20])
+			out.push_back([e[2], Loc.f("jetzt im Park, %d-mal", e[0]) if e[0] > 1 else "jetzt im Park", "pin", null, _go.bind("", hud.show_spot.bind(e[3])), s + 20])
 	out.sort_custom(func(a: Array, b: Array) -> bool: return a[5] > b[5])
 	if not out.is_empty() and out[0][5] > 40:          # gibt es echte Treffer, fallen die vagen weg
 		out = out.filter(func(a: Array) -> bool: return a[5] > 14)
@@ -262,6 +262,7 @@ func _row(e: Array) -> Button:
 		var l := UiKit.label(t[0], t[1], t[2], t[3])
 		l.clip_text = true
 		l.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+		UiKit.fit(l)
 		c.add_child(l)
 	b.pressed.connect(func() -> void:
 		Sfx.ui("click")

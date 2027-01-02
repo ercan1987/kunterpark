@@ -369,7 +369,7 @@ func _yay() -> void:
 	Sfx.ui("fanfare")
 	meet.park.crowd.cheer_all()
 	var got := Gifts.keep({"t": "coins", "id": "", "s": 0})
-	Game.say.emit("Ihr seid ein tolles Bauteam! %d Sachen zusammen gebaut.%s" % [GOAL, " Dafür wartet zu Hause ein Sternenbeutel auf dich." if got and Meet.role == "gast" else " Schau in deine Geschenkkiste!" if got else ""])
+	Game.say.emit(Loc.f("Ihr seid ein tolles Bauteam! %d Sachen zusammen gebaut.%s", [GOAL, " Dafür wartet zu Hause ein Sternenbeutel auf dich." if got and Meet.role == "gast" else " Schau in deine Geschenkkiste!" if got else ""]))
 	changed.emit()
 
 
@@ -559,7 +559,7 @@ func _done(m: Dictionary) -> void:
 					park.update_low(c)
 					Sfx.ui("fanfare")
 					Fx.burst(park, b.position + Vector3.UP * 5.0, "confetti")
-					Game.say.emit("Wow, %d Meter %s! Tippe sie an und fahr gleich mal mit!" % [int(c.track.length), c.skin().word])
+					Game.say.emit(Loc.f("Wow, %d Meter %s! Tippe sie an und fahr gleich mal mit!", [int(c.track.length), c.skin().word]))
 					_new.erase(b)
 				mine["%d,%d,%s" % [int(w.e[1]), int(w.e[2]), w.e[0]]] = true
 			"del":

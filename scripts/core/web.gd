@@ -28,7 +28,7 @@ static func land(isle: String, done: Callable) -> void:
 ## Fragt nach einem Text. Bei Abbruch passiert nichts.
 static func ask(hud: Hud, title: String, value: String, done: Callable, long := false) -> void:
 	if on():
-		JavaScriptBridge.get_interface("KP").ask(title, value, long, _wait(done))
+		JavaScriptBridge.get_interface("KP").ask(Loc.t(title), value, long, _wait(done))
 		return
 	var d := hud._dim()
 	var p := UiKit.panel(UiKit.PAPER, 32, 24)

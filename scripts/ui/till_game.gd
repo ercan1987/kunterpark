@@ -77,9 +77,9 @@ func _next() -> void:
 func _words() -> String:
 	var l := []
 	for id: String in _want:
-		l.push_back("%s %s" % [TIMES[_want[id]], Desk.TICKETS[id].name])
-	var s: String = " und ".join(l)
-	return s.left(1).to_upper() + s.substr(1) + ", bitte!"
+		l.push_back(Loc.f("%s %s", [TIMES[_want[id]], Desk.TICKETS[id].name]))
+	var s := Loc.list(l, " und ")
+	return Loc.f("%s, bitte!", s.left(1).to_upper() + s.substr(1))
 
 
 func _change() -> int:
@@ -194,7 +194,7 @@ func _step_more(dt: float) -> void:
 func _offer() -> void:
 	var n := _ok * 12 + _stars * 40
 	_prize = {"things": [], "money": n, "win": _stars > 0, "till": true}
-	_msg = "%d Münzen Trinkgeld!" % n
+	_msg = Loc.f("%d Münzen Trinkgeld!", n)
 	_done("")
 
 
@@ -251,8 +251,8 @@ func _draw_more() -> void:
 	_box(Rect2(34, 382, 302, 180), Color("f4cf9b"), 16)
 	if phase == PLAY:
 		var words := _words() if _part < 2 else "Tschüss!"
-		var parts := words.split(" und ")
-		var lines_ := [words] if parts.size() == 1 else [parts[0] + " und", parts[1]]
+		var parts := words.split(Loc.t(" und "))
+		var lines_ := [words] if parts.size() == 1 else [parts[0] + Loc.t(" und "), parts[1]]
 		_box(Rect2(38, 92, 294, 40 + 24.0 * (lines_.size() - 1)), Color.WHITE, 16)
 		for i in lines_.size():
 			_text(Vector2(185, 112 + i * 25), lines_[i], 20)
@@ -260,7 +260,7 @@ func _draw_more() -> void:
 		_box(Rect2(52, 350, 266, 14), Color(1, 1, 1, 0.7), 7)
 		if _wait > 0.03:
 			_box(Rect2(52, 350, 266 * _wait, 14), UiKit.GREEN if _wait > 0.45 else UiKit.ORANGE, 7)
-		_text(Vector2(610, 548), "Gast %d von %d" % [mini(_n, GUESTS), GUESTS], 22, UiKit.SOFT)
+		_text(Vector2(610, 548), Loc.f("Gast %d von %d", [mini(_n, GUESTS), GUESTS]), 22, UiKit.SOFT)
 		_pic("star", Vector2(790, 546), 34)
 		_text(Vector2(830, 548), str(_score), 26)
 	# Geld auf dem Tresen
@@ -276,7 +276,7 @@ func _draw_more() -> void:
 		for i in l.size():
 			var v: int = l[i]
 			_note(v, Rect2(48 + i * gap, 414, 72, 42) if v >= 5 else Rect2(52 + i * gap, 413, 44, 44))
-		_text(Vector2(268, 402), "macht %d" % _given, 17, Color("8a5a2a"))
+		_text(Vector2(268, 402), Loc.f("macht %d", _given), 17, Color("8a5a2a"))
 		if _change() > 0:
 			_text(Vector2(92, 478), "Zurück", 17, Color("8a5a2a"))
 			for i in _back.size():
@@ -298,8 +298,8 @@ func _draw_more() -> void:
 		if Game.difficulty == "hard":
 			_text(Vector2(500, 130), "%d - %d = ?" % [_given, _sum], 30, Color(green, 0.8))
 		else:
-			_text(Vector2(500, 130), "Zurück: %d" % _change(), 32, green)
-		_text(Vector2(740, 130), "liegt: %d" % _laid(), 26, Color(green, 0.75))
+			_text(Vector2(500, 130), Loc.f("Zurück: %d", _change()), 32, green)
+		_text(Vector2(740, 130), Loc.f("liegt: %d", _laid()), 26, Color(green, 0.75))
 	else:
 		_text(Vector2(612, 130), "Vielen Dank!", 38, green)
 	var ids := _prices.keys()

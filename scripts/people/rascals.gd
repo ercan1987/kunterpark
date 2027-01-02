@@ -355,7 +355,7 @@ func _did(r: Rascal) -> void:
 		elif r.deed == "bolt" and b is Ride:
 			(b as Ride).wear = minf(1.0, (b as Ride).wear + 0.35)
 			b.mark("wrench")
-			_tell("loose", "Ein Frechdachs dreht an den Schrauben von %s!" % b.title(), r)
+			_tell("loose", Loc.f("Ein Frechdachs dreht an den Schrauben von %s!", b.title()), r)
 		r.loot += 1
 		Sfx.at("giggle", r.pos, 0.7)
 	_flee(r)
@@ -431,7 +431,7 @@ func caught(r: Rascal, h: Staff.Helper) -> void:
 		Sfx.own("whistle", r.pos, 0.8)
 		var pay := int(snappedf(30.0 * park.director.level(), 5.0))
 		Game.earn(pay, "prize")
-		Game.toast.emit("Frechdachs erwischt! +%d Münzen" % pay, "medal")
+		Game.toast.emit(Loc.f("Frechdachs erwischt! +%d Münzen", pay), "medal")
 
 
 ## Tippt der Finger auf einen Frechdachs?

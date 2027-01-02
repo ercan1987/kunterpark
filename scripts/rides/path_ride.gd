@@ -420,7 +420,7 @@ func _spray(dt: float) -> void:
 						Fx.burst(park, global_transform * t, "stars")
 						Fx.burst(park, global_transform * t, "splash", 0.8)
 						Sfx.at("splash", global_position, 0.6)
-						Game.toast.emit("Treffer! Das sind %d." % hits, "target")
+						Game.toast.emit(Loc.f("Treffer! Das sind %d.", hits), "target")
 						break
 		_jets[i].emitting = on
 

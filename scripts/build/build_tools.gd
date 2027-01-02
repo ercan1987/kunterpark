@@ -225,7 +225,7 @@ func _area_done(c: Vector2i) -> void:
 		if old >= 0:
 			r.remove_at(old)
 		elif r.size() >= Staff.POSTS:
-			Game.toast.emit("Mehr als %d Stationen schafft niemand." % Staff.POSTS, "info")
+			Game.toast.emit(Loc.f("Mehr als %d Stationen schafft niemand.", Staff.POSTS), "info")
 			return
 		else:
 			r.push_back(best)
@@ -601,7 +601,7 @@ func finish_track() -> void:
 	Sfx.ui("fanfare")
 	Fx.burst(park, c.position + Vector3.UP * 5.0, "confetti")
 	var tips := TrackJudge.tips(c.track, 1)
-	Game.say.emit("Wow, %d Meter %s! Tippe sie an und fahr gleich mal mit!" % [int(c.track.length), c.skin().word] if c.track.fun >= 70.0 else "%s: %s %s" % [c.skin().word, TrackJudge.grade(c.track.fun) + ("" if TrackJudge.grade(c.track.fun).ends_with("!") else "."), tips[0] if not tips.is_empty() else ""])
+	Game.say.emit(Loc.f("Wow, %d Meter %s! Tippe sie an und fahr gleich mal mit!", [int(c.track.length), c.skin().word]) if c.track.fun >= 70.0 else Loc.f("%s: %s %s", [c.skin().word, TrackJudge.grade(c.track.fun) + ("" if TrackJudge.grade(c.track.fun).ends_with("!") else "."), tips[0] if not tips.is_empty() else ""]))
 	park.changed.emit()
 	selected.emit(shown)
 
@@ -1323,7 +1323,7 @@ func _apply_line() -> void:
 				continue
 			if b and tool == TRASH and (_path_cells.size() == 1 or b.def.cat == "deco"):
 				if b is Ride:
-					Game.toast.emit("%s abreißen? Tippe es an und drücke „Abreißen“." % b.def.name, "info")
+					Game.toast.emit(Loc.f("%s abreißen? Tippe es an und drücke „Abreißen“.", b.def.name), "info")
 					_path_cells.clear()
 					_tiles.visible_instance_count = 0
 					set_tool(NONE)

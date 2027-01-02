@@ -44,11 +44,11 @@ func open(pick := "") -> void:
 	hello.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	head.add_child(hello)
 	head.add_child(UiKit.icon("star", 34))
-	head.add_child(UiKit.label("%d von %d" % [Tour.total(), Tour.STOPS.size() * 3], 24, UiKit.INK, UiKit.bold))
+	head.add_child(UiKit.label(Loc.f("%d von %d", [Tour.total(), Tour.STOPS.size() * 3]), 24, UiKit.INK, UiKit.bold))
 	var old := Tour.saved()
 	if not old.is_empty() and Tour.now.is_empty():
 		var s := Tour.stop(str(old.stop))
-		v.add_child(UiKit.button("Weiterspielen: %s" % s.name, "play", UiKit.GREEN, func() -> void: hud.wants_new.emit({"tour": s.id, "isle": s.land, "again": true}), Vector2(w, 60), 23))
+		v.add_child(UiKit.button(Loc.f("Weiterspielen: %s", s.name), "play", UiKit.GREEN, func() -> void: hud.wants_new.emit({"tour": s.id, "isle": s.land, "again": true}), Vector2(w, 60), 23))
 	v.add_child(_daily(w))
 	var tabs := HFlowContainer.new()
 	tabs.add_theme_constant_override("h_separation", 6)
@@ -60,7 +60,7 @@ func open(pick := "") -> void:
 		var sum := 0
 		for s: Dictionary in Tour.STOPS:
 			sum += Tour.got(s.id) if s.land == l else 0
-		var b := UiKit.button("%d/12" % sum if on else "ab %d" % Tour.NEED[l], str(Isles.T[l].icon) if on else "lock", UiKit.YELLOW if l == land else UiKit.PAPER if on else UiKit.GREY, func() -> void: open(l), Vector2((w - 6.0 * Tour.NEED.size()) / Tour.NEED.size() if wide else 116.0, 54), 18, Isles.T[l].name)
+		var b := UiKit.button("%d/12" % sum if on else Loc.f("ab %d", Tour.NEED[l]), str(Isles.T[l].icon) if on else "lock", UiKit.YELLOW if l == land else UiKit.PAPER if on else UiKit.GREY, func() -> void: open(l), Vector2((w - 6.0 * Tour.NEED.size()) / Tour.NEED.size() if wide else 116.0, 54), 18, Isles.T[l].name)
 		tabs.add_child(b)
 	var g := GridContainer.new()
 	g.columns = 4 if wide else 2
@@ -88,8 +88,9 @@ func _daily(w: float) -> Button:
 	v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	r.add_child(v)
 	v.add_child(UiKit.label("Park des Tages", 23, UiKit.CREAM, UiKit.bold))
-	var t := UiKit.label("%s %s" % [Tour.text_of(s, mini(n, 2)), s.twist], 16, UiKit.CREAM)
+	var t := UiKit.label(Loc.f("%s %s", [Tour.text_of(s, mini(n, 2)), s.twist]), 16, UiKit.CREAM)
 	t.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	UiKit.fit(t)
 	t.clip_text = true
 	v.add_child(t)
 	if Tour.day_stamps() > 0:
@@ -107,7 +108,7 @@ func _card(s: Dictionary, size: Vector2) -> Button:
 			show(s)
 		else:
 			Sfx.ui("error")
-			hud.toast("Dieses Land öffnet sich ab %d Reisesternen." % Tour.NEED[s.land], "lock"), size, 20)
+			hud.toast(Loc.f("Dieses Land öffnet sich ab %d Reisesternen.", Tour.NEED[s.land]), "lock"), size, 20)
 	var v := UiKit.col(3)
 	v.set_anchors_preset(Control.PRESET_FULL_RECT)
 	v.offset_left = 10
@@ -149,7 +150,7 @@ func show(s: Dictionary) -> void:
 	say.custom_minimum_size.x = 380
 	c.add_child(say)
 	if s.has("gift"):
-		var g := UiKit.label(("Andenken: %s" if n > 0 else "Zu gewinnen: %s") % Catalog.item(s.gift).name, 17, UiKit.SOFT, UiKit.bold)
+		var g := UiKit.label(Loc.f("Andenken: %s" if n > 0 else "Zu gewinnen: %s", Catalog.item(s.gift).name), 17, UiKit.SOFT, UiKit.bold)
 		c.add_child(g)
 	for i in 3:
 		var l := UiKit.row(12)
@@ -162,7 +163,7 @@ func show(s: Dictionary) -> void:
 		if n > i:
 			l.add_child(UiKit.icon("ok", 28))
 	if day:
-		hud._line(v, "calendar", "Besonderheit heute: " + str(s.twist))
+		hud._line(v, "calendar", Loc.f("Besonderheit heute: %s", str(s.twist)))
 		hud.saves.note(v, "Alle Kinder haben heute denselben Park. Morgen gibt es einen neuen.", 17)
 	v.add_child(UiKit.button("Los geht die Reise!" if n == 0 else "Noch einmal hin", "ship", UiKit.GREEN, func() -> void: go(s), Vector2(560, 72), 27))
 	v.add_child(UiKit.button("Zurück", "", UiKit.PAPER, func() -> void: open(), Vector2(560, 52), 20))
@@ -213,7 +214,7 @@ func _cheer(n: int) -> void:
 		var i := UiKit.pic(Catalog.pic(Tour.now.gift), 130)
 		i.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 		v.add_child(i)
-	for e: Array in [["Geschafft!", 42], ["Dein Andenken: %s" % Catalog.item(Tour.now.gift).name if n == 1 and Tour.now.has("gift") else "Der %d. Stern gehört dir!" % n, 21]]:
+	for e: Array in [["Geschafft!", 42], [Loc.f("Dein Andenken: %s", Catalog.item(Tour.now.gift).name) if n == 1 and Tour.now.has("gift") else Loc.f("Der %d. Stern gehört dir!", n), 21]]:
 		var l := UiKit.label(e[0], e[1], UiKit.INK, UiKit.bold)
 		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		v.add_child(l)
@@ -240,9 +241,9 @@ func status() -> void:
 		x.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		l.add_child(x)
 	if t.stars < 3:
-		hud._line(v, "chart", "Bis jetzt: %s von %s" % [UiKit.num(int(t.count())), UiKit.num(t.goal())])
+		hud._line(v, "chart", Loc.f("Bis jetzt: %s von %s", [UiKit.num(int(t.count())), UiKit.num(t.goal())]))
 	elif Tour.now.has("gift"):
-		hud.saves.note(v, "„%s“ wartet im Baumenü von deinem eigenen Park, bei Deko unter Reiseandenken." % Catalog.item(Tour.now.gift).name, 18)
+		hud.saves.note(v, Loc.f("„%s“ wartet im Baumenü von deinem eigenen Park, bei Deko unter Reiseandenken.", Catalog.item(Tour.now.gift).name), 18)
 	if t.stars > 0:
 		v.add_child(UiKit.button("Weiterreisen", "ship", UiKit.GREEN, func() -> void:
 			hud.saves.close()
@@ -275,7 +276,7 @@ func setup_rank() -> void:
 func remind() -> void:
 	var r: Rank = hud.park.rank
 	if r.gifts > 0 and r.on():
-		hud.days.note("rank", "Geschenk! Such dir eine Karte aus." if r.gifts == 1 else "%d Geschenke warten auf dich!" % r.gifts, "gift", UiKit.YELLOW, cards)
+		hud.days.note("rank", "Geschenk! Such dir eine Karte aus." if r.gifts == 1 else Loc.f("%d Geschenke warten auf dich!", r.gifts), "gift", UiKit.YELLOW, cards)
 	else:
 		hud.days.drop("rank")
 
@@ -290,7 +291,7 @@ func cards() -> void:
 	var gold := r.golden()
 	var v := hud.saves.page("Goldenes Geschenk!" if gold else "Dein Geschenk", 900 if wide else 640)
 	var w: float = v.custom_minimum_size.x
-	hud.saves.note(v, "Such dir eine Karte aus. Sie wirkt für immer%s." % (" und zählt doppelt" if gold else ""), 20)
+	hud.saves.note(v, Loc.f("Such dir eine Karte aus. Sie wirkt für immer%s.", (" und zählt doppelt" if gold else "")), 20)
 	var g: BoxContainer = UiKit.row(12) if wide else UiKit.col(10)
 	v.add_child(g)
 	for k: String in r.three():
@@ -304,7 +305,7 @@ func _gift(k: String, r: Rank, size: Vector2, tall: bool, gold: bool) -> Button:
 		Sfx.ui("star")
 		hud.saves.close()
 		remind()
-		hud.toast("%s: %s" % [c[0], c[2] % UiKit.num(r.coins()) if k == "rain" else r.text(k, int(r.cards[k]))], c[1], 5.0), size, 20)
+		hud.toast(Loc.f("%s: %s", [c[0], Loc.f(c[2], UiKit.num(r.coins())) if k == "rain" else r.text(k, int(r.cards[k]))]), c[1], 5.0), size, 20)
 	var v: BoxContainer = UiKit.col(8) if tall else UiKit.row(14)
 	v.set_anchors_preset(Control.PRESET_FULL_RECT)
 	v.offset_left = 14
@@ -340,7 +341,7 @@ func _gift(k: String, r: Rank, size: Vector2, tall: bool, gold: bool) -> Button:
 func rank() -> void:
 	hud.close_tray()
 	var r: Rank = hud.park.rank
-	var v := hud.saves.page("Rang %d: %s" % [r.level, r.title()], 640)
+	var v := hud.saves.page(Loc.f("Rang %d: %s", [r.level, r.title()]), 640)
 	var b := UiKit.bar(r.points / r.need(), UiKit.YELLOW, 600, 24)
 	v.add_child(b)
 	hud.saves.note(v, "Alles füllt diesen Balken: Neues bauen, Aufgaben, Medaillen, selbst mitmachen und gute Laune. Ist er voll, bekommst du ein Geschenk.", 18)
@@ -352,7 +353,7 @@ func rank() -> void:
 	for k: String in r.cards:
 		var x := UiKit.row(12)
 		x.add_child(UiKit.pic(Catalog.pic(Rank.PIC[k]), 46))
-		var t := UiKit.label("%s: %s" % [Rank.CARDS[k][0], r.text(k, r.cards[k])], 18)
+		var t := UiKit.label(Loc.f("%s: %s", [Rank.CARDS[k][0], r.text(k, r.cards[k])]), 18)
 		t.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		t.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		x.add_child(t)

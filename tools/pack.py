@@ -80,7 +80,7 @@ def main():
     open('docs/index.wasm.z', 'wb').write(w)
     os.remove('docs/index.wasm')
     h = open('docs/index.html').read()
-    h = h.replace('/*GROESSE*/0', str(z + len(w))).replace('/*LAENDER*/{}', json.dumps(lands))
+    h = h.replace('/*GROESSE*/0', str(z + len(w))).replace('/*LAENDER*/{}', json.dumps(lands)).replace("/*SPRACHEN*/['de', 'en']", json.dumps(['de'] + sorted(f[:-3] for f in os.listdir('lang') if f.endswith('.po'))))
     open('docs/index.html', 'w').write(h)
     print(f'erster Start {(z + len(w)) / 1e6:.1f} MB, Länder', lands)
 

@@ -111,7 +111,7 @@ static func plaza_room(n := 1) -> String:
 func _gone(id: String) -> void:
 	asks.erase(id)
 	if buddies.has(id):
-		Game.toast.emit("%s ist gegangen." % buddies[id].name, "hand")
+		Game.toast.emit(Loc.f("%s ist gegangen.", buddies[id].name), "hand")
 	_drop(id)
 	if role == "gast" and Net.host() == "" and Net.on():
 		Game.say.emit("Der Park ist wieder zu. Du kannst dich hier noch in Ruhe umschauen!")
@@ -159,7 +159,7 @@ func _hear(id: String, m: Dictionary) -> void:
 				_catch_up(id)
 				if co.helpers.has(id):
 					co.tell(id, true)
-				Game.toast.emit("%s ist da!" % Net.people[id].name, "handshake")
+				Game.toast.emit(Loc.f("%s ist da!", Net.people[id].name), "handshake")
 			_joined("")
 			if slot >= 0 and _first():
 				Net.send({"k": "all", "to": id, "t": slot, "g": range(stars.size()).filter(func(i: int) -> bool: return stars[i].by != "")})
@@ -204,7 +204,7 @@ func _hear(id: String, m: Dictionary) -> void:
 				if Gifts.keep(g):
 					_gifts_t = 1.0
 					Sfx.ui("fanfare")
-					Game.toast.emit("Ein Geschenk von %s!" % Net.people[id].name, "present")
+					Game.toast.emit(Loc.f("Ein Geschenk von %s!", Net.people[id].name), "present")
 					changed.emit()
 		"b":
 			if role == "gast" and host:
@@ -365,7 +365,7 @@ func _take(i: int, by: String, quiet := false) -> void:
 		Sfx.at("chime", stars[i].p, 0.9)
 	if by == "me":
 		mine += 1
-		Game.toast.emit("Stern gefunden! %d von %d" % [found(), stars.size()], "star")
+		Game.toast.emit(Loc.f("Stern gefunden! %d von %d", [found(), stars.size()]), "star")
 	if found() == stars.size() and not quiet:
 		Fx.fireworks(park, 5, park.crowd.player.pos if park.crowd.player else Vector3.ZERO)
 		Sfx.ui("fanfare")

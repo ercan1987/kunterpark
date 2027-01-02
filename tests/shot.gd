@@ -38,6 +38,7 @@ func shot(name: String, frames := 4) -> void:
 	for i in maxi(frames, 5): await get_tree().process_frame
 	if DisplayServer.get_name() == "headless": return
 	await RenderingServer.frame_post_draw
+	if OS.has_environment("SPRACHE") and main.hud: _zu_lang(main.hud.root, name)
 	get_viewport().get_texture().get_image().save_png("/tmp/s/%s.png" % name)
 	RenderingServer.render_loop_enabled = OS.get_environment("DAUER") != ""
 	print("shot ", name)
@@ -3559,11 +3560,31 @@ func fenster() -> void:
 							for q in p.find_children("*", "Button", true, false) + p.find_children("*", "Label", true, false):
 								if q.is_visible_in_tree() and not p.get_global_rect().grow(4.0).encloses(q.get_global_rect()) and not _im_rollfeld(q, p): cut += 1
 							print("%-26s %4d x %4d  Maß %.2f %s%s" % [j[0], r.size.x, r.size.y, p.scale.x, "RAGT HINAUS " if out else "", "%d Teile außerhalb" % cut if cut else ""])
+			_zu_lang(h.root, str(j[0]))
 			if pic: await shot("fe_" + str(j[0]).replace(" ", "_"), 2)
 	await run.call(jobs); close.call(); h.leave_special(); for i in 4: await get_tree().process_frame
 	jobs = [["Menü", h.open_more], ["Pause", h.open_pause], ["Einstellungen", h.open_settings], ["Feiern", h.open_party], ["Weltkarte", h.map.open], ["Freunde", h.meet.open], ["Eltern", h.meet._ask.bind(func(): pass)], ["Geschichtenbuch", h.tale.open_book], ["Team", h.team.open_list], ["Einstellen", h.team.open_hire.bind("cleaner")], ["Parade", h.friends.open_parade], ["Park zeigen", h.friends.open_share.bind(Game.to_dict())], ["Code", h.friends.open_code]]
 	for e in ParkBook.TABS: jobs.push_back(["Parkbuch " + e[0], h.open_park_book.bind(e[0])])
 	await run.call(jobs); close.call()
+
+func _merk(t: String, f := "/tmp/s/zulang.txt") -> void:
+	var a := FileAccess.open(f, FileAccess.READ_WRITE if FileAccess.file_exists(f) else FileAccess.WRITE); a.seek_end(); a.store_line(t.replace("\n", " ")); a.close()
+
+## Texte, die nicht in ihr Feld passen (wichtig für andere Sprachen)
+func _zu_lang(top: Node, wo: String) -> void:
+	for q in top.find_children("*", "Label", true, false) + top.find_children("*", "Button", true, false):
+		if not (q as Control).is_visible_in_tree() or str(q.text) == "": continue
+		var t := Loc.t(str(q.text)); _merk(t, "/tmp/s/gezeigt.txt"); var fo: Font = q.get_theme_font("font"); var fs: int = q.get_theme_font_size("font_size"); var w: float = q.size.x
+		if q is Button:
+			if (q as Button).autowrap_mode != TextServer.AUTOWRAP_OFF: continue
+			var sb: StyleBox = q.get_theme_stylebox("normal"); w -= sb.get_minimum_size().x + (30.0 if (q as Button).icon else 0.0)
+			if not (q as Button).clip_text and (q as Button).text_overrun_behavior == TextServer.OVERRUN_NO_TRIMMING: continue
+		elif (q as Label).autowrap_mode != TextServer.AUTOWRAP_OFF:
+			if (q as Label).get_visible_line_count() < (q as Label).get_line_count(): _merk("ABGESCHNITTEN %s: %s" % [wo, t.left(70)])
+			continue
+		elif not (q as Label).clip_text and (q as Label).text_overrun_behavior == TextServer.OVERRUN_NO_TRIMMING: continue
+		var need := fo.get_multiline_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
+		if need > w + 2.0: _merk("ZU LANG %s: %s %d > %d" % [wo, t.left(70), need, w])
 
 func _im_rollfeld(q: Node, top: Node) -> bool:
 	while q != top and q: q = q.get_parent(); if q is ScrollContainer: return true
@@ -5736,3 +5757,18 @@ func schliessen() -> void:
 	var p := Saves.path(Saves.slot); Saves.erase(Saves.slot); main._playing = true; Game.mode = "free"
 	main.get_window().propagate_notification(NOTIFICATION_WM_CLOSE_REQUEST); print("nach Schließen gespeichert ", FileAccess.file_exists(p)); Saves.erase(Saves.slot)
 	main.notification(NOTIFICATION_APPLICATION_FOCUS_OUT); print("nach Wegklicken gespeichert ", FileAccess.file_exists(p)); Saves.erase(Saves.slot)
+
+func stimmprobe() -> void:
+	# free: Findet das Spiel zu Theos Sätzen die Aufnahmen? Mit SPRACHE=en für Englisch
+	var n := 0; var miss := []
+	var texts := []
+	for id in TaleText.S:
+		for l in TaleText.S[id]:
+			if l[0] == "theo": texts.push_back(l[1])
+	for m in Game.missions(): texts.push_back(m.get("tip", ""))
+	for l in [Sfx.CALLS.good, Sfx.CALLS.bad, Sfx.CALLS.hey]: texts.append_array(l)
+	for t in texts:
+		for m in Sfx._cut.search_all(Loc.t(t).replace("\n", " ")):
+			var s: String = m.get_string().strip_edges(); if s.length() < 3: continue
+			n += 1; if not ResourceLoader.exists(Loc.voice(s)): miss.push_back(s)
+	print("Sätze ", n, " ohne Aufnahme ", miss)

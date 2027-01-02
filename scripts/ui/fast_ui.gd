@@ -46,13 +46,13 @@ func ask() -> void:
 	var v := hud.saves.page("Schnelle Bahnen", 640)
 	hud.saves.note(v, "Achterbahnen fahren dann mit echtem Schwung, Türme fallen frei, und vielen Gästen wird schneller schlecht. Das ist etwas für ältere Kinder und Erwachsene.", 18)
 	if wait > 0.0:
-		hud.saves.note(v, "Dreimal daneben! Mach kurz Pause, in %d Sekunden gibt es eine neue Aufgabe." % ceili(wait), 20)
+		hud.saves.note(v, Loc.f("Dreimal daneben! Mach kurz Pause, in %d Sekunden gibt es eine neue Aufgabe.", ceili(wait)), 20)
 		_mid(v).add_child(UiKit.button("Gut", "ok", UiKit.PAPER, hud.saves.close, Vector2(200, 56), 20))
 		return
 	var e := Brain.ask()
 	_want = e[1]
 	_text = ""
-	var q := UiKit.label("%s = ?" % e[0], 36, UiKit.INK, UiKit.bold)
+	var q := UiKit.label(Loc.f("%s = ?", e[0]), 36, UiKit.INK, UiKit.bold)
 	q.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	q.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	q.custom_minimum_size.x = 560

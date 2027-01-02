@@ -96,7 +96,7 @@ func tap(lane: int) -> void:
 func _offer() -> void:
 	var n := _hits * 3 + _stars * 40
 	_prize = {"things": [], "money": n, "win": _stars > 0}
-	_msg = "%d Münzen Gage!" % n
+	_msg = Loc.f("%d Münzen Gage!", n)
 	_done("")
 
 
@@ -129,6 +129,6 @@ func _draw_more() -> void:
 	if phase == PLAY:
 		_text(Vector2(105, 130), str(_score), 40, Color.WHITE)
 		if _combo > 2:
-			_text(Vector2(795, 130), "%d in Folge" % _combo, 22, Color("ffe08a"))
+			_text(Vector2(795, 130), Loc.f("%d in Folge", _combo), 22, Color("ffe08a"))
 		if _beat < 0.0:
 			_text(Vector2(450, 300), str(ceili(-_beat)), 110, Color(1, 1, 1, 0.9))

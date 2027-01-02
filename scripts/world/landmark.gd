@@ -83,8 +83,8 @@ func star_up(n: int) -> void:
 		Fx.fireworks(park, 6, position)
 		park.crowd.cheer_all()
 		Sfx.ui("fanfare")
-		Game.toast.emit("5 Sterne! %s ist perfekt!" % title(), "trophy")
+		Game.toast.emit(Loc.f("5 Sterne! %s ist perfekt!", title()), "trophy")
 		Game.theo("Fünf Sterne! Deine Welt ist perfekt!")
 	else:
 		Sfx.ui("star")
-		Game.toast.emit("%s hat jetzt %d %s" % [title(), n, "Stern" if n == 1 else "Sterne"], Themes.T[theme].icon)
+		Game.toast.emit(Loc.f("%s hat jetzt %d %s", [title(), n, "Stern" if n == 1 else "Sterne"]), Themes.T[theme].icon)

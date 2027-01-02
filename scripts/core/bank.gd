@@ -50,7 +50,7 @@ static func day() -> String:
 	if int(Game.loan.left) <= 0:
 		Game.loan = {}
 		return "Juhu! Der Kredit ist abbezahlt."
-	return "Rate bezahlt. Noch %s Münzen übrig." % UiKit.num(Game.loan.left) if pay >= want else "Für die Rate war nicht genug Geld da. Die Bank wartet bis morgen."
+	return Loc.f("Rate bezahlt. Noch %s Münzen übrig.", UiKit.num(Game.loan.left)) if pay >= want else "Für die Rate war nicht genug Geld da. Die Bank wartet bis morgen."
 
 
 static func pay_off() -> bool:

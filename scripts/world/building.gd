@@ -155,7 +155,7 @@ func _works_over() -> void:
 	Fx.burst(park, up, "confetti", 1.0)
 	Fx.fireworks(park, 9 if mega else 3, position)
 	park.crowd.cheer_all()
-	Game.toast.emit("%s ist fertig!" % title(), "level")
+	Game.toast.emit(Loc.f("%s ist fertig!", title()), "level")
 	Game.theo("Hurra, der Mega-Umbau ist fertig! Schau nur, wie das leuchtet!" if mega else "Hurra, der Super-Umbau ist fertig! Fahr gleich mal mit!" if def.cat == "ride" else "Hurra, der Umbau ist fertig!")
 	Game.save_game()
 
@@ -182,9 +182,10 @@ func cordon(kind: String) -> void:
 	if _board_text:
 		var txt: String = BOARD[kind]
 		if fix > 0.01:
-			txt = ("PUTZEN" if kind == "dirty" else "REPARATUR") + " %d %%" % int(fix * 100.0)
+			txt = Loc.f("PUTZEN %d %%" if kind == "dirty" else "REPARATUR %d %%", int(fix * 100.0))
 		elif kind == "works":
-			txt = "UMBAU %d %%" % int(100.0 * (1.0 - works / maxf(1.0, works_all)))
+			txt = Loc.f("UMBAU %d %%", int(100.0 * (1.0 - works / maxf(1.0, works_all))))
+		txt = Loc.t(txt)
 		if txt != _board_text.text:
 			_board_text.text = txt
 			_board_text.pixel_size = minf(0.0038, 1.55 / UiKit.bold.get_string_size(txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 72).x)
@@ -328,7 +329,7 @@ func set_nick(t: String) -> void:
 func title() -> String:
 	if nick != "":
 		return nick
-	return def.name if level < 2 else "%s-%s" % [["Super", "Mega"][level - 2], def.name]
+	return def.name if level < 2 else Loc.f("%s-%s", [["Super", "Mega"][level - 2], def.name])
 
 
 func set_level(l: int) -> void:

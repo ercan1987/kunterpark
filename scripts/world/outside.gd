@@ -259,7 +259,7 @@ func why_paint(c: Vector2i, what: int) -> String:
 	if not on(c):
 		return "So weit draußen kann man nichts mehr malen. Bleib auf den Feldern mit den weißen Linien!"
 	if s:
-		return "Hier steht schon etwas: %s. Versetze es zuerst." % T[s.kind].names[s.level - 1]
+		return Loc.f("Hier steht schon etwas: %s. Versetze es zuerst.", T[s.kind].names[s.level - 1])
 	if plaza(c) or c == ENTRY:
 		return "Hier kommen alle Gäste an. Das bleibt so."
 	if dry(c) < DRY:
@@ -669,7 +669,7 @@ func why_not(kind: String) -> String:
 	if not side_ok(kind):
 		return "Bis zur Wolkeninsel reicht keine Straße." if Game.isle == "cloud" else "Unter Wasser fährt kein Auto, und fliegen kann hier auch niemand."
 	if not Game.free_mode() and Game.stars < int(T[kind].stars):
-		return "%s gibt es ab %d Sternen." % [T[kind].names[0], T[kind].stars]
+		return Loc.f("%s gibt es ab %d Sternen.", [T[kind].names[0], T[kind].stars])
 	if kind in ["bus", "park", "street"] and road == 0:
 		return "Dafür brauchst du zuerst eine Landstraße."
 	if kind == "road":
@@ -973,7 +973,7 @@ func _sign(to: Node3D, p: Vector3, text: String, back: Color, ink := Color.WHITE
 	l.text = text
 	l.modulate = ink
 	l.position = p
-	l.pixel_size = minf(0.0085, wide / UiKit.bold.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 90).x)
+	l.pixel_size = minf(0.0085, wide / UiKit.bold.get_string_size(Loc.t(text), HORIZONTAL_ALIGNMENT_LEFT, -1, 90).x)
 	to.add_child(l)
 	if back.a > 0.0:
 		l.billboard = BaseMaterial3D.BILLBOARD_FIXED_Y
@@ -1083,7 +1083,7 @@ func tick(dt: float) -> void:
 	if road_works > 0.0:
 		road_works -= dt
 		if _board:
-			_board.text = "STRASSENBAU %d %%" % int(100.0 * (1.0 - maxf(0.0, road_works) / road_all))
+			_board.text = Loc.f("STRASSENBAU %d %%", int(100.0 * (1.0 - maxf(0.0, road_works) / road_all)))
 		if randf() < dt * 2.0:
 			var p := Vector3(randf_range(40, 70), 0.3, ROAD + randf_range(-2, 2))
 			Fx.burst(park, p, "dust", 2.0)
@@ -1093,7 +1093,7 @@ func tick(dt: float) -> void:
 			road += 1
 			_starter()
 			_dress_road()
-			_ready_fx("%s ist fertig!" % T.road.names[road - 1], Vector3(30, 3, ROAD))
+			_ready_fx(Loc.f("%s ist fertig!", T.road.names[road - 1]), Vector3(30, 3, ROAD))
 			park.changed.emit()
 	for s: Site in sites.values():
 		if s.works > 0.0:
@@ -1114,7 +1114,7 @@ func tick(dt: float) -> void:
 func _site_works(s: Site, dt: float) -> void:
 	s.works -= dt
 	if s.board:
-		s.board.text = "BAUSTELLE %d %%" % int(100.0 * (1.0 - maxf(0.0, s.works) / s.works_all))
+		s.board.text = Loc.f("BAUSTELLE %d %%", int(100.0 * (1.0 - maxf(0.0, s.works) / s.works_all)))
 	if randf() < dt * 1.6:
 		var p := s.pos() + Vector3(randf_range(-4, 4), randf_range(0.3, 2.5), randf_range(-3, 3))
 		Fx.burst(park, p, "dust", 1.6)
@@ -1127,7 +1127,7 @@ func _site_works(s: Site, dt: float) -> void:
 		s.t = 24.0
 		_dress(s)
 		_net()
-		_ready_fx("%s ist fertig!" % T[s.kind].names[s.level - 1], s.pos() + Vector3.UP * 3.0)
+		_ready_fx(Loc.f("%s ist fertig!", T[s.kind].names[s.level - 1]), s.pos() + Vector3.UP * 3.0)
 		changed.emit()
 		park.changed.emit()
 		Game.save_game()
@@ -1223,7 +1223,7 @@ func _tell(s: Site) -> void:
 	if _tell_t > 0.0 or Game.mode == "visit":
 		return
 	_tell_t = 90.0
-	Game.say.emit("Die Leute vom Bau „%s“ finden nicht zum Tor! Male einen Gehweg, oder tippe den Bau an und lass ihn legen." % T[s.kind].names[s.level - 1])
+	Game.say.emit(Loc.f("Die Leute vom Bau „%s“ finden nicht zum Tor! Male einen Gehweg, oder tippe den Bau an und lass ihn legen.", T[s.kind].names[s.level - 1]))
 
 
 ## Weg durch den Bau, vom Fahrzeug bis kurz vor den Ausgang (vom Bau aus gesehen).

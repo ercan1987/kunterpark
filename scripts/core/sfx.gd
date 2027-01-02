@@ -86,8 +86,8 @@ var _words: Array[String] = []
 var _said := ""
 var _said_t := -99.0
 var _jingle_t := -9.0
-var _cut := RegEx.create_from_string("(?:[^.!?…]|\\.(?=\\d))+(?:[.!?…]+[“\"]?|$)")
-var _bad := RegEx.create_from_string("Oje|Oh nein|kaputt|müde|teuer|lang|Sturm|Achtung|Frechdachs|verlaufen|nötig|quietsch|finden nicht|Durst|Problem|schnell")
+var _cut := RegEx.create_from_string("(?:[^.!?…]|\\.(?=\\d))+(?:[.!?…]+[“”\"]?|$)")
+var _bad := RegEx.create_from_string("Oje|Oh nein|kaputt|müde|teuer|lang|Sturm|Achtung|Frechdachs|verlaufen|nötig|quietsch|finden nicht|Durst|Problem|schnell|[Bb]roken|tired|expensive|[Ss]torm|[Cc]areful|[Ww]atch out|[Rr]ascal|lost|urgent|squeak|thirsty|problem|Oh no|Oh dear")
 const CALLS := {"good": ["Juhu!", "Hurra!", "Jippie!", "Wow!", "Super!", "Hihihi!", "Klasse!"], "bad": ["Oh nein!", "Oje, oje!", "Achtung!", "Uiuiui!", "Ach du liebe Zeit!"], "hey": ["Oh!", "Guck mal!", "Schau mal!", "Na so was!", "Huhu!"]}
 
 
@@ -192,15 +192,17 @@ func say(text: String, now := false) -> bool:
 	elif _words.size() > 14:
 		return true                    # so viel hat er noch vor, das liest man lieber
 	var called := false
+	var bad := _bad.search(text) != null
+	text = Loc.t(text)
 	for m in _cut.search_all(text.replace("\n", " ")):
 		var s := m.get_string().strip_edges()
-		var f := "res://assets/voice/%s.ogg" % s.md5_text().left(12)
+		var f := Loc.voice(s)
 		if ResourceLoader.exists(f):
 			_words.push_back(f)
 		elif not called and s.length() > 2:
 			called = true
-			var w: String = (CALLS.bad if _bad.search(text) else CALLS.good if text.contains("!") else CALLS.hey).pick_random()
-			_words.push_back("res://assets/voice/%s.ogg" % w.md5_text().left(12))
+			var w: String = (CALLS.bad if bad or _bad.search(text) else CALLS.good if text.contains("!") else CALLS.hey).pick_random()
+			_words.push_back(Loc.voice(Loc.t(w)))
 	if now or not _mouth.playing:
 		_mouth.stop()
 		_next_word()
@@ -610,7 +612,7 @@ func next_song() -> void:
 
 ## Titel des laufenden Lieds oder "".
 func song_name() -> String:
-	return Songs.TITLES[Game.isle][playing_song] if _music.playing and playing_song >= 0 and Songs.TITLES.has(Game.isle) else ""
+	return Loc.t(Songs.TITLES[Game.isle][playing_song]) if _music.playing and playing_song >= 0 and Songs.TITLES.has(Game.isle) else ""
 
 
 ## Natur und Stimmengewirr kommen in einzelnen, langen Stücken mit Pausen dazwischen.

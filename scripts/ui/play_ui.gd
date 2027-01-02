@@ -138,7 +138,7 @@ func toggle_tray() -> void:
 				n = Hero.LEVELS[k]
 				break
 		if not Hero.has(n[2]):
-			var lock := UiKit.button("", n[4], UiKit.GREY, func() -> void: pop("%s: ab Stufe %d" % [n[3], Hero.LEVELS.find(n) + 1], "lock"), Vector2(74, 74), 18, "%s, ab Stufe %d" % [n[3], Hero.LEVELS.find(n) + 1])
+			var lock := UiKit.button("", n[4], UiKit.GREY, func() -> void: pop(Loc.f("%s: ab Stufe %d", [n[3], Hero.LEVELS.find(n) + 1]), "lock"), Vector2(74, 74), 18, Loc.f("%s, ab Stufe %d", [n[3], Hero.LEVELS.find(n) + 1]))
 			lock.modulate = Color(1, 1, 1, 0.55)
 			g.add_child(lock)
 	var r := UiKit.row(8)
@@ -170,7 +170,7 @@ func refresh() -> void:
 	var text := q.line() if q else ""
 	var next: Actor = play.waiting[0] if q == null and not play.waiting.is_empty() else null
 	if next:
-		text = "Geh zu %s: %s" % [next.get_meta("name"), Quest.LIST[next.get_meta("quest")].title]
+		text = Loc.f("Geh zu %s: %s", [next.get_meta("name"), Quest.LIST[next.get_meta("quest")].title])
 	_feel.visible = play.p != null and (play.p.sick or play.p.patch > 0.0)
 	if _feel.visible:
 		UiKit.put(_feel, "sick" if play.p.sick else "bandage")
@@ -256,7 +256,7 @@ func offer(a: Actor) -> void:
 	v.add_child(b)
 	b.add_child(UiKit.button("Später", "", UiKit.PAPER, close_offer, Vector2(110, 60), 21))
 	if play.quest:                         # man hilft gerade schon jemandem
-		var busy_ := UiKit.label("Gerade läuft noch: %s" % Quest.LIST[play.quest.id].title, 18, UiKit.SOFT)
+		var busy_ := UiKit.label(Loc.f("Gerade läuft noch: %s", Quest.LIST[play.quest.id].title), 18, UiKit.SOFT)
 		v.add_child(busy_)
 		v.move_child(busy_, v.get_child_count() - 2)
 		b.add_child(UiKit.button("Jetzt wechseln", "play", UiKit.YELLOW, func() -> void:
@@ -297,7 +297,7 @@ func yes() -> void:
 			play.begin(a)
 		elif play.remember(a):
 			Sfx.ui("star")
-			pop("%s wartet auf dich, bis du fertig bist." % a.get_meta("name"), "check")
+			pop(Loc.f("%s wartet auf dich, bis du fertig bist.", a.get_meta("name")), "check")
 		else:
 			pop("Drei warten schon auf dich. Mach erst einen davon fertig!", "clock")
 
@@ -389,7 +389,7 @@ func level_up(l: int) -> void:
 	var tw := hud.create_tween()
 	tw.tween_interval(3.9 if play.quest == null else 0.6)
 	tw.tween_callback(func() -> void:
-		card("Stufe %d: %s" % [l, e[1]], "Neu für dich: %s! %s" % [e[3], e[5]], e[4], 0)
+		card(Loc.f("Stufe %d: %s", [l, e[1]]), Loc.f("Neu für dich: %s! %s", [e[3], e[5]]), e[4], 0)
 		if play.p:
 			Fx.fireworks(play.park, 3, play.p.pos))
 	Game.save_game()
@@ -459,7 +459,7 @@ func ride_card(r: Ride, got: int, of: int, st: int, snap: Image) -> void:
 		while files.size() >= 18:
 			DirAccess.remove_absolute(Hud.PHOTOS + "/" + files.pop_front())
 		snap.save_jpg("%s/%d.jpg" % [Hud.PHOTOS, int(Time.get_unix_time_from_system() * 10.0)], 0.85)
-	card(r.def.name, "%d von %d %s" % [got, of, "Punkten: " + str(HouseRooms.WHO[r.id].got) if HouseRooms.WHO.has(r.id) else "Sternen gefangen"], "ride", st, tex)
+	card(r.def.name, Loc.f("%d von %d %s", [got, of, Loc.f("Punkten: %s", str(HouseRooms.WHO[r.id].got)) if HouseRooms.WHO.has(r.id) else "Sternen gefangen"]), "ride", st, tex)
 
 
 func flash() -> void:
@@ -485,17 +485,17 @@ func page(v: VBoxContainer) -> void:
 	var t := UiKit.col(2)
 	t.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	top.add_child(t)
-	t.add_child(UiKit.label("Stufe %d: %s" % [l, Hero.LEVELS[l - 1][1]], 28, UiKit.INK, UiKit.bold))
+	t.add_child(UiKit.label(Loc.f("Stufe %d: %s", [l, Hero.LEVELS[l - 1][1]]), 28, UiKit.INK, UiKit.bold))
 	var b := UiKit.bar(Hero.part(), UiKit.YELLOW, 260, 18)
 	t.add_child(b)
-	t.add_child(UiKit.label("Noch %d Funken bis: %s" % [int(Hero.LEVELS[l][0]) - int(d.xp), Hero.LEVELS[l][3]] if l < Hero.LEVELS.size() else "Höchste Stufe! %d Funken" % d.xp, 18, UiKit.SOFT))
+	t.add_child(UiKit.label(Loc.f("Noch %d Funken bis: %s", [int(Hero.LEVELS[l][0]) - int(d.xp), Hero.LEVELS[l][3]]) if l < Hero.LEVELS.size() else Loc.f("Höchste Stufe! %d Funken", d.xp), 18, UiKit.SOFT))
 	var g := UiKit.row(6)
 	g.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	top.add_child(g)
 	g.add_child(UiKit.icon("search", 34))
 	var gl := UiKit.col(0)
 	g.add_child(gl)
-	gl.add_child(UiKit.label("%d von %d" % [Hero.gems().size(), Hero.GEMS], 21, UiKit.INK, UiKit.bold))
+	gl.add_child(UiKit.label(Loc.f("%d von %d", [Hero.gems().size(), Hero.GEMS]), 21, UiKit.INK, UiKit.bold))
 	gl.add_child(UiKit.label("goldene Fahrkarten", 15, UiKit.SOFT))
 	var sc := ScrollContainer.new()
 	sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED

@@ -60,12 +60,12 @@ func open() -> void:
 	if Net.can():
 		var r := _center(v)
 		r.add_child(UiKit.icon("smile", 40))
-		var l := UiKit.label("Du bist: " + Net.my_name(), 22, UiKit.INK, UiKit.bold)
+		var l := UiKit.label(Loc.f("Du bist: %s", Net.my_name()), 22, UiKit.INK, UiKit.bold)
 		r.add_child(l)
 		r.add_child(UiKit.button("", "dice", UiKit.PAPER, func() -> void:
 			Net.roll()
 			Sfx.ui("pop")
-			l.text = "Du bist: " + Net.my_name(), Vector2(58, 50), 18, "Anderer Name"))
+			l.text = Loc.f("Du bist: %s", Net.my_name()), Vector2(58, 50), 18, "Anderer Name"))
 		_big(v, "Zum Treffpunkt", "globe", UiKit.PINK, _ask.bind(plaza), "Hier triffst du andere Kinder, die gerade spielen")
 		if own:
 			_big(v, "Zusammen bauen", "hammer", UiKit.GREEN, _ask.bind(_invite), "Hol einen Freund in deinen Park, dann baut ihr zu zweit")
@@ -80,7 +80,7 @@ func open() -> void:
 	r2.add_child(UiKit.button("Code eingeben", "ticket", UiKit.PAPER, hud.friends.open_code, Vector2(229, 58), 19, "Park-Link oder Geschenk-Link"))
 	var r3 := _center(v)
 	if own and not Gifts.all().is_empty():
-		r3.add_child(UiKit.button("Geschenke (%d)" % Gifts.all().size(), "present", UiKit.YELLOW, box, Vector2(229, 58), 19))
+		r3.add_child(UiKit.button(Loc.f("Geschenke (%d)", Gifts.all().size()), "present", UiKit.YELLOW, box, Vector2(229, 58), 19))
 	r3.add_child(UiKit.button("Zurück", "", UiKit.PAPER, hud.saves.close, Vector2(229, 58), 20))
 
 
@@ -94,7 +94,7 @@ func _ask(then: Callable) -> void:
 	hud.saves.note(v, "Treffen, gemeinsames Bauen und Geschenke laufen über einen Server des Anbieters Supabase, der dabei wie jede Webseite die Internetadresse sieht. Geschenke warten dort höchstens 90 Tage. In den Einstellungen lässt sich das jederzeit abschalten.", 16)
 	var a := randi_range(6, 9)
 	var b := randi_range(6, 9)
-	var q := UiKit.label("Zum Erlauben: Wie viel ist %d mal %d?" % [a, b], 22, UiKit.INK, UiKit.bold)
+	var q := UiKit.label(Loc.f("Zum Erlauben: Wie viel ist %d mal %d?", [a, b]), 22, UiKit.INK, UiKit.bold)
 	q.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	v.add_child(q)
 	var r := _center(v)
@@ -179,9 +179,9 @@ func _party() -> void:
 			meet.hide_one(id)
 			_party(), Vector2(130 if host else 150, 46), 16, "Diese Figur nicht mehr sehen"))
 	if meet.co.active():
-		hud.saves.note(v, "Zusammen gebaut: %d%s" % [meet.co.count(), "" if meet.co.party else " von %d. Dann wird gefeiert!" % Together.GOAL], 19)
+		hud.saves.note(v, Loc.f("Zusammen gebaut: %d%s", [meet.co.count(), "" if meet.co.party else Loc.f(" von %d. Dann wird gefeiert!", Together.GOAL)]), 19)
 	if not meet.stars.is_empty():
-		hud.saves.note(v, "Sterne gefunden: %d von %d. Sucht sie zusammen!" % [meet.found(), meet.stars.size()], 18)
+		hud.saves.note(v, Loc.f("Sterne gefunden: %d von %d. Sucht sie zusammen!", [meet.found(), meet.stars.size()]), 18)
 	var e := _center(v)
 	e.add_child(UiKit.button("Park zumachen" if host else "Heimreise", "exit", UiKit.PINK, func() -> void:
 		if host:
@@ -275,9 +275,9 @@ func refresh() -> void:
 	var n := meet.names().size()
 	_wishes()
 	if (Meet.role == "wirt" or building()) and Net.online():
-		var t := "Dein Park ist offen (%s)" % ("noch keiner da" if n == 0 else "1 Besuch" if n == 1 else "%d Freunde da" % n)
+		var t := Loc.f("Dein Park ist offen (%s)", ("noch keiner da" if n == 0 else "1 Besuch" if n == 1 else Loc.f("%d Freunde da", n)))
 		if meet.co.active():
-			t = "Ihr baut zusammen" + ("" if meet.co.party else "  ·  %d von %d" % [mini(meet.co.count(), Together.GOAL), Together.GOAL])
+			t = Loc.t("Ihr baut zusammen") + ("" if meet.co.party else Loc.f("  ·  %d von %d", [mini(meet.co.count(), Together.GOAL), Together.GOAL]))
 		if not hud.days.notes.has("treffen") or (hud.days.notes.treffen as Button).text != t:
 			hud.days.note("treffen", t, "handshake" if meet.co.active() else "door", Color("e0efec"), _party)
 	else:
@@ -290,7 +290,7 @@ func refresh() -> void:
 		hud.days.drop("kiste")
 	if _bar and is_instance_valid(_bar):
 		_bar.visible = Net.online()
-		_bar.text = ("Nur du" if n == 0 else "%d hier" % (n + 1)) + ("" if meet.stars.is_empty() else "  ·  Sterne %d/%d" % [meet.found(), meet.stars.size()]) if Net.on() else "Verbinde …"
+		_bar.text = ("Nur du" if n == 0 else Loc.f("%d hier", (n + 1))) + ("" if meet.stars.is_empty() else Loc.f("  ·  Sterne %d/%d", [meet.found(), meet.stars.size()])) if Net.on() else "Verbinde …"
 
 
 ## Beim Aufbau der Besucheranzeige aufgerufen.
@@ -328,7 +328,7 @@ func tick(dt: float) -> void:
 			if not _asked:
 				_asked = true
 				Net.send({"k": "want", "to": Net.host()})
-			_wait_l.text = "%s hat dein Klopfen gehört. Gleich geht die Tür auf!" % Net.people[Net.host()].name
+			_wait_l.text = Loc.f("%s hat dein Klopfen gehört. Gleich geht die Tür auf!", Net.people[Net.host()].name)
 		elif Net.trouble != "" and not Net.on():
 			_wait_l.text = Net.trouble
 		elif _await > 9.0:
@@ -350,7 +350,7 @@ func look_in() -> void:
 			n += int(Gifts.keep(Gifts.check(v), Gifts.LOTS))
 		if n > 0:
 			Sfx.ui("bell")
-			hud.toast("Post! Ein Freund hat dir etwas dagelassen." if n == 1 else "Post! %d Geschenke sind angekommen." % n, "mailbox", 6.0)
+			hud.toast("Post! Ein Freund hat dir etwas dagelassen." if n == 1 else Loc.f("Post! %d Geschenke sind angekommen.", n), "mailbox", 6.0)
 			refresh())
 
 
@@ -359,7 +359,7 @@ func _door(id: String) -> void:
 	var wide := hud.root.size.x > 900.0
 	var v := hud.saves.page("Klopf, klopf!", 640)
 	v.add_child(_pic("door", 96))
-	hud.saves.note(v, "%s möchte deinen Park besuchen." % (Net.people[id].name if Net.people.has(id) else "Jemand"), 22)
+	hud.saves.note(v, Loc.f("%s möchte deinen Park besuchen.", (Net.people[id].name if Net.people.has(id) else "Jemand")), 22)
 	hud.saves.note(v, "Lass nur Freunde herein, denen du die vier Bilder selbst gezeigt hast.", 17)
 	var go := func(yes: bool, build: bool) -> void:
 		hud.saves.close()
@@ -392,7 +392,7 @@ func _switch(id: String) -> void:
 		_party()
 		return
 	var v := hud.saves.page("Nur noch zuschauen", 560)
-	hud.saves.note(v, "Was soll mit den Sachen passieren, die %s gebaut hat?" % Net.people.get(id, {"name": "dein Freund"}).name, 21)
+	hud.saves.note(v, Loc.f("Was soll mit den Sachen passieren, die %s gebaut hat?", Net.people.get(id, {"name": "dein Freund"}).name), 21)
 	_big(v, "Stehen lassen", "heart", UiKit.GREEN, _party)
 	_big(v, "Wegräumen, Münzen zurück", "broom", UiKit.PAPER, func() -> void:
 		meet.co.clear(id)
@@ -406,7 +406,7 @@ func _wishes() -> void:
 		hud.days.drop("wunsch_bau")
 		return
 	var w: Dictionary = meet.co.wishes[0]
-	var t := "%s hat einen Bauwunsch" % Net.people.get(w.id, {"name": "Dein Freund"}).name
+	var t := Loc.f("%s hat einen Bauwunsch", Net.people.get(w.id, {"name": "Dein Freund"}).name)
 	if not hud.days.notes.has("wunsch_bau") or (hud.days.notes.wunsch_bau as Button).text != t:
 		hud.days.note("wunsch_bau", t, "question", Color("ffd36a"), _wish)
 
@@ -421,9 +421,9 @@ func _wish() -> void:
 	var b := meet.co._find(w.e) if w.a == "up" else null
 	var what: String = Catalog.item(item).name
 	if w.a == "up":
-		what = "%s-Umbau: %s" % [["Super", "Mega"][mini(b.level if b else 1, 2) - 1], what]
-	hud.saves.note(v, "%s möchte: %s" % [Net.people.get(w.id, {"name": "Dein Freund"}).name, what], 22)
-	hud.saves.note(v, "Kostet %s Münzen. Du hast %s." % [UiKit.num(w.cost), UiKit.num(Game.money)], 19)
+		what = Loc.f("%s-Umbau: %s", [["Super", "Mega"][mini(b.level if b else 1, 2) - 1], what])
+	hud.saves.note(v, Loc.f("%s möchte: %s", [Net.people.get(w.id, {"name": "Dein Freund"}).name, what]), 22)
+	hud.saves.note(v, Loc.f("Kostet %s Münzen. Du hast %s.", [UiKit.num(w.cost), UiKit.num(Game.money)]), 19)
 	var r := _center(v)
 	r.add_child(UiKit.button("Lieber nicht", "cancel", UiKit.PAPER, func() -> void:
 		hud.saves.close()
@@ -472,9 +472,9 @@ func info(v: VBoxContainer, b: Building, sub: Label) -> void:
 		if mine and r is Coaster:
 			v.add_child(UiKit.button("Strecke bauen", "ride", UiKit.BLUE, func() -> void: hud.tools.edit_track(r as Coaster), Vector2(286, 50), 20))
 	hud._info_live.push_back(func() -> void:
-		sub.text = "Noch %d Sekunden Umbau" % ceili(b.works) if b.works > 0.0 else "Kein Weg zum Eingang!" if b.def.cat != "deco" and not hud.park.connected(b) else "Hast du gebaut" if mine else "Gehört zum Park")
+		sub.text = Loc.f("Noch %d Sekunden Umbau", ceili(b.works)) if b.works > 0.0 else "Kein Weg zum Eingang!" if b.def.cat != "deco" and not hud.park.connected(b) else "Hast du gebaut" if mine else "Gehört zum Park")
 	if b.level < Catalog.MAX_LEVEL and b.works <= 0.0 and b.def.cat != "deco":
-		v.add_child(UiKit.button("%s-Umbau  %s" % [["Super", "Mega"][b.level - 1], UiKit.num(b.upgrade_cost())], "level", UiKit.YELLOW if b.level == 1 else UiKit.PINK, func() -> void:
+		v.add_child(UiKit.button(Loc.f("%s-Umbau  %s", [["Super", "Mega"][b.level - 1], UiKit.num(b.upgrade_cost())]), "level", UiKit.YELLOW if b.level == 1 else UiKit.PINK, func() -> void:
 			if not Game.can_pay(b.upgrade_cost()):
 				hud.team.broke(b.upgrade_cost())
 				return
@@ -569,7 +569,7 @@ func _wrap(e: Dictionary) -> void:
 	hud.saves.note(v, Gifts.title(g), 21)
 	var gr := _center(v)
 	gr.add_child(UiKit.label("Dazu ein Gruß:", 19, UiKit.SOFT))
-	gr.add_child(UiKit.button("„%s“" % Gifts.GREET[_greet], "", Color("ffedb8"), func() -> void:
+	gr.add_child(UiKit.button(Loc.f("„%s“", Gifts.GREET[_greet]), "", Color("ffedb8"), func() -> void:
 		_greet = (_greet + 1) % Gifts.GREET.size()
 		_wrap(e), Vector2(400, 54), 18, "Antippen für einen anderen Gruß"))
 	var r := _center(v)
@@ -605,7 +605,7 @@ func _post(to: String, g: Dictionary) -> void:
 			_given += 1
 			hud.saves.close()
 			Sfx.ui("fanfare")
-			hud.toast("Dein Geschenk liegt im Briefkasten von %s!" % Game.park_name, "mailbox", 6.0)
+			hud.toast(Loc.f("Dein Geschenk liegt im Briefkasten von %s!", Game.park_name), "mailbox", 6.0)
 			return
 		var w := hud.saves.page("Das hat nicht geklappt", 560)
 		hud.saves.note(w, {"voll": "Der Briefkasten ist schon randvoll. Dein Freund muss erst auspacken!", "weg": "Dein Freund war lange nicht mehr da, sein Briefkasten ist abgebaut."}.get(res, "Die Post kommt gerade nicht durch. Versuch es gleich noch einmal!"), 20)
@@ -637,19 +637,19 @@ func box() -> void:
 		hud.saves.close()
 		return
 	var g: Dictionary = all[0]
-	var v := hud.saves.page("Ein Geschenk!" if all.size() == 1 else "%d Geschenke" % all.size(), 580)
+	var v := hud.saves.page("Ein Geschenk!" if all.size() == 1 else Loc.f("%d Geschenke", all.size()), 580)
 	v.add_child(_pic2(Gifts.pic(g), 130))
 	hud.saves.note(v, Gifts.title(g), 24)
 	if g.t == "coins":
 		hud.saves.note(v, "Den habt ihr zusammen verdient.", 18)
 	else:
-		hud.saves.note(v, "„%s“\nvon %s" % [Gifts.GREET[g.s], Gifts.from(g)], 20)
+		hud.saves.note(v, Loc.f("„%s“\nvon %s", [Gifts.GREET[g.s], Gifts.from(g)]), 20)
 	var r := _center(v)
 	r.add_child(UiKit.button("Später", "", UiKit.PAPER, hud.saves.close, Vector2(150, 64), 20))
 	match str(g.t):
 		"coins":
 			var n := Gifts.coins(hud.park)
-			r.add_child(UiKit.button("+%s Münzen" % UiKit.num(n), "coin", UiKit.GREEN, func() -> void:
+			r.add_child(UiKit.button(Loc.f("+%s Münzen", UiKit.num(n)), "coin", UiKit.GREEN, func() -> void:
 				Gifts.drop(g)
 				Game.earn(n, "prize")
 				Sfx.ui("fanfare")
@@ -682,7 +682,7 @@ func arrived(g: Dictionary) -> void:
 		Sfx.ui("fanfare")
 		var v := hud.saves.page("Du hast ein Geschenk bekommen!", 560)
 		v.add_child(_pic2(Gifts.pic(g), 130))
-		hud.saves.note(v, "%s\n„%s“\nvon %s" % [Gifts.title(g), Gifts.GREET[g.s], Gifts.from(g)], 20)
+		hud.saves.note(v, Loc.f("%s\n„%s“\nvon %s", [Gifts.title(g), Gifts.GREET[g.s], Gifts.from(g)]), 20)
 		hud.saves.note(v, "Es wartet in deinem Park auf dich.", 18)
 		v.add_child(UiKit.button("Danke!", "heart", UiKit.GREEN, func() -> void:
 			hud.saves.close()

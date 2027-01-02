@@ -192,6 +192,27 @@ static func bare(b: Button) -> void:
 
 
 ## Große Kachel: Zeichen, Name und, wenn es sich lohnt, ein Satz dazu.
+## Zu lange Wörter werden kleiner statt abgeschnitten, in jeder Sprache. low: kleinste Schriftgröße
+static func fit(c: Control, low := 11) -> void:
+	var base := c.get_theme_font_size("font_size")
+	c.draw.connect(func() -> void:
+		var t := Loc.t(str(c.get("text")))
+		var f := c.get_theme_font("font")
+		var n := base
+		if c is Label and (c as Label).autowrap_mode != TextServer.AUTOWRAP_OFF:
+			var l := c as Label
+			while n > low and f.get_multiline_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, l.size.x, n).y > (f.get_height(n) + 1.0) * l.max_lines_visible:
+				n -= 1
+		else:
+			var w := c.size.x - 1.0
+			if c is Button:
+				w -= c.get_theme_stylebox("normal").get_minimum_size().x + (c.get_theme_constant("icon_max_width") + c.get_theme_constant("h_separation") if (c as Button).icon else 0)
+			if w > 20.0:
+				n = clampi(int(base * w / maxf(1.0, f.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, base).x)), low, base)
+		if n != c.get_theme_font_size("font_size"):
+			c.add_theme_font_size_override.call_deferred("font_size", n))
+
+
 static func tile(text: String, more: String, icon_name: String, c: Color, cb: Callable, size: Vector2) -> Button:
 	var b := Button.new()
 	b.custom_minimum_size = size
@@ -212,6 +233,7 @@ static func tile(text: String, more: String, icon_name: String, c: Color, cb: Ca
 		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		l.clip_text = true
 		l.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+		fit(l)
 		k.add_child(l)
 	b.add_child(k)
 	b.pressed.connect(func() -> void:
@@ -290,7 +312,7 @@ static func num(n: int) -> String:
 	var s := str(absi(n))
 	var o := ""
 	while s.length() > 3:
-		o = "." + s.right(3) + o
+		o = Loc.sep() + s.right(3) + o
 		s = s.left(-3)
 	return ("-" if n < 0 else "") + s + o
 

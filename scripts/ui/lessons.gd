@@ -115,7 +115,7 @@ static func steps(g: Guide, k: String) -> Array:
 		"school":
 			var s := pupil(h)
 			return [
-				{"text": "Im Pausenhaus gibt es auch eine Schule. Tippe %s an!" % s.name, "follow": s, "aim": func() -> Vector2: return g._screen(s.pos + Vector3.UP * 0.8), "done": func() -> bool: return h.team.shown != null},
+				{"text": Loc.f("Im Pausenhaus gibt es auch eine Schule. Tippe %s an!", s.name), "follow": s, "aim": func() -> Vector2: return g._screen(s.pos + Vector3.UP * 0.8), "done": func() -> bool: return h.team.shown != null},
 				{"text": "Mit „+1“ lernt dein Helfer etwas dazu. Mehr Sterne heißt: Er ist schneller fertig.", "while": func() -> bool: return h.team.shown != null or h._confirm != null, "aim": func() -> Vector2: return g._mid(h.team.learn_btn), "done": func() -> bool: return p.staff.list.any(func(x: Staff.Helper) -> bool: return x.learn != "")},
 				{"text": "Ab in die Schule! Nach einer Weile kommt er schlauer wieder heraus.", "next": "Toll!"},
 			]
@@ -127,7 +127,7 @@ static func steps(g: Guide, k: String) -> Array:
 		"area":
 			var s: Staff.Helper = crew(h)[0]
 			return [
-				{"text": "Dein Team wächst! Jetzt kannst du bestimmen, wer wo arbeitet. Tippe %s an." % s.name, "follow": s, "aim": func() -> Vector2: return g._screen(s.pos + Vector3.UP * 0.8), "done": func() -> bool: return h.team.shown != null or t.tool == BuildTools.AREA},
+				{"text": Loc.f("Dein Team wächst! Jetzt kannst du bestimmen, wer wo arbeitet. Tippe %s an.", s.name), "follow": s, "aim": func() -> Vector2: return g._screen(s.pos + Vector3.UP * 0.8), "done": func() -> bool: return h.team.shown != null or t.tool == BuildTools.AREA},
 				{"text": "Tippe hier auf „Bereich“.", "while": func() -> bool: return h.team.shown != null or t.tool == BuildTools.AREA, "aim": func() -> Vector2: return g._mid(h.team.area_btn), "done": func() -> bool: return t.tool == BuildTools.AREA},
 				{"text": "Zieh mit dem Finger ein Feld über die Wege. Mit „Route“ tippst du Stationen an. Dann auf „Fertig“!" if Game.touch else "Halte die Maus gedrückt und zieh ein Feld über die Wege. Mit „Route“ tippst du Stationen an. Dann auf „Fertig“!", "while": func() -> bool: return t.tool == BuildTools.AREA, "done": func() -> bool: return t.tool != BuildTools.AREA},
 				{"text": "Prima! Im eigenen Bereich sieht dein Helfer jeden Krümel. Unter „Mein Team“ gibt es „Park aufteilen“, dann geht es für alle auf einmal.", "next": "Verstanden!"},

@@ -217,9 +217,9 @@ func school_cost(h: Helper, what: String) -> int:
 
 func train(h: Helper, what: String) -> String:
 	if int(h.get(what)) >= MOST:
-		return "%s ist darin schon Meister!" % h.name
+		return Loc.f("%s ist darin schon Meister!", h.name)
 	if h.learn != "":
-		return "%s lernt gerade schon." % h.name
+		return Loc.f("%s lernt gerade schon.", h.name)
 	if park.count("crew") == 0:
 		return "Dafür brauchst du ein Pausenhaus. Dort ist auch die Schule."
 	if not Game.can_pay(school_cost(h, what)):
@@ -382,7 +382,7 @@ func _wants_break(h: Helper) -> bool:
 			h.show("sleepy", 4.0)
 			if _moan <= 0.0:
 				_moan = 90.0
-				Game.tell("nap", "%s ist so müde und schläft mitten im Park ein! Ein Pausenhaus für die Helfer wäre toll." % h.name, h)
+				Game.tell("nap", Loc.f("%s ist so müde und schläft mitten im Park ein! Ein Pausenhaus für die Helfer wäre toll.", h.name), h)
 			return true
 		return false
 	if h.cell == h.home.gate():
@@ -440,7 +440,7 @@ func _break(h: Helper, dt: float) -> void:
 				h.hidden = false
 				Game.count_stat("trained")
 				h.set(h.learn, mini(MOST, int(h.get(h.learn)) + 1))
-				Game.toast.emit("%s kann jetzt mehr: %s %d!" % [h.name, STAT[h.learn][0], int(h.get(h.learn))], "medal")
+				Game.toast.emit(Loc.f("%s kann jetzt mehr: %s %d!", [h.name, STAT[h.learn][0], int(h.get(h.learn))]), "medal")
 				Fx.burst(park, h.pos + Vector3.UP, "stars", 0.8)
 				Sfx.at("yay", h.pos, 0.7)
 				h.learn = ""
@@ -775,7 +775,7 @@ func _gaps() -> void:
 		else:
 			for b in park.buildings:
 				if b is Ride and (b as Ride).state == Ride.BROKEN and (b as Ride).timer > 25.0 and free.call(b.gate()):
-					if Game.tell("gap_m", "%s ist kaputt, aber dort ist kein Schraubi zuständig. Ändere einen Arbeitsbereich!" % b.title(), b):
+					if Game.tell("gap_m", Loc.f("%s ist kaputt, aber dort ist kein Schraubi zuständig. Ändere einen Arbeitsbereich!", b.title()), b):
 						return
 
 

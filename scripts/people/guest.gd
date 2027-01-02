@@ -272,7 +272,7 @@ func thought() -> String:
 	if state == LOST:
 		return "Ui, ein Schmetterling!" if fam.stage == "run" else "Schluchz! Wo sind denn alle hin?" if fam.stage == "cry" else "Hurra, wir gehen zu Mama und Papa!"
 	if fam and fam.lost:
-		return "%s! Wo bist du?" % fam.lost.name
+		return Loc.f("%s! Wo bist du?", fam.lost.name)
 	if rare != "":
 		return Rares.LIST[rare][6]
 	if inspector:
@@ -308,13 +308,13 @@ func thought() -> String:
 	if money < 6:
 		return "Mein Taschengeld ist alle."
 	if goal != null and goal is Ride:
-		return "Ich will zu: %s!" % goal.def.name
+		return Loc.f("Ich will zu: %s!", goal.def.name)
 	if park.director.weather == "rain" and not umbrella:
 		return "Ich werde ganz nass!"
 	if park.director.weather == "snow" and randf() < 0.4:
 		return "Juhu, es schneit! Ich fange Flocken mit der Zunge."
 	if park.season.fest and randf() < 0.3:
-		return "%s! Hier ist alles so schön geschmückt." % park.season.title()
+		return Loc.f("%s! Hier ist alles so schön geschmückt.", park.season.title())
 	if park.director.weather == "heat" and thirst > 40.0:
 		return "Puh, ist das heiß heute!"
 	if painted and randf() < 0.3:
@@ -322,7 +322,7 @@ func thought() -> String:
 	if held != "" and held != "camera" and randf() < 0.5:
 		return "Mmmh, lecker!"
 	if randf() < 0.25:
-		return "Am liebsten esse ich hier: %s." % Catalog.item(fav).name
+		return Loc.f("Am liebsten esse ich hier: %s.", Catalog.item(fav).name)
 	if happy > 80.0:
 		return "Das ist der beste Park der Welt!"
 	if happy < 35.0:

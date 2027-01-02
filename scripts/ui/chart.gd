@@ -32,6 +32,7 @@ func _notification(what: int) -> void:
 
 
 func _say(p: Vector2, s: String, fs: int, c := UiKit.INK, align := 0) -> void:
+	s = Loc.t(s)
 	var w := UiKit.bold.get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
 	draw_string(UiKit.bold, p - Vector2(w * [0.0, 0.5, 1.0][align], -fs * 0.35), s, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, c)
 
@@ -46,7 +47,7 @@ static func nice(v: float) -> float:
 
 static func short(v: int) -> String:
 	if absi(v) >= 10000:
-		return "%s Tsd." % str(snappedf(v / 1000.0, 1.0)).trim_suffix(".0")
+		return Loc.f("%s Tsd.", str(snappedf(v / 1000.0, 1.0)).trim_suffix(".0"))
 	return UiKit.num(v)
 
 
@@ -104,7 +105,7 @@ func _curve() -> void:
 		draw_line(Vector2(line[i].x, r.position.y), Vector2(line[i].x, r.end.y), Color("c9ab84"), 2.0)
 	draw_circle(line[i], 9, UiKit.PAPER, true, -1.0, true)
 	draw_circle(line[i], 6.5, LINE_, true, -1.0, true)
-	var s := "%d %s" % [int(data[i]), unit]
+	var s := Loc.f("%d %s", [int(data[i]), unit])
 	var right := line[i].x > r.end.x - 130
 	_say(line[i] + Vector2(-12 if right else 12, -16), s, 18, UiKit.INK, 2 if right else 0)
 
@@ -143,5 +144,5 @@ func _columns() -> void:
 		draw_style_box(st, b)
 		if i == over or i == data.size() - 1 or i == best:
 			_say(Vector2(b.get_center().x, b.position.y - 12 if v >= 0.0 else b.end.y + 11), ("+" if v > 0.0 else "") + short(int(v)), 16, UiKit.INK, 1)
-		_say(Vector2(b.get_center().x, size.y - 12), "Tag %d" % data[i].day if w > 52 else str(data[i].day), 14, UiKit.SOFT, 1)
+		_say(Vector2(b.get_center().x, size.y - 12), Loc.f("Tag %d", data[i].day) if w > 52 else str(data[i].day), 14, UiKit.SOFT, 1)
 	draw_line(Vector2(x0 - 6, zero), Vector2(x0 + w * data.size() + 6, zero), Color("c9ab84"), 2.0)

@@ -47,7 +47,7 @@ func card(kind: String) -> Button:
 	if lock:
 		p.modulate = Color(0.25, 0.2, 0.4, 0.45)
 		r.add_child(UiKit.icon("lock", 22))
-		r.add_child(UiKit.label("ab %d" % t.stars, 18, UiKit.SOFT, UiKit.bold))
+		r.add_child(UiKit.label(Loc.f("ab %d", t.stars), 18, UiKit.SOFT, UiKit.bold))
 		r.add_child(UiKit.icon("star", 22))
 	elif kind == "road" and (o.road > 0 or o.road_works > 0.0):
 		r.add_child(UiKit.icon("ok", 22))
@@ -61,7 +61,7 @@ func card(kind: String) -> Button:
 		b.set_meta("price", pr)
 		b.set_meta("cost", int(t.cost[0]))
 		if Outside.PAINT.has(kind):
-			pr.text = pr.text + " je Feld" if t.cost[0] > 0 else "gratis"
+			pr.text = Loc.f("%s je Feld", pr.text) if t.cost[0] > 0 else "gratis"
 			pr.add_theme_font_size_override("font_size", 15)
 	hud.tick(b, kind)
 	b.pressed.connect(func() -> void:
@@ -170,7 +170,7 @@ func show_site(plot: String) -> void:
 			if w <= 0.0:
 				show_site.call_deferred(plot)
 				return
-			sub.text = "Noch %d Sekunden" % ceili(w)
+			sub.text = Loc.f("Noch %d Sekunden", ceili(w))
 			bar.value = 1.0 - w / maxf(1.0, o.road_all if road else s.works_all))
 		hud._update_info()
 		return
@@ -182,7 +182,7 @@ func show_site(plot: String) -> void:
 		var l := o.pave_plan(s)
 		if not l.is_empty():
 			var price := l.size() * Outside.WALK_COST
-			v.add_child(UiKit.button("Gehweg legen  %s" % UiKit.num(price), "path", UiKit.GREEN, func() -> void:
+			v.add_child(UiKit.button(Loc.f("Gehweg legen  %s", UiKit.num(price)), "path", UiKit.GREEN, func() -> void:
 				if not Game.can_pay(price):
 					hud.team.broke(price)
 					return
@@ -194,11 +194,11 @@ func show_site(plot: String) -> void:
 			v.add_child(UiKit.label("Hier passt kein Gehweg zum Tor.", 17, UiKit.SOFT))
 	if level < 3 and not t.has("deco"):
 		var cost: int = t.cost[level]
-		v.add_child(UiKit.button("Ausbauen  %s" % UiKit.num(cost), "level", UiKit.YELLOW if level == 1 else UiKit.PINK, func() -> void:
+		v.add_child(UiKit.button(Loc.f("Ausbauen  %s", UiKit.num(cost)), "level", UiKit.YELLOW if level == 1 else UiKit.PINK, func() -> void:
 			if not Game.can_pay(cost):
 				hud.team.broke(cost)
 				return
-			hud._dialog("%s\n%s\n\nKostet %s Münzen" % [t.names[level], more(kind, level + 1), UiKit.num(cost)], "level", "Ausbauen!", func() -> void:
+			hud._dialog(Loc.f("%s\n%s\n\nKostet %s Münzen", [t.names[level], more(kind, level + 1), UiKit.num(cost)]), "level", "Ausbauen!", func() -> void:
 				if not Game.can_pay(cost):
 					return
 				if road:
@@ -210,7 +210,7 @@ func show_site(plot: String) -> void:
 		if s.gate:
 			v.add_child(_fee_row(s))
 		else:
-			v.add_child(UiKit.button("Schranke bauen  %s" % UiKit.num(Outside.GATE_COST), "ticket", UiKit.BLUE, func() -> void:
+			v.add_child(UiKit.button(Loc.f("Schranke bauen  %s", UiKit.num(Outside.GATE_COST)), "ticket", UiKit.BLUE, func() -> void:
 				if not Game.can_pay(Outside.GATE_COST):
 					hud.team.broke(Outside.GATE_COST)
 					return
@@ -224,8 +224,8 @@ func show_site(plot: String) -> void:
 		v.add_child(UiKit.button("Straßen malen", "path", UiKit.BLUE, func() -> void: hud.tools.set_tool(BuildTools.LANE, "street"), Vector2(286, 52), 19))
 	else:
 		v.add_child(UiKit.button("Versetzen", "rotate", UiKit.BLUE, func() -> void: hud.tools.move_site(s), Vector2(286, 48), 18, "Kostet nichts"))
-		v.add_child(UiKit.button("Abreißen +%s" % UiKit.num(int(t.cost[0]) / 2), "", UiKit.PAPER, func() -> void:
-			hud._dialog("%s abreißen?" % name_, "trash", "Ja, weg damit", func() -> void:
+		v.add_child(UiKit.button(Loc.f("Abreißen +%s", UiKit.num(int(t.cost[0]) / 2)), "", UiKit.PAPER, func() -> void:
+			hud._dialog(Loc.f("%s abreißen?", name_), "trash", "Ja, weg damit", func() -> void:
 				if o.sites.get(plot) == s:
 					hud.show_building(null)
 					o.tear_down(s)), Vector2(286, 44), 17))
@@ -236,7 +236,7 @@ func show_site(plot: String) -> void:
 		if works.call() > 0.0:
 			show_site.call_deferred(plot)
 			return
-		sub.text = status(s) if s else "%d Autos unterwegs" % o.cars.filter(func(k: Dictionary) -> bool: return k.stage != "parked").size())
+		sub.text = status(s) if s else Loc.f("%d Autos unterwegs", o.cars.filter(func(k: Dictionary) -> bool: return k.stage != "parked").size()))
 	hud._update_info()
 
 
@@ -250,15 +250,15 @@ func status(s: Outside.Site) -> String:
 	if s.kind == "bus":
 		return "gerade da" if s.ride.get("stage", "") == "stop" else "unterwegs"
 	if s.kind == "park":
-		return "%d von %d Plätzen belegt" % [s.slots.size() - s.slots.count(null), s.slots.size()]
+		return Loc.f("%d von %d Plätzen belegt", [s.slots.size() - s.slots.count(null), s.slots.size()])
 	return "gerade da" if s.t > 6.0 and s.t < 13.5 else "unterwegs"
 
 
 static func more(kind: String, level: int) -> String:
 	match kind:
 		"road": return "Mehr Spuren: Autos und Busse kommen schneller."
-		"park": return "Platz für %d Autos auf %d Etagen." % [Outside.SEAT * level, level]
-	return "Bringt bis zu %d Leute auf einmal." % Outside.T[kind].cap[level - 1]
+		"park": return Loc.f("Platz für %d Autos auf %d Etagen.", [Outside.SEAT * level, level])
+	return Loc.f("Bringt bis zu %d Leute auf einmal.", Outside.T[kind].cap[level - 1])
 
 
 func _fee_row(s: Outside.Site) -> Control:

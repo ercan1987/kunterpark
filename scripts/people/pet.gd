@@ -125,13 +125,13 @@ func care(food: bool) -> String:
 	if Game.mode == "visit":
 		show_icon("heart")
 		Fx.burst(park, position + Vector3.UP * 0.8, "hearts", 0.7)
-		return "%s mag dich!" % Game.pet.name
+		return Loc.f("%s mag dich!", Game.pet.name)
 	var day := park.director.day_no
 	var g := Game.pet
 	var key := "fed" if food else "petted"
 	if int(g.get(key, 0)) == day:
 		show_icon("sleepy" if food else "smile")
-		return "%s ist %s." % [g.name, "pappsatt" if food else "schon ganz glücklich"]
+		return Loc.f("%s ist %s.", [g.name, "pappsatt" if food else "schon ganz glücklich"])
 	g[key] = day
 	var before := grown()
 	g["care"] = int(g.get("care", 0)) + (2 if food else 1)
@@ -141,8 +141,8 @@ func care(food: bool) -> String:
 	Game.count_stat("pet")
 	if grown() > before:
 		refresh()
-		return "%s ist gewachsen! Jetzt bringt es dir jeden Tag etwas mit." % g.name if before == 1 else "%s ist wieder ein Stück gewachsen!" % g.name
-	return "%s, %s! %s hat dich lieb." % [KINDS[g.kind][2], KINDS[g.kind][2].to_lower(), g.name]
+		return Loc.f("%s ist gewachsen! Jetzt bringt es dir jeden Tag etwas mit.", g.name) if before == 1 else Loc.f("%s ist wieder ein Stück gewachsen!", g.name)
+	return Loc.f("%s, %s! %s hat dich lieb.", [KINDS[g.kind][2], Loc.t(KINDS[g.kind][2]).to_lower(), g.name])
 
 
 ## Morgens bringt das Tier etwas mit, je größer, desto mehr.
@@ -151,4 +151,4 @@ func morning() -> void:
 		return
 	var n := [0, 0, 200, 450, 900, 1600][grown()] as int
 	Game.earn(n, "prize")
-	Game.toast.emit("%s hat %d Münzen im Gebüsch gefunden!" % [Game.pet.name, n], KINDS[Game.pet.kind][1])
+	Game.toast.emit(Loc.f("%s hat %d Münzen im Gebüsch gefunden!", [Game.pet.name, n]), KINDS[Game.pet.kind][1])

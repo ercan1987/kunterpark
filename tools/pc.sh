@@ -2,6 +2,8 @@
 # Baut die Fassungen für Windows, Mac und Linux (Steam Deck) nach build/pc. Aufruf: bash tools/pc.sh [Windows Mac Linux]
 cd "$(dirname "$0")/.." || exit 1
 G=${GODOT:-../tools/godot}; O=build/pc; mkdir -p $O; touch build/.gdignore
+# Ab jetzt jede Sprache: ohne vollständiges Englisch wird nichts gebaut (python3 tools/sprache.py)
+python3 tools/sprache.py > /tmp/sprache.log 2>&1 || { cat /tmp/sprache.log; exit 1; }
 timeout 250 "$G" --headless --import >/tmp/imp.log 2>&1; grep -E "SCRIPT|Parse" /tmp/imp.log
 for p in ${@:-Windows Mac Linux}; do
 	rm -rf "$O/$p" "$O/Kunterpark-$p.zip"; mkdir -p "$O/$p/Kunterpark"

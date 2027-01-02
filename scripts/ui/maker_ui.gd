@@ -65,7 +65,7 @@ func _fill() -> void:
 	var t := UiKit.label("Dein fertiger Park", 30, UiKit.INK, UiKit.bold)
 	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_box.add_child(t)
-	_head("Land: %s" % Isles.T[spec.isle].name)
+	_head(Loc.f("Land: %s", Isles.T[spec.isle].name))
 	var r := UiKit.row(6)
 	r.alignment = BoxContainer.ALIGNMENT_CENTER
 	_box.add_child(r)
@@ -102,7 +102,7 @@ func _fill() -> void:
 		var n := UiKit.label(str(e[1]), 24, UiKit.INK, UiKit.bold)
 		n.custom_minimum_size.x = 36
 		line.add_child(n)
-	for x: String in [ParkMaker.STYLES[maker.style]] + ([", ".join(s[4])] if not s[4].is_empty() else []):
+	for x: String in [ParkMaker.STYLES[maker.style]] + ([Loc.list(s[4])] if not s[4].is_empty() else []):
 		var l := UiKit.label(x, 16, UiKit.SOFT)
 		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART

@@ -22,11 +22,11 @@ func _init(size_: float) -> void:
 	_show()
 
 
-static func feel(text: String) -> String:
+static func feel(text: String) -> String:       # auf Deutsch oder Englisch, andere Sprachen schauen freundlich
 	if _sad == null:
-		_sad = RegEx.create_from_string("traurig|weint|schuld|vermisst|ach, nichts|zersprungen|müde|verlaufen|leihen|leiht|Geld war alle")
-		_shock = RegEx.create_from_string("Oh nein|Oje|Achtung|HALT|kaputt|steht still|klaut|Frechdachs|Sturm|sturm|Schnell|Hilf|Uiui|finden nicht|ärgern|quietsch|Müll")
-		_joy = RegEx.create_from_string("Juhu|Hurra|Jippie|Super|Wow|geschafft|Klasse|fertig!|ist da!|gewachsen|Erfunden|Sterne! |freigeschaltet|Bravo|Prima")
+		_sad = RegEx.create_from_string("traurig|weint|schuld|vermisst|ach, nichts|zersprungen|müde|verlaufen|leihen|leiht|Geld war alle|\\bsad|crying|misses|shattered|tired|lost their|lend|ran out of money")
+		_shock = RegEx.create_from_string("Oh nein|Oje|Achtung|HALT|kaputt|steht still|klaut|Frechdachs|Sturm|sturm|Schnell|Hilf|Uiui|finden nicht|ärgern|quietsch|Müll|Oh no|Oh dear|Watch out|Careful|STOP|[Bb]roken|stopped|steal|[Rr]ascal|[Ss]torm|Quick|Help!|can't find|annoyed|squeak|[Ll]itter|trash")
+		_joy = RegEx.create_from_string("Juhu|Hurra|Jippie|Super|Wow|geschafft|Klasse|fertig!|ist da!|gewachsen|Erfunden|Sterne! |freigeschaltet|Bravo|Prima|Yay|Hooray|Yippee|Awesome|Great|did it|is ready|is here!|has grown|Invented|unlocked|Well done")
 	if _sad.search(text):
 		return "sorge"
 	if _shock.search(text):
