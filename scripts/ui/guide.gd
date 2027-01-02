@@ -134,6 +134,14 @@ func _dodge() -> void:
 	if hud._tray.visible and size.x > 1000.0:
 		x = minf(hud._tray.position.x + hud._tray.size.x + 12.0, size.x - _panel.size.x - 8.0)
 	_panel.position.x = maxf(8.0, x)
+	# Liegt ein Buch offen, steht der Text darunter statt auf den Preisen
+	var top := 150.0 if size.x < 1000.0 else 82.0
+	_panel.position.y = size.y - _panel.size.y - 14.0 if hud._ledger != null else top
+
+
+## So viel Platz brauchen Meldungen zusätzlich, damit sie unter dem Text erscheinen
+func room() -> float:
+	return 0.0 if hud._ledger != null else maxf(130.0, _panel.size.y + 18.0)
 
 
 func _process(dt: float) -> void:

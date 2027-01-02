@@ -175,7 +175,7 @@ func _fit() -> void:
 	var narrow := base.x < 1000
 	for c: String in _main:
 		(_main[c] as Button).custom_minimum_size = Vector2(114, 92) if narrow else Vector2(98, 84)
-	_toasts.offset_top = (330.0 if narrow else 90.0) + (130.0 if _guide else 0.0)
+	_toasts.offset_top = (330.0 if narrow else 90.0) + (_guide.room() if _guide else 0.0)
 	_fit_day()
 	if build.search:
 		build.place.call_deferred()
@@ -829,7 +829,7 @@ func _place_theo() -> void:
 	_theo.offset_top = -low
 	_theo.modulate.a = 0.0 if narrow and _tray.visible else 1.0
 	if narrow:
-		_toasts.offset_top = maxf(148.0, alarm.panel.position.y + alarm.panel.size.y + 14.0 if alarm.panel.visible else 148.0) + (130.0 if _guide else 0.0)
+		_toasts.offset_top = maxf(148.0, alarm.panel.position.y + alarm.panel.size.y + 14.0 if alarm.panel.visible else 148.0) + (_guide.room() if _guide else 0.0)
 	_theo.reset_size()
 	var a := _free_strip()
 	var x := (a.x + a.y) * 0.5 - root.size.x * 0.5
