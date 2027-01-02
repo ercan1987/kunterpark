@@ -5772,3 +5772,14 @@ func stimmprobe() -> void:
 			var s: String = m.get_string().strip_edges(); if s.length() < 3: continue
 			n += 1; if not ResourceLoader.exists(Loc.voice(s)): miss.push_back(s)
 	print("Sätze ", n, " ohne Aufnahme ", miss)
+
+func sprachwahl() -> void:
+	# menu: Knopf oben links, Liste, umschalten. Mit SPRACHE=en starten
+	var h: Hud = main.hud; var b: Button = h._menu.find_children("*", "Button", true, false).filter(func(x): return x.text == Loc.ALL[Loc.lang])[0]
+	var at: Vector2 = b.get_global_rect().get_center() * Vector2(get_window().size) / h.root.size
+	for down in [true, false]:
+		var e := InputEventMouseButton.new(); e.button_index = MOUSE_BUTTON_LEFT; e.pressed = down; e.position = at; e.global_position = at; get_viewport().push_input(e, false); await get_tree().process_frame; await get_tree().process_frame
+	await shot("sprachwahl", 6)
+	var l := h.root.find_children("*", "Button", true, false).filter(func(x): return x.is_visible_in_tree() and x.text == "Deutsch"); print("Liste zeigt Deutsch ", l.size())
+	h.wants_menu.connect(func(): print("neu laden, Sprache jetzt ", Loc.lang, ", gemerkt ", FileAccess.get_file_as_string(Loc.CFG).strip_edges().replace("\n", " ")))
+	l[0].pressed.emit()
