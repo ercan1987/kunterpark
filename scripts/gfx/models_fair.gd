@@ -30,6 +30,7 @@ static func _race(o: Dictionary) -> void:
 			k.paint(M.DARK if q % 2 else M.WHITE, 0.4).push(Vector3(4.05, y + 0.06 + 0.17 * q, -2.52)).rbox(Vector3(0.14, 0.17, 0.04), 0.01, 1).pop()
 	for s: float in [-1.0, 1.0]:
 		k.paint(M.CORAL, 0.4).push(Vector3(s * 4.75, 2.88, -1.2)).rbox(Vector3(0.24, 5.56, 2.8), 0.08).pop()
+	ModelsMore.seal(k, ModelsMore.slope(5.91, -1.2, 9.0), 5.46, 4.72, -2.65, 0.18, M.CORAL, Color("cdeaff"))
 	# fünf Rampen mit Löchern
 	for i in 5:
 		var x := -3.4 + i * 1.7

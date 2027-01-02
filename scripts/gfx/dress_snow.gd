@@ -258,6 +258,7 @@ static func booth(k: MeshKit, c1: Color, c2: Color) -> void:
 		k.paint([SNOW, c1][i % 2], 0.1).push(Vector3(-1.7 + i * 0.2, 0.30, 1.10)).sph(Vector3(0.035, 0.08, 0.03), 6, 5).pop()
 	for i in 11:
 		k.paint(LOG2.lightened(0.05 * (i % 3)), 0.12).push(Vector3(-2.75 + i * 0.55, 2.85, -0.25), Vector3(8, 0, 0)).rbox(Vector3(0.54, 0.08, 3.3), 0.03, 1).pop()
+	ModelsMore.seal(k, ModelsMore.slope(2.85, -0.25, 8.0, 0.04), 2.7, 2.65, -1.7, 0.98, LOG2, LOG2)
 	pillow(k, Vector3(0, 2.86, -0.25), Vector3(6.2, 0.30, 3.45), Vector3(8, 0, 0))
 	eaves(k, Vector3(-3.0, 2.72, 1.46), Vector3(3.0, 2.72, 1.46), 19, 1.35)
 	for i in 14:

@@ -183,6 +183,10 @@ static func booth(k: MeshKit, c1: Color, c2: Color) -> void:
 		k.paint([a, b][i % 2], 0.12).push(Vector3(-2.4 + i * 0.4, 1.0, 1.22), Vector3(180, 0, 0), Vector3(1, 1, 0.18)).lathe([Vector2(0.20, 0), Vector2(0.20, 0.30), Vector2(0, 0.62)], 8).pop()
 	beam(k, Vector3(-3.05, 2.70, 1.16), Vector3(3.05, 2.70, 1.16), 0.12, WOOD2)
 	patch_roof(k, Vector3(0, 3.14, -0.25), 6.0, 3.6, a, b, 0.20)
+	var roof := func(x: float, z: float) -> float:
+		var v := (z + 0.25) / 3.6 + 0.5
+		return 3.10 + 0.10 * cos(x / 6.0 * PI * 2.0) - 0.10 - 0.10 * v - 0.30 * pow(maxf(0.0, (v - 0.78) / 0.22), 1.4)
+	ModelsMore.seal(k, roof, 2.7, 2.68, -1.68, 1.05, WOOD2, WOOD2)
 	bulbs(k, Vector3(-2.6, 2.62, 1.36), Vector3(2.6, 2.62, 1.36), 0.38, 16)
 	K.web(k, Vector3(-2.15, 2.15, 1.05), 0.55, Vector3.ZERO, 8, Color("efe6ff"), 0.013)
 	K.spider(k, Vector3(1.9, 2.05, 1.12), 0.34, K.PLUM, 0.7)

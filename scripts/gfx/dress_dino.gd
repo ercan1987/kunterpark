@@ -241,6 +241,10 @@ static func booth(k: MeshKit, c1: Color, c2: Color) -> void:
 		k.pop()
 	beam(k, Vector3(-3.05, 2.70, 1.16), Vector3(3.05, 2.70, 1.16), 0.13, WOOD2, 0.06)
 	skin_roof(k, Vector3(0, 3.18, -0.25), 6.0, 3.5, a, 0.30)
+	var roof := func(x: float, z: float) -> float:
+		var v := (z + 0.25) / 3.5 + 0.5
+		return 3.14 - 0.165 * cos(x / 3.0 * PI) - 0.15 - 0.10 * v - 0.30 * pow(maxf(0.0, (v - 0.80) / 0.20), 1.5)
+	ModelsMore.seal(k, roof, 2.7, 2.68, -1.68, 1.05, WOOD2, WOOD2)
 	for x: float in [-1.6, 0.0, 1.6]:
 		lantern(k, Vector3(x, 2.20, 1.2), 1.35)
 	for s: float in [-1.0, 1.0]:

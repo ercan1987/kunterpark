@@ -537,6 +537,30 @@ static func _bear(k: MeshKit, c: Color) -> void:
 
 # --- Spielbuden --------------------------------------------------------------------
 
+## Schließt den Spalt zwischen Wänden und schrägem Dach. roof(x, z): Unterseite des Dachs, x: Abstand der Seitenwände, back/front: z der Wände, base: Oberkante
+static func seal(k: MeshKit, roof: Callable, base: float, x: float, back: float, front: float, side: Color, rear: Color) -> void:
+	k.paint(rear, 0.4)
+	var first := k.v.size()
+	for row in 2:
+		for i in 13:
+			var q := lerpf(-x, x, i / 12.0)
+			k._vert(Vector3(q, base - 0.06 if row == 0 else maxf(base, roof.call(q, back)), back), Vector3(0, 0, 1))
+	k._grid(first, 13, 2)
+	k.paint(side, 0.4)
+	for s: float in [-1.0, 1.0]:
+		first = k.v.size()
+		for row in 2:
+			for i in 9:
+				var q := lerpf(back, front, i / 8.0)
+				k._vert(Vector3(s * x, base - 0.06 if row == 0 else maxf(base, roof.call(s * x, q)), q), Vector3(-s, 0, 0))
+		k._grid(first, 9, 2)
+
+
+## Gerades, nach vorn geneigtes Dach: Höhe y über der Mitte mid, deg Grad Neigung, thick halbe Dicke
+static func slope(y: float, mid: float, deg: float, thick := 0.05) -> Callable:
+	return func(_x: float, z: float) -> float: return y - thick - tan(deg_to_rad(deg)) * (z - mid)
+
+
 static func _booth(k: MeshKit, c1: Color, c2: Color) -> void:
 	if M.land != "":
 		M.dress().booth(k, c1, c2)
@@ -545,6 +569,7 @@ static func _booth(k: MeshKit, c1: Color, c2: Color) -> void:
 	k.paint(c1, 0.4).push(Vector3(0, 1.4, -1.7)).rbox(Vector3(5.4, 2.6, 0.2), 0.08).pop()
 	for s: float in [-1.0, 1.0]:
 		k.push(Vector3(s * 2.65, 1.4, -0.4)).rbox(Vector3(0.2, 2.6, 2.8), 0.08).pop()
+	seal(k, slope(2.85, -0.25, 8.0), 2.7, 2.65, -1.7, 0.98, c1, c1)
 	for i in 10:
 		k.paint(c2 if i % 2 else M.CREAM, 0.4).push(Vector3(-2.43 + i * 0.54, 0.5, 1.0)).rbox(Vector3(0.54, 0.85, 0.12), 0.03, 1).pop()
 	k.paint(M.CREAM, 0.5).push(Vector3(0, 0.95, 0.95)).rbox(Vector3(5.5, 0.1, 0.5), 0.05).pop()

@@ -245,7 +245,7 @@ func perf() -> void:
 	sim(60)
 	RenderingServer.render_loop_enabled = true
 	var tri := func(tag: String) -> void:
-		for i in 3: await get_tree().process_frame
+		await get_tree().process_frame
 		await RenderingServer.frame_post_draw
 		print("  %-26s %5d k  %4d Aufrufe" % [tag, RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME) / 1000, RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME)])
 	main.rig.jump(Vector3(0,0,8), 0.35, 0.62, 58.0)
@@ -4237,6 +4237,8 @@ func nahbau() -> void:
 		var c := b.position + Vector3(0, d.h * 0.40, 0); var s := maxf(d.w, d.h * 0.6)
 		main.rig.cam.fov = 38
 		for k in 2:
+			if OS.has_environment("AUGE"):      # so wie man selbst davorsteht: vorn und hinten, Augenhöhe, Blick hinauf
+				main.rig.cam.fov = 70; main.rig.cam.global_position = b.position + [Vector3(s * 0.30, 1.25, s * 0.62 + 1.6), Vector3(-s * 0.45, 1.25, -s * 0.70 - 1.4)][k]; main.rig.cam.look_at(b.position + Vector3(0, d.h * 0.42, 0)); pk.crowd.draw(); await shot("au_%s%s_%d" % [OS.get_environment("TAG"), id, k], 3); continue
 			main.rig.cam.global_position = c + [Vector3(s * 0.35, d.h * 0.12 + 0.5, s * 1.75 + 3.0), Vector3(-s * 0.7, s * 1.3 + 1.0, s * 1.2 + 2.0)][k]; main.rig.cam.look_at(c); pk.crowd.draw(); await shot("nb2_%s_%d" % [id, k], 3)
 
 func gelaende() -> void:
@@ -4521,7 +4523,7 @@ func gross() -> void:
 	pk.crowd.prefill(n); sim(20); Game.speed = 0.0; main.set_process(false)
 	var g := Island.GROW[sz] * 2.0; var v := get_viewport().get_viewport_rid()
 	var lese := func() -> Array:
-		for i in 3: await get_tree().process_frame
+		await get_tree().process_frame
 		await RenderingServer.frame_post_draw
 		return [Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME) / 1e6, Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME), RenderingServer.viewport_get_render_info(v, RenderingServer.VIEWPORT_RENDER_INFO_TYPE_SHADOW, RenderingServer.VIEWPORT_RENDER_INFO_PRIMITIVES_IN_FRAME) / 1e6]
 	var groups := {"Bahnen": pk.buildings.filter(func(b: Building) -> bool: return b is Ride), "Buden": pk.buildings.filter(func(b: Building) -> bool: return b.def.cat in ["shop", "game", "hotel"]), "Dekogebäude": pk.buildings.filter(func(b: Building) -> bool: return b.def.cat == "deco"), "Dekolisten": pk._deco_mm.values(), "Gäste": [pk.crowd], "Personal": [pk.staff], "Vorplatz": [pk.outside], "Welt": [main.world]}
@@ -5808,3 +5810,55 @@ func hutprobe() -> void:
 			for i in 3: await get_tree().process_frame
 			Game.gtime += 0.37; main.park.crowd.draw(); RenderingServer.global_shader_parameter_set("gtime", Game.gtime)
 			await shot("hut%s%d_%s" % [OS.get_environment("TAG"), page, e[0]], 3)
+
+func loecher() -> void:
+	# free loecher [anfang…]: jedes Modell von sechs Seiten. Pink = Rückseite zu sehen (offene Stelle). Schreibt /tmp/s/loecher.csv. LOD=0.02 prüft die vereinfachten Fassungen
+	RenderingServer.render_loop_enabled = true; main.process_mode = Node.PROCESS_MODE_DISABLED
+	var pre := Array(OS.get_cmdline_user_args()).slice(2); var lod := float(OS.get_environment("LOD")) if OS.get_environment("LOD") != "" else 1.0
+	var l: Array = Array(DirAccess.get_files_at("res://assets/meshes")).filter(func(f): return f.ends_with(".res") and not f.begins_with("island") and not f.begins_with("land_") and (pre.is_empty() or pre.any(func(p): return f.begins_with(p)))).map(func(f): return f.trim_suffix(".res"))
+	var vp := SubViewport.new(); vp.size = Vector2i(1600, 1200); vp.own_world_3d = true; vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS; vp.transparent_bg = false; vp.positional_shadow_atlas_size = 0; add_child(vp)
+	var we := WorldEnvironment.new(); we.environment = Environment.new(); we.environment.background_mode = Environment.BG_COLOR; we.environment.background_color = Color.BLACK; we.environment.tonemap_mode = Environment.TONE_MAPPER_LINEAR; vp.add_child(we)
+	var cam := Camera3D.new(); cam.projection = Camera3D.PROJECTION_ORTHOGONAL; cam.size = 12.0; cam.position = Vector3(0, 0, 50); cam.far = 100.0; vp.add_child(cam)
+	var sh := Shader.new(); sh.code = "shader_type spatial; render_mode unshaded, cull_disabled; void fragment() { ALBEDO = FRONT_FACING ? vec3(0.0, 1.0, 0.0) : vec3(1.0, 0.0, 0.0); }"
+	var mat := ShaderMaterial.new(); mat.shader = sh; var C := 16; var R := 12; var out := FileAccess.open("/tmp/s/loecher%s.csv" % OS.get_environment("TAG"), FileAccess.WRITE)
+	var views := [Basis.IDENTITY, Basis(Vector3.UP, PI * 0.5), Basis(Vector3.UP, PI), Basis(Vector3.UP, -PI * 0.5), Basis(Vector3.RIGHT, 0.75) * Basis(Vector3.UP, 0.6), Basis(Vector3.RIGHT, 0.75) * Basis(Vector3.UP, 0.6 + PI), Basis(Vector3.RIGHT, -0.35) * Basis(Vector3.UP, 0.6)]
+	for page in ceili(l.size() / float(C * R)):
+		var mi := []
+		for i in C * R:
+			var n := page * C * R + i
+			if n >= l.size(): break
+			var me := load("res://assets/meshes/%s.res" % l[n]) as Mesh
+			if me == null: continue
+			var m := MeshInstance3D.new(); m.mesh = me; m.material_override = mat; m.lod_bias = lod; vp.add_child(m); m.set_meta("n", l[n]); m.set_meta("i", i); m.set_meta("red", []); mi.push_back(m)
+		for v: Basis in views:
+			for m: MeshInstance3D in mi:
+				var b := m.mesh.get_aabb(); var s := 0.90 / maxf(0.001, b.size.length()); var i: int = m.get_meta("i")
+				m.transform = Transform3D(v.scaled(Vector3.ONE * s), Vector3(i % C - 7.5, 5.5 - i / C, 0) - v * (b.get_center() * s))
+			for k in 2: await get_tree().process_frame
+			await RenderingServer.frame_post_draw
+			var im := vp.get_texture().get_image(); im.convert(Image.FORMAT_RGB8); var d := im.get_data()
+			for m: MeshInstance3D in mi:
+				var i: int = m.get_meta("i"); var r := 0; var g := 0; var x0: int = (i % C) * 100; var y0: int = (i / C) * 100
+				for y in range(y0, y0 + 100, 2):
+					var o := (y * 1600 + x0) * 3
+					for x in 50:
+						if d[o] > 127: r += 1
+						elif d[o + 1] > 127: g += 1
+						o += 6
+				(m.get_meta("red") as Array).push_back([r, g])
+		for m: MeshInstance3D in mi:
+			out.store_line("%s;%s" % [m.get_meta("n"), ";".join((m.get_meta("red") as Array).map(func(e): return "%d/%d" % e))]); m.queue_free()
+		await get_tree().process_frame
+	out.close(); print("geprüft ", l.size())
+
+func lodprobe() -> void:
+	# demo lodprobe: Wie viele Dreiecke kostet welche Genauigkeit, und wie sieht es aus?
+	seed(5); sim(60); Game.day = 0.36; main.world._update_day(); main.hud.root.visible = false; Game.speed = 0.0; RenderingServer.render_loop_enabled = true
+	for v in [["weit", Vector3(0, 0, 8), 0.35, 0.62, 58.0], ["nah", Vector3(-8, 0, 18), 0.4, 0.45, 22.0]]:
+		main.rig.jump(v[1], v[2], v[3], v[4])
+		for t in [14.0, 9.0, 6.0, 5.0, 3.0, 2.5, 1.5, 1.0, 0.7]:
+			get_viewport().mesh_lod_threshold = t
+			for i in 4: await get_tree().process_frame
+			print("LOD %s %4.1f  Dreiecke %8d" % [v[0], t, RenderingServer.viewport_get_render_info(get_viewport().get_viewport_rid(), RenderingServer.VIEWPORT_RENDER_INFO_TYPE_VISIBLE, RenderingServer.VIEWPORT_RENDER_INFO_PRIMITIVES_IN_FRAME)])
+			if t in [14.0, 5.0, 2.5, 1.0]: await shot("lod_%s_%d" % [v[0], t * 10], 3)
+	for q in 4: main.hud.apply_quality.callv([]) if q > 9 else null

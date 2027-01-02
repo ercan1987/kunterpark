@@ -2875,7 +2875,7 @@ func apply_quality() -> void:
 	park.world.env.ssao_intensity = 2.4
 	get_viewport().msaa_3d = Viewport.MSAA_2X if q > 1 else Viewport.MSAA_DISABLED
 	get_viewport().scaling_3d_scale = Look.scale(Vector2(get_window().size))
-	get_viewport().mesh_lod_threshold = [14.0, 9.0, 5.0, 2.5][q]
+	get_viewport().mesh_lod_threshold = [3.0, 2.0, 1.5, 1.0][q]      # gröber lässt Stützen, Ballons und Dächer löchrig werden und spart kaum etwas (Probe demo lodprobe)
 	park.crowd.simple(q < 2)
 	if park.world.meadow:
 		park.world.meadow.detail(q)

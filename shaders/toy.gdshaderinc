@@ -103,6 +103,10 @@ void vertex() {
 }
 
 void fragment() {
+	vec3 wn_ = wn;
+#if !defined(WILD) && !defined(LAUB)
+	if (!FRONT_FACING) { wn_ = -wn; }      // Innenseiten bekommen ihr Licht von der richtigen Seite
+#endif
 	vec3 a = clamp(COLOR.rgb, 0.0, 1.0);      // an Dreiecksrändern rechnet die Kantenglättung sonst über das Ziel hinaus
 #ifdef LAUB
 	NORMAL = normalize((VIEW_MATRIX * vec4(wn, 0.0)).xyz);      // die Karten leuchten wie eine Kugel, nicht wie Bretter
@@ -119,7 +123,10 @@ void fragment() {
 		vec3 d = focus - eye;
 		float len = max(length(d), 0.01);
 		float t = dot(wp - eye, d) / (len * len);
-		float open_ = length(wp - eye) < 3.2 && inner < 0.5 ? 1.0 : 0.0;
+		// Von oben weicht alles direkt vor der Kamera aus. Läuft oder fährt man selbst, bleibt es stehen, sonst schaut man durch Felsen hindurch.
+		float gap = length(wp - eye);
+		float room = clamp(len * 0.25, 0.3, 3.2);
+		float open_ = inner < 0.5 ? 1.0 - smoothstep(room * 0.75, room, gap) : 0.0;
 		if (t > 0.0 && t < 0.94 && (inner < 0.5 || wp.y > 1.8 && t < 0.80)) { open_ = max(open_, 1.0 - smoothstep(0.10, 0.20, length(wp - (eye + d * t)) / len) ); }
 		float dith = fract(52.9829189 * fract(dot(FRAGCOORD.xy, vec2(0.06711056, 0.00583715))));
 		if (open_ > dith) { discard; }
@@ -151,7 +158,7 @@ void fragment() {
 	float gloss = clamp(UV.x, 0.0, 1.0);
 	if (snow > 0.0 && UV.y < 0.05) {
 		// Schnee bleibt oben liegen, auf Glattem und Leuchtendem nicht
-		float up = smoothstep(0.62, 0.86, normalize(wn).y + sin(wp.x * 5.1 + wp.z * 3.7) * 0.07);
+		float up = smoothstep(0.62, 0.86, normalize(wn_).y + sin(wp.x * 5.1 + wp.z * 3.7) * 0.07);
 		float cap = up * snow * (1.0 - swept) * (1.0 - smoothstep(0.6, 0.85, gloss)) * mix(0.52, 1.0, leafy);      // Bahnen und Buden sind nur überzuckert
 		// graue Fahrbahnen sind geräumt
 		vec3 q = COLOR.rgb;
@@ -178,7 +185,7 @@ void fragment() {
 		ao = 1.0;
 	}
 	if (!(dot(NORMAL, NORMAL) > 0.2)) { NORMAL = VIEW; }      // entartete Dreiecke haben keine Richtung und gäben sonst weiße Flecken
-	vec3 nw = dot(wn, wn) > 1e-6 ? normalize(wn) : vec3(0.0, 1.0, 0.0);
+	vec3 nw = dot(wn_, wn_) > 1e-6 ? normalize(wn_) : vec3(0.0, 1.0, 0.0);
 	float away = distance(CAMERA_POSITION_WORLD, wp);
 	float leaf_ = step(0.5, leafy);
 	if (lay_ > -0.5 && away < 24.0 && muster > 0.7) { NORMAL = normalize(mix(NORMAL, dent(NORMAL, VERTEX, k.r * 0.010), smoothstep(24.0, 8.0, away))); }
@@ -212,7 +219,7 @@ void fragment() {
 	ALBEDO *= 1.0 - soft * 0.45;
 #endif
 	if (deep > 0.5) {   // Lichtnetz auf allem, was nach oben zeigt, und ein Hauch Blau
-		EMISSION += a * vec3(0.7, 1.0, 1.0) * caustic(wp.xz + wp.y * 0.4, gtime * 0.45) * clamp(wn.y, 0.0, 1.0) * 0.45 * (1.0 - night * 0.7);
+		EMISSION += a * vec3(0.7, 1.0, 1.0) * caustic(wp.xz + wp.y * 0.4, gtime * 0.45) * clamp(wn_.y, 0.0, 1.0) * 0.45 * (1.0 - night * 0.7);
 		ALBEDO *= vec3(0.90, 0.99, 1.03);
 	}
 	if (ghost > 0.5) {

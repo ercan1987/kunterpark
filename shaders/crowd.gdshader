@@ -1,5 +1,5 @@
 shader_type spatial;
-render_mode diffuse_lambert, specular_schlick_ggx;
+render_mode diffuse_lambert, specular_schlick_ggx, cull_disabled;
 // Bewegt alle Figuren direkt auf der Grafikkarte.
 // Gesicht (vor dem Komma von CUSTOM.x, Guest.FACE): 0 traurig, 1 zufrieden, 2 fröhlich, 3 begeistert, 4 wütend, 5 müde,
 // 6 übel, 7 ängstlich, 8 muss dringend, 9 hungrig oder durstig, 10 gelangweilt, 11 staunt, 12 weint
