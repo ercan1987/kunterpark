@@ -88,7 +88,10 @@ static func add(o: Dictionary) -> void:
 	k.paint(M.CORAL, 0.3).push(Vector3(0, 0.74, 0.02)).torus(0.21, 0.06, 16, 7).pop()
 	k.push(Vector3(0.12, 0.58, 0.24), Vector3(8, 0, -8)).rbox(Vector3(0.1, 0.28, 0.05), 0.02, 1).pop()
 	o["pet_penguin"] = k
+	var was := MeshKit.recolor      # Hüte behalten ihre kräftigen Farben
+	MeshKit.recolor = false
 	_hats(o)
+	MeshKit.recolor = was
 
 
 static func _ears(k: MeshKit, c: Color, inner: Color, r: float, x: float, y: float, tip: bool) -> void:

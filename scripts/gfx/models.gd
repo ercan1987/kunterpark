@@ -85,15 +85,7 @@ static func all(where := "") -> Dictionary:
 	ModelsXmas.add(o)
 	ModelsXmas2.add(o)
 	ModelsWild.add(o)
-	for name: String in o:   # Mützen, Werkzeug und Kleider sind nach der alten Figur gebaut und rücken an die neue
-		var g: MeshKit = o[name]
-		if g.has_meta("from"):
-			ModelsFolk.fit(g, g.get_meta("from"))
-		elif name.begins_with("hat") or name.begins_with("held_"):
-			if name == "hat10":          # Tropenhelm: säße sonst auf den Augen
-				for i in g.v.size():
-					g.v[i].y += 0.065
-			ModelsFolk.fit(g, 0, 0.030 if name.begins_with("hat") else 0.0)
+	adapt(o)
 	for name: String in o.keys():
 		if (o[name] as MeshKit).extra:
 			o["seller_" + name] = (o[name] as MeshKit).extra
@@ -106,6 +98,24 @@ static func all(where := "") -> Dictionary:
 		o = only
 		land = ""
 	return o
+
+
+## Hüte, Werkzeug und Kleider auf die jetzige Figur setzen. Auch tools/bake.gd mit DATEI ruft das auf, sonst sitzt alles falsch.
+static func adapt(o: Dictionary) -> void:
+	for name: String in o:   # Mützen, Werkzeug und Kleider sind nach der alten Figur gebaut und rücken an die neue
+		var g: MeshKit = o[name]
+		if g.has_meta("from"):
+			ModelsFolk.fit(g, g.get_meta("from"))
+		elif name.begins_with("hat") and not name.begins_with("hattower") or name.begins_with("held_"):
+			if name.begins_with("hat"):
+				for i in g.uv2.size():       # gehört zum Kopf. Ohne diese Nummer hinge der Hut in der Luft, während der Kopf nickt
+					if g.uv2[i].x < 0.5 or name.trim_prefix("hat").to_int() > 6:
+						g.uv2[i] = Vector2(5, 14)
+					g.uv[i].x = minf(g.uv[i].x, 0.84)      # darüber hält der Shader es für Augen und lässt es blinzeln
+			if name == "hat10":          # Tropenhelm: säße sonst auf den Augen
+				for i in g.v.size():
+					g.v[i].y += 0.065
+			ModelsFolk.fit(g, 0, 0.030 if name.begins_with("hat") else 0.0)
 
 
 ## Kleid des Landes, für das gerade gebaut wird (null: Heimatinsel)

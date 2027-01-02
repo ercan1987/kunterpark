@@ -5783,3 +5783,28 @@ func sprachwahl() -> void:
 	var l := h.root.find_children("*", "Button", true, false).filter(func(x): return x.is_visible_in_tree() and x.text == "Deutsch"); print("Liste zeigt Deutsch ", l.size())
 	h.wants_menu.connect(func(): print("neu laden, Sprache jetzt ", Loc.lang, ", gemerkt ", FileAccess.get_file_as_string(Loc.CFG).strip_edges().replace("\n", " ")))
 	l[0].pressed.emit()
+
+func hutprobe() -> void:
+	# demo hutprobe: alle Hüte auf allen Frisuren, im Stehen, Gehen und mit Gefühlen; von vorn, Seite und hinten. Dazu Teil-Nummern der Hüte
+	for h in 25:
+		var me: Mesh = Catalog.mesh("hat%d" % h); var t := {}; var box := me.get_aabb()
+		var a: Array = me.surface_get_arrays(0); var u: PackedVector2Array = a[Mesh.ARRAY_TEX_UV2]; var uv: PackedVector2Array = a[Mesh.ARRAY_TEX_UV]; var eye := 0
+		for i in u.size(): t[int(u[i].x + 0.5)] = true; eye += int(uv[i].x > 0.85)
+		print("hat%d Teil %s Höhe %.2f bis %.2f, als Auge behandelt %d von %d" % [h, t.keys(), box.position.y, box.end.y, eye, u.size()])
+	seed(5); main.park.season.fix = "summer"; main.park.season.update(true); sim(60); Game.day = 0.36; main.world._update_day(); main.hud.root.visible = false
+	var l: Array = main.park.crowd.list.filter(func(g): return g.state == Guest.WALK or g.state == Guest.ARRIVE)
+	Game.speed = 0.0; main.set_process(false); main.park.crowd.set_process(false); var o := Vector3(-8.7, 0, 20.6)
+	for g: Guest in main.park.crowd.list: g.mood.t = -1.0; if g.pos.distance_to(o) < 9.0: g.hidden = true
+	main.process_mode = Node.PROCESS_MODE_DISABLED; main.rig.process_mode = Node.PROCESS_MODE_ALWAYS
+	for b in main.park.buildings: b.visible = false
+	for page in 3:
+		for i in 9:
+			var g: Guest = l[i]; var h := page * 9 + i
+			g.pos = o + Vector3(-2.9 + i * 0.72, 0, 0); g.yaw = 0.0; g.pose = [0, 1, 4][i % 3]; g.held = ""; g.balloon = false; g.hidden = h > 24; g.face = [2, 3, 5, 0, 10, 4, 6, 11, 1][i]
+			g.hat = h if h <= 24 else -1; g.painted = false; g.umbrella = false; g.scale = 0.95; g.fam = null; g.phase = 0.07 + 0.1 * i; g.skin = [0.0, 0.5, 0.2, 0.9][i % 4]; g.hair_type = (i + page) % 9; g.hair = Guest.HAIRS[[1, 3, 0, 2, 5][i % 5]]
+		for e in [["v", 0.0], ["s", 1.35], ["h", 3.14]]:
+			for i in 9: l[i].yaw = e[1]
+			main.rig.jump(o + Vector3(0, 0.9, 0), 0.0, 0.12, 5.2)
+			for i in 3: await get_tree().process_frame
+			Game.gtime += 0.37; main.park.crowd.draw(); RenderingServer.global_shader_parameter_set("gtime", Game.gtime)
+			await shot("hut%s%d_%s" % [OS.get_environment("TAG"), page, e[0]], 3)

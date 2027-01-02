@@ -1081,6 +1081,8 @@ func _draw_close() -> void:
 			b = Basis.from_scale(Vector3.ONE * 0.001)
 		if lens and g != player and (lens.global_transform.affine_inverse() * (g.pos + Vector3.UP * 0.6)).z > -lens.near - 0.55:
 			b = Basis.from_scale(Vector3.ONE * 0.001)
+		if player and g != player and player.state != Guest.RIDE and g.pos.distance_squared_to(eye - Vector3.UP * 0.8) < 2.2:
+			b = Basis.from_scale(Vector3.ONE * 0.001)      # steht genau vor der Kamera, samt Hut und Eis
 		var hand := g.in_hand()
 		if g.fam and g.pose == 1 and hand == "" and g.state != Guest.LOST:
 			var h := g.fam.hands(g)
@@ -1102,8 +1104,6 @@ func _draw_close() -> void:
 		if g.hat >= 0 and not own:
 			_one(_hats[g.hat], tc[g.hat], b, g)
 			tc[g.hat] += 1
-		if player and g != player and player.state != Guest.RIDE and g.pos.distance_squared_to(eye - Vector3.UP * 0.8) < 2.2:
-			b = Basis.from_scale(Vector3.ONE * 0.001)      # steht genau vor der Kamera
 		if own:                              # Die Kamera ist der Kopf: sich selbst sieht man nicht
 			b = Basis.from_scale(Vector3.ONE * 0.001)
 		var o := i * 20
@@ -1223,9 +1223,9 @@ func _one(mm: MultiMesh, i: int, b: Basis, g: Guest, food := false) -> void:
 	mm.set_instance_transform(i, Transform3D(b, g.pos))
 	mm.set_instance_color(i, Color.WHITE)
 	if food:
-		mm.set_instance_custom_data(i, Color(g.phase, g.pose + (g.act - 0.5) * 0.9, 4.0, g.gone()))
-	else:
-		mm.set_instance_custom_data(i, Color(g.phase, g.pose, g.skin, g.pants))
+		mm.set_instance_custom_data(i, Color(fposmod(g.phase, 0.999) + g.face, g.pose + (g.act - 0.5) * 0.9, 4.0, g.gone()))
+	else:      # dieselbe Stimmung und Haltung wie der Körper, sonst nickt der Kopf und der Hut nicht
+		mm.set_instance_custom_data(i, Color(fposmod(g.phase, 0.999) + g.face, g.pose + ((g.act - 0.5) * 0.9 if g.pose >= 27 and g.pose <= 32 else 0.0), g.skin, g.pants))
 
 
 ## Der Ballon hängt an der Schnur und kommt nur träge hinterher: Beim Losgehen bleibt er zurück, beim Stehenbleiben schwingt er vor.
