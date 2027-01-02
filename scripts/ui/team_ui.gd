@@ -217,7 +217,7 @@ func _shelf(v: VBoxContainer, ids: Array, text: String) -> void:
 		c.add_child(nm)
 		var l := UiKit.label(str(DOES.get(id, d.get("text", ""))), 14, UiKit.SOFT)
 		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		l.max_lines_visible = 3
+		l.max_lines_visible = 4
 		l.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 		UiKit.fit(l)
 		l.custom_minimum_size.x = 130
