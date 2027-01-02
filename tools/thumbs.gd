@@ -38,6 +38,11 @@ func _ready() -> void:
 			continue
 		if OS.has_environment("NURDA") and not FileAccess.file_exists("res://assets/thumbs/%s.png" % (id + tail)):      # nur Bilder auffrischen, die es schon gibt
 			continue
+		var small := id.begins_with("thing_")          # Kleinkram: Muster sind dort viel zu grob, Weiß darf nicht ausbrennen
+		RenderingServer.global_shader_parameter_set("muster", 0.30 if small else 1.0)
+		sun.light_energy = 0.27 if id in ["thing_hat7", "thing_hat9", "thing_hat0", "thing_horse"] else 0.40 if small else 0.54
+		env.environment.ambient_light_energy = 0.03 if small else 0.08
+		env.environment.tonemap_exposure = 0.70 if sun.light_energy < 0.3 else 1.0
 		var n := Node3D.new()
 		vp.add_child(n)
 		var box := AABB()
@@ -140,6 +145,8 @@ func _ready() -> void:
 				var file: String = {"travel_bus": "travel_bus_car", "travel_train": "travel_train_car", "travel_ship": "world_ship", "travel_zeppelin": "zeppelin"}.get(id, id)
 				var th := id.trim_prefix("thing_")
 				m.mesh = Catalog.mesh((th if th.begins_with("hat") else "toss_" + th) if d.cat == "thing" else file if d.cat == "hotel" else {"shop": "shop_", "game": "", "deco": "deco_", "staff": "staff_", "pal": ""}[d.cat] + id)
+				if id.trim_prefix("thing_") in ["donut", "donut1"]:      # Guss zur Kamera
+					m.rotation.y = PI
 				if id == "travel_bus":
 					m.rotation.y = PI * 0.5
 				if id == "toilet":
