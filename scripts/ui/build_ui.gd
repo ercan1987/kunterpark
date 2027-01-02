@@ -83,7 +83,7 @@ static func style_scroll(sc: ScrollContainer) -> void:
 		bar.add_theme_stylebox_override(k, UiKit.box(Color("a8714a") if k == "grabber" else Color("8a5230"), 5, 0, false))
 
 
-static func field(hint: String, h := 46.0) -> LineEdit:
+static func field(hint: String, h := 46.0, glass := true) -> LineEdit:
 	var e := LineEdit.new()
 	e.placeholder_text = hint
 	e.custom_minimum_size.y = h
@@ -96,10 +96,12 @@ static func field(hint: String, h := 46.0) -> LineEdit:
 	e.context_menu_enabled = false
 	for k: String in ["normal", "focus"]:
 		var s := UiKit.box(UiKit.CARD, 12, 8, false)
-		s.content_margin_left = 44
+		s.content_margin_left = 44 if glass else 16
 		s.set_border_width_all(2)
 		s.border_color = Color("dcb98a") if k == "normal" else UiKit.BAD
 		e.add_theme_stylebox_override(k, s)
+	if not glass:
+		return e
 	var i := UiKit.icon("search", 24)
 	i.position = Vector2(12, (h - 24.0) * 0.5)
 	i.size = Vector2(24, 24)

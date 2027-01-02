@@ -3550,6 +3550,7 @@ func fenster() -> void:
 		if h._confirm: h._confirm.queue_free(); h._confirm = null
 	var run := func(l: Array) -> void:
 		for j in l:
+			if OS.has_environment("NUR") and not str(j[0]).to_lower().replace(" ", "_") in OS.get_environment("NUR").split(","): continue
 			close.call(); await get_tree().process_frame; (j[1] as Callable).call(); for i in 5: await get_tree().process_frame
 			for dim in h.root.get_children():
 				if dim is ColorRect and dim.is_visible_in_tree() and not dim.is_queued_for_deletion():
@@ -5862,3 +5863,12 @@ func lodprobe() -> void:
 			print("LOD %s %4.1f  Dreiecke %8d" % [v[0], t, RenderingServer.viewport_get_render_info(get_viewport().get_viewport_rid(), RenderingServer.VIEWPORT_RENDER_INFO_TYPE_VISIBLE, RenderingServer.VIEWPORT_RENDER_INFO_PRIMITIVES_IN_FRAME)])
 			if t in [14.0, 5.0, 2.5, 1.0]: await shot("lod_%s_%d" % [v[0], t * 10], 3)
 	for q in 4: main.hud.apply_quality.callv([]) if q > 9 else null
+
+func figurseite() -> void:
+	# demo figurseite: die Seite „Figur“, mit laufendem Bild wie im Spiel
+	var h: Hud = main.hud; if h._guide: h._guide.queue_free(); h._guide = null
+	h._close_day(); await _spieler(); RenderingServer.render_loop_enabled = true
+	for i in 10: await get_tree().process_frame
+	h.open_book("look")
+	for i in 20: await get_tree().process_frame
+	await shot("figur")

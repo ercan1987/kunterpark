@@ -2359,6 +2359,7 @@ func _bag_page(v: VBoxContainer) -> void:
 	var g := GridContainer.new()
 	g.columns = 6 if root.size.x > 900.0 else 4
 	g.add_theme_constant_override("h_separation", 10)
+	g.size_flags_horizontal = Control.SIZE_EXPAND | Control.SIZE_SHRINK_CENTER
 	g.add_theme_constant_override("v_separation", 10)
 	var sc := ScrollContainer.new()
 	sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
@@ -2390,7 +2391,7 @@ func _bag_page(v: VBoxContainer) -> void:
 ## Mein Zimmer: Regal mit allem, was man je mitgenommen hat.
 func _room_page(v: VBoxContainer) -> void:
 	var g := GridContainer.new()
-	g.columns = 8 if root.size.x > 1050.0 else 6 if root.size.x > 900.0 else 4
+	g.columns = 7 if root.size.x > 1050.0 else 6 if root.size.x > 900.0 else 4      # acht wären breiter als das Heft
 	g.add_theme_constant_override("h_separation", 12)
 	g.add_theme_constant_override("v_separation", 12)
 	var shelf := UiKit.panel(Color("d9a873"), 22, 16)
@@ -2515,6 +2516,7 @@ func open_book(tab: String) -> void:
 		"stamps":
 			var g := GridContainer.new()
 			g.columns = cols
+			g.size_flags_horizontal = Control.SIZE_EXPAND | Control.SIZE_SHRINK_CENTER
 			g.add_theme_constant_override("h_separation", 8)
 			g.add_theme_constant_override("v_separation", 8)
 			var n := 0
@@ -2542,7 +2544,8 @@ func open_book(tab: String) -> void:
 			if files.is_empty():
 				v.add_child(UiKit.label("Noch keine Fotos. Drück im Park auf die Kamera!", 22))
 			var g := GridContainer.new()
-			g.columns = 4 if root.size.x > 900 else 3
+			g.columns = 5 if root.size.x > 900 else 3
+			g.size_flags_horizontal = Control.SIZE_EXPAND | Control.SIZE_SHRINK_CENTER
 			g.add_theme_constant_override("h_separation", 10)
 			g.add_theme_constant_override("v_separation", 10)
 			for n: String in files.slice(0, 18):
@@ -2813,7 +2816,6 @@ func open_settings() -> void:
 		p.add_child(two)
 		two.add_child(v)
 		v = UiKit.col(12)
-		v.alignment = BoxContainer.ALIGNMENT_CENTER
 		two.add_child(v)
 	if Pc.on():
 		_toggle(v, "Vollbild", "full", Pc.is_full, func(_on: bool) -> void: full_screen())
@@ -2828,13 +2830,15 @@ func open_settings() -> void:
 	var r := UiKit.row(10)
 	r.alignment = BoxContainer.ALIGNMENT_CENTER
 	v.add_child(r)
-	r.add_child(UiKit.button("Tag", "sun", UiKit.YELLOW, func() -> void:
-		Game.day = 0.22
-		Game.day_auto = false, Vector2(130, 62), 21))
-	r.add_child(UiKit.button("Nacht", "moon", Color("3f4a86"), func() -> void:
-		Game.day = 0.74
-		Game.day_auto = false, Vector2(130, 62), 21))
-	r.add_child(UiKit.button("Wechsel", "clock", UiKit.PAPER, func() -> void: Game.day_auto = true, Vector2(150, 62), 21))
+	var now := "Wechsel" if Game.day_auto else "Tag" if Game.day < 0.5 else "Nacht"
+	for e: Array in [["Tag", "sun", 0.22, 130], ["Nacht", "moon", 0.74, 130], ["Wechsel", "clock", -1.0, 150]]:
+		r.add_child(UiKit.button(e[0], e[1], UiKit.GREEN if e[0] == now else UiKit.PAPER, func() -> void:
+			Game.day_auto = e[2] < 0.0
+			if not Game.day_auto:
+				Game.day = e[2]
+			_settings.queue_free()
+			_settings = null
+			open_settings(), Vector2(e[3], 62), 21))
 	var rs := UiKit.row(8)
 	rs.alignment = BoxContainer.ALIGNMENT_CENTER
 	v.add_child(rs)
