@@ -15,6 +15,6 @@ for p in ${@:-Windows Mac Linux}; do
 	# Mit Bildschirm (xvfb) backt Godot die Shader gleich mit ein, dann ruckelt der erste Start nicht. Für den Mac geht das nur auf einem Mac.
 	R=(--headless); [ $p != Mac ] && R=(--rendering-method forward_plus --rendering-driver vulkan --audio-driver Dummy)
 	xvfb-run -a "$G" "${R[@]}" --export-release $p "$f" > /tmp/pc_$p.log 2>&1; grep -E "ERROR|SCRIPT|WARN" /tmp/pc_$p.log | head
-	[ $p != Mac ] && (cd "$O/$p" && zip -q -1 -r "../Kunterpark-$p.zip" Kunterpark)
+	[ $p != Mac ] && (cd "$O/$p" && zip -q -6 -r "../Kunterpark-$p.zip" Kunterpark)
 	ls -la "$O/Kunterpark-$p.zip"
 done
