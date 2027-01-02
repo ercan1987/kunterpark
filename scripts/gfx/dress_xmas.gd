@@ -205,6 +205,10 @@ static func booth(k: MeshKit, c1: Color, c2: Color) -> void:
 	garland(k, Vector3(0, 0.92, 1.24), Vector3(2.5, 0.92, 1.24), 0.30, 0.09)
 	k.paint(WOOD2, 0.1).push(Vector3(0, 2.72, 1.16)).rbox(Vector3(6.0, 0.20, 0.20), 0.06, 1).pop()
 	patch_roof(k, Vector3(0, 3.14, -0.25), 6.0, 3.6, a, b, 0.26)
+	var roof := func(x: float, z: float) -> float:
+		var v := (z + 0.25) / 3.6 + 0.5
+		return 3.10 + 0.26 * cos(x / 6.0 * PI) - 0.104 - 0.10 * v - 0.26 * pow(maxf(0.0, (v - 0.76) / 0.24), 1.4)
+	ModelsMore.seal(k, roof, 2.7, 2.68, -1.68, 1.05, WOOD2, WOOD2)
 	bulbs(k, Vector3(-2.6, 2.60, 1.36), Vector3(2.6, 2.60, 1.36), 0.38, 16)
 	X.wreath(k, Vector3(0, 2.62, 1.32), 0.36)
 	for s: float in [-1.0, 1.0]:

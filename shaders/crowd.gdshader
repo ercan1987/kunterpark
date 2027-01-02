@@ -1,5 +1,5 @@
 shader_type spatial;
-render_mode diffuse_lambert, specular_schlick_ggx;
+render_mode diffuse_lambert, specular_schlick_ggx, cull_disabled;
 // Bewegt alle Figuren direkt auf der Grafikkarte.
 // Gesicht (vor dem Komma von CUSTOM.x, Guest.FACE): 0 traurig, 1 zufrieden, 2 fröhlich, 3 begeistert, 4 wütend, 5 müde,
 // 6 übel, 7 ängstlich, 8 muss dringend, 9 hungrig oder durstig, 10 gelangweilt, 11 staunt, 12 weint
@@ -356,6 +356,7 @@ void fragment() {
 		else if (m == 5.0) { a = mix(skin, vec3(0.96, 0.48, 0.45), 0.55); if (mood == 6.0 && body_part > 5.4) { a = mix(skin, vec3(0.52, 0.72, 0.34), 0.5); } if ((mood == 4.0 || mood == 8.0) && body_part > 5.4) { a = mix(skin, vec3(0.98, 0.30, 0.25), 0.75); } }
 		else if (m == 8.0) { float q = cut > -0.5 ? floor(cut / 24.0) * 0.4 : h1(id + 8.0); a = q < 0.5 ? vec3(0.42, 0.25, 0.16) : q < 0.75 ? vec3(0.27, 0.47, 0.62) : vec3(0.36, 0.50, 0.30); }
 		else if (m == 6.0 || m == 13.0) { a = mix(vec3(dot(a, vec3(0.3, 0.55, 0.15))), a, 0.72) * vec3(0.96, 0.94, 0.91); }
+		else if (m == 14.0) { a = mix(vec3(dot(a, vec3(0.3, 0.55, 0.15))), a, 0.94); }      // Helme, Kapuzen, Kronen: kräftige Farben
 		else if (m == 7.0) {
 			a = vec3(0.48, 0.17, 0.19);
 			if (mood == 8.0 || mood == 7.0) { a = (UV.y > 0.02 && abs(fract(lp.x / 0.021) - 0.5) < 0.43 && abs(UV.y - 0.45) > 0.04) ? vec3(1.0, 0.98, 0.94) : vec3(0.42, 0.13, 0.17); }   // beißt die Zähne zusammen
@@ -388,6 +389,7 @@ void fragment() {
 			float straw = step(a.b, a.g) * step(a.g, a.r) * smoothstep(0.55, 0.70, a.r) * smoothstep(0.30, 0.42, a.g);
 			a = tint_by(a, pelt(bp * 4.2, n_, straw > 0.5 ? 19.0 : 16.0).r + 0.08, 0.78);
 		}
+		else if (m == 14.0) { a = UV.x > 0.45 ? tint_by(a, pelt(bp * 2.4, n_, 12.0).r, 0.35) : tint_by(a, pelt(bp * 4.2, n_, 16.0).r + 0.08, 0.60); }
 		else if (m == 12.0) { a = tint_by(a, pelt(bp * 5.0, n_, 9.0).r, 0.7); }
 		else if (m == 1.0) {
 			a = tint_by(a, pelt(bp * 2.2, n_, 12.0).r, 0.42);
@@ -414,8 +416,9 @@ void fragment() {
 	EMISSION += a * sky_low.rgb * pow(1.0 - nv, 3.0) * mix(0.30, 0.16, skin_) * (1.0 - night * 0.7);   // Flaum am Rand
 	vec3 rw = (INV_VIEW_MATRIX * vec4(reflect(-VIEW, NORMAL), 0.0)).xyz;
 	EMISSION += mirror(rw, 0.12, night) * eye_ * (0.05 + 0.6 * pow(1.0 - nv, 5.0));
-	ROUGHNESS = mix(mix(0.85, 0.55, skin_), 0.18, eye_);
-	SPECULAR = mix(mix(0.10, 0.22, skin_), 0.8, eye_);
+	float hard = m == 14.0 ? smoothstep(0.45, 0.85, UV.x) : 0.0;          // Helm, Krone, Eis
+	ROUGHNESS = mix(mix(mix(0.85, 0.55, skin_), 0.18, eye_), 0.35, hard);
+	SPECULAR = mix(mix(mix(0.10, 0.22, skin_), 0.8, eye_), 0.5, hard);
 	BACKLIGHT = vec3(0.0);
 }
 

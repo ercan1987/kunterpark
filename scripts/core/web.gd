@@ -39,10 +39,10 @@ static func ask(hud: Hud, title: String, value: String, done: Callable, long := 
 	var v := UiKit.col(12)
 	p.add_child(v)
 	v.add_child(UiKit.label(title, 26, UiKit.INK, UiKit.bold))
-	var e := LineEdit.new()
+	var e := BuildUi.field("", 60.0, false)
 	e.text = value
 	e.max_length = 0 if long else 18
-	e.custom_minimum_size = Vector2(440, 60)
+	e.custom_minimum_size.x = 440
 	e.add_theme_font_size_override("font_size", 26)
 	v.add_child(e)
 	var ok := func(_t := "") -> void:

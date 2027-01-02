@@ -478,7 +478,7 @@ func flash() -> void:
 func page(v: VBoxContainer) -> void:
 	var d := Hero.data()
 	var l := Hero.level()
-	var w := minf(860.0, hud.root.size.x - 90.0)
+	var w := minf(1030.0, hud.root.size.x - 90.0)
 	var top := UiKit.row(14)
 	v.add_child(top)
 	top.add_child(UiKit.icon(Hero.LEVELS[l - 1][4], 64))
@@ -501,7 +501,8 @@ func page(v: VBoxContainer) -> void:
 	sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	v.add_child(sc)
 	var gr := GridContainer.new()
-	gr.columns = maxi(2, int(w / 168.0))
+	gr.columns = maxi(2, int((w - 10.0) / 166.0))
+	gr.size_flags_horizontal = Control.SIZE_EXPAND | Control.SIZE_SHRINK_CENTER
 	gr.add_theme_constant_override("h_separation", 8)
 	gr.add_theme_constant_override("v_separation", 8)
 	sc.add_child(gr)

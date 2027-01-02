@@ -138,6 +138,7 @@ static func booth(k: MeshKit, c1: Color, c2: Color) -> void:
 		k.paint(c, 0.1).push(Vector3(x, 2.85, -0.25), Vector3(8, 0, 0)).rbox(Vector3(0.55, 0.08, 3.3), 0.03, 1).pop()
 		k.push(Vector3(x, 2.62, 1.38)).prism(PackedVector2Array([Vector2(-0.275, 0), Vector2(-0.275, -0.12), Vector2(-0.15, -0.22), Vector2(0, -0.38), Vector2(0.15, -0.22), Vector2(0.275, -0.12), Vector2(0.275, 0)]), 0.05).pop()
 		k.paint(F.GOLD, 0.6).push(Vector3(x, 2.22, 1.38)).sph(Vector3(0.04, 0.08, 0.04), 7, 5).pop()
+	ModelsMore.seal(k, ModelsMore.slope(2.85, -0.25, 8.0, 0.04), 2.7, 2.65, -1.7, 0.98, CLAY, CLAY)
 	for x: float in [-1.6, 0.0, 1.6]:
 		lantern(k, Vector3(x, 1.98, 1.1), 0.9)
 

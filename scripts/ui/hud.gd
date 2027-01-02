@@ -175,7 +175,7 @@ func _fit() -> void:
 	var narrow := base.x < 1000
 	for c: String in _main:
 		(_main[c] as Button).custom_minimum_size = Vector2(114, 92) if narrow else Vector2(98, 84)
-	_toasts.offset_top = (330.0 if narrow else 90.0) + (130.0 if _guide else 0.0)
+	_toasts.offset_top = (330.0 if narrow else 90.0) + (_guide.room() if _guide else 0.0)
 	_fit_day()
 	if build.search:
 		build.place.call_deferred()
@@ -725,15 +725,18 @@ func _on_tool() -> void:
 				_on_tool(), Vector2(150, 76))
 			bar.add_child(lay)
 			bar.add_child(era)
-			bar.add_child(UiKit.button("Fertig", "ok", UiKit.GREEN, done, Vector2(140, 76)))
+			_bar_done = UiKit.button("Fertig", "ok", UiKit.GREEN, done, Vector2(140, 76))
+			bar.add_child(_bar_done)
 		BuildTools.AREA:
 			team.area_bar(bar)
 		BuildTools.MOVE:
 			bar.add_child(_hint("Versetzen", "Tippe auf Buden, Bahnen oder Deko. Es kostet nichts.", null, "hand"))
-			bar.add_child(UiKit.button("Fertig", "ok", UiKit.GREEN, done, Vector2(140, 76)))
+			_bar_done = UiKit.button("Fertig", "ok", UiKit.GREEN, done, Vector2(140, 76))
+			bar.add_child(_bar_done)
 		BuildTools.TRASH:
 			bar.add_child(_hint("Abreißen", "Tippe auf Deko, Buden oder Wege.", null, "trash"))
-			bar.add_child(UiKit.button("Fertig", "ok", UiKit.GREEN, done, Vector2(140, 76)))
+			_bar_done = UiKit.button("Fertig", "ok", UiKit.GREEN, done, Vector2(140, 76))
+			bar.add_child(_bar_done)
 		BuildTools.SITE:
 			bar.add_child(_hint(Outside.T[tools.item].names[0], "Schieb es zurecht, dann auf Bauen!" if Game.touch else "Klick zum Bauen, rechte Maustaste dreht.", town.thumb(tools.item, 1)))
 			bar.add_child(UiKit.button("Drehen", "rotate", UiKit.BLUE, tools.rotate_item, Vector2(150, 76)))
@@ -747,7 +750,8 @@ func _on_tool() -> void:
 			for e: Array in [["street", "Straße"], ["walk", "Gehweg"], ["clear", "Löschen"]]:
 				if Outside.side_ok(e[0]) and (e[0] != "street" or park.outside.road > 0):
 					bar.add_child(UiKit.button(e[1], "broom" if e[0] == "clear" else "path", UiKit.YELLOW if tools.item == e[0] else UiKit.PAPER, tools.set_tool.bind(BuildTools.LANE, e[0]), Vector2(140, 76)))
-			bar.add_child(UiKit.button("Fertig", "ok", UiKit.GREEN, done, Vector2(130, 76)))
+			_bar_done = UiKit.button("Fertig", "ok", UiKit.GREEN, done, Vector2(130, 76))
+			bar.add_child(_bar_done)
 		BuildTools.TRACK:
 			bar.queue_free()
 			track.build(_action)
@@ -825,7 +829,7 @@ func _place_theo() -> void:
 	_theo.offset_top = -low
 	_theo.modulate.a = 0.0 if narrow and _tray.visible else 1.0
 	if narrow:
-		_toasts.offset_top = maxf(148.0, alarm.panel.position.y + alarm.panel.size.y + 14.0 if alarm.panel.visible else 148.0) + (130.0 if _guide else 0.0)
+		_toasts.offset_top = maxf(148.0, alarm.panel.position.y + alarm.panel.size.y + 14.0 if alarm.panel.visible else 148.0) + (_guide.room() if _guide else 0.0)
 	_theo.reset_size()
 	var a := _free_strip()
 	var x := (a.x + a.y) * 0.5 - root.size.x * 0.5
@@ -2359,6 +2363,7 @@ func _bag_page(v: VBoxContainer) -> void:
 	var g := GridContainer.new()
 	g.columns = 6 if root.size.x > 900.0 else 4
 	g.add_theme_constant_override("h_separation", 10)
+	g.size_flags_horizontal = Control.SIZE_EXPAND | Control.SIZE_SHRINK_CENTER
 	g.add_theme_constant_override("v_separation", 10)
 	var sc := ScrollContainer.new()
 	sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
@@ -2390,7 +2395,7 @@ func _bag_page(v: VBoxContainer) -> void:
 ## Mein Zimmer: Regal mit allem, was man je mitgenommen hat.
 func _room_page(v: VBoxContainer) -> void:
 	var g := GridContainer.new()
-	g.columns = 8 if root.size.x > 1050.0 else 6 if root.size.x > 900.0 else 4
+	g.columns = 7 if root.size.x > 1050.0 else 6 if root.size.x > 900.0 else 4      # acht wären breiter als das Heft
 	g.add_theme_constant_override("h_separation", 12)
 	g.add_theme_constant_override("v_separation", 12)
 	var shelf := UiKit.panel(Color("d9a873"), 22, 16)
@@ -2515,6 +2520,7 @@ func open_book(tab: String) -> void:
 		"stamps":
 			var g := GridContainer.new()
 			g.columns = cols
+			g.size_flags_horizontal = Control.SIZE_EXPAND | Control.SIZE_SHRINK_CENTER
 			g.add_theme_constant_override("h_separation", 8)
 			g.add_theme_constant_override("v_separation", 8)
 			var n := 0
@@ -2542,7 +2548,8 @@ func open_book(tab: String) -> void:
 			if files.is_empty():
 				v.add_child(UiKit.label("Noch keine Fotos. Drück im Park auf die Kamera!", 22))
 			var g := GridContainer.new()
-			g.columns = 4 if root.size.x > 900 else 3
+			g.columns = 5 if root.size.x > 900 else 3
+			g.size_flags_horizontal = Control.SIZE_EXPAND | Control.SIZE_SHRINK_CENTER
 			g.add_theme_constant_override("h_separation", 10)
 			g.add_theme_constant_override("v_separation", 10)
 			for n: String in files.slice(0, 18):
@@ -2813,7 +2820,6 @@ func open_settings() -> void:
 		p.add_child(two)
 		two.add_child(v)
 		v = UiKit.col(12)
-		v.alignment = BoxContainer.ALIGNMENT_CENTER
 		two.add_child(v)
 	if Pc.on():
 		_toggle(v, "Vollbild", "full", Pc.is_full, func(_on: bool) -> void: full_screen())
@@ -2828,13 +2834,15 @@ func open_settings() -> void:
 	var r := UiKit.row(10)
 	r.alignment = BoxContainer.ALIGNMENT_CENTER
 	v.add_child(r)
-	r.add_child(UiKit.button("Tag", "sun", UiKit.YELLOW, func() -> void:
-		Game.day = 0.22
-		Game.day_auto = false, Vector2(130, 62), 21))
-	r.add_child(UiKit.button("Nacht", "moon", Color("3f4a86"), func() -> void:
-		Game.day = 0.74
-		Game.day_auto = false, Vector2(130, 62), 21))
-	r.add_child(UiKit.button("Wechsel", "clock", UiKit.PAPER, func() -> void: Game.day_auto = true, Vector2(150, 62), 21))
+	var now := "Wechsel" if Game.day_auto else "Tag" if Game.day < 0.5 else "Nacht"
+	for e: Array in [["Tag", "sun", 0.22, 130], ["Nacht", "moon", 0.74, 130], ["Wechsel", "clock", -1.0, 150]]:
+		r.add_child(UiKit.button(e[0], e[1], UiKit.GREEN if e[0] == now else UiKit.PAPER, func() -> void:
+			Game.day_auto = e[2] < 0.0
+			if not Game.day_auto:
+				Game.day = e[2]
+			_settings.queue_free()
+			_settings = null
+			open_settings(), Vector2(e[3], 62), 21))
 	var rs := UiKit.row(8)
 	rs.alignment = BoxContainer.ALIGNMENT_CENTER
 	v.add_child(rs)
@@ -2875,7 +2883,7 @@ func apply_quality() -> void:
 	park.world.env.ssao_intensity = 2.4
 	get_viewport().msaa_3d = Viewport.MSAA_2X if q > 1 else Viewport.MSAA_DISABLED
 	get_viewport().scaling_3d_scale = Look.scale(Vector2(get_window().size))
-	get_viewport().mesh_lod_threshold = [14.0, 9.0, 5.0, 2.5][q]
+	get_viewport().mesh_lod_threshold = [3.0, 2.0, 1.5, 1.0][q]      # gröber lässt Stützen, Ballons und Dächer löchrig werden und spart kaum etwas (Probe demo lodprobe)
 	park.crowd.simple(q < 2)
 	if park.world.meadow:
 		park.world.meadow.detail(q)

@@ -16,6 +16,19 @@ static func _mat(glow: bool) -> StandardMaterial3D:
 	return m
 
 
+static var _balls: Array[ShaderMaterial] = []
+
+## Für Kugeln: rund schattiert. glow: leuchtet gleichmäßig (Feuerwerk, Funken, Lava)
+static func _round(glow: bool) -> ShaderMaterial:
+	if _balls.is_empty():
+		for i in 2:
+			var m := ShaderMaterial.new()
+			m.shader = preload("res://shaders/puff.gdshader")
+			m.set_shader_parameter("glow", float(i))
+			_balls.push_back(m)
+	return _balls[int(glow)]
+
+
 static func _grad() -> Gradient:
 	var g := Gradient.new()
 	g.interpolation_mode = Gradient.GRADIENT_INTERPOLATE_CONSTANT
@@ -44,7 +57,7 @@ static func _small(parent: Node, pos: Vector3, c: Color, n: int, r: float, life:
 	p.lifetime = life
 	p.color = c
 	p.scale_amount_curve = _shrink()
-	p.material_override = _mat(false)
+	p.material_override = _round(false)
 	parent.add_child(p)
 	p.global_position = pos
 	p.finished.connect(p.queue_free)
@@ -137,7 +150,7 @@ static func crumbs(parent: Node, pos: Vector3, c: Color) -> void:
 	p.scale_amount_min = 0.6
 	p.scale_amount_max = 1.5
 	p.color = c
-	p.material_override = _mat(false)
+	p.material_override = _round(false)
 	parent.add_child(p)
 	p.global_position = pos
 	p.finished.connect(p.queue_free)
@@ -158,8 +171,8 @@ static func burst(parent: Node, pos: Vector3, kind: String, size := 1.0) -> void
 			var s := SphereMesh.new()
 			s.radius = 0.35
 			s.height = 0.7
-			s.radial_segments = 10
-			s.rings = 5
+			s.radial_segments = 16
+			s.rings = 8
 			p.mesh = s
 			p.amount = int(14 * size)
 			p.lifetime = 0.7
@@ -175,7 +188,7 @@ static func burst(parent: Node, pos: Vector3, kind: String, size := 1.0) -> void
 			p.color = Color("fff6e2")
 			p.scale_amount_min = 0.5
 			p.scale_amount_max = 1.2
-			p.material_override = _mat(false)
+			p.material_override = _round(false)
 		"firework":
 			var s := SphereMesh.new()
 			s.radius = 0.24
@@ -193,7 +206,7 @@ static func burst(parent: Node, pos: Vector3, kind: String, size := 1.0) -> void
 			p.gravity = Vector3(0, -3.0, 0)
 			var c: Color = PARTY.pick_random()
 			p.color = c
-			p.material_override = _mat(true)
+			p.material_override = _round(true)
 		"sick", "pee", "foam", "sparks":
 			p.mesh = _drop({"sick": 0.075, "pee": 0.05, "foam": 0.09, "sparks": 0.045}[kind])
 			p.amount = {"sick": 26, "pee": 14, "foam": 16, "sparks": 18}[kind]
@@ -207,7 +220,7 @@ static func burst(parent: Node, pos: Vector3, kind: String, size := 1.0) -> void
 			p.scale_amount_min = 0.6
 			p.scale_amount_max = 1.5
 			p.color = {"sick": Color("b6e04a"), "pee": Color("ffe04a"), "foam": Color("eafaff"), "sparks": Color("ffd23f")}[kind]
-			p.material_override = _mat(kind == "sparks")
+			p.material_override = _round(kind == "sparks")
 		"flash":
 			p.mesh = _drop(0.35)
 			p.amount = 1
@@ -216,7 +229,7 @@ static func burst(parent: Node, pos: Vector3, kind: String, size := 1.0) -> void
 			p.initial_velocity_max = 0.0
 			p.gravity = Vector3.ZERO
 			p.color = Color("ffffff")
-			p.material_override = _mat(true)
+			p.material_override = _round(true)
 		"splash", "lava":
 			p.mesh = _drop(0.11 if kind == "splash" else 0.16)
 			p.amount = int(44 * size)
@@ -230,7 +243,7 @@ static func burst(parent: Node, pos: Vector3, kind: String, size := 1.0) -> void
 			p.scale_amount_min = 0.6
 			p.scale_amount_max = 1.6
 			p.color = Color("e2f8ff") if kind == "splash" else Color("ff9a3d")
-			p.material_override = _mat(kind == "lava")
+			p.material_override = _round(kind == "lava")
 			if kind == "splash" and Catalog.land == "deep":      # Unter Wasser spritzt nichts: Luftblasen steigen auf
 				var q := QuadMesh.new()
 				q.size = Vector2(0.24, 0.24)
@@ -290,8 +303,8 @@ static func _drop(r: float) -> SphereMesh:
 	var s := SphereMesh.new()
 	s.radius = r
 	s.height = r * 2.0
-	s.radial_segments = 6
-	s.rings = 3
+	s.radial_segments = 8 if r < 0.1 else 14
+	s.rings = 4 if r < 0.1 else 7
 	return s
 
 
@@ -308,7 +321,7 @@ static func jet() -> CPUParticles3D:
 	p.initial_velocity_max = 5.8
 	p.gravity = Vector3(0, -9, 0)
 	p.color = Color("d6f4ff")
-	p.material_override = _mat(false)
+	p.material_override = _round(false)
 	p.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	p.emitting = false
 	return p
@@ -319,8 +332,8 @@ static func smoke() -> CPUParticles3D:
 	var s := SphereMesh.new()
 	s.radius = 0.4
 	s.height = 0.8
-	s.radial_segments = 10
-	s.rings = 5
+	s.radial_segments = 16
+	s.rings = 8
 	p.mesh = s
 	p.amount = 16
 	p.lifetime = 2.0
@@ -333,7 +346,7 @@ static func smoke() -> CPUParticles3D:
 	p.scale_amount_max = 1.3
 	p.scale_amount_curve = _shrink()
 	p.color = Color("8b86a6")
-	p.material_override = _mat(false)
+	p.material_override = _round(false)
 	p.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	return p
 

@@ -277,6 +277,7 @@ static func booth(k: MeshKit, c1: Color, c2: Color) -> void:
 			leaf(k, Vector3(-2.75 + i * 0.39 + 0.15 * (row % 2), 3.16 - row * 0.12, -1.8 + row * 1.08), Vector3(7, 7 * sin(i * 2.0 + row), 0), 1.55, 0.31, LEAFY.lightened(0.07 * ((i + row) % 3)), 0.14)
 	for i in 14:
 		k.paint(c1 if i % 2 == 0 else F.CREAM, 0.12).push(Vector3(-2.4 + i * 0.37, 2.55, 1.28)).prism(PackedVector2Array([Vector2(-0.17, 0), Vector2(0, -0.40), Vector2(0.17, 0)]), 0.04).pop()
+	ModelsMore.seal(k, ModelsMore.slope(2.84, -0.25, 8.0, 0.06), 2.7, 2.66, -1.7, 0.98, TRUNK, TRUNK)
 	for x: float in [-1.6, 0.0, 1.6]:
 		lantern(k, Vector3(x, 2.05, 1.1), 1.0)
 

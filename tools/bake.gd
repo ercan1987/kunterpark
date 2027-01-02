@@ -66,6 +66,7 @@ func _init() -> void:
 	if file != "":
 		wild = true
 		(load("res://scripts/gfx/%s.gd" % file) as GDScript).call("add", all)
+		Models.adapt(all)
 	elif wild:                                          # nur Landschaft: geht viel schneller
 		ModelsWild.add(all)
 	elif not only.is_empty() and only.all(func(p: String) -> bool: return p.begins_with("tale_")):
@@ -91,7 +92,7 @@ func _init() -> void:
 		if name in ["deco_tree", "world_tree", "deco_pine", "world_pine"]:      # die backt tools/laub.gd
 			continue
 		var k: MeshKit = all[name]
-		if not (name in ["deco_tree", "world_tree", "deco_pine", "world_pine", "isle_jtree"] or name.begins_with("world_cloud") or name.begins_with("wild_") or name.begins_with("pal_") or name.begins_with("cap_") or name.begins_with("held_") or name.begins_with("toss_") or name.begins_with("litter_") or name.begins_with("hat")):
+		if not (name in ["deco_tree", "world_tree", "deco_pine", "world_pine", "isle_jtree"] or name.begins_with("world_cloud") or name.begins_with("wild_") or name.begins_with("pal_") or name.begins_with("cap_") or name.begins_with("held_") or name.begins_with("toss_") or name.begins_with("litter_") or (name.begins_with("hat") and not name.begins_with("hattower"))):
 			if name.contains("_piece") and TRACKS.has(name.get_slice("_", 0)):
 				_shade_piece(k, 6.0 if name.ends_with("hi") else 0.0)
 			else:
@@ -110,7 +111,7 @@ func _init() -> void:
 		if name == "guest_simple" or name.begins_with("guest_hairfar"):
 			ResourceSaver.save(MeshKit.simpler(k.commit().surface_get_arrays(0), 0.52), "res://assets/meshes/%s.res" % name)
 			continue
-		var err := ResourceSaver.save(k.commit_lods() if not (name.begins_with("guest") or name.begins_with("held_") or name.begins_with("hat") or name in (ModelsTale.FIGURES + ["theo"]).map(func(f: String) -> String: return "tale_" + f)) else k.commit(true), "res://assets/meshes/%s.res" % name)
+		var err := ResourceSaver.save(k.commit_lods() if not (name.begins_with("guest") or name.begins_with("held_") or (name.begins_with("hat") and not name.begins_with("hattower")) or name in (ModelsTale.FIGURES + ["theo"]).map(func(f: String) -> String: return "tale_" + f)) else k.commit(true), "res://assets/meshes/%s.res" % name)
 		if err != OK:
 			push_error("%s: %s" % [name, err])
 		print("%-20s %6d Dreiecke" % [name, k.idx.size() / 3])

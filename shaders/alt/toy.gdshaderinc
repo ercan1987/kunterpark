@@ -82,7 +82,8 @@ void fragment() {
 		vec3 d = focus - eye;
 		float len = max(length(d), 0.01);
 		float t = dot(wp - eye, d) / (len * len);
-		float open_ = length(wp - eye) < 3.2 && inner < 0.5 ? 1.0 : 0.0;
+		float room = clamp(len * 0.25, 0.3, 3.2);
+		float open_ = inner < 0.5 ? 1.0 - smoothstep(room * 0.75, room, length(wp - eye)) : 0.0;
 		if (t > 0.0 && t < 0.94 && (inner < 0.5 || wp.y > 1.8 && t < 0.80)) { open_ = max(open_, 1.0 - smoothstep(0.10, 0.20, length(wp - (eye + d * t)) / len) ); }
 		float dith = fract(52.9829189 * fract(dot(FRAGCOORD.xy, vec2(0.06711056, 0.00583715))));
 		if (open_ > dith) { discard; }

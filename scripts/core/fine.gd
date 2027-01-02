@@ -55,7 +55,7 @@ static func level(w: World, view: Viewport, q: int) -> void:
 	view.msaa_3d = [Viewport.MSAA_DISABLED, Viewport.MSAA_2X, Viewport.MSAA_4X, Viewport.MSAA_4X][q]
 	view.screen_space_aa = Viewport.SCREEN_SPACE_AA_SMAA if q > 1 else Viewport.SCREEN_SPACE_AA_FXAA
 	view.scaling_3d_mode = Viewport.SCALING_3D_MODE_FSR if view.scaling_3d_scale < 0.99 else Viewport.SCALING_3D_MODE_BILINEAR
-	view.mesh_lod_threshold = [6.0, 3.0, 1.5, 0.8][q]
+	view.mesh_lod_threshold = [1.5, 1.0, 0.8, 0.6][q]
 
 
 ## Stimmung nach Tageszeit und Land. Läuft am Ende von World._update_day().
