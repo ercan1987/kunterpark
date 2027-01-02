@@ -5757,3 +5757,18 @@ func schliessen() -> void:
 	var p := Saves.path(Saves.slot); Saves.erase(Saves.slot); main._playing = true; Game.mode = "free"
 	main.get_window().propagate_notification(NOTIFICATION_WM_CLOSE_REQUEST); print("nach Schließen gespeichert ", FileAccess.file_exists(p)); Saves.erase(Saves.slot)
 	main.notification(NOTIFICATION_APPLICATION_FOCUS_OUT); print("nach Wegklicken gespeichert ", FileAccess.file_exists(p)); Saves.erase(Saves.slot)
+
+func stimmprobe() -> void:
+	# free: Findet das Spiel zu Theos Sätzen die Aufnahmen? Mit SPRACHE=en für Englisch
+	var n := 0; var miss := []
+	var texts := []
+	for id in TaleText.S:
+		for l in TaleText.S[id]:
+			if l[0] == "theo": texts.push_back(l[1])
+	for m in Game.missions(): texts.push_back(m.get("tip", ""))
+	for l in [Sfx.CALLS.good, Sfx.CALLS.bad, Sfx.CALLS.hey]: texts.append_array(l)
+	for t in texts:
+		for m in Sfx._cut.search_all(Loc.t(t).replace("\n", " ")):
+			var s: String = m.get_string().strip_edges(); if s.length() < 3: continue
+			n += 1; if not ResourceLoader.exists(Loc.voice(s)): miss.push_back(s)
+	print("Sätze ", n, " ohne Aufnahme ", miss)
