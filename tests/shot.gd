@@ -1180,6 +1180,7 @@ func fuehrung() -> void:
 	while main.hud._guide and n < 260:
 		n += 1
 		await ruhe(45)
+		if main.hud._guide and main.hud._guide._at.x > -900: await get_tree().create_timer(0.8).timeout      # die Hand gleitet erst noch hin
 		g = main.hud._guide
 		if g == null: break
 		if g.step != last:
@@ -1188,7 +1189,7 @@ func fuehrung() -> void:
 			main.rig.stick = Vector2(0, 1); sim(0.4); if n % 10 == 0: print("Spieler ", main.rig.player.pos, g._from, main.rig.player.state)
 			continue
 		main.rig.stick = Vector2.ZERO
-		if n < 60 and g.step == 2: print(n, " ", g._at, " Leiste ", main.hud._tray.visible, " ", main.hud._cat, " ", main.hud._groups.get("shop"), " Werkzeug ", main.tools.tool, " ", main.tools.item)
+		if n < 20 and g.step in [1, 2]: print("%02d" % n, " ", g._at, " Leiste ", main.hud._tray.visible, " ", main.hud._cat, " ", main.hud._groups.get("shop"), " Werkzeug ", main.tools.tool, " ", main.tools.item)
 		if g._at.x > -900: await click(get_viewport().get_final_transform() * g._at)
 	print("fertig: ", main.hud._guide == null, " nach ", n, " Runden, Bahnen ", main.park.count_cat("ride"), " Buden ", main.park.count_cat("shop"), " Helfer ", main.park.staff.list.size())
 

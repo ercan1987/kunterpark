@@ -725,15 +725,18 @@ func _on_tool() -> void:
 				_on_tool(), Vector2(150, 76))
 			bar.add_child(lay)
 			bar.add_child(era)
-			bar.add_child(UiKit.button("Fertig", "ok", UiKit.GREEN, done, Vector2(140, 76)))
+			_bar_done = UiKit.button("Fertig", "ok", UiKit.GREEN, done, Vector2(140, 76))
+			bar.add_child(_bar_done)
 		BuildTools.AREA:
 			team.area_bar(bar)
 		BuildTools.MOVE:
 			bar.add_child(_hint("Versetzen", "Tippe auf Buden, Bahnen oder Deko. Es kostet nichts.", null, "hand"))
-			bar.add_child(UiKit.button("Fertig", "ok", UiKit.GREEN, done, Vector2(140, 76)))
+			_bar_done = UiKit.button("Fertig", "ok", UiKit.GREEN, done, Vector2(140, 76))
+			bar.add_child(_bar_done)
 		BuildTools.TRASH:
 			bar.add_child(_hint("Abreißen", "Tippe auf Deko, Buden oder Wege.", null, "trash"))
-			bar.add_child(UiKit.button("Fertig", "ok", UiKit.GREEN, done, Vector2(140, 76)))
+			_bar_done = UiKit.button("Fertig", "ok", UiKit.GREEN, done, Vector2(140, 76))
+			bar.add_child(_bar_done)
 		BuildTools.SITE:
 			bar.add_child(_hint(Outside.T[tools.item].names[0], "Schieb es zurecht, dann auf Bauen!" if Game.touch else "Klick zum Bauen, rechte Maustaste dreht.", town.thumb(tools.item, 1)))
 			bar.add_child(UiKit.button("Drehen", "rotate", UiKit.BLUE, tools.rotate_item, Vector2(150, 76)))
@@ -747,7 +750,8 @@ func _on_tool() -> void:
 			for e: Array in [["street", "Straße"], ["walk", "Gehweg"], ["clear", "Löschen"]]:
 				if Outside.side_ok(e[0]) and (e[0] != "street" or park.outside.road > 0):
 					bar.add_child(UiKit.button(e[1], "broom" if e[0] == "clear" else "path", UiKit.YELLOW if tools.item == e[0] else UiKit.PAPER, tools.set_tool.bind(BuildTools.LANE, e[0]), Vector2(140, 76)))
-			bar.add_child(UiKit.button("Fertig", "ok", UiKit.GREEN, done, Vector2(130, 76)))
+			_bar_done = UiKit.button("Fertig", "ok", UiKit.GREEN, done, Vector2(130, 76))
+			bar.add_child(_bar_done)
 		BuildTools.TRACK:
 			bar.queue_free()
 			track.build(_action)
